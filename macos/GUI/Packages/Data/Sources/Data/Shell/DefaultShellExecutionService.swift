@@ -1,0 +1,167 @@
+import Foundation
+import Core
+import Domain
+
+/// Production implementation of `ShellExecuting` over `Foundation.Process`.
+/// Elevation is implemented by wrapping the command through
+/// `osascript "do shell script ... with administrator privileges"`.
+public final class DefaultShellExecutionService: ShellExecuting {
+    private let logger = AppLogger(category: .shell)
+
+    public init() {}
+
+    // MARK: - One-shot
+
+    public func run(_ invocation: ScriptInvocation) async throws -> ScriptResult {
+        let effective = try effectiveProcess(for: invocation)
+        let clock = ContinuousClock()
+        let started = clock.now
+
+        logger.info("Running \(effective.executable.path) \(effective.arguments.joined(separator: " "))")
+
+        let process = Process()
+        let stdoutPipe = Pipe()
+        let stderrPipe = Pipe()
+
+        process.executableURL = effective.executable
+        process.arguments = effective.arguments
+        if let cwd = effective.workingDirectory {
+            process.currentDirectoryURL = cwd
+        }
+        if !effective.environment.isEmpty {
+            process.environment = effective.environment
+        }
+        process.standardOutput = stdoutPipe
+        process.standardError = stderrPipe
+
+        do {
+            try process.run()
+        } catch {
+            logger.error("Process launch failed: \(error.localizedDescription)")
+            throw ShellExecutionError.launchFailed(message: error.localizedDescription)
+        }
+
+        let stdoutData = try stdoutPipe.fileHandleForReading.readToEnd() ?? Data()
+        let stderrData = try stderrPipe.fileHandleForReading.readToEnd() ?? Data()
+        process.waitUntilExit()
+        let duration = clock.now - started
+
+        let stdoutString = String(data: stdoutData, encoding: .utf8) ?? ""
+        let stderrString = String(data: stderrData, encoding: .utf8) ?? ""
+        let exit = process.terminationStatus
+
+        if invocation.elevated, exit == -128 {
+            throw ShellExecutionError.userCancelledAuthorization
+        }
+
+        return ScriptResult(
+            exitCode: exit,
+            stdout: stdoutString,
+            stderr: stderrString,
+            duration: duration
+        )
+    }
+
+    // MARK: - Streaming
+
+    public func stream(_ invocation: ScriptInvocation) -> AsyncThrowingStream<ScriptOutputChunk, Error> {
+        AsyncThrowingStream { continuation in
+            let effective: (executable: URL, arguments: [String], workingDirectory: URL?, environment: [String: String])
+            do {
+                effective = try effectiveProcess(for: invocation)
+            } catch {
+                continuation.finish(throwing: error)
+                return
+            }
+
+            let process = Process()
+            let stdoutPipe = Pipe()
+            let stderrPipe = Pipe()
+            process.executableURL = effective.executable
+            process.arguments = effective.arguments
+            if let cwd = effective.workingDirectory {
+                process.currentDirectoryURL = cwd
+            }
+            if !effective.environment.isEmpty {
+                process.environment = effective.environment
+            }
+            process.standardOutput = stdoutPipe
+            process.standardError = stderrPipe
+
+            stdoutPipe.fileHandleForReading.readabilityHandler = { handle in
+                let chunk = handle.availableData
+                guard !chunk.isEmpty else {
+                    handle.readabilityHandler = nil
+                    return
+                }
+                if let text = String(data: chunk, encoding: .utf8) {
+                    continuation.yield(.stdout(text))
+                }
+            }
+            stderrPipe.fileHandleForReading.readabilityHandler = { handle in
+                let chunk = handle.availableData
+                guard !chunk.isEmpty else {
+                    handle.readabilityHandler = nil
+                    return
+                }
+                if let text = String(data: chunk, encoding: .utf8) {
+                    continuation.yield(.stderr(text))
+                }
+            }
+
+            process.terminationHandler = { proc in
+                stdoutPipe.fileHandleForReading.readabilityHandler = nil
+                stderrPipe.fileHandleForReading.readabilityHandler = nil
+                if invocation.elevated, proc.terminationStatus == -128 {
+                    continuation.finish(throwing: ShellExecutionError.userCancelledAuthorization)
+                } else {
+                    continuation.finish()
+                }
+            }
+
+            do {
+                try process.run()
+            } catch {
+                continuation.finish(throwing: ShellExecutionError.launchFailed(message: error.localizedDescription))
+                return
+            }
+
+            continuation.onTermination = { @Sendable _ in
+                if process.isRunning {
+                    process.terminate()
+                }
+            }
+        }
+    }
+
+    // MARK: - Helpers
+
+    private func effectiveProcess(
+        for invocation: ScriptInvocation
+    ) throws -> (executable: URL, arguments: [String], workingDirectory: URL?, environment: [String: String]) {
+        guard FileManager.default.fileExists(atPath: invocation.executable.path) else {
+            throw ShellExecutionError.scriptNotFound(invocation.executable)
+        }
+
+        if invocation.elevated {
+            let shellCommand = OsascriptEscaper.joinShellCommand(
+                executable: invocation.executable,
+                arguments: invocation.arguments
+            )
+            let wrapped = OsascriptEscaper.buildAdminInvocation(shellCommand: shellCommand)
+            return (
+                executable: wrapped.executable,
+                arguments: wrapped.arguments,
+                workingDirectory: invocation.workingDirectory,
+                environment: invocation.environment
+            )
+        }
+
+        return (
+            executable: invocation.executable,
+            arguments: invocation.arguments,
+            workingDirectory: invocation.workingDirectory,
+            environment: invocation.environment
+        )
+    }
+}

@@ -1,0 +1,76 @@
+import Foundation
+import Domain
+
+/// Resolves the on-disk location of the macos hardening script tree.
+/// Strategy is layered: an explicit user override wins, then a sibling
+/// directory next to the app bundle (release builds), then the dev-time
+/// path computed from #filePath (debug builds run from Xcode).
+public struct ScriptLocator: Sendable {
+    private let settings: AppSettings?
+    private let bundleURL: URL?
+    private let debugFallbackURL: URL?
+
+    public init(
+        settings: AppSettings? = nil,
+        bundleURL: URL? = Bundle.main.bundleURL,
+        debugFallbackURL: URL? = Self.devFallback()
+    ) {
+        self.settings = settings
+        self.bundleURL = bundleURL
+        self.debugFallbackURL = debugFallbackURL
+    }
+
+    public func locateMainScript() -> URL? {
+        let candidates: [URL?] = [
+            settings?.scriptPathOverride,
+            siblingScriptTreeMainScript(),
+            debugFallbackURL.map { $0.appendingPathComponent("main.sh") }
+        ]
+        return candidates
+            .compactMap { $0 }
+            .first(where: { FileManager.default.fileExists(atPath: $0.path) })
+    }
+
+    public func locateScriptTreeRoot() -> URL? {
+        if let override = settings?.scriptPathOverride {
+            return override.deletingLastPathComponent()
+        }
+        if let sibling = siblingScriptTreeRoot() {
+            return sibling
+        }
+        return debugFallbackURL
+    }
+
+    // MARK: - Internals
+
+    private func siblingScriptTreeRoot() -> URL? {
+        guard let bundleURL else { return nil }
+        // /Applications/OSsSecurity.app/Contents/Resources/macos/ — Phase 5 layout
+        let candidate = bundleURL
+            .appendingPathComponent("Contents/Resources/macos", isDirectory: true)
+        return FileManager.default.fileExists(atPath: candidate.path) ? candidate : nil
+    }
+
+    private func siblingScriptTreeMainScript() -> URL? {
+        siblingScriptTreeRoot()?.appendingPathComponent("main.sh")
+    }
+
+    public static func devFallback() -> URL? {
+        // From macos/GUI/Packages/Data/Sources/Data/Shell/ScriptLocator.swift
+        // back to the repo's macos/ root.
+        let here = URL(fileURLWithPath: #filePath)
+        let repoMacos = here
+            .deletingLastPathComponent() // .../Shell
+            .deletingLastPathComponent() // .../Data
+            .deletingLastPathComponent() // .../Sources
+            .deletingLastPathComponent() // .../Data (package)
+            .deletingLastPathComponent() // .../Packages
+            .deletingLastPathComponent() // .../GUI
+            .deletingLastPathComponent() // .../macos
+        guard FileManager.default.fileExists(atPath: repoMacos.path),
+              repoMacos.lastPathComponent == "macos" else {
+            return nil
+        }
+        return repoMacos
+    }
+}
