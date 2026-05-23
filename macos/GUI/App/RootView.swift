@@ -1,0 +1,164 @@
+import SwiftUI
+import Domain
+import DesignSystem
+import Localization
+import SettingsFeature
+
+struct RootView: View {
+    @ObservedObject var appState: AppState
+    @State private var selection: SidebarSection = .dashboard
+    @State private var showingPermissionSheet = false
+    @State private var permissionSheetDenials:
+        [(requirement: PermissionRequirement, remediation: PermissionRemediation)] = []
+
+    var body: some View {
+        NavigationSplitView {
+            sidebar
+        } detail: {
+            VStack(spacing: 0) {
+                permissionBanner
+                content
+            }
+            .background(OpsekColors.background)
+        }
+        .sheet(isPresented: $showingPermissionSheet) {
+            LockedFeatureSheet(
+                title: String(localized: L.Permissions.adminRequired),
+                denials: permissionSheetDenials,
+                onDismiss: { showingPermissionSheet = false },
+                onOpenSettings: { url in
+                    showingPermissionSheet = false
+                    openURL(url)
+                }
+            )
+        }
+    }
+
+    // MARK: - Sidebar
+
+    private var sidebar: some View {
+        List(selection: $selection) {
+            ForEach(SidebarSection.allCases, id: \.self) { section in
+                Label(section.localizedTitle, systemImage: section.systemImage)
+                    .tag(section)
+            }
+        }
+        .listStyle(.sidebar)
+        .navigationTitle(String(localized: L.App.title))
+        .frame(minWidth: 200)
+    }
+
+    // MARK: - Detail content
+
+    @ViewBuilder
+    private var content: some View {
+        switch selection {
+        case .settings:
+            SettingsView(viewModel: SettingsViewModel(
+                store: appState.container.settingsStore,
+                initialSettings: appState.settings
+            ))
+        default:
+            placeholderContent
+        }
+    }
+
+    private var placeholderContent: some View {
+        VStack(spacing: OpsekSpacing.md) {
+            Image(systemName: selection.systemImage)
+                .font(.system(size: 48))
+                .foregroundStyle(OpsekColors.accent.opacity(0.6))
+            Text(selection.localizedTitle)
+                .font(OpsekTypography.titleLarge)
+                .foregroundStyle(OpsekColors.textPrimary)
+            Text(String(localized: L.Root.Placeholder.title))
+                .font(OpsekTypography.titleSmall)
+                .foregroundStyle(OpsekColors.textSecondary)
+            Text(String(localized: L.Root.Placeholder.body))
+                .font(OpsekTypography.bodyMedium)
+                .foregroundStyle(OpsekColors.textMuted)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 480)
+                .padding(.top, OpsekSpacing.sm)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(OpsekSpacing.xxl)
+    }
+
+    // MARK: - Permission banner
+
+    @ViewBuilder
+    private var permissionBanner: some View {
+        let denials = appState.permissionStatuses.compactMap { entry -> (PermissionRequirement, PermissionRemediation)? in
+            if case .denied(let remediation) = entry.value { return (entry.key, remediation) }
+            return nil
+        }
+
+        if !denials.isEmpty {
+            HStack(spacing: OpsekSpacing.md) {
+                Image(systemName: "exclamationmark.shield.fill")
+                    .foregroundStyle(OpsekColors.accent)
+                VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
+                    Text("\(denials.count) permission\(denials.count == 1 ? "" : "s") need attention")
+                        .font(OpsekTypography.labelMedium)
+                        .foregroundStyle(OpsekColors.textPrimary)
+                    Text(denials.map { String(localized: titleKey(for: $0.0)) }.joined(separator: " · "))
+                        .font(OpsekTypography.caption)
+                        .foregroundStyle(OpsekColors.textSecondary)
+                }
+                Spacer()
+                Button("Review") {
+                    permissionSheetDenials = denials
+                    showingPermissionSheet = true
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(OpsekColors.accent)
+            }
+            .padding(OpsekSpacing.md)
+            .background(OpsekColors.surface)
+            .overlay(
+                Rectangle()
+                    .fill(OpsekColors.border)
+                    .frame(height: 1),
+                alignment: .bottom
+            )
+        }
+    }
+
+    private func titleKey(for requirement: PermissionRequirement) -> LocalizedStringResource {
+        switch requirement {
+        case .adminUser: return L.Permissions.adminRequired
+        case .fullDiskAccess: return L.Permissions.fullDiskAccessRequired
+        case .scriptTreeIntegrity: return L.Permissions.scriptTreeMissing
+        }
+    }
+
+    private func openURL(_ url: URL) {
+        NSWorkspace.shared.open(url)
+    }
+}
+
+enum SidebarSection: CaseIterable {
+    case dashboard
+    case modules
+    case snapshots
+    case settings
+
+    var localizedTitle: String {
+        switch self {
+        case .dashboard: return String(localized: L.Root.Sidebar.dashboard)
+        case .modules: return String(localized: L.Root.Sidebar.modules)
+        case .snapshots: return String(localized: L.Root.Sidebar.snapshots)
+        case .settings: return String(localized: L.Root.Sidebar.settings)
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .dashboard: return "shield.lefthalf.filled"
+        case .modules: return "square.grid.2x2"
+        case .snapshots: return "clock.arrow.circlepath"
+        case .settings: return "gearshape"
+        }
+    }
+}
