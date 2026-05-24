@@ -87,6 +87,72 @@ public final class DefaultBackupService: BackupServicing {
         }
     }
 
+    public func restoreStreaming(_ snapshot: Snapshot) -> AsyncThrowingStream<ScriptOutputChunk, Error> {
+        AsyncThrowingStream { continuation in
+            guard let rollback = snapshot.rollbackScriptPath else {
+                continuation.finish(throwing: BackupError.missingRollbackScript(snapshot.id))
+                return
+            }
+            guard FileManager.default.fileExists(atPath: rollback.path) else {
+                continuation.finish(throwing: BackupError.missingRollbackScript(rollback))
+                return
+            }
+
+            self.logger.info("Restoring snapshot \(snapshot.id.path) (stream) via \(rollback.path)")
+
+            let invocation = ScriptInvocation(
+                executable: URL(fileURLWithPath: "/bin/bash"),
+                arguments: [rollback.path],
+                workingDirectory: snapshot.id,
+                elevated: true
+            )
+
+            let underlying = self.shell.stream(invocation)
+            let task = Task {
+                do {
+                    for try await chunk in underlying {
+                        continuation.yield(chunk)
+                    }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: BackupError.restoreFailed(message: error.localizedDescription))
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    public func deleteSnapshots(olderThan date: Date) async throws -> [URL] {
+        let snapshots = try await listSnapshots()
+        let stale = snapshots.filter { $0.timestamp < date }
+        guard !stale.isEmpty else { return [] }
+
+        // Snapshot directories are owned by root. Build a single shell
+        // command that removes them all and run it elevated once, so the
+        // user only sees one auth prompt per cleanup.
+        let quoted = stale.map { snapshot in
+            "'" + snapshot.id.path.replacingOccurrences(of: "'", with: "'\\''") + "'"
+        }.joined(separator: " ")
+        let invocation = ScriptInvocation(
+            executable: URL(fileURLWithPath: "/bin/sh"),
+            arguments: ["-c", "rm -rf -- \(quoted)"],
+            elevated: true
+        )
+
+        do {
+            let result = try await shell.run(invocation)
+            guard result.exitCode == 0 else {
+                throw BackupError.purgeFailed(message: "rm exited \(result.exitCode): \(result.stderr)")
+            }
+        } catch let error as BackupError {
+            throw error
+        } catch {
+            throw BackupError.purgeFailed(message: error.localizedDescription)
+        }
+
+        return stale.map(\.id)
+    }
+
     // MARK: - Internals
 
     private static let timestampFormatter: DateFormatter = {
