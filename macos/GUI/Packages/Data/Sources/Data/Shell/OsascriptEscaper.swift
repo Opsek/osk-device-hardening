@@ -27,15 +27,24 @@ enum OsascriptEscaper {
     /// `do shell script` inherits a very minimal PATH (essentially `/usr/bin:/bin`).
     /// macOS hardening commands like `defaults`, `spctl`, `socketfilterfw` live
     /// across `/usr/bin`, `/usr/sbin` and sometimes `/usr/local/bin`, so we
-    /// explicitly export a complete PATH before the command runs. Without
-    /// this, scripts crash mid-run with exit code 127 (command not found).
+    /// need a fuller PATH at runtime.
+    ///
+    /// **Why `/usr/bin/env PATH=... /bin/sh -c <posix-quoted-command>` instead
+    /// of `export PATH && <command>`**:
+    /// the `&&` form concatenates the user-controlled `shellCommand` into the
+    /// outer shell string, so any future code that lets an untrusted value
+    /// reach this function would expose the entire command line to shell
+    /// metacharacter interpretation. With `/usr/bin/env ... /bin/sh -c`, the
+    /// PATH/`/bin/sh` argv is fixed at build time and `shellCommand` is
+    /// posix-quoted into a single argument that `sh -c` parses on its own —
+    /// adversarial tokens stay inside that argument and cannot influence the
+    /// outer invocation.
     static func buildAdminInvocation(shellCommand: String) -> (
         executable: URL,
         arguments: [String]
     ) {
-        let exportedPath = "export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-        let fullCommand = "\(exportedPath) && \(shellCommand)"
-        let escaped = escape(fullCommand)
+        let envWrapped = "/usr/bin/env PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin /bin/sh -c \(posixQuote(shellCommand))"
+        let escaped = escape(envWrapped)
         let script = "do shell script \"\(escaped)\" with administrator privileges"
         return (
             executable: URL(fileURLWithPath: "/usr/bin/osascript"),
