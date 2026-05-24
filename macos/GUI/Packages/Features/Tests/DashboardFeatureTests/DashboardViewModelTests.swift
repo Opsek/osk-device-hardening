@@ -62,6 +62,10 @@ private final class StubHardener: HardeningApplying, @unchecked Sendable {
             }
         }
     }
+
+    func applyCustom(_ request: CustomHardeningRequest) -> AsyncThrowingStream<ScriptOutputChunk, Error> {
+        AsyncThrowingStream { $0.finish() }
+    }
 }
 
 private final class StubBackupService: BackupServicing, @unchecked Sendable {
@@ -69,6 +73,10 @@ private final class StubBackupService: BackupServicing, @unchecked Sendable {
     func listSnapshots() async throws -> [Snapshot] { [] }
     func plannedSnapshotPath(at date: Date) -> URL { stubbedPlannedPath }
     func restore(_ snapshot: Snapshot) async throws {}
+    func restoreStreaming(_ snapshot: Snapshot) -> AsyncThrowingStream<ScriptOutputChunk, Error> {
+        AsyncThrowingStream { $0.finish() }
+    }
+    func deleteSnapshots(olderThan date: Date) async throws -> [URL] { [] }
 }
 
 @MainActor

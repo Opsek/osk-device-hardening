@@ -23,6 +23,9 @@ public final class AppDependencyContainer {
     public let loadSettings: LoadSettingsUseCase
     public let runSecurityAudit: RunSecurityAuditUseCase
     public let applyHardening: ApplyHardeningUseCase
+    public let applyCustomModules: ApplyCustomModulesUseCase
+    public let restoreSnapshot: RestoreSnapshotUseCase
+    public let purgeOldSnapshots: PurgeOldSnapshotsUseCase
 
     public init() {
         let shell = DefaultShellExecutionService()
@@ -44,5 +47,8 @@ public final class AppDependencyContainer {
         self.loadSettings = LoadSettingsUseCase(settingsStore: settings)
         self.runSecurityAudit = RunSecurityAuditUseCase(auditor: audit)
         self.applyHardening = ApplyHardeningUseCase(hardener: hardening)
+        self.applyCustomModules = ApplyCustomModulesUseCase(hardener: hardening)
+        self.restoreSnapshot = RestoreSnapshotUseCase(backupService: backup)
+        self.purgeOldSnapshots = PurgeOldSnapshotsUseCase(backupService: backup)
     }
 }

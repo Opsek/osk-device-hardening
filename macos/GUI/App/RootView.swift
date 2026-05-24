@@ -5,6 +5,8 @@ import Localization
 import SettingsFeature
 import DashboardFeature
 import OnboardingFeature
+import ModulesFeature
+import SnapshotsFeature
 
 struct RootView: View {
     @ObservedObject var appState: AppState
@@ -66,13 +68,15 @@ struct RootView: View {
         switch selection {
         case .dashboard:
             DashboardView(viewModel: makeDashboardViewModel())
+        case .modules:
+            ModulesView(viewModel: makeModulesViewModel())
+        case .snapshots:
+            SnapshotsView(viewModel: makeSnapshotsViewModel())
         case .settings:
             SettingsView(viewModel: SettingsViewModel(
                 store: appState.container.settingsStore,
                 initialSettings: appState.settings
             ))
-        default:
-            placeholderContent
         }
     }
 
@@ -154,6 +158,23 @@ struct RootView: View {
         OnboardingViewModel(
             checkPermissions: appState.container.checkPermissions,
             runAudit: appState.container.runSecurityAudit,
+            settingsStore: appState.container.settingsStore
+        )
+    }
+
+    private func makeModulesViewModel() -> ModulesViewModel {
+        ModulesViewModel(
+            applyCustom: appState.container.applyCustomModules,
+            backupService: appState.container.backupService,
+            settingsStore: appState.container.settingsStore
+        )
+    }
+
+    private func makeSnapshotsViewModel() -> SnapshotsViewModel {
+        SnapshotsViewModel(
+            listSnapshots: appState.container.listSnapshots,
+            restoreSnapshot: appState.container.restoreSnapshot,
+            purgeOldSnapshots: appState.container.purgeOldSnapshots,
             settingsStore: appState.container.settingsStore
         )
     }
