@@ -58,7 +58,7 @@ final class OsascriptEscaperTests: XCTestCase {
         XCTAssertEqual(arguments[0], "-e")
         XCTAssertEqual(
             arguments[1],
-            #"do shell script "/usr/bin/id -u" with administrator privileges"#
+            #"do shell script "export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin && /usr/bin/id -u" with administrator privileges"#
         )
     }
 }

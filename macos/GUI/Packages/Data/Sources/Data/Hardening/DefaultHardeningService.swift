@@ -49,7 +49,63 @@ public final class DefaultHardeningService: HardeningApplying {
         }
     }
 
+    public func applyCustom(_ request: CustomHardeningRequest) -> AsyncThrowingStream<ScriptOutputChunk, Error> {
+        let invocation: ScriptInvocation
+        let wrapperToCleanup: URL?
+        do {
+            (invocation, wrapperToCleanup) = try buildCustomInvocation(for: request)
+        } catch {
+            return AsyncThrowingStream { continuation in
+                continuation.finish(throwing: error)
+            }
+        }
+
+        let underlying = shell.stream(invocation)
+        return AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    for try await chunk in underlying {
+                        continuation.yield(chunk)
+                    }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+                if let url = wrapperToCleanup {
+                    try? FileManager.default.removeItem(at: url)
+                }
+            }
+            continuation.onTermination = { _ in
+                task.cancel()
+                if let url = wrapperToCleanup {
+                    try? FileManager.default.removeItem(at: url)
+                }
+            }
+        }
+    }
+
     // MARK: - Internals
+
+    private func buildCustomInvocation(
+        for request: CustomHardeningRequest
+    ) throws -> (invocation: ScriptInvocation, wrapperToCleanup: URL?) {
+        guard let mainScript = scriptLocator.locateMainScript() else {
+            throw HardeningError.scriptUnavailable
+        }
+        let scriptTreeRoot = mainScript.deletingLastPathComponent()
+        let wrapperContents = HardeningInvocationBuilder.renderCustomModulesWrapper(
+            scriptTreeRoot: scriptTreeRoot,
+            request: request
+        )
+        let wrapperURL = try writeWrapper(named: "ossec-custom-modules", contents: wrapperContents)
+        let invocation = ScriptInvocation(
+            executable: URL(fileURLWithPath: "/bin/bash"),
+            arguments: [wrapperURL.path],
+            workingDirectory: scriptTreeRoot,
+            elevated: true
+        )
+        return (invocation, wrapperURL)
+    }
 
     private func buildInvocation(
         for request: HardeningRequest
@@ -71,10 +127,11 @@ public final class DefaultHardeningService: HardeningApplying {
             return (invocation, nil)
 
         case .skipSnapshot:
-            let wrapperURL = try writeSkipBackupWrapper(
+            let contents = HardeningInvocationBuilder.renderSkipBackupWrapper(
                 scriptTreeRoot: scriptTreeRoot,
                 arguments: baseArgs
             )
+            let wrapperURL = try writeWrapper(named: "ossec-skip-backup", contents: contents)
             let invocation = ScriptInvocation(
                 executable: URL(fileURLWithPath: "/bin/bash"),
                 arguments: [wrapperURL.path],
@@ -85,16 +142,9 @@ public final class DefaultHardeningService: HardeningApplying {
         }
     }
 
-    private func writeSkipBackupWrapper(
-        scriptTreeRoot: URL,
-        arguments: [String]
-    ) throws -> URL {
-        let contents = HardeningInvocationBuilder.renderSkipBackupWrapper(
-            scriptTreeRoot: scriptTreeRoot,
-            arguments: arguments
-        )
+    private func writeWrapper(named prefix: String, contents: String) throws -> URL {
         let tempDir = FileManager.default.temporaryDirectory
-        let url = tempDir.appendingPathComponent("ossec-skip-backup-\(UUID().uuidString).sh")
+        let url = tempDir.appendingPathComponent("\(prefix)-\(UUID().uuidString).sh")
         do {
             try contents.write(to: url, atomically: true, encoding: .utf8)
             // Make executable for the spawn-via-bash case (bash already reads
@@ -104,7 +154,7 @@ public final class DefaultHardeningService: HardeningApplying {
         } catch {
             throw HardeningError.wrapperGenerationFailed(reason: error.localizedDescription)
         }
-        logger.info("Wrote skip-backup wrapper to \(url.path)")
+        logger.info("Wrote wrapper to \(url.path)")
         return url
     }
 }

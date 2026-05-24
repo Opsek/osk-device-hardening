@@ -62,4 +62,71 @@ final class HardeningInvocationBuilderTests: XCTestCase {
         )
         XCTAssertTrue(wrapper.contains("'/path with spaces/macos/main.sh'"))
     }
+
+    // MARK: - Custom modules wrapper
+
+    func testCustomWrapperSourcesUtilsAndInvokesEachSelectedFunction() {
+        let wrapper = HardeningInvocationBuilder.renderCustomModulesWrapper(
+            scriptTreeRoot: URL(fileURLWithPath: "/opt/ossec/macos"),
+            request: CustomHardeningRequest(
+                selectedFunctionIDs: ["enable_firewall", "enable_gatekeeper"],
+                backup: .createSnapshot,
+                dryRun: false
+            )
+        )
+        XCTAssertTrue(wrapper.contains("source \"$SCRIPT_DIR/utils/common.sh\""))
+        XCTAssertTrue(wrapper.contains("source \"$SCRIPT_DIR/utils/logging.sh\""))
+        XCTAssertTrue(wrapper.contains("source \"$SCRIPT_DIR/utils/backup.sh\""))
+        XCTAssertTrue(wrapper.contains("init_environment"))
+        XCTAssertTrue(wrapper.contains("__opsec_run_one enable_firewall"))
+        XCTAssertTrue(wrapper.contains("__opsec_run_one enable_gatekeeper"))
+        // Snapshot enabled => the no-op block must not appear.
+        XCTAssertFalse(wrapper.contains("backup_file() { :; }"))
+    }
+
+    func testCustomWrapperWithSkipBackupOverridesBackupFile() {
+        let wrapper = HardeningInvocationBuilder.renderCustomModulesWrapper(
+            scriptTreeRoot: URL(fileURLWithPath: "/opt/ossec/macos"),
+            request: CustomHardeningRequest(
+                selectedFunctionIDs: ["enable_firewall"],
+                backup: .skipSnapshot,
+                dryRun: false
+            )
+        )
+        XCTAssertTrue(wrapper.contains("backup_file() { :; }"))
+    }
+
+    func testCustomWrapperRespectsDryRunFlag() {
+        let dry = HardeningInvocationBuilder.renderCustomModulesWrapper(
+            scriptTreeRoot: URL(fileURLWithPath: "/opt/ossec/macos"),
+            request: CustomHardeningRequest(
+                selectedFunctionIDs: ["enable_firewall"],
+                backup: .createSnapshot,
+                dryRun: true
+            )
+        )
+        XCTAssertTrue(dry.contains("DRY_RUN=true"))
+
+        let live = HardeningInvocationBuilder.renderCustomModulesWrapper(
+            scriptTreeRoot: URL(fileURLWithPath: "/opt/ossec/macos"),
+            request: CustomHardeningRequest(
+                selectedFunctionIDs: ["enable_firewall"],
+                backup: .createSnapshot,
+                dryRun: false
+            )
+        )
+        XCTAssertTrue(live.contains("DRY_RUN=false"))
+    }
+
+    func testCustomWrapperQuotesPathsWithSpaces() {
+        let wrapper = HardeningInvocationBuilder.renderCustomModulesWrapper(
+            scriptTreeRoot: URL(fileURLWithPath: "/path with spaces/macos"),
+            request: CustomHardeningRequest(
+                selectedFunctionIDs: ["enable_firewall"],
+                backup: .createSnapshot,
+                dryRun: false
+            )
+        )
+        XCTAssertTrue(wrapper.contains("'/path with spaces/macos'"))
+    }
 }
