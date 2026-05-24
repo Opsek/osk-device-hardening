@@ -76,10 +76,17 @@ struct RootView: View {
         case .mdm:
             MDMView(viewModel: makeMDMViewModel())
         case .settings:
-            SettingsView(viewModel: SettingsViewModel(
-                store: appState.container.settingsStore,
-                initialSettings: appState.settings
-            ))
+            SettingsView(
+                viewModel: SettingsViewModel(
+                    store: appState.container.settingsStore,
+                    initialSettings: appState.settings
+                ),
+                aboutViewModel: AboutSettingsViewModel(
+                    checkForUpdates: appState.container.checkForUpdates,
+                    installedVersion: appState.container.installedVersion,
+                    buildNumber: appState.container.buildNumber
+                )
+            )
         }
     }
 

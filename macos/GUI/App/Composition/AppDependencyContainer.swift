@@ -17,6 +17,7 @@ public final class AppDependencyContainer {
     public let auditService: SecurityAuditing
     public let hardeningService: HardeningApplying
     public let mdmService: MDMGenerating
+    public let updateService: UpdateChecking
 
     // Use cases (Domain layer)
     public let listSnapshots: ListSnapshotsUseCase
@@ -28,6 +29,7 @@ public final class AppDependencyContainer {
     public let restoreSnapshot: RestoreSnapshotUseCase
     public let purgeOldSnapshots: PurgeOldSnapshotsUseCase
     public let generateMDMProfile: GenerateMDMProfileUseCase
+    public let checkForUpdates: CheckForUpdatesUseCase
 
     public init() {
         let shell = DefaultShellExecutionService()
@@ -37,6 +39,7 @@ public final class AppDependencyContainer {
         let audit = DefaultSecurityAuditService(shell: shell)
         let hardening = DefaultHardeningService(shell: shell)
         let mdm = DefaultMDMGenerationService(shell: shell)
+        let updates = GitHubReleaseUpdateService()
 
         self.shellService = shell
         self.backupService = backup
@@ -45,6 +48,7 @@ public final class AppDependencyContainer {
         self.auditService = audit
         self.hardeningService = hardening
         self.mdmService = mdm
+        self.updateService = updates
 
         self.listSnapshots = ListSnapshotsUseCase(backupService: backup)
         self.checkPermissions = CheckPermissionsUseCase(permissionService: permissions)
@@ -55,5 +59,22 @@ public final class AppDependencyContainer {
         self.restoreSnapshot = RestoreSnapshotUseCase(backupService: backup)
         self.purgeOldSnapshots = PurgeOldSnapshotsUseCase(backupService: backup)
         self.generateMDMProfile = GenerateMDMProfileUseCase(generator: mdm)
+
+        let installed = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.0"
+        self.checkForUpdates = CheckForUpdatesUseCase(
+            updater: updates,
+            installedVersionProvider: { installed }
+        )
+    }
+
+    /// Convenience accessor for the value baked into the Info.plist at build
+    /// time. Surfaced through the container so feature view models don't
+    /// reach into Bundle.main directly.
+    public var installedVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.0"
+    }
+
+    public var buildNumber: String {
+        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0"
     }
 }
