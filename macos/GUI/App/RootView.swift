@@ -52,13 +52,23 @@ struct RootView: View {
 
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                OpsekLogo(height: 22)
-                Spacer()
+            Button {
+                openURL(URL(string: "https://www.opsek.io/")!)
+            } label: {
+                HStack(spacing: 0) {
+                    OpsekLogo(
+                        height: 32,
+                        accessibilityHint: "Open opsek.io"
+                    )
+                    Spacer()
+                }
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, OpsekSpacing.md)
-            .padding(.top, OpsekSpacing.lg)
-            .padding(.bottom, OpsekSpacing.md)
+            .buttonStyle(.plain)
+            .help("Visit opsek.io")
+            .padding(.horizontal, OpsekSpacing.lg)
+            .padding(.top, OpsekSpacing.xl)
+            .padding(.bottom, OpsekSpacing.lg)
 
             List(selection: $selection) {
                 ForEach(SidebarSection.allCases, id: \.self) { section in
@@ -68,8 +78,9 @@ struct RootView: View {
             }
             .listStyle(.sidebar)
         }
+        .tint(OpsekColors.accent)
         .navigationTitle("")
-        .frame(minWidth: 220)
+        .frame(minWidth: 240)
     }
 
     // MARK: - Detail content
