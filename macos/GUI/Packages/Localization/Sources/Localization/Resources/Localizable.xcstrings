@@ -156,6 +156,17 @@
         }
       }
     },
+    "settings.tabs.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About"
+          }
+        }
+      }
+    },
     "settings.general.language" : {
       "extractionState" : "manual",
       "localizations" : {

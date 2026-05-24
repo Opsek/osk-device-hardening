@@ -33,6 +33,7 @@ public enum L {
             public static let logsBackups = LocalizedStringResource("settings.tabs.logsBackups", bundle: .atURL(Bundle.module.bundleURL))
             public static let privacy = LocalizedStringResource("settings.tabs.privacy", bundle: .atURL(Bundle.module.bundleURL))
             public static let advanced = LocalizedStringResource("settings.tabs.advanced", bundle: .atURL(Bundle.module.bundleURL))
+            public static let about = LocalizedStringResource("settings.tabs.about", bundle: .atURL(Bundle.module.bundleURL))
         }
 
         public enum General {
@@ -109,6 +110,7 @@ public enum LocalizedKeyRegistry {
         "settings.tabs.logsBackups",
         "settings.tabs.privacy",
         "settings.tabs.advanced",
+        "settings.tabs.about",
         "settings.general.language",
         "settings.general.theme",
         "settings.general.theme.system",

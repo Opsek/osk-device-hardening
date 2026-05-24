@@ -4,9 +4,11 @@ import Localization
 
 public struct SettingsView: View {
     @StateObject private var viewModel: SettingsViewModel
+    private let aboutViewModel: AboutSettingsViewModel?
 
-    public init(viewModel: SettingsViewModel) {
+    public init(viewModel: SettingsViewModel, aboutViewModel: AboutSettingsViewModel? = nil) {
         _viewModel = StateObject(wrappedValue: viewModel)
+        self.aboutViewModel = aboutViewModel
     }
 
     public var body: some View {
@@ -31,6 +33,12 @@ public struct SettingsView: View {
                 .tabItem {
                     Label(String(localized: L.Settings.Tabs.advanced), systemImage: "terminal")
                 }
+            if let aboutViewModel {
+                AboutSettingsTab(viewModel: aboutViewModel)
+                    .tabItem {
+                        Label(String(localized: L.Settings.Tabs.about), systemImage: "info.circle")
+                    }
+            }
         }
         .frame(minWidth: 620, minHeight: 460)
         .task {
