@@ -23,11 +23,19 @@ enum OsascriptEscaper {
 
     /// Builds the full `osascript -e 'do shell script "<escaped>" with administrator privileges'`
     /// argv suitable for handing to `/usr/bin/osascript`.
+    ///
+    /// `do shell script` inherits a very minimal PATH (essentially `/usr/bin:/bin`).
+    /// macOS hardening commands like `defaults`, `spctl`, `socketfilterfw` live
+    /// across `/usr/bin`, `/usr/sbin` and sometimes `/usr/local/bin`, so we
+    /// explicitly export a complete PATH before the command runs. Without
+    /// this, scripts crash mid-run with exit code 127 (command not found).
     static func buildAdminInvocation(shellCommand: String) -> (
         executable: URL,
         arguments: [String]
     ) {
-        let escaped = escape(shellCommand)
+        let exportedPath = "export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+        let fullCommand = "\(exportedPath) && \(shellCommand)"
+        let escaped = escape(fullCommand)
         let script = "do shell script \"\(escaped)\" with administrator privileges"
         return (
             executable: URL(fileURLWithPath: "/usr/bin/osascript"),
