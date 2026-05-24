@@ -79,4 +79,37 @@ final class DefaultShellExecutionServiceTests: XCTestCase {
             XCTFail("Unexpected error: \(error)")
         }
     }
+
+    // Race regression test (F3 / T-C5): a short-lived process that prints
+    // a known number of lines then exits should never lose any of them.
+    // Before the pipeQueue fence + terminationHandler tail drain, the last
+    // 1-2 lines could land after `continuation.finish()` and silently
+    // disappear. Running many short cycles in a row would surface the race
+    // on at least one of them; with the fix all cycles deliver every line.
+    func testStreamShortRunDoesNotTruncateTail() async throws {
+        let expectedLineCount = 50
+        let cycles = 20
+        let script = (1...expectedLineCount).map { "echo line\($0)" }.joined(separator: "; ")
+
+        for _ in 0..<cycles {
+            let invocation = ScriptInvocation(
+                executable: URL(fileURLWithPath: "/bin/sh"),
+                arguments: ["-c", script]
+            )
+            var assembled = ""
+            for try await chunk in service.stream(invocation) {
+                if case .stdout(let text) = chunk {
+                    assembled.append(text)
+                }
+            }
+            let received = assembled
+                .split(separator: "\n", omittingEmptySubsequences: true)
+                .count
+            XCTAssertEqual(
+                received,
+                expectedLineCount,
+                "Expected every line in this cycle; got \(received). Output:\n\(assembled)"
+            )
+        }
+    }
 }

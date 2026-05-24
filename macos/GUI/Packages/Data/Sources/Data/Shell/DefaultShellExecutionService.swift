@@ -2,6 +2,12 @@ import Foundation
 import Core
 import Domain
 
+/// Reference-typed Bool wrapper. Access is always serialised through the
+/// owning `pipeQueue` in `stream(...)`, so plain reads/writes are safe.
+private final class StreamFinishFlag {
+    var value: Bool = false
+}
+
 /// Production implementation of `ShellExecuting` over `Foundation.Process`.
 /// Elevation is implemented by wrapping the command through
 /// `osascript "do shell script ... with administrator privileges"`.
@@ -88,14 +94,26 @@ public final class DefaultShellExecutionService: ShellExecuting {
             process.standardOutput = stdoutPipe
             process.standardError = stderrPipe
 
+            // Serialise every read and the termination drain on a single
+            // queue. Without this fence, terminationHandler (which fires
+            // on Foundation's internal queue) could race with a still-
+            // queued readabilityHandler — calling continuation.finish()
+            // before the last 1-2 chunks are yielded would silently
+            // truncate the tail of the output (F3 / T-C5).
+            let pipeQueue = DispatchQueue(label: "io.opsek.ossecurity.shell.stream")
+            let alreadyFinished = StreamFinishFlag()
+
             stdoutPipe.fileHandleForReading.readabilityHandler = { handle in
                 let chunk = handle.availableData
                 guard !chunk.isEmpty else {
                     handle.readabilityHandler = nil
                     return
                 }
-                if let text = String(data: chunk, encoding: .utf8) {
-                    continuation.yield(.stdout(text))
+                pipeQueue.async {
+                    if alreadyFinished.value { return }
+                    if let text = String(data: chunk, encoding: .utf8) {
+                        continuation.yield(.stdout(text))
+                    }
                 }
             }
             stderrPipe.fileHandleForReading.readabilityHandler = { handle in
@@ -104,18 +122,36 @@ public final class DefaultShellExecutionService: ShellExecuting {
                     handle.readabilityHandler = nil
                     return
                 }
-                if let text = String(data: chunk, encoding: .utf8) {
-                    continuation.yield(.stderr(text))
+                pipeQueue.async {
+                    if alreadyFinished.value { return }
+                    if let text = String(data: chunk, encoding: .utf8) {
+                        continuation.yield(.stderr(text))
+                    }
                 }
             }
 
             process.terminationHandler = { proc in
                 stdoutPipe.fileHandleForReading.readabilityHandler = nil
                 stderrPipe.fileHandleForReading.readabilityHandler = nil
-                if invocation.elevated, proc.terminationStatus == -128 {
-                    continuation.finish(throwing: ShellExecutionError.userCancelledAuthorization)
-                } else {
-                    continuation.finish()
+                pipeQueue.async {
+                    // Drain anything that arrived after the last readabilityHandler
+                    // fired but before the process exited.
+                    if let tail = try? stdoutPipe.fileHandleForReading.readToEnd(),
+                       !tail.isEmpty,
+                       let text = String(data: tail, encoding: .utf8) {
+                        continuation.yield(.stdout(text))
+                    }
+                    if let tail = try? stderrPipe.fileHandleForReading.readToEnd(),
+                       !tail.isEmpty,
+                       let text = String(data: tail, encoding: .utf8) {
+                        continuation.yield(.stderr(text))
+                    }
+                    alreadyFinished.value = true
+                    if invocation.elevated, proc.terminationStatus == -128 {
+                        continuation.finish(throwing: ShellExecutionError.userCancelledAuthorization)
+                    } else {
+                        continuation.finish()
+                    }
                 }
             }
 
