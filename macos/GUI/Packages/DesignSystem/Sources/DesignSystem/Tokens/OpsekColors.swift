@@ -1,113 +1,135 @@
 import SwiftUI
 
-/// OPSEK semantic color tokens.
+/// OPSEK brand color tokens.
+///
+/// Hex values come directly from https://www.opsek.io CSS — they are the
+/// **official** OPSEK palette and must not be modified to "look nicer".
+/// If a value here ever needs to change, change it at opsek.io first and
+/// then mirror it here so the marketing site and the app stay in sync.
 ///
 /// Tokens are auto-theme: every surface and text colour resolves at render
-/// time to a hand-tuned light or dark value via `Color(light:dark:)`. We
-/// don't auto-invert — both modes were designed deliberately so neither
-/// feels like a fallback.
+/// time to a light or dark value via `Color(light:dark:)`. We don't
+/// auto-invert — both modes were designed deliberately so neither feels
+/// like a fallback.
 ///
 /// Palette intent (see `.impeccable.md` for the brief):
-///   - **Neutrals are tinted**: warm (hue 60) in light, cool (hue 250) in
-///     dark. The hint is subtle (chroma ≤ 0.012) but creates subconscious
-///     cohesion between brand and surfaces.
-///   - **Primary action is slate-blue, not red**. Novice users reach for
-///     "Apply" hundreds of times; alarming them on every click would
-///     destroy the calm tone. Red is reserved for destructive actions
-///     only (Restore, Purge, Reset).
-///   - **OPSEK red lives on as `danger` and `brand`**, used sparingly so
-///     it keeps its power.
+///   - **Primary brand is orange `#F87414`**, not red. The OPSEK iris in
+///     the logo is orange; mirroring that in the app keeps brand identity
+///     consistent.
+///   - **Primary action is the same orange** so novice users immediately
+///     associate "click here" with the brand. The previous slate-blue
+///     was correct in spirit (calm) but disconnected from the visual
+///     identity. Hover deepens the orange to `#FF5400` (the saturated
+///     CTA variant on the marketing site).
+///   - **Danger / destructive actions use coral red `#FD495C`**, the
+///     same red opsek.io uses for error states. Reserved for Restore,
+///     Purge, Reset, Paranoid Mode. No pulsing.
+///   - **Dark surfaces** trace `#15191A → #202728` (same scale as the
+///     marketing site). **Light surfaces** are a warm off-white tuned
+///     to make the orange sing without burning eyes.
 public enum OpsekColors {
     // MARK: - Surfaces
 
-    /// Page background. Warm off-white in light, cool ink in dark.
+    /// Page background. Warm off-white in light, deep ink in dark.
     public static let background = Color(
-        light: hex(0xFAFAF8),       // ≈ oklch(0.98 0.004 60)
-        dark:  hex(0x111319)        // ≈ oklch(0.17 0.008 250)
+        light: hex(0xFAFAF7),       // warm off-white
+        dark:  hex(0x15191A)        // opsek.io main dark surface
     )
 
     /// Card / panel background, one step elevated from `background`.
     public static let surface = Color(
-        light: hex(0xF2F2EE),       // ≈ oklch(0.965 0.004 60)
-        dark:  hex(0x191C24)        // ≈ oklch(0.21 0.008 250)
+        light: hex(0xF2F1ED),       // slightly warmer than background
+        dark:  hex(0x181D1D)        // opsek.io darker surface variant
     )
 
     /// Modal sheets, popovers, the highest surface elevation.
     public static let surfaceElevated = Color(
         light: hex(0xFFFFFF),
-        dark:  hex(0x1F232D)        // ≈ oklch(0.25 0.008 250)
+        dark:  hex(0x202728)        // opsek.io elevated surface
     )
 
-    /// Use sparingly for non-modal overlays (eg. focus rings on inputs).
+    /// Use for non-modal overlays (focus rings on inputs, sticky chips).
     public static let surfaceOverlay = Color(
-        light: hex(0xECECE6),
-        dark:  hex(0x2B303C)
+        light: hex(0xE8E7E2),
+        dark:  hex(0x2A3133)
     )
 
     // MARK: - Text
 
     public static let textPrimary = Color(
-        light: hex(0x2A2D35),       // ≈ oklch(0.22 0.01 270)
-        dark:  hex(0xF1F1ED)        // ≈ oklch(0.96 0.005 60)
+        light: hex(0x15191A),       // same slate as the logo wordmark
+        dark:  hex(0xFFFFFF)        // opsek.io white text
     )
 
     public static let textSecondary = Color(
-        light: hex(0x5F636E),       // ≈ oklch(0.45 0.012 270)
-        dark:  hex(0xA8ADB8)        // ≈ oklch(0.72 0.008 250)
+        light: hex(0x364153),       // opsek.io secondary slate
+        dark:  hex(0xCDCDCD)        // opsek.io muted light grey
     )
 
     public static let textMuted = Color(
-        light: hex(0x8C9099),
-        dark:  hex(0x787E89)        // ≈ oklch(0.55 0.008 250)
+        light: hex(0x6B7280),
+        dark:  hex(0x7E8689)
     )
 
     // MARK: - Borders & dividers
 
     public static let border = Color(
-        light: hex(0xDEDED8),
-        dark:  hex(0x363B47)
+        light: hex(0xDEDDD7),
+        dark:  hex(0x2A3133)
     )
 
     public static let divider = Color(
-        light: hex(0xEAEAE4),
-        dark:  hex(0x232732)
+        light: hex(0xEAE9E3),
+        dark:  hex(0x1F2526)
     )
 
-    // MARK: - Action colours
+    // MARK: - Brand & action colours
     //
-    // `actionPrimary` is the calming slate-blue used for Apply / Confirm /
-    // Continue. It carries the affordance weight without raising the
-    // alarm. `accent` is the OPSEK red — same value in light and dark —
-    // reserved for brand moments and destructive actions.
+    // The OPSEK orange IS the primary action color across the app. Same
+    // value in light and dark so the brand stays recognisable in both
+    // modes. Hover deepens to the saturated marketing-site orange.
 
-    public static let actionPrimary = Color(
-        light: hex(0x2E3F66),       // ≈ oklch(0.42 0.10 250)
-        dark:  hex(0x6B82B2)        // ≈ oklch(0.62 0.10 250)
+    /// Primary brand orange — used for the iris logo, primary CTAs and
+    /// any high-emphasis UI element. Hex matches opsek.io exactly.
+    public static let accent = Color(hex: 0xF87414)
+
+    /// Hover / active state for `accent`. Matches opsek.io's CTA hover.
+    public static let accentHover = Color(hex: 0xFF5400)
+
+    /// Lighter orange for tints (selected-row backgrounds, soft badges).
+    public static let accentMuted = Color(hex: 0xFA9852)
+
+    /// Very light orange wash for backgrounds (info callouts in light
+    /// mode). In dark mode, fall back to the elevated surface tinted
+    /// orange so we don't blow out the contrast.
+    public static let accentWash = Color(
+        light: hex(0xFEF0E6),
+        dark:  hex(0x2A2018)
     )
 
-    public static let actionPrimaryHover = Color(
-        light: hex(0x243454),
-        dark:  hex(0x8198C6)
-    )
+    /// Alias kept for backwards-compat with the previous "actionPrimary"
+    /// API in the codebase. Resolves to the brand orange.
+    public static let actionPrimary = accent
+    public static let actionPrimaryHover = accentHover
 
-    /// OPSEK signature red. Only ever a brand or destructive-action signal.
-    public static let accent = Color(hex: 0xE63946)
-    public static let accentMuted = Color(hex: 0x8B1E2A)
-
-    /// Alias used by destructive controls. Same value as `accent`.
-    public static let danger = accent
-
-    // MARK: - Semantic state (light/dark tuned)
+    // MARK: - Semantic state
 
     public static let success = Color(
-        light: hex(0x2E7D5B),       // ≈ oklch(0.52 0.10 145)
-        dark:  hex(0x4FB07B)        // ≈ oklch(0.66 0.13 145)
+        light: hex(0x2E7D5B),
+        dark:  hex(0x4FB07B)
     )
 
     public static let warning = Color(
         light: hex(0xB7791F),
         dark:  hex(0xE0A246)
     )
+
+    /// Destructive / failure state. Coral red matches opsek.io's error
+    /// colour. Reserved for Restore, Purge, Reset, Paranoid Mode and
+    /// anything actually irreversible.
+    public static let danger = Color(hex: 0xFD495C)
+
+    public static let dangerMuted = Color(hex: 0xFB2C36)
 
     public static let info = Color(
         light: hex(0x2960A8),
@@ -117,16 +139,27 @@ public enum OpsekColors {
 
 // MARK: - Color helpers
 
+private let dynamicProviderCounter = ManagedCounter()
+
 extension Color {
     /// Returns a colour that picks `light` in light appearance and `dark`
-    /// in dark appearance. Wraps `NSColor.dynamicProvider` so SwiftUI
-    /// re-evaluates whenever the system appearance toggles.
+    /// in dark appearance. Backed by `NSColor.init(name:dynamicProvider:)`
+    /// with a unique stable name — the name is required by AppKit's cache
+    /// to invoke the provider on every appearance change. The dark check
+    /// matches `appearance.name` directly because `bestMatch(from:)`
+    /// returns nil for non-listed appearances and produced false negatives
+    /// on some accessibility variants.
     init(light: Color, dark: Color) {
-        self = Color(nsColor: NSColor(name: nil) { appearance in
-            let isDark = appearance.bestMatch(
-                from: [.darkAqua, .vibrantDark, .accessibilityHighContrastDarkAqua, .accessibilityHighContrastVibrantDark]
-            ) != nil
-            return isDark ? NSColor(dark) : NSColor(light)
+        let id = dynamicProviderCounter.next()
+        let name = NSColor.Name("opsek.dynamic.\(id)")
+        self = Color(nsColor: NSColor(name: name) { appearance in
+            let darkNames: Set<NSAppearance.Name> = [
+                .darkAqua,
+                .vibrantDark,
+                .accessibilityHighContrastDarkAqua,
+                .accessibilityHighContrastVibrantDark
+            ]
+            return darkNames.contains(appearance.name) ? NSColor(dark) : NSColor(light)
         })
     }
 
@@ -141,3 +174,16 @@ extension Color {
 
 @inline(__always)
 private func hex(_ value: UInt32) -> Color { Color(hex: value) }
+
+/// Thread-safe counter for naming dynamic NSColors. Each `Color(light:dark:)`
+/// gets its own NSColor name so AppKit's name-based cache invokes the
+/// dynamic provider on every appearance change.
+private final class ManagedCounter: @unchecked Sendable {
+    private var value: UInt64 = 0
+    private let lock = NSLock()
+    func next() -> UInt64 {
+        lock.lock(); defer { lock.unlock() }
+        value &+= 1
+        return value
+    }
+}
