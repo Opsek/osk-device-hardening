@@ -1,10 +1,20 @@
 import SwiftUI
 
-/// Standard CTA button. Used for non-destructive primary actions.
+/// The default call-to-action button across the app: "Apply", "Continue",
+/// "Run check", "Generate profile". Carries the affordance weight via the
+/// `actionPrimary` slate-blue, not OPSEK red — novice users press these
+/// buttons constantly, alarming them on every click would undo the calm
+/// clinical tone (see `.impeccable.md`).
+///
+/// Use `DangerButton` for destructive actions (Restore, Purge, Reset) and
+/// for the rare "Paranoid Mode" hero CTA.
 public struct PrimaryButton: View {
     private let title: String
     private let systemImage: String?
     private let action: () -> Void
+
+    @State private var isHovering = false
+    @State private var isPressed = false
 
     public init(_ title: String, systemImage: String? = nil, action: @escaping () -> Void) {
         self.title = title
@@ -17,6 +27,52 @@ public struct PrimaryButton: View {
             HStack(spacing: OpsekSpacing.sm) {
                 if let systemImage {
                     Image(systemName: systemImage)
+                        .font(.system(size: 13, weight: .medium))
+                }
+                Text(title)
+                    .font(OpsekTypography.labelMedium)
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, OpsekSpacing.lg)
+            .padding(.vertical, OpsekSpacing.md)
+            .background(
+                RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
+                    .fill(isHovering ? OpsekColors.actionPrimaryHover : OpsekColors.actionPrimary)
+            )
+            .opacity(isPressed ? 0.92 : 1.0)
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
+        .pressEvents(
+            onPress: { isPressed = true },
+            onRelease: { isPressed = false }
+        )
+        .animation(.easeOut(duration: 0.15), value: isHovering)
+    }
+}
+
+/// Secondary action — same shape, neutral surface, used for "Cancel",
+/// "Skip", "Later" and any non-primary action that sits next to a
+/// PrimaryButton.
+public struct SecondaryButton: View {
+    private let title: String
+    private let systemImage: String?
+    private let action: () -> Void
+
+    @State private var isHovering = false
+
+    public init(_ title: String, systemImage: String? = nil, action: @escaping () -> Void) {
+        self.title = title
+        self.systemImage = systemImage
+        self.action = action
+    }
+
+    public var body: some View {
+        Button(action: action) {
+            HStack(spacing: OpsekSpacing.sm) {
+                if let systemImage {
+                    Image(systemName: systemImage)
+                        .font(.system(size: 13, weight: .medium))
                 }
                 Text(title)
                     .font(OpsekTypography.labelMedium)
@@ -25,22 +81,51 @@ public struct PrimaryButton: View {
             .padding(.horizontal, OpsekSpacing.lg)
             .padding(.vertical, OpsekSpacing.md)
             .background(
-                RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
-                    .fill(OpsekColors.surfaceElevated)
+                RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
+                    .fill(isHovering ? OpsekColors.surfaceOverlay : OpsekColors.surfaceElevated)
                     .overlay(
-                        RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
+                        RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
                             .stroke(OpsekColors.border, lineWidth: 1)
                     )
             )
         }
         .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
+        .animation(.easeOut(duration: 0.15), value: isHovering)
     }
 }
 
-#Preview("PrimaryButton") {
+// MARK: - Press tracking
+
+private struct PressEventsModifier: ViewModifier {
+    let onPress: () -> Void
+    let onRelease: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { _ in onPress() }
+                    .onEnded { _ in onRelease() }
+            )
+    }
+}
+
+private extension View {
+    func pressEvents(onPress: @escaping () -> Void, onRelease: @escaping () -> Void) -> some View {
+        modifier(PressEventsModifier(onPress: onPress, onRelease: onRelease))
+    }
+}
+
+#Preview("Primary + Secondary") {
     VStack(spacing: OpsekSpacing.md) {
-        PrimaryButton("Run audit", systemImage: "checkmark.shield") {}
-        PrimaryButton("Open snapshots") {}
+        PrimaryButton("Apply protections", systemImage: "checkmark.shield") {}
+        PrimaryButton("Run security check") {}
+        SecondaryButton("Skip for now") {}
+        HStack {
+            SecondaryButton("Cancel") {}
+            PrimaryButton("Continue") {}
+        }
     }
     .padding(OpsekSpacing.xl)
     .background(OpsekColors.background)
