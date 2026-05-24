@@ -31,7 +31,10 @@ struct QuickAuditStep: View {
 
             Spacer()
 
-            HStack {
+            HStack(alignment: .center) {
+                Text("Optional — you can run the check later from the Dashboard.")
+                    .font(OpsekTypography.caption)
+                    .foregroundStyle(OpsekColors.textMuted)
                 Spacer()
                 Button(auditOutput == nil ? "Run quick audit" : "Run again", action: onRunAudit)
                     .buttonStyle(.plain)
