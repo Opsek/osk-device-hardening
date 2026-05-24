@@ -51,15 +51,25 @@ struct RootView: View {
     // MARK: - Sidebar
 
     private var sidebar: some View {
-        List(selection: $selection) {
-            ForEach(SidebarSection.allCases, id: \.self) { section in
-                Label(section.localizedTitle, systemImage: section.systemImage)
-                    .tag(section)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                OpsekLogo(height: 22)
+                Spacer()
             }
+            .padding(.horizontal, OpsekSpacing.md)
+            .padding(.top, OpsekSpacing.lg)
+            .padding(.bottom, OpsekSpacing.md)
+
+            List(selection: $selection) {
+                ForEach(SidebarSection.allCases, id: \.self) { section in
+                    Label(section.localizedTitle, systemImage: section.systemImage)
+                        .tag(section)
+                }
+            }
+            .listStyle(.sidebar)
         }
-        .listStyle(.sidebar)
-        .navigationTitle(String(localized: L.App.title))
-        .frame(minWidth: 200)
+        .navigationTitle("")
+        .frame(minWidth: 220)
     }
 
     // MARK: - Detail content
