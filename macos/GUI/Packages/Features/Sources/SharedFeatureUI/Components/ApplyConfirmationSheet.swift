@@ -3,14 +3,15 @@ import Domain
 import DesignSystem
 
 /// Pre-apply modal: "Create a snapshot before applying?" with three actions
-/// (Yes / No / Cancel) and a "Don't ask again" checkbox that persists the
-/// choice via the parent ViewModel.
+/// (Skip / Cancel / Create) and a "Don't ask again" checkbox. Consolidated
+/// from the previously-duplicated DashboardFeature and ModulesFeature
+/// versions; the only difference between callers is the title.
 public struct ApplyConfirmationSheet: View {
     public struct Context: Equatable {
-        public let profileLabel: String
+        public let title: String
         public let plannedSnapshotPath: URL
-        public init(profileLabel: String, plannedSnapshotPath: URL) {
-            self.profileLabel = profileLabel
+        public init(title: String, plannedSnapshotPath: URL) {
+            self.title = title
             self.plannedSnapshotPath = plannedSnapshotPath
         }
     }
@@ -37,7 +38,7 @@ public struct ApplyConfirmationSheet: View {
                 Image(systemName: "clock.arrow.circlepath")
                     .font(.title2)
                     .foregroundStyle(OpsekColors.accent)
-                Text("Apply \(context.profileLabel)")
+                Text(context.title)
                     .font(OpsekTypography.titleMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
             }
@@ -112,7 +113,7 @@ public struct ApplyConfirmationSheet: View {
 #Preview {
     ApplyConfirmationSheet(
         context: .init(
-            profileLabel: "Recommended",
+            title: "Apply Recommended",
             plannedSnapshotPath: URL(fileURLWithPath: "/var/backups/macos_hardening/backup_20260524_103045")
         ),
         onChoice: { _, _ in },

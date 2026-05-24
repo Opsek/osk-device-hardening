@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import Core
 import Domain
+import SharedFeatureUI
 
 /// Drives the Security Dashboard. Owns the audit state, the user-selected
 /// apply options (lockdown, dry-run), the in-flight apply, and the pre-apply
@@ -19,8 +20,10 @@ public final class DashboardViewModel: ObservableObject {
     @Published public private(set) var auditError: String?
 
     @Published public private(set) var isApplying: Bool = false
-    @Published public private(set) var applyLog: String = ""
+    @Published public private(set) var applyLog: [LogLine] = []
     @Published public private(set) var applyError: String?
+
+    private let logBuffer = LogBuffer()
 
     @Published public var lockdownEnabled: Bool = false
 
@@ -134,7 +137,8 @@ public final class DashboardViewModel: ObservableObject {
 
     public func apply(_ request: HardeningRequest) async {
         isApplying = true
-        applyLog = ""
+        logBuffer.reset()
+        applyLog = []
         applyError = nil
         defer { isApplying = false }
 
@@ -142,11 +146,19 @@ public final class DashboardViewModel: ObservableObject {
             for try await chunk in applyHardening(request) {
                 switch chunk {
                 case .stdout(let text), .stderr(let text):
-                    applyLog.append(ANSIStripper.strip(text))
+                    if logBuffer.appendChunk(ANSIStripper.strip(text)) {
+                        applyLog = logBuffer.lines
+                    }
                 }
+            }
+            if logBuffer.finalize() {
+                applyLog = logBuffer.lines
             }
             await refreshAudit()
         } catch {
+            if logBuffer.finalize() {
+                applyLog = logBuffer.lines
+            }
             applyError = error.localizedDescription
         }
     }

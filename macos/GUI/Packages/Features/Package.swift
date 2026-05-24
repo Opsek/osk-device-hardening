@@ -5,6 +5,7 @@ let package = Package(
     name: "Features",
     platforms: [.macOS(.v13)],
     products: [
+        .library(name: "SharedFeatureUI", targets: ["SharedFeatureUI"]),
         .library(name: "SettingsFeature", targets: ["SettingsFeature"]),
         .library(name: "DashboardFeature", targets: ["DashboardFeature"]),
         .library(name: "ModulesFeature", targets: ["ModulesFeature"]),
@@ -20,20 +21,24 @@ let package = Package(
     ],
     targets: [
         .target(
+            name: "SharedFeatureUI",
+            dependencies: ["Core", "Domain", "DesignSystem"]
+        ),
+        .target(
             name: "SettingsFeature",
             dependencies: ["Core", "Domain", "DesignSystem", "Localization"]
         ),
         .target(
             name: "DashboardFeature",
-            dependencies: ["Core", "Domain", "DesignSystem", "Localization"]
+            dependencies: ["Core", "Domain", "DesignSystem", "Localization", "SharedFeatureUI"]
         ),
         .target(
             name: "ModulesFeature",
-            dependencies: ["Core", "Domain", "DesignSystem", "Localization"]
+            dependencies: ["Core", "Domain", "DesignSystem", "Localization", "SharedFeatureUI"]
         ),
         .target(
             name: "SnapshotsFeature",
-            dependencies: ["Core", "Domain", "DesignSystem", "Localization"]
+            dependencies: ["Core", "Domain", "DesignSystem", "Localization", "SharedFeatureUI"]
         ),
         .target(
             name: "OnboardingFeature",
@@ -42,6 +47,10 @@ let package = Package(
         .target(
             name: "MDMFeature",
             dependencies: ["Core", "Domain", "DesignSystem", "Localization"]
+        ),
+        .testTarget(
+            name: "SharedFeatureUITests",
+            dependencies: ["SharedFeatureUI"]
         ),
         .testTarget(
             name: "SettingsFeatureTests",

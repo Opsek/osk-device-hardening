@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import Core
 import Domain
+import SharedFeatureUI
 
 /// Drives the Modules tab. Holds the per-module toggle state, the user-
 /// triggered presets (Recommended / Paranoid / Reset), and the in-flight
@@ -10,8 +11,10 @@ import Domain
 public final class ModulesViewModel: ObservableObject {
     @Published public private(set) var selectedIDs: Set<String> = ModuleCatalog.recommendedSelection
     @Published public private(set) var isApplying: Bool = false
-    @Published public private(set) var applyLog: String = ""
+    @Published public private(set) var applyLog: [LogLine] = []
     @Published public private(set) var applyError: String?
+
+    private let logBuffer = LogBuffer()
 
     @Published public private(set) var pendingApply: PendingApply?
 
@@ -123,7 +126,8 @@ public final class ModulesViewModel: ObservableObject {
 
     private func runApply(backup: BackupBehavior) async {
         isApplying = true
-        applyLog = ""
+        logBuffer.reset()
+        applyLog = []
         applyError = nil
         defer { isApplying = false }
 
@@ -143,10 +147,18 @@ public final class ModulesViewModel: ObservableObject {
             for try await chunk in applyCustom(request) {
                 switch chunk {
                 case .stdout(let text), .stderr(let text):
-                    applyLog.append(ANSIStripper.strip(text))
+                    if logBuffer.appendChunk(ANSIStripper.strip(text)) {
+                        applyLog = logBuffer.lines
+                    }
                 }
             }
+            if logBuffer.finalize() {
+                applyLog = logBuffer.lines
+            }
         } catch {
+            if logBuffer.finalize() {
+                applyLog = logBuffer.lines
+            }
             applyError = error.localizedDescription
         }
     }

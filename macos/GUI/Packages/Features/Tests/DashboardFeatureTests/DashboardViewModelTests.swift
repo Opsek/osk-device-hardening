@@ -37,7 +37,7 @@ final class DashboardViewModelTests: XCTestCase {
         let auditor = StubAuditor()
         let vm = makeViewModel(auditor: auditor, hardener: hardener)
         await vm.apply(HardeningRequest(profile: .recommended))
-        XCTAssertEqual(vm.applyLog, "starting\nstep 1\nwarning: minor\n")
+        XCTAssertEqual(vm.applyLog.map(\.text), ["starting", "step 1", "warning: minor"])
         XCTAssertEqual(hardener.receivedRequest?.profile, .recommended)
     }
 

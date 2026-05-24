@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import Core
 import Domain
+import SharedFeatureUI
 
 /// Drives the Snapshots tab: lists snapshots, surfaces the restore flow
 /// (with confirmation managed by the view) and exposes a one-click purge
@@ -13,9 +14,11 @@ public final class SnapshotsViewModel: ObservableObject {
     @Published public private(set) var loadError: String?
 
     @Published public private(set) var isRestoring: Bool = false
-    @Published public private(set) var restoreLog: String = ""
+    @Published public private(set) var restoreLog: [LogLine] = []
     @Published public private(set) var restoreError: String?
     @Published public private(set) var activeRestoreID: Snapshot.ID?
+
+    private let logBuffer = LogBuffer()
 
     @Published public private(set) var isPurging: Bool = false
     @Published public private(set) var purgeMessage: String?
@@ -69,7 +72,8 @@ public final class SnapshotsViewModel: ObservableObject {
             return
         }
         isRestoring = true
-        restoreLog = ""
+        logBuffer.reset()
+        restoreLog = []
         restoreError = nil
         activeRestoreID = snapshot.id
         defer {
@@ -81,11 +85,19 @@ public final class SnapshotsViewModel: ObservableObject {
             for try await chunk in restoreSnapshot(snapshot) {
                 switch chunk {
                 case .stdout(let text), .stderr(let text):
-                    restoreLog.append(ANSIStripper.strip(text))
+                    if logBuffer.appendChunk(ANSIStripper.strip(text)) {
+                        restoreLog = logBuffer.lines
+                    }
                 }
+            }
+            if logBuffer.finalize() {
+                restoreLog = logBuffer.lines
             }
             await refresh()
         } catch {
+            if logBuffer.finalize() {
+                restoreLog = logBuffer.lines
+            }
             restoreError = error.localizedDescription
         }
     }

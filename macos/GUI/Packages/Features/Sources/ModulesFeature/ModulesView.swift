@@ -1,6 +1,7 @@
 import SwiftUI
 import Domain
 import DesignSystem
+import SharedFeatureUI
 
 public struct ModulesView: View {
     @StateObject private var viewModel: ModulesViewModel
@@ -32,12 +33,11 @@ public struct ModulesView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpsekColors.background)
         .sheet(item: pendingApplyBinding) { pending in
-            // Reuse the same ApplyConfirmationSheet contract as the dashboard;
-            // ModulesFeature can't depend on DashboardFeature, so inline a
-            // local copy of the modal here (kept intentionally small).
-            ModulesApplyConfirmationSheet(
-                plannedSnapshotPath: pending.plannedSnapshotPath,
-                moduleCount: pending.count,
+            ApplyConfirmationSheet(
+                context: .init(
+                    title: "Apply \(pending.count) selected module\(pending.count == 1 ? "" : "s")",
+                    plannedSnapshotPath: pending.plannedSnapshotPath
+                ),
                 onChoice: { behavior, dontAskAgain in
                     Task { await viewModel.confirmPendingApply(behavior: behavior, dontAskAgain: dontAskAgain) }
                 },
@@ -109,7 +109,13 @@ public struct ModulesView: View {
                 }
                 Spacer()
             }
-            LocalLiveLogView(raw: viewModel.applyLog.isEmpty ? "Waiting for output…" : viewModel.applyLog, isStreaming: viewModel.isApplying)
+            LiveLogView(
+                lines: viewModel.applyLog.isEmpty
+                    ? [LogLine(id: 0, text: "Waiting for output…", kind: .plain)]
+                    : viewModel.applyLog,
+                isStreaming: viewModel.isApplying,
+                maxHeight: 280
+            )
             if let error = viewModel.applyError {
                 Text(error)
                     .font(OpsekTypography.caption)

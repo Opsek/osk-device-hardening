@@ -1,6 +1,7 @@
 import SwiftUI
 import Domain
 import DesignSystem
+import SharedFeatureUI
 
 public struct SnapshotsView: View {
     @StateObject private var viewModel: SnapshotsViewModel
@@ -152,18 +153,12 @@ public struct SnapshotsView: View {
                 }
                 Spacer()
             }
-            ScrollView {
-                Text(viewModel.restoreLog.isEmpty ? "Waiting for output…" : viewModel.restoreLog)
-                    .font(OpsekTypography.mono)
-                    .foregroundStyle(OpsekColors.textSecondary)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(OpsekSpacing.md)
-            }
-            .frame(maxHeight: 240)
-            .background(
-                RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
-                    .fill(OpsekColors.background)
+            LiveLogView(
+                lines: viewModel.restoreLog.isEmpty
+                    ? [LogLine(id: 0, text: "Waiting for output…", kind: .plain)]
+                    : viewModel.restoreLog,
+                isStreaming: viewModel.isRestoring,
+                maxHeight: 240
             )
             if let error = viewModel.restoreError {
                 Text(error)

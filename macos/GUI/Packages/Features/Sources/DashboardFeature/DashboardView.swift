@@ -1,6 +1,7 @@
 import SwiftUI
 import Domain
 import DesignSystem
+import SharedFeatureUI
 
 public struct DashboardView: View {
     @StateObject private var viewModel: DashboardViewModel
@@ -42,7 +43,7 @@ public struct DashboardView: View {
         .sheet(item: pendingApplyBinding) { pending in
             ApplyConfirmationSheet(
                 context: .init(
-                    profileLabel: pending.profile.displayName,
+                    title: "Apply \(pending.profile.displayName)",
                     plannedSnapshotPath: pending.plannedSnapshotPath
                 ),
                 onChoice: { behavior, dontAskAgain in
@@ -165,7 +166,9 @@ public struct DashboardView: View {
                 Spacer()
             }
             LiveLogView(
-                raw: viewModel.applyLog.isEmpty ? "Waiting for output…" : viewModel.applyLog,
+                lines: viewModel.applyLog.isEmpty
+                    ? [LogLine(id: 0, text: "Waiting for output…", kind: .plain)]
+                    : viewModel.applyLog,
                 isStreaming: viewModel.isApplying
             )
             if let error = viewModel.applyError {
