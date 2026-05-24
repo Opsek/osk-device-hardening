@@ -45,15 +45,26 @@ let package = Package(
         ),
         .testTarget(
             name: "SettingsFeatureTests",
-            dependencies: ["SettingsFeature"]
+            dependencies: [
+                "SettingsFeature",
+                .product(name: "DomainTesting", package: "Domain")
+            ]
         ),
         .testTarget(
             name: "DashboardFeatureTests",
-            dependencies: ["DashboardFeature", "Domain"]
+            dependencies: [
+                "DashboardFeature",
+                "Domain",
+                .product(name: "DomainTesting", package: "Domain")
+            ]
         ),
         .testTarget(
             name: "OnboardingFeatureTests",
-            dependencies: ["OnboardingFeature", "Domain"]
+            dependencies: [
+                "OnboardingFeature",
+                "Domain",
+                .product(name: "DomainTesting", package: "Domain")
+            ]
         )
     ]
 )

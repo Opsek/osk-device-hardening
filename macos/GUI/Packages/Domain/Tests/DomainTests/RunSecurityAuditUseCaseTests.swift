@@ -1,17 +1,6 @@
 import XCTest
+import DomainTesting
 @testable import Domain
-
-private final class StubAuditor: SecurityAuditing, @unchecked Sendable {
-    var stubbedSummary: SecurityAuditSummary = SecurityAuditSummary(results: [])
-    var stubbedError: Error?
-    private(set) var callCount = 0
-
-    func runAudit() async throws -> SecurityAuditSummary {
-        callCount += 1
-        if let stubbedError { throw stubbedError }
-        return stubbedSummary
-    }
-}
 
 final class RunSecurityAuditUseCaseTests: XCTestCase {
     func testReturnsSummaryAndComputedScore() async throws {

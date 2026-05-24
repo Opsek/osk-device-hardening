@@ -1,49 +1,7 @@
 import XCTest
 import Domain
+import DomainTesting
 @testable import OnboardingFeature
-
-private final class StubPermissionService: PermissionChecking, @unchecked Sendable {
-    var stubbedStatuses: [PermissionRequirement: PermissionStatus] = [:]
-    func status(of requirement: PermissionRequirement) async -> PermissionStatus {
-        stubbedStatuses[requirement] ?? .granted
-    }
-    func statuses(of requirements: [PermissionRequirement]) async -> [PermissionRequirement: PermissionStatus] {
-        var map: [PermissionRequirement: PermissionStatus] = [:]
-        for r in requirements { map[r] = stubbedStatuses[r] ?? .granted }
-        return map
-    }
-}
-
-private final class StubAuditor: SecurityAuditing, @unchecked Sendable {
-    var stubbedSummary = SecurityAuditSummary(results: [])
-    var stubbedError: Error?
-    func runAudit() async throws -> SecurityAuditSummary {
-        if let stubbedError { throw stubbedError }
-        return stubbedSummary
-    }
-}
-
-private final class InMemorySettingsStore: SettingsStoring, @unchecked Sendable {
-    private var current: AppSettings
-    private var continuations: [UUID: AsyncStream<AppSettings>.Continuation] = [:]
-    private let lock = NSLock()
-    init(initial: AppSettings = .default) { self.current = initial }
-    func load() async -> AppSettings { current }
-    func save(_ settings: AppSettings) async throws {
-        current = settings
-        let snap: [AsyncStream<AppSettings>.Continuation] = {
-            lock.lock(); defer { lock.unlock() }; return Array(continuations.values)
-        }()
-        for c in snap { c.yield(settings) }
-    }
-    func observe() -> AsyncStream<AppSettings> {
-        AsyncStream { c in
-            let id = UUID()
-            lock.lock(); continuations[id] = c; lock.unlock()
-            c.yield(current)
-        }
-    }
-}
 
 @MainActor
 final class OnboardingViewModelTests: XCTestCase {

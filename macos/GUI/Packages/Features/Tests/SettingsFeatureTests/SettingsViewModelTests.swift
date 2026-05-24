@@ -1,44 +1,7 @@
 import XCTest
 import Domain
+import DomainTesting
 @testable import SettingsFeature
-
-/// Minimal in-memory SettingsStoring fake used to drive the view model
-/// without touching UserDefaults.
-final class InMemorySettingsStore: SettingsStoring, @unchecked Sendable {
-    private var current: AppSettings
-    private var continuations: [UUID: AsyncStream<AppSettings>.Continuation] = [:]
-    private let lock = NSLock()
-
-    init(initial: AppSettings = .default) {
-        self.current = initial
-    }
-
-    func load() async -> AppSettings { current }
-
-    func save(_ settings: AppSettings) async throws {
-        current = settings
-        let snapshot: [AsyncStream<AppSettings>.Continuation] = {
-            lock.lock(); defer { lock.unlock() }
-            return Array(continuations.values)
-        }()
-        for c in snapshot { c.yield(settings) }
-    }
-
-    func observe() -> AsyncStream<AppSettings> {
-        AsyncStream { continuation in
-            let id = UUID()
-            lock.lock()
-            continuations[id] = continuation
-            lock.unlock()
-            continuation.yield(current)
-            continuation.onTermination = { _ in
-                self.lock.lock()
-                self.continuations.removeValue(forKey: id)
-                self.lock.unlock()
-            }
-        }
-    }
-}
 
 @MainActor
 final class SettingsViewModelTests: XCTestCase {

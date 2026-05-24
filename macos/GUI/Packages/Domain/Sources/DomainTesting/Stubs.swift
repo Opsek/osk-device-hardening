@@ -1,0 +1,128 @@
+import Foundation
+import Domain
+
+/// Stub `SecurityAuditing` that returns a canned summary or throws a
+/// preset error. Tests mutate `stubbedSummary` / `stubbedError` between
+/// invocations to drive view-model branches.
+public final class StubAuditor: SecurityAuditing, @unchecked Sendable {
+    public var stubbedSummary: SecurityAuditSummary = SecurityAuditSummary(results: [])
+    public var stubbedError: Error?
+    public private(set) var callCount = 0
+
+    public init() {}
+
+    public func runAudit() async throws -> SecurityAuditSummary {
+        callCount += 1
+        if let stubbedError { throw stubbedError }
+        return stubbedSummary
+    }
+}
+
+/// Stub `PermissionChecking` returning per-requirement statuses from a
+/// dictionary. Anything not in the dictionary defaults to `.granted` so
+/// tests only have to declare the requirements that should be denied.
+public final class StubPermissionService: PermissionChecking, @unchecked Sendable {
+    public var stubbedStatuses: [PermissionRequirement: PermissionStatus] = [:]
+
+    public init() {}
+
+    public func status(of requirement: PermissionRequirement) async -> PermissionStatus {
+        stubbedStatuses[requirement] ?? .granted
+    }
+
+    public func statuses(of requirements: [PermissionRequirement]) async -> [PermissionRequirement: PermissionStatus] {
+        var map: [PermissionRequirement: PermissionStatus] = [:]
+        for r in requirements {
+            map[r] = stubbedStatuses[r] ?? .granted
+        }
+        return map
+    }
+}
+
+/// Stub `HardeningApplying` that replays canned chunks to the streaming
+/// caller. `receivedRequest` captures the last invocation so tests can
+/// assert that the right profile / options were forwarded.
+public final class StubHardener: HardeningApplying, @unchecked Sendable {
+    public var receivedRequest: HardeningRequest?
+    public var receivedCustomRequest: CustomHardeningRequest?
+    public var stubbedChunks: [ScriptOutputChunk] = []
+    public var stubbedError: Error?
+
+    public init() {}
+
+    public func apply(_ request: HardeningRequest) -> AsyncThrowingStream<ScriptOutputChunk, Error> {
+        receivedRequest = request
+        return makeStream()
+    }
+
+    public func applyCustom(_ request: CustomHardeningRequest) -> AsyncThrowingStream<ScriptOutputChunk, Error> {
+        receivedCustomRequest = request
+        return makeStream()
+    }
+
+    private func makeStream() -> AsyncThrowingStream<ScriptOutputChunk, Error> {
+        let chunks = stubbedChunks
+        let error = stubbedError
+        return AsyncThrowingStream { continuation in
+            for chunk in chunks {
+                continuation.yield(chunk)
+            }
+            if let error {
+                continuation.finish(throwing: error)
+            } else {
+                continuation.finish()
+            }
+        }
+    }
+}
+
+/// Stub `BackupServicing` exposing tweak points for every method tests
+/// care about. Defaults match the empty-system baseline: no snapshots,
+/// a fixed planned path, and no-op restore / delete.
+public final class StubBackupService: BackupServicing, @unchecked Sendable {
+    public var stubbedSnapshots: [Snapshot] = []
+    public var stubbedListError: Error?
+    public var stubbedPlannedPath: URL = URL(fileURLWithPath: "/tmp/ossec-tests/backup_99999999_999999")
+    public var stubbedRestoreError: Error?
+    public var stubbedRestoreChunks: [ScriptOutputChunk] = []
+    public var stubbedDeletedURLs: [URL] = []
+    public var stubbedDeleteError: Error?
+    public private(set) var lastRestoredSnapshotID: URL?
+    public private(set) var lastPurgeCutoff: Date?
+
+    public init() {}
+
+    public func listSnapshots() async throws -> [Snapshot] {
+        if let stubbedListError { throw stubbedListError }
+        return stubbedSnapshots
+    }
+
+    public func plannedSnapshotPath(at date: Date) -> URL { stubbedPlannedPath }
+
+    public func restore(_ snapshot: Snapshot) async throws {
+        lastRestoredSnapshotID = snapshot.id
+        if let stubbedRestoreError { throw stubbedRestoreError }
+    }
+
+    public func restoreStreaming(_ snapshot: Snapshot) -> AsyncThrowingStream<ScriptOutputChunk, Error> {
+        lastRestoredSnapshotID = snapshot.id
+        let chunks = stubbedRestoreChunks
+        let error = stubbedRestoreError
+        return AsyncThrowingStream { continuation in
+            for chunk in chunks {
+                continuation.yield(chunk)
+            }
+            if let error {
+                continuation.finish(throwing: error)
+            } else {
+                continuation.finish()
+            }
+        }
+    }
+
+    public func deleteSnapshots(olderThan date: Date) async throws -> [URL] {
+        lastPurgeCutoff = date
+        if let stubbedDeleteError { throw stubbedDeleteError }
+        return stubbedDeletedURLs
+    }
+}
