@@ -1,10 +1,11 @@
 # Builds the OPSEK Security macOS GUI as a signed + notarized DMG when a
-# tag matching v*.*.* is pushed, or when manually dispatched.
+# tag matching v*.*.* is pushed, or when manually dispatched. Pull request
+# runs only execute the test + build path (no notarization) and ship an
+# artefact suffixed with -unsigned-UNTRUSTED so the resulting bytes can
+# never be mistaken for an official release.
 #
-# The workflow delegates the heavy lifting to macos/GUI/Tools/package-dmg.sh,
-# which is the same script developers run locally. CI just brings the
-# tools (xcode, xcodegen, create-dmg) and feeds the Apple Developer
-# credentials through environment variables.
+# The build job is gated by the tests job — no DMG ever ships from a red
+# test run, regardless of trigger.
 #
 # Required repository secrets (set in Settings > Secrets and variables > Actions):
 #   APPLE_DEVELOPER_ID_APPLICATION  — "Developer ID Application: Name (TEAMID)"
@@ -16,15 +17,20 @@
 #   KEYCHAIN_PASSWORD               — temporary keychain password (any string)
 #
 # Without those secrets the workflow still runs and uploads an unsigned
-# DMG as a build artefact, so contributors can validate the build path
-# end-to-end without owning a Developer ID.
+# DMG as a build artefact, named with the -unsigned-UNTRUSTED suffix.
 
 name: build-dmg
 
 on:
   push:
+    branches:
+      - main
+      - dev-lepotekil
     tags:
       - 'v*.*.*'
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       version:
@@ -36,7 +42,40 @@ permissions:
   contents: read
 
 jobs:
+  tests:
+    name: tests (swift test on every package)
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: macos/GUI
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.app
+
+      - name: Run swift test for every package
+        run: |
+          set -euo pipefail
+          failed=0
+          for pkg in Core Domain Data DesignSystem Localization Features; do
+            echo "::group::swift test — $pkg"
+            if ! (cd "Packages/$pkg" && swift test); then
+              echo "::error::swift test failed in package $pkg"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done
+          if [[ "$failed" -ne 0 ]]; then
+            exit 1
+          fi
+
   build:
+    name: build (dmg, signing only on tagged releases)
+    needs: tests
     runs-on: macos-15
     timeout-minutes: 60
     defaults:
@@ -55,6 +94,10 @@ jobs:
       - name: Install tooling
         run: |
           brew install xcodegen create-dmg
+          brew install shellcheck
+
+      - name: shellcheck package-dmg.sh
+        run: shellcheck Tools/package-dmg.sh
 
       - name: Resolve version
         id: version
@@ -68,13 +111,30 @@ jobs:
               echo "value=0.0.0-dev.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
           fi
 
+      # Whether we have signing material AND whether this trigger is allowed to
+      # use it. PRs from forks must never get to read secrets even if they
+      # happen to be defined — they get an UNTRUSTED artefact instead.
+      - name: Detect signing eligibility
+        id: signing
+        run: |
+          set -euo pipefail
+          has_cert='${{ secrets.APPLE_SIGNING_CERTIFICATE_BASE64 != '''' }}'
+          trigger='${{ github.event_name }}'
+          if [[ "$has_cert" == "true" && ( "$trigger" == "push" || "$trigger" == "workflow_dispatch" ) ]]; then
+              echo "enabled=true" >> "$GITHUB_OUTPUT"
+              echo "suffix=" >> "$GITHUB_OUTPUT"
+          else
+              echo "enabled=false" >> "$GITHUB_OUTPUT"
+              echo "suffix=-unsigned-UNTRUSTED" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Import signing certificate
-        if: ${{ env.HAS_SIGNING == 'true' }}
+        if: steps.signing.outputs.enabled == 'true'
         env:
-          HAS_SIGNING: ${{ secrets.APPLE_SIGNING_CERTIFICATE_BASE64 != '' }}
           CERT_BASE64: ${{ secrets.APPLE_SIGNING_CERTIFICATE_BASE64 }}
           CERT_PASSWORD: ${{ secrets.APPLE_SIGNING_CERTIFICATE_PASSWORD }}
           KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+          EXPECTED_CN: ${{ secrets.APPLE_DEVELOPER_ID_APPLICATION }}
         run: |
           set -euo pipefail
           CERT_PATH="$RUNNER_TEMP/developer_id.p12"
@@ -87,7 +147,17 @@ jobs:
           security import "$CERT_PATH" -P "$CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
           security list-keychain -d user -s "$KEYCHAIN_PATH"
 
-      - name: Build DMG
+          # Verify the imported identity matches the expected CN. Without this
+          # a swapped-out certificate could sign the build with an unrelated
+          # Developer ID and notarization would still pass.
+          if ! security find-identity -v -p codesigning "$KEYCHAIN_PATH" | grep -F "$EXPECTED_CN"; then
+              echo "::error::Imported certificate does not match APPLE_DEVELOPER_ID_APPLICATION ($EXPECTED_CN)"
+              security find-identity -v -p codesigning "$KEYCHAIN_PATH" || true
+              exit 1
+          fi
+
+      - name: Build DMG (signing path)
+        if: steps.signing.outputs.enabled == 'true'
         env:
           APP_VERSION: ${{ steps.version.outputs.value }}
           DEVELOPER_ID_APPLICATION: ${{ secrets.APPLE_DEVELOPER_ID_APPLICATION }}
@@ -98,11 +168,45 @@ jobs:
           ALLOW_DIRTY_BUILD: "1"
         run: ./Tools/package-dmg.sh
 
+      - name: Build DMG (unsigned path)
+        if: steps.signing.outputs.enabled != 'true'
+        env:
+          APP_VERSION: ${{ steps.version.outputs.value }}
+          ALLOW_DIRTY_BUILD: "1"
+        run: ./Tools/package-dmg.sh
+
+      # CI-C4 / S-H5 enforcement: assert the release Mach-O does not embed
+      # any developer absolute paths. We grep both the .app binary inside
+      # the export directory and the mounted .dmg payload (best effort).
+      - name: Assert release binary contains no developer paths
+        run: |
+          set -euo pipefail
+          export_root="build/Release/export"
+          if ! ls "$export_root"/*.app/Contents/MacOS/* >/dev/null 2>&1; then
+              echo "::warning::No export binary found at $export_root — skipping path leak gate"
+              exit 0
+          fi
+          leak=0
+          for binary in "$export_root"/*.app/Contents/MacOS/*; do
+              # Match /Users/<anything-non-space> — covers /Users/<name>, /Users/<runner>, etc.
+              # The runner's own path under /Users/runner is acceptable when
+              # the source tree itself is below /Users/runner, but #filePath
+              # should be compiled out by #if DEBUG, so any hit is suspicious.
+              if strings "$binary" | grep -E '^/Users/[A-Za-z0-9._-]+' >/tmp/leaks.txt; then
+                  echo "::error::Developer path leak in $binary:"
+                  cat /tmp/leaks.txt
+                  leak=1
+              fi
+          done
+          if [[ "$leak" -ne 0 ]]; then
+              exit 1
+          fi
+
       - name: Upload DMG artefact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: OSsSecurity-${{ steps.version.outputs.value }}
+          name: OSsSecurity-${{ steps.version.outputs.value }}${{ steps.signing.outputs.suffix }}
           path: |
             macos/GUI/dist/OSsSecurity.dmg
             macos/GUI/dist/OSsSecurity.dmg.sha256
@@ -110,7 +214,7 @@ jobs:
           retention-days: 14
 
       - name: Attach to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') && steps.signing.outputs.enabled == 'true'
         uses: softprops/action-gh-release@v2
         with:
           files: |

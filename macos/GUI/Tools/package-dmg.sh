@@ -163,12 +163,31 @@ create-dmg \
 # ─── Stage 8: notarize + staple + checksum ────────────────────────────────────
 log "Stage 8/8 — notarize, staple, checksum"
 if [[ "$NOTARY_AVAILABLE" == "1" ]]; then
-    log "Submitting to Apple notary service…"
-    xcrun notarytool submit "$DMG_PATH" \
-        --apple-id "$NOTARY_APPLE_ID" \
-        --team-id "$NOTARY_TEAM_ID" \
-        --password "$NOTARY_PASSWORD" \
-        --wait
+    # Apple's notary service occasionally returns transient failures
+    # ("Could not connect", 500s, intermittent timeouts). Retry up to
+    # NOTARY_RETRIES times with exponential backoff before giving up.
+    notary_attempts="${NOTARY_RETRIES:-3}"
+    notary_sleep=20
+    notary_ok=0
+    for attempt in $(seq 1 "$notary_attempts"); do
+        log "Submitting to Apple notary service… (attempt $attempt/$notary_attempts)"
+        if xcrun notarytool submit "$DMG_PATH" \
+            --apple-id "$NOTARY_APPLE_ID" \
+            --team-id "$NOTARY_TEAM_ID" \
+            --password "$NOTARY_PASSWORD" \
+            --wait; then
+            notary_ok=1
+            break
+        fi
+        if [[ "$attempt" -lt "$notary_attempts" ]]; then
+            warn "notarytool submit failed; retrying in ${notary_sleep}s"
+            sleep "$notary_sleep"
+            notary_sleep=$(( notary_sleep * 2 ))
+        fi
+    done
+    if [[ "$notary_ok" -ne 1 ]]; then
+        fail "notarytool submit failed after $notary_attempts attempts."
+    fi
 
     log "Stapling notarization ticket"
     xcrun stapler staple "$DMG_PATH"
