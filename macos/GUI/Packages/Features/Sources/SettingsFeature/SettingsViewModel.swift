@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import Core
 import Domain
 
 /// Drives the Settings screen. Owns the in-flight `AppSettings` value,
@@ -8,8 +9,13 @@ import Domain
 @MainActor
 public final class SettingsViewModel: ObservableObject {
     @Published public private(set) var settings: AppSettings
+    /// Last persistence error surfaced to the UI. Cleared on the next
+    /// successful save. Used by the Settings screen to flash a banner so
+    /// the user does not silently lose preferences.
+    @Published public private(set) var lastPersistError: String?
 
     private let store: SettingsStoring
+    private let logger = AppLogger(category: .settings)
     private var observationTask: Task<Void, Never>?
 
     public init(store: SettingsStoring, initialSettings: AppSettings = .default) {
@@ -60,8 +66,14 @@ public final class SettingsViewModel: ObservableObject {
     }
 
     private func persist(_ value: AppSettings) {
-        Task { [store] in
-            try? await store.save(value)
+        Task { [store, logger] in
+            do {
+                try await store.save(value)
+                await MainActor.run { self.lastPersistError = nil }
+            } catch {
+                logger.error("Settings persistence failed: \(error.localizedDescription)")
+                await MainActor.run { self.lastPersistError = error.localizedDescription }
+            }
         }
     }
 

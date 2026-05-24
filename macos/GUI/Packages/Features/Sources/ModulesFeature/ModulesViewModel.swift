@@ -25,6 +25,7 @@ public final class ModulesViewModel: ObservableObject {
     private let applyCustom: ApplyCustomModulesUseCase
     private let backupService: BackupServicing
     private let settingsStore: SettingsStoring
+    private let logger = AppLogger(category: .settings)
 
     private var settingsTask: Task<Void, Never>?
 
@@ -164,6 +165,10 @@ public final class ModulesViewModel: ObservableObject {
     private func mutateSettings(_ change: (inout AppSettings) -> Void) async {
         var next = settings
         change(&next)
-        try? await settingsStore.save(next)
+        do {
+            try await settingsStore.save(next)
+        } catch {
+            logger.error("Modules settings persistence failed: \(error.localizedDescription)")
+        }
     }
 }

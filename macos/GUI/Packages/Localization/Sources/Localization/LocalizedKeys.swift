@@ -69,6 +69,10 @@ public enum L {
             public static let title = LocalizedStringResource("settings.tab.placeholder.title", bundle: .atURL(Bundle.module.bundleURL))
             public static let body = LocalizedStringResource("settings.tab.placeholder.body", bundle: .atURL(Bundle.module.bundleURL))
         }
+
+        public enum PersistError {
+            public static let title = LocalizedStringResource("settings.persistError.title", bundle: .atURL(Bundle.module.bundleURL))
+        }
     }
 
     public enum Permissions {
@@ -129,6 +133,7 @@ public enum LocalizedKeyRegistry {
         "settings.behavior.apply.confirmParanoid",
         "settings.tab.placeholder.title",
         "settings.tab.placeholder.body",
+        "settings.persistError.title",
         "permissions.adminRequired.title",
         "permissions.fullDiskAccessRequired.title",
         "permissions.scriptTreeMissing.title",

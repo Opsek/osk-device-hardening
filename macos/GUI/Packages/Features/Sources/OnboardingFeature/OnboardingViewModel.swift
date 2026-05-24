@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import Core
 import Domain
 
 /// Orchestrates the 3-step onboarding flow.
@@ -33,6 +34,7 @@ public final class OnboardingViewModel: ObservableObject {
     private let checkPermissions: CheckPermissionsUseCase
     private let runAudit: RunSecurityAuditUseCase
     private let settingsStore: SettingsStoring
+    private let logger = AppLogger(category: .settings)
 
     public init(
         checkPermissions: CheckPermissionsUseCase,
@@ -97,6 +99,12 @@ public final class OnboardingViewModel: ObservableObject {
         var settings = await settingsStore.load()
         guard !settings.hasCompletedOnboarding else { return }
         settings.hasCompletedOnboarding = true
-        try? await settingsStore.save(settings)
+        do {
+            try await settingsStore.save(settings)
+        } catch {
+            // Worst case: the wizard reappears on the next launch. Log so
+            // the failure is at least observable instead of silently lost.
+            logger.error("Onboarding completion persistence failed: \(error.localizedDescription)")
+        }
     }
 }

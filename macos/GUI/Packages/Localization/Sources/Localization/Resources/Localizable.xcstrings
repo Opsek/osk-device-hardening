@@ -365,6 +365,17 @@
         }
       }
     },
+    "settings.persistError.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your last preference change couldn't be saved"
+          }
+        }
+      }
+    },
     "permissions.adminRequired.title" : {
       "extractionState" : "manual",
       "localizations" : {
