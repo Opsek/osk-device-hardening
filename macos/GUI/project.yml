@@ -72,6 +72,8 @@ targets:
         product: SnapshotsFeature
       - package: Features
         product: OnboardingFeature
+      - package: Features
+        product: MDMFeature
 schemes:
   OSsSecurity:
     build:

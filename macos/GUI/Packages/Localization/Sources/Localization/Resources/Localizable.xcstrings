@@ -431,6 +431,17 @@
         }
       }
     },
+    "root.sidebar.mdm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MDM"
+          }
+        }
+      }
+    },
     "root.placeholder.title" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -16,6 +16,7 @@ public final class AppDependencyContainer {
     public let settingsStore: SettingsStoring
     public let auditService: SecurityAuditing
     public let hardeningService: HardeningApplying
+    public let mdmService: MDMGenerating
 
     // Use cases (Domain layer)
     public let listSnapshots: ListSnapshotsUseCase
@@ -26,6 +27,7 @@ public final class AppDependencyContainer {
     public let applyCustomModules: ApplyCustomModulesUseCase
     public let restoreSnapshot: RestoreSnapshotUseCase
     public let purgeOldSnapshots: PurgeOldSnapshotsUseCase
+    public let generateMDMProfile: GenerateMDMProfileUseCase
 
     public init() {
         let shell = DefaultShellExecutionService()
@@ -34,6 +36,7 @@ public final class AppDependencyContainer {
         let settings = UserDefaultsSettingsStore()
         let audit = DefaultSecurityAuditService(shell: shell)
         let hardening = DefaultHardeningService(shell: shell)
+        let mdm = DefaultMDMGenerationService(shell: shell)
 
         self.shellService = shell
         self.backupService = backup
@@ -41,6 +44,7 @@ public final class AppDependencyContainer {
         self.settingsStore = settings
         self.auditService = audit
         self.hardeningService = hardening
+        self.mdmService = mdm
 
         self.listSnapshots = ListSnapshotsUseCase(backupService: backup)
         self.checkPermissions = CheckPermissionsUseCase(permissionService: permissions)
@@ -50,5 +54,6 @@ public final class AppDependencyContainer {
         self.applyCustomModules = ApplyCustomModulesUseCase(hardener: hardening)
         self.restoreSnapshot = RestoreSnapshotUseCase(backupService: backup)
         self.purgeOldSnapshots = PurgeOldSnapshotsUseCase(backupService: backup)
+        self.generateMDMProfile = GenerateMDMProfileUseCase(generator: mdm)
     }
 }

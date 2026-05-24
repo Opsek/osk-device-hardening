@@ -7,6 +7,7 @@ import DashboardFeature
 import OnboardingFeature
 import ModulesFeature
 import SnapshotsFeature
+import MDMFeature
 
 struct RootView: View {
     @ObservedObject var appState: AppState
@@ -72,6 +73,8 @@ struct RootView: View {
             ModulesView(viewModel: makeModulesViewModel())
         case .snapshots:
             SnapshotsView(viewModel: makeSnapshotsViewModel())
+        case .mdm:
+            MDMView(viewModel: makeMDMViewModel())
         case .settings:
             SettingsView(viewModel: SettingsViewModel(
                 store: appState.container.settingsStore,
@@ -179,6 +182,10 @@ struct RootView: View {
         )
     }
 
+    private func makeMDMViewModel() -> MDMViewModel {
+        MDMViewModel(generateProfile: appState.container.generateMDMProfile)
+    }
+
     // MARK: - Helpers
 
     private func titleKey(for requirement: PermissionRequirement) -> LocalizedStringResource {
@@ -198,6 +205,7 @@ enum SidebarSection: CaseIterable {
     case dashboard
     case modules
     case snapshots
+    case mdm
     case settings
 
     var localizedTitle: String {
@@ -205,6 +213,7 @@ enum SidebarSection: CaseIterable {
         case .dashboard: return String(localized: L.Root.Sidebar.dashboard)
         case .modules: return String(localized: L.Root.Sidebar.modules)
         case .snapshots: return String(localized: L.Root.Sidebar.snapshots)
+        case .mdm: return String(localized: L.Root.Sidebar.mdm)
         case .settings: return String(localized: L.Root.Sidebar.settings)
         }
     }
@@ -214,6 +223,7 @@ enum SidebarSection: CaseIterable {
         case .dashboard: return "shield.lefthalf.filled"
         case .modules: return "square.grid.2x2"
         case .snapshots: return "clock.arrow.circlepath"
+        case .mdm: return "doc.badge.gearshape"
         case .settings: return "gearshape"
         }
     }

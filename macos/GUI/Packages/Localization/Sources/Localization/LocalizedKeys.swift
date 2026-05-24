@@ -81,6 +81,7 @@ public enum L {
             public static let dashboard = LocalizedStringResource("root.sidebar.dashboard", bundle: .atURL(Bundle.module.bundleURL))
             public static let modules = LocalizedStringResource("root.sidebar.modules", bundle: .atURL(Bundle.module.bundleURL))
             public static let snapshots = LocalizedStringResource("root.sidebar.snapshots", bundle: .atURL(Bundle.module.bundleURL))
+            public static let mdm = LocalizedStringResource("root.sidebar.mdm", bundle: .atURL(Bundle.module.bundleURL))
             public static let settings = LocalizedStringResource("root.sidebar.settings", bundle: .atURL(Bundle.module.bundleURL))
         }
         public enum Placeholder {
@@ -132,6 +133,7 @@ public enum LocalizedKeyRegistry {
         "root.sidebar.dashboard",
         "root.sidebar.modules",
         "root.sidebar.snapshots",
+        "root.sidebar.mdm",
         "root.sidebar.settings",
         "root.placeholder.title",
         "root.placeholder.body"

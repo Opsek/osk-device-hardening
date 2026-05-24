@@ -10,6 +10,7 @@
 		11C6B93685AB220E315BB4DE /* DesignSystem in Frameworks */ = {isa = PBXBuildFile; productRef = D63D164EE323BFFCC497614D /* DesignSystem */; };
 		186B6D03FA05C8C4D3CAB647 /* Domain in Frameworks */ = {isa = PBXBuildFile; productRef = 25A93F69ED6F653AB609BF22 /* Domain */; };
 		1A02EA62E88A5256265BF79A /* OnboardingFeature in Frameworks */ = {isa = PBXBuildFile; productRef = A8F62635A721B90C12600A8C /* OnboardingFeature */; };
+		5C5CBCDA1068C2813F14659B /* MDMFeature in Frameworks */ = {isa = PBXBuildFile; productRef = 1F9F5F3E0FB94B5BC5C7A985 /* MDMFeature */; };
 		60D2059C9E223BF0E04CC911 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED205B7815D78CD982510DAD /* AppState.swift */; };
 		65F08B0211617F8CE0C7853E /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A9DEBD7756609C41ADAB552 /* AppDelegate.swift */; };
 		66CDBB1765E3B4D59E6A0365 /* ModulesFeature in Frameworks */ = {isa = PBXBuildFile; productRef = 6E5FA3A115B6C3F3F49A9F39 /* ModulesFeature */; };
@@ -62,6 +63,7 @@
 				66CDBB1765E3B4D59E6A0365 /* ModulesFeature in Frameworks */,
 				BD845AB5EA92BA0EA354982F /* SnapshotsFeature in Frameworks */,
 				1A02EA62E88A5256265BF79A /* OnboardingFeature in Frameworks */,
+				5C5CBCDA1068C2813F14659B /* MDMFeature in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -166,6 +168,7 @@
 				6E5FA3A115B6C3F3F49A9F39 /* ModulesFeature */,
 				19862D48EB039C43A78C36AF /* SnapshotsFeature */,
 				A8F62635A721B90C12600A8C /* OnboardingFeature */,
+				1F9F5F3E0FB94B5BC5C7A985 /* MDMFeature */,
 			);
 			productName = OSsSecurity;
 			productReference = DA472D622BA908A8688DF130 /* OSsSecurity.app */;
@@ -467,6 +470,10 @@
 		19862D48EB039C43A78C36AF /* SnapshotsFeature */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = SnapshotsFeature;
+		};
+		1F9F5F3E0FB94B5BC5C7A985 /* MDMFeature */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = MDMFeature;
 		};
 		25A93F69ED6F653AB609BF22 /* Domain */ = {
 			isa = XCSwiftPackageProductDependency;
