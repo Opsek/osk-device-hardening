@@ -126,3 +126,25 @@ public final class StubBackupService: BackupServicing, @unchecked Sendable {
         return stubbedDeletedURLs
     }
 }
+
+/// Stub `MDMGenerating` that returns a canned result or throws a preset
+/// error. Captures the last profile asked for so tests can assert the
+/// picker selection reaches the service.
+public final class StubMDMGenerator: MDMGenerating, @unchecked Sendable {
+    public var stubbedResult: MDMGenerationResult?
+    public var stubbedError: Error?
+    public private(set) var lastRequestedProfile: MDMProfile?
+
+    public init() {}
+
+    public func generate(profile: MDMProfile) async throws -> MDMGenerationResult {
+        lastRequestedProfile = profile
+        if let stubbedError { throw stubbedError }
+        if let stubbedResult { return stubbedResult }
+        return MDMGenerationResult(
+            profile: profile,
+            mobileconfigURL: URL(fileURLWithPath: "/tmp/ossec-tests/\(profile.rawValue).mobileconfig"),
+            generatedAt: Date(timeIntervalSince1970: 0)
+        )
+    }
+}

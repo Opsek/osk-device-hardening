@@ -74,6 +74,30 @@ let package = Package(
                 "Domain",
                 .product(name: "DomainTesting", package: "Domain")
             ]
+        ),
+        .testTarget(
+            name: "ModulesFeatureTests",
+            dependencies: [
+                "ModulesFeature",
+                "Domain",
+                .product(name: "DomainTesting", package: "Domain")
+            ]
+        ),
+        .testTarget(
+            name: "SnapshotsFeatureTests",
+            dependencies: [
+                "SnapshotsFeature",
+                "Domain",
+                .product(name: "DomainTesting", package: "Domain")
+            ]
+        ),
+        .testTarget(
+            name: "MDMFeatureTests",
+            dependencies: [
+                "MDMFeature",
+                "Domain",
+                .product(name: "DomainTesting", package: "Domain")
+            ]
         )
     ]
 )
