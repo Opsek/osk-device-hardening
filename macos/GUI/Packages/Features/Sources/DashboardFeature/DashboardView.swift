@@ -26,11 +26,11 @@ public struct DashboardView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpsekColors.background)
-        .task {
-            if viewModel.auditOutput == nil {
-                await viewModel.refreshAudit()
-            }
-        }
+        // No auto-task here. Nothing privileged ever runs without an
+        // explicit user click — the audit, the apply, and the snapshot
+        // restore must all be initiated from a button. Auto-launching
+        // any of these would break the calm-clinical promise that the
+        // app never surprises the user.
         .sheet(isPresented: $showingParanoidSheet) {
             ParanoidConfirmationSheet(
                 onCancel: { showingParanoidSheet = false },
@@ -82,7 +82,10 @@ public struct DashboardView: View {
                     .foregroundStyle(OpsekColors.textSecondary)
             }
             Spacer()
-            PrimaryButton("Re-run audit", systemImage: "arrow.clockwise") {
+            PrimaryButton(
+                viewModel.auditOutput == nil ? "Run security check" : "Re-run check",
+                systemImage: viewModel.auditOutput == nil ? "shield.lefthalf.filled" : "arrow.clockwise"
+            ) {
                 Task { await viewModel.refreshAudit() }
             }
             .disabled(viewModel.isAuditing)
@@ -200,7 +203,7 @@ public struct DashboardView: View {
         case .strong: return "Most controls are in place. Keep an eye on remaining warnings."
         case .fair:   return "Several controls are missing. Apply Recommended to fix the easy ones."
         case .weak:   return "Critical controls are off. Run the recommended profile or consider Paranoid Mode."
-        case .unknown: return "Click Re-run audit to compute your current score."
+        case .unknown: return "Click Run security check above to see how your Mac is configured. The check is read-only — nothing on your system will change."
         }
     }
 }
