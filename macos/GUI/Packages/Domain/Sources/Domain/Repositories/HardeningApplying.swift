@@ -8,6 +8,12 @@ public protocol HardeningApplying: Sendable {
     /// Streaming variant — emits chunks as `main.sh` runs. The Task is
     /// cancellable by terminating the consuming iterator.
     func apply(_ request: HardeningRequest) -> AsyncThrowingStream<ScriptOutputChunk, Error>
+
+    /// Streaming variant for a custom per-module selection. Implementations
+    /// synthesize a temp bash wrapper that sources the script helpers and
+    /// modules then calls only the selected functions, honoring the backup
+    /// and dry-run preferences from the request.
+    func applyCustom(_ request: CustomHardeningRequest) -> AsyncThrowingStream<ScriptOutputChunk, Error>
 }
 
 public enum HardeningError: Error, Sendable, LocalizedError {
