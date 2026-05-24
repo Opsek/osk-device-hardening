@@ -18,6 +18,7 @@ public struct AboutSettingsTab: View {
                 updateCard
                 auditCard
                 privacyCard
+                learnMoreCard
             }
             .padding(OpsekSpacing.lg)
         }
@@ -157,6 +158,43 @@ public struct AboutSettingsTab: View {
             Text("OPSEK Security only contacts the network when you press Check now in this panel. It never sends telemetry. Hardening, audits and snapshot restore happen entirely on this machine.")
                 .font(OpsekTypography.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)
+        }
+        .padding(OpsekSpacing.lg)
+        .background(cardBackground)
+    }
+
+    private var learnMoreCard: some View {
+        VStack(alignment: .leading, spacing: OpsekSpacing.md) {
+            HStack(spacing: OpsekSpacing.md) {
+                OpsekMark(size: 32)
+                VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
+                    Text("Learn more about OPSEK")
+                        .font(OpsekTypography.titleSmall)
+                        .foregroundStyle(OpsekColors.textPrimary)
+                    Text("Visit opsek.io for the team behind OPSEK, the rationale for each hardening profile, and the latest research notes.")
+                        .font(OpsekTypography.bodyMedium)
+                        .foregroundStyle(OpsekColors.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+            }
+            Button {
+                NSWorkspace.shared.open(URL(string: "https://www.opsek.io/")!)
+            } label: {
+                HStack(spacing: OpsekSpacing.xs) {
+                    Image(systemName: "arrow.up.right.square")
+                    Text("Open opsek.io")
+                        .font(OpsekTypography.labelMedium)
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, OpsekSpacing.md)
+                .padding(.vertical, OpsekSpacing.sm)
+                .background(
+                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
+                        .fill(OpsekColors.accent)
+                )
+            }
+            .buttonStyle(.plain)
         }
         .padding(OpsekSpacing.lg)
         .background(cardBackground)
