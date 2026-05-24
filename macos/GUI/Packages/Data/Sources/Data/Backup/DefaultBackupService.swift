@@ -122,20 +122,44 @@ public final class DefaultBackupService: BackupServicing {
         }
     }
 
+    /// Removes every snapshot whose timestamp is strictly older than `date`.
+    /// Returns the paths that were targeted for deletion so the caller can
+    /// log or audit the action.
+    ///
+    /// Safety contract:
+    ///   1. Hands argv directly to `/bin/rm -rf --` (never builds a shell
+    ///      command string). The `--` sentinel guarantees that even a
+    ///      path starting with `-` is treated as a positional argument.
+    ///   2. Every targeted path must live under `backupRoot`. The check is
+    ///      performed against the URL's standardized path, so symlink
+    ///      tricks like `/var/backups/macos_hardening/../../etc` do not
+    ///      escape. Anything outside is dropped from the call before
+    ///      issuing the rm.
+    ///   3. Empty path or `/` is rejected outright. This prevents the
+    ///      pathological case where a parsing bug produces an empty
+    ///      `Snapshot.id` and we end up handing `/` to root rm.
+    ///   4. The call goes through a single elevated invocation so the
+    ///      user sees exactly one auth prompt per purge.
     public func deleteSnapshots(olderThan date: Date) async throws -> [URL] {
         let snapshots = try await listSnapshots()
         let stale = snapshots.filter { $0.timestamp < date }
         guard !stale.isEmpty else { return [] }
 
-        // Snapshot directories are owned by root. Build a single shell
-        // command that removes them all and run it elevated once, so the
-        // user only sees one auth prompt per cleanup.
-        let quoted = stale.map { snapshot in
-            "'" + snapshot.id.path.replacingOccurrences(of: "'", with: "'\\''") + "'"
-        }.joined(separator: " ")
+        let acceptable = Self.acceptablePurgeCandidates(
+            snapshots: stale.map(\.id),
+            under: backupRoot,
+            log: { [logger] path in
+                logger.warning("Refusing to purge snapshot outside backup root: \(path)")
+            }
+        )
+
+        guard !acceptable.isEmpty else { return [] }
+
+        var arguments: [String] = ["-rf", "--"]
+        arguments.append(contentsOf: acceptable.map(\.path))
         let invocation = ScriptInvocation(
-            executable: URL(fileURLWithPath: "/bin/sh"),
-            arguments: ["-c", "rm -rf -- \(quoted)"],
+            executable: URL(fileURLWithPath: "/bin/rm"),
+            arguments: arguments,
             elevated: true
         )
 
@@ -150,7 +174,32 @@ public final class DefaultBackupService: BackupServicing {
             throw BackupError.purgeFailed(message: error.localizedDescription)
         }
 
-        return stale.map(\.id)
+        return acceptable
+    }
+
+    // MARK: - Safety filters
+
+    /// Returns the subset of `snapshots` whose standardized path strictly
+    /// lives under `root`. Exposed at static scope so it can be exercised
+    /// with adversarial inputs the regular listSnapshots pipeline cannot
+    /// produce (path traversal, absolute paths outside the root, `/`).
+    static func acceptablePurgeCandidates(
+        snapshots: [URL],
+        under root: URL,
+        log: (String) -> Void = { _ in }
+    ) -> [URL] {
+        let safeRoot = root.standardizedFileURL.path
+        return snapshots.compactMap { snapshot in
+            let candidate = snapshot.standardizedFileURL.path
+            guard candidate.count > 1,
+                  candidate != "/",
+                  candidate.hasPrefix(safeRoot + "/")
+            else {
+                log(candidate)
+                return nil
+            }
+            return URL(fileURLWithPath: candidate)
+        }
     }
 
     // MARK: - Internals

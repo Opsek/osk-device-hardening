@@ -177,6 +177,142 @@ final class DefaultBackupServiceTests: XCTestCase {
         }
     }
 
+    // MARK: - deleteSnapshots
+
+    func testDeleteSnapshotsNoOpsWhenNothingStale() async throws {
+        try makeSnapshot(name: "backup_20990101_120000", withRollback: true)
+        let cutoff = isoDate("2020-01-01T00:00:00Z")
+        let deleted = try await service.deleteSnapshots(olderThan: cutoff)
+        XCTAssertTrue(deleted.isEmpty)
+        XCTAssertNil(shell.lastInvocation, "No stale snapshots — must not invoke rm")
+    }
+
+    func testDeleteSnapshotsTargetsStaleOnly() async throws {
+        try makeSnapshot(name: "backup_20200101_120000", withRollback: true)
+        try makeSnapshot(name: "backup_20200201_120000", withRollback: true)
+        try makeSnapshot(name: "backup_20990101_120000", withRollback: true)
+
+        let cutoff = isoDate("2026-01-01T00:00:00Z")
+        let deleted = try await service.deleteSnapshots(olderThan: cutoff)
+
+        XCTAssertEqual(deleted.count, 2)
+        let invocation = try XCTUnwrap(shell.lastInvocation)
+        XCTAssertEqual(invocation.executable.path, "/bin/rm")
+        XCTAssertTrue(invocation.elevated)
+        XCTAssertEqual(invocation.arguments.prefix(2), ["-rf", "--"])
+        // The remaining args are the snapshot paths, each as its own argv
+        // element. There must be exactly 2, matching the stale snapshots.
+        XCTAssertEqual(invocation.arguments.count, 4)
+        let suppliedPaths = Set(invocation.arguments.dropFirst(2))
+        XCTAssertTrue(suppliedPaths.allSatisfy { $0.hasPrefix(fixtureRoot.path + "/") })
+    }
+
+    func testDeleteSnapshotsKeepsSpecialCharsInsidePathArg() async throws {
+        // Directory name with spaces. The parser only accepts the
+        // backup_YYYYMMDD_HHMMSS form, so we craft a snapshot directory and
+        // hand-build the Snapshot via the listSnapshots pipeline by adding
+        // a sibling root that uses spaces. We can only validate that whatever
+        // listSnapshots produces ends up as one arg per snapshot.
+        try makeSnapshot(name: "backup_20200101_120000", withRollback: true)
+        let cutoff = isoDate("2026-01-01T00:00:00Z")
+        _ = try await service.deleteSnapshots(olderThan: cutoff)
+
+        let invocation = try XCTUnwrap(shell.lastInvocation)
+        let pathArgs = Array(invocation.arguments.dropFirst(2))
+        // Each path is a discrete argv element — never a single concatenated string.
+        XCTAssertEqual(pathArgs.count, 1)
+        XCTAssertEqual(pathArgs[0], fixtureRoot.appendingPathComponent("backup_20200101_120000").path)
+    }
+
+    func testDeleteSnapshotsPropagatesNonZeroExit() async throws {
+        try makeSnapshot(name: "backup_20200101_120000", withRollback: true)
+        let cutoff = isoDate("2026-01-01T00:00:00Z")
+        shell.stubbedResult = ScriptResult(exitCode: 1, stdout: "", stderr: "permission denied", duration: .zero)
+
+        do {
+            _ = try await service.deleteSnapshots(olderThan: cutoff)
+            XCTFail("Expected purgeFailed")
+        } catch BackupError.purgeFailed(let message) {
+            XCTAssertTrue(message.contains("permission denied"))
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+
+    // MARK: - acceptablePurgeCandidates safety filter
+
+    func testAcceptablePurgeCandidatesAcceptsPathsUnderRoot() {
+        let root = URL(fileURLWithPath: "/var/backups/macos_hardening")
+        let result = DefaultBackupService.acceptablePurgeCandidates(
+            snapshots: [
+                URL(fileURLWithPath: "/var/backups/macos_hardening/backup_a"),
+                URL(fileURLWithPath: "/var/backups/macos_hardening/backup_b")
+            ],
+            under: root
+        )
+        XCTAssertEqual(result.map(\.path).sorted(), [
+            "/var/backups/macos_hardening/backup_a",
+            "/var/backups/macos_hardening/backup_b"
+        ])
+    }
+
+    func testAcceptablePurgeCandidatesRejectsRoot() {
+        let root = URL(fileURLWithPath: "/var/backups/macos_hardening")
+        let result = DefaultBackupService.acceptablePurgeCandidates(
+            snapshots: [URL(fileURLWithPath: "/")],
+            under: root
+        )
+        XCTAssertTrue(result.isEmpty)
+    }
+
+    func testAcceptablePurgeCandidatesRejectsParentEscape() {
+        let root = URL(fileURLWithPath: "/var/backups/macos_hardening")
+        let result = DefaultBackupService.acceptablePurgeCandidates(
+            snapshots: [URL(fileURLWithPath: "/var/backups/macos_hardening/../../../etc")],
+            under: root
+        )
+        // standardizedFileURL collapses ../ — the escaped path no longer
+        // lives under the root prefix, so the candidate gets dropped.
+        XCTAssertTrue(result.isEmpty)
+    }
+
+    func testAcceptablePurgeCandidatesRejectsPrefixCousin() {
+        let root = URL(fileURLWithPath: "/var/backups/macos_hardening")
+        let result = DefaultBackupService.acceptablePurgeCandidates(
+            snapshots: [URL(fileURLWithPath: "/var/backups/macos_hardeningXYZ/backup_a")],
+            under: root
+        )
+        // Without the trailing "/" guard, "macos_hardeningXYZ" would match
+        // by string prefix. The "/" suffix ensures we only accept proper
+        // children.
+        XCTAssertTrue(result.isEmpty)
+    }
+
+    func testAcceptablePurgeCandidatesRejectsExactRoot() {
+        let root = URL(fileURLWithPath: "/var/backups/macos_hardening")
+        let result = DefaultBackupService.acceptablePurgeCandidates(
+            snapshots: [root],
+            under: root
+        )
+        // The root itself must never be deleted, only proper children.
+        XCTAssertTrue(result.isEmpty)
+    }
+
+    func testAcceptablePurgeCandidatesLogsRejection() {
+        let root = URL(fileURLWithPath: "/var/backups/macos_hardening")
+        var rejected: [String] = []
+        let result = DefaultBackupService.acceptablePurgeCandidates(
+            snapshots: [
+                URL(fileURLWithPath: "/var/backups/macos_hardening/backup_a"),
+                URL(fileURLWithPath: "/etc/passwd")
+            ],
+            under: root,
+            log: { rejected.append($0) }
+        )
+        XCTAssertEqual(result.map(\.path), ["/var/backups/macos_hardening/backup_a"])
+        XCTAssertEqual(rejected, ["/etc/passwd"])
+    }
+
     // MARK: - parseSnapshotName (private helper exposed via @testable)
 
     func testParseSnapshotNameAcceptsValidName() {
@@ -193,6 +329,11 @@ final class DefaultBackupServiceTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    private func isoDate(_ string: String) -> Date {
+        let formatter = ISO8601DateFormatter()
+        return formatter.date(from: string) ?? .distantPast
+    }
 
     @discardableResult
     private func makeSnapshot(name: String, withRollback: Bool) throws -> URL {
