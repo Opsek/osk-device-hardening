@@ -31,7 +31,14 @@ public final class UserDefaultsSettingsStore: SettingsStoring, @unchecked Sendab
             return .default
         }
         do {
-            return try decoder.decode(AppSettings.self, from: data)
+            return try AppSettings.decodeWithMigration(from: data, decoder: decoder)
+        } catch SettingsMigrationError.unsupportedSchemaVersion(let v) {
+            // Newer install wrote a payload this binary cannot understand
+            // (eg. user downgraded the app). Defaults are the safe choice;
+            // do NOT overwrite the persisted blob so a re-upgrade still picks
+            // up the original preferences.
+            logger.warning("Settings schema v\(v) is newer than supported (v\(AppSettings.currentSchemaVersion)); falling back to defaults without overwrite")
+            return .default
         } catch {
             logger.warning("Failed to decode settings, returning defaults: \(error.localizedDescription)")
             return .default

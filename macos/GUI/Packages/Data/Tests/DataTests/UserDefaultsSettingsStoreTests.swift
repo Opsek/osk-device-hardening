@@ -81,4 +81,37 @@ final class UserDefaultsSettingsStoreTests: XCTestCase {
         let loaded = await store.load()
         XCTAssertEqual(loaded, .default)
     }
+
+    func testLoadAppliesMigrationForLegacyPayloadWithoutSchemaVersion() async throws {
+        // Simulate a payload written by a build that predated schemaVersion.
+        var dict = try JSONSerialization.jsonObject(
+            with: JSONEncoder().encode(AppSettings.default), options: []
+        ) as? [String: Any] ?? [:]
+        dict.removeValue(forKey: "schemaVersion")
+        let stripped = try JSONSerialization.data(withJSONObject: dict, options: [])
+        defaults.set(stripped, forKey: UserDefaultsSettingsStore.storageKey)
+
+        let loaded = await store.load()
+        XCTAssertEqual(loaded.schemaVersion, AppSettings.currentSchemaVersion)
+        XCTAssertEqual(loaded.language, AppSettings.default.language)
+    }
+
+    func testLoadDoesNotOverwriteFutureSchemaPayloadOnFallback() async throws {
+        // A future build wrote a higher schemaVersion. Loading must return
+        // defaults without touching the persisted blob, so a re-upgrade still
+        // recovers the original preferences.
+        var dict = try JSONSerialization.jsonObject(
+            with: JSONEncoder().encode(AppSettings.default), options: []
+        ) as? [String: Any] ?? [:]
+        dict["schemaVersion"] = AppSettings.currentSchemaVersion + 42
+        let futureBlob = try JSONSerialization.data(withJSONObject: dict, options: [])
+        defaults.set(futureBlob, forKey: UserDefaultsSettingsStore.storageKey)
+
+        let loaded = await store.load()
+        XCTAssertEqual(loaded, .default)
+
+        // Persisted blob must still be the future-version payload, untouched.
+        let stillThere = defaults.data(forKey: UserDefaultsSettingsStore.storageKey)
+        XCTAssertEqual(stillThere, futureBlob)
+    }
 }
