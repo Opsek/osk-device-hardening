@@ -13,11 +13,36 @@ public protocol BackupServicing: Sendable {
     /// Invokes `rollback_hardening_<ts>.sh` from the snapshot via an elevated
     /// shell call. Throws if the snapshot has no rollback script attached.
     func restore(_ snapshot: Snapshot) async throws
+
+    /// Streaming variant of `restore` so the Snapshots UI can render the live
+    /// rollback output instead of waiting silently for completion.
+    func restoreStreaming(_ snapshot: Snapshot) -> AsyncThrowingStream<ScriptOutputChunk, Error>
+
+    /// Deletes snapshot directories older than the given cut-off date.
+    /// Returns the URLs of removed snapshots so the UI can confirm what was
+    /// purged. May require elevation if snapshots were created under root.
+    func deleteSnapshots(olderThan date: Date) async throws -> [URL]
 }
 
-public enum BackupError: Error, Sendable, Equatable {
+public enum BackupError: Error, Sendable, Equatable, LocalizedError {
     case backupRootMissing(URL)
     case invalidSnapshotName(String)
     case missingRollbackScript(URL)
     case restoreFailed(message: String)
+    case purgeFailed(message: String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .backupRootMissing(let url):
+            return "Backup root not found at \(url.path)."
+        case .invalidSnapshotName(let name):
+            return "Snapshot folder name does not match the expected backup_YYYYMMDD_HHMMSS format: \(name)"
+        case .missingRollbackScript(let url):
+            return "Rollback script not found for snapshot at \(url.path). It may have been created in --dry-run mode."
+        case .restoreFailed(let message):
+            return "Restore failed: \(message)"
+        case .purgeFailed(let message):
+            return "Could not purge old snapshots: \(message)"
+        }
+    }
 }
