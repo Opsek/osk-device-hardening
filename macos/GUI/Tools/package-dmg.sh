@@ -1,73 +1,188 @@
 #!/usr/bin/env bash
 #
-# OPSEK Security — macOS GUI distribution pipeline stub.
+# OPSEK Security — macOS GUI distribution pipeline.
 #
-# This script is intentionally NOT functional yet. It documents the steps
-# the Phase 5 packaging workflow will perform end-to-end. The goal once
-# implemented is: run `./Tools/package-dmg.sh` from a clean checkout and
-# get back a notarized, ready-to-ship `OSsSecurity.dmg`.
+# End-to-end build of a notarized, ready-to-ship `OSsSecurity.dmg`.
+# Designed to run identically on a developer machine and on a GitHub Actions
+# macOS runner. Every privileged step is gated on env vars: missing
+# credentials produce a warning and stop short rather than failing the
+# whole build with a cryptic error.
 #
-# Pipeline stages (to implement in Phase 5):
+# Required tools:
+#   - xcodebuild (Xcode 15+)
+#   - xcrun notarytool (ships with Xcode)
+#   - xcodegen (brew install xcodegen)
+#   - create-dmg (brew install create-dmg)
 #
-#   1. Pre-flight checks
-#      - Required env vars: DEVELOPER_ID_APPLICATION, APPLE_ID, APPLE_TEAM_ID,
-#        NOTARY_API_KEY / APP_SPECIFIC_PASSWORD (decide on auth method).
-#      - Required tools: xcodebuild, xcrun, create-dmg (brew install create-dmg).
-#      - Refuse to run with uncommitted changes (git diff --quiet && git diff --cached --quiet).
+# Required env vars for a full signed + notarized build:
+#   DEVELOPER_ID_APPLICATION  — "Developer ID Application: Name (TEAMID)"
+#   DEVELOPMENT_TEAM          — Apple team identifier
+#   NOTARY_APPLE_ID           — Apple ID used for notarization
+#   NOTARY_TEAM_ID            — same as DEVELOPMENT_TEAM most of the time
+#   NOTARY_PASSWORD           — app-specific password from appleid.apple.com
 #
-#   2. Clean build artefacts
-#      - rm -rf build/ DerivedData/ dist/
-#      - swift package --package-path Packages/<each> clean
+# Optional:
+#   PROVISIONING_PROFILE_SPECIFIER — for manual signing
+#   APP_VERSION                    — overrides MARKETING_VERSION
+#   ALLOW_DIRTY_BUILD=1            — skip the clean-tree guard
 #
-#   3. Archive
-#      - xcodebuild -project OSsSecurity.xcodeproj \
-#                   -scheme OSsSecurity \
-#                   -configuration Release \
-#                   -archivePath build/OSsSecurity.xcarchive \
-#                   archive
-#
-#   4. Export signed .app
-#      - xcodebuild -exportArchive \
-#                   -archivePath build/OSsSecurity.xcarchive \
-#                   -exportOptionsPlist Tools/exportOptions.plist \
-#                   -exportPath build/export
-#      - exportOptions.plist must specify method=developer-id, signing style automatic
-#        or manual with the Developer ID Application certificate.
-#
-#   5. Verify signature locally before notarization
-#      - codesign --verify --deep --strict --verbose=2 build/export/OSsSecurity.app
-#      - spctl --assess --type execute --verbose build/export/OSsSecurity.app   # may report 'unnotarized' until step 7
-#
-#   6. Build the DMG
-#      - mkdir -p dist
-#      - create-dmg \
-#            --volname "OPSEK Security" \
-#            --background "Tools/dmg-background.png" \
-#            --window-size 540 380 \
-#            --icon "OSsSecurity.app" 140 190 \
-#            --app-drop-link 400 190 \
-#            "dist/OSsSecurity.dmg" \
-#            "build/export/"
-#
-#   7. Notarize the DMG
-#      - xcrun notarytool submit dist/OSsSecurity.dmg \
-#            --key-id "$NOTARY_KEY_ID" \
-#            --issuer "$NOTARY_ISSUER" \
-#            --key "$NOTARY_API_KEY" \
-#            --wait
-#      - xcrun stapler staple dist/OSsSecurity.dmg
-#
-#   8. Final verification
-#      - spctl --assess --type install dist/OSsSecurity.dmg
-#      - hdiutil verify dist/OSsSecurity.dmg
-#      - shasum -a 256 dist/OSsSecurity.dmg > dist/OSsSecurity.dmg.sha256
-#
-# Once steps 1-8 are implemented this script will be safe to run from a CI
-# runner (GitHub Actions macOS image). Secrets ride in via env vars; never
-# commit signing material to the repo.
+# Without notarization credentials the script still produces an unsigned
+# .app and a non-notarized .dmg for local inspection. It refuses to call
+# notarytool or stapler in that mode.
 
 set -euo pipefail
 
-echo "package-dmg.sh: stub. See header comments for the full Phase 5 pipeline."
-echo "Aborting until each step has been wired and reviewed."
-exit 1
+# ─── Paths ────────────────────────────────────────────────────────────────────
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+GUI_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+BUILD_DIR="$GUI_DIR/build"
+DIST_DIR="$GUI_DIR/dist"
+ARCHIVE_PATH="$BUILD_DIR/OSsSecurity.xcarchive"
+EXPORT_DIR="$BUILD_DIR/export"
+APP_PATH="$EXPORT_DIR/OSsSecurity.app"
+DMG_PATH="$DIST_DIR/OSsSecurity.dmg"
+EXPORT_OPTIONS="$SCRIPT_DIR/exportOptions.plist"
+
+# ─── Logging helpers ──────────────────────────────────────────────────────────
+log()  { printf '\033[0;36m[package-dmg]\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33m[warn]\033[0m %s\n' "$*"; }
+fail() { printf '\033[0;31m[fail]\033[0m %s\n' "$*" >&2; exit 1; }
+
+# ─── Stage 1: pre-flight ──────────────────────────────────────────────────────
+log "Stage 1/8 — pre-flight checks"
+
+if [[ "$(uname -s)" != "Darwin" ]]; then
+    fail "package-dmg.sh must run on macOS (uname is $(uname -s))."
+fi
+
+command -v xcodebuild >/dev/null 2>&1 || fail "xcodebuild not found; install Xcode."
+command -v xcrun       >/dev/null 2>&1 || fail "xcrun not found; install Xcode."
+
+if ! command -v xcodegen >/dev/null 2>&1; then
+    fail "xcodegen not found. Install with: brew install xcodegen"
+fi
+if ! command -v create-dmg >/dev/null 2>&1; then
+    fail "create-dmg not found. Install with: brew install create-dmg"
+fi
+
+# Refuse to package over uncommitted changes — releases must be reproducible
+# from a known commit.
+if [[ "${ALLOW_DIRTY_BUILD:-0}" != "1" ]]; then
+    if ! git diff --quiet || ! git diff --cached --quiet; then
+        fail "Working tree is dirty. Commit/stash, or re-run with ALLOW_DIRTY_BUILD=1."
+    fi
+fi
+
+# Capture capability up front so we warn once.
+SIGNING_AVAILABLE=0
+if [[ -n "${DEVELOPER_ID_APPLICATION:-}" && -n "${DEVELOPMENT_TEAM:-}" ]]; then
+    SIGNING_AVAILABLE=1
+    log "Signing identity: $DEVELOPER_ID_APPLICATION (team $DEVELOPMENT_TEAM)"
+else
+    warn "DEVELOPER_ID_APPLICATION / DEVELOPMENT_TEAM not set — producing an unsigned build."
+fi
+
+NOTARY_AVAILABLE=0
+if [[ -n "${NOTARY_APPLE_ID:-}" && -n "${NOTARY_TEAM_ID:-}" && -n "${NOTARY_PASSWORD:-}" ]]; then
+    NOTARY_AVAILABLE=1
+    log "Notarization credentials present — full pipeline enabled."
+else
+    warn "NOTARY_APPLE_ID / NOTARY_TEAM_ID / NOTARY_PASSWORD not set — notarization will be skipped."
+fi
+
+# ─── Stage 2: clean ───────────────────────────────────────────────────────────
+log "Stage 2/8 — clean previous build artefacts"
+rm -rf "$BUILD_DIR" "$DIST_DIR"
+mkdir -p "$BUILD_DIR" "$DIST_DIR"
+
+# ─── Stage 3: regenerate xcodeproj ────────────────────────────────────────────
+log "Stage 3/8 — regenerate xcodeproj via xcodegen"
+( cd "$GUI_DIR" && xcodegen generate )
+
+# ─── Stage 4: archive ─────────────────────────────────────────────────────────
+log "Stage 4/8 — xcodebuild archive"
+ARCHIVE_ARGS=(
+    -project "$GUI_DIR/OSsSecurity.xcodeproj"
+    -scheme OSsSecurity
+    -configuration Release
+    -destination 'generic/platform=macOS'
+    -archivePath "$ARCHIVE_PATH"
+    archive
+)
+if [[ "$SIGNING_AVAILABLE" == "1" ]]; then
+    ARCHIVE_ARGS+=(
+        CODE_SIGN_STYLE=Manual
+        CODE_SIGN_IDENTITY="$DEVELOPER_ID_APPLICATION"
+        DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM"
+    )
+    if [[ -n "${PROVISIONING_PROFILE_SPECIFIER:-}" ]]; then
+        ARCHIVE_ARGS+=( PROVISIONING_PROFILE_SPECIFIER="$PROVISIONING_PROFILE_SPECIFIER" )
+    fi
+else
+    ARCHIVE_ARGS+=( CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO )
+fi
+if [[ -n "${APP_VERSION:-}" ]]; then
+    ARCHIVE_ARGS+=( MARKETING_VERSION="$APP_VERSION" )
+fi
+xcodebuild "${ARCHIVE_ARGS[@]}"
+
+# ─── Stage 5: export ──────────────────────────────────────────────────────────
+log "Stage 5/8 — xcodebuild export archive"
+xcodebuild \
+    -exportArchive \
+    -archivePath "$ARCHIVE_PATH" \
+    -exportOptionsPlist "$EXPORT_OPTIONS" \
+    -exportPath "$EXPORT_DIR"
+
+if [[ ! -d "$APP_PATH" ]]; then
+    fail "Export step finished but $APP_PATH was not produced."
+fi
+
+# ─── Stage 6: verify signature ────────────────────────────────────────────────
+log "Stage 6/8 — verify signature"
+if [[ "$SIGNING_AVAILABLE" == "1" ]]; then
+    codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+    # spctl is informational here — it will report "unnotarized" until stage 8 runs.
+    spctl --assess --type execute --verbose "$APP_PATH" || true
+else
+    warn "Skipping codesign verification (no signing identity)."
+fi
+
+# ─── Stage 7: build DMG ───────────────────────────────────────────────────────
+log "Stage 7/8 — build DMG"
+create-dmg \
+    --volname "OPSEK Security" \
+    --window-size 540 380 \
+    --icon-size 96 \
+    --icon "OSsSecurity.app" 140 190 \
+    --hide-extension "OSsSecurity.app" \
+    --app-drop-link 400 190 \
+    "$DMG_PATH" \
+    "$EXPORT_DIR"
+
+# ─── Stage 8: notarize + staple + checksum ────────────────────────────────────
+log "Stage 8/8 — notarize, staple, checksum"
+if [[ "$NOTARY_AVAILABLE" == "1" ]]; then
+    log "Submitting to Apple notary service…"
+    xcrun notarytool submit "$DMG_PATH" \
+        --apple-id "$NOTARY_APPLE_ID" \
+        --team-id "$NOTARY_TEAM_ID" \
+        --password "$NOTARY_PASSWORD" \
+        --wait
+
+    log "Stapling notarization ticket"
+    xcrun stapler staple "$DMG_PATH"
+
+    log "Final Gatekeeper assessment"
+    spctl --assess --type install --context context:primary-signature --verbose "$DMG_PATH"
+else
+    warn "Skipping notarization + stapling (no notary credentials)."
+fi
+
+log "DMG integrity check"
+hdiutil verify "$DMG_PATH"
+
+log "Computing SHA-256 checksum"
+shasum -a 256 "$DMG_PATH" | tee "$DMG_PATH.sha256"
+
+log "Done. Artefact: $DMG_PATH"

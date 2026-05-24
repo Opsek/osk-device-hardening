@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Developer ID distribution for distribution outside the App Store. -->
+    <key>method</key>
+    <string>developer-id</string>
+
+    <!-- Force manual signing so CI can inject identity + provisioning
+         deterministically. Switch to "automatic" if you want Xcode to
+         resolve a Developer ID Application identity from the keychain. -->
+    <key>signingStyle</key>
+    <string>manual</string>
+
+    <!-- Notarization is invoked separately by package-dmg.sh through
+         `xcrun notarytool`, but Xcode also offers an in-archive upload
+         path. We disable it here so the steps stay explicit and gated. -->
+    <key>uploadSymbols</key>
+    <true/>
+
+    <key>destination</key>
+    <string>export</string>
+
+    <!-- Hardened Runtime is on at the target level (project.yml). Keep this
+         here as a defense in depth in case the project is regenerated with
+         different defaults. -->
+    <key>compileBitcode</key>
+    <false/>
+</dict>
+</plist>

@@ -1,0 +1,119 @@
+# Builds the OPSEK Security macOS GUI as a signed + notarized DMG when a
+# tag matching v*.*.* is pushed, or when manually dispatched.
+#
+# The workflow delegates the heavy lifting to macos/GUI/Tools/package-dmg.sh,
+# which is the same script developers run locally. CI just brings the
+# tools (xcode, xcodegen, create-dmg) and feeds the Apple Developer
+# credentials through environment variables.
+#
+# Required repository secrets (set in Settings > Secrets and variables > Actions):
+#   APPLE_DEVELOPER_ID_APPLICATION  — "Developer ID Application: Name (TEAMID)"
+#   APPLE_DEVELOPMENT_TEAM          — your Apple team identifier
+#   APPLE_NOTARY_APPLE_ID           — Apple ID for notarization
+#   APPLE_NOTARY_PASSWORD           — app-specific password
+#   APPLE_SIGNING_CERTIFICATE_BASE64 — base64 of the Developer ID .p12
+#   APPLE_SIGNING_CERTIFICATE_PASSWORD — password for the .p12
+#   KEYCHAIN_PASSWORD               — temporary keychain password (any string)
+#
+# Without those secrets the workflow still runs and uploads an unsigned
+# DMG as a build artefact, so contributors can validate the build path
+# end-to-end without owning a Developer ID.
+
+name: build-dmg
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Marketing version to stamp on the build (eg. 0.2.0). Defaults to the tag minus the leading v."
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: macos/GUI
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.app
+
+      - name: Install tooling
+        run: |
+          brew install xcodegen create-dmg
+
+      - name: Resolve version
+        id: version
+        run: |
+          if [[ -n "${{ inputs.version }}" ]]; then
+              echo "value=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+              raw="${GITHUB_REF_NAME#v}"
+              echo "value=$raw" >> "$GITHUB_OUTPUT"
+          else
+              echo "value=0.0.0-dev.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Import signing certificate
+        if: ${{ env.HAS_SIGNING == 'true' }}
+        env:
+          HAS_SIGNING: ${{ secrets.APPLE_SIGNING_CERTIFICATE_BASE64 != '' }}
+          CERT_BASE64: ${{ secrets.APPLE_SIGNING_CERTIFICATE_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.APPLE_SIGNING_CERTIFICATE_PASSWORD }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          CERT_PATH="$RUNNER_TEMP/developer_id.p12"
+          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+
+          echo "$CERT_BASE64" | base64 --decode -o "$CERT_PATH"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+
+      - name: Build DMG
+        env:
+          APP_VERSION: ${{ steps.version.outputs.value }}
+          DEVELOPER_ID_APPLICATION: ${{ secrets.APPLE_DEVELOPER_ID_APPLICATION }}
+          DEVELOPMENT_TEAM: ${{ secrets.APPLE_DEVELOPMENT_TEAM }}
+          NOTARY_APPLE_ID: ${{ secrets.APPLE_NOTARY_APPLE_ID }}
+          NOTARY_TEAM_ID: ${{ secrets.APPLE_DEVELOPMENT_TEAM }}
+          NOTARY_PASSWORD: ${{ secrets.APPLE_NOTARY_PASSWORD }}
+          ALLOW_DIRTY_BUILD: "1"
+        run: ./Tools/package-dmg.sh
+
+      - name: Upload DMG artefact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: OSsSecurity-${{ steps.version.outputs.value }}
+          path: |
+            macos/GUI/dist/OSsSecurity.dmg
+            macos/GUI/dist/OSsSecurity.dmg.sha256
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Attach to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            macos/GUI/dist/OSsSecurity.dmg
+            macos/GUI/dist/OSsSecurity.dmg.sha256
+          generate_release_notes: true
