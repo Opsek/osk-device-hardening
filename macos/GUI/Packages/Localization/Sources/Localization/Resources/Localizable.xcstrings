@@ -211,6 +211,17 @@
         }
       }
     },
+    "settings.general.showInMenuBar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show status icon in menu bar"
+          }
+        }
+      }
+    },
     "settings.behavior.section.backup" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -426,7 +437,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Coming in Phase 2"
+            "value" : "Coming in a future iteration"
           }
         }
       }

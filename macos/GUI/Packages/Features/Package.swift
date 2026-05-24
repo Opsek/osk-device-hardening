@@ -8,7 +8,8 @@ let package = Package(
         .library(name: "SettingsFeature", targets: ["SettingsFeature"]),
         .library(name: "DashboardFeature", targets: ["DashboardFeature"]),
         .library(name: "ModulesFeature", targets: ["ModulesFeature"]),
-        .library(name: "SnapshotsFeature", targets: ["SnapshotsFeature"])
+        .library(name: "SnapshotsFeature", targets: ["SnapshotsFeature"]),
+        .library(name: "OnboardingFeature", targets: ["OnboardingFeature"])
     ],
     dependencies: [
         .package(path: "../Core"),
@@ -33,9 +34,21 @@ let package = Package(
             name: "SnapshotsFeature",
             dependencies: ["Core", "Domain", "DesignSystem", "Localization"]
         ),
+        .target(
+            name: "OnboardingFeature",
+            dependencies: ["Core", "Domain", "DesignSystem", "Localization"]
+        ),
         .testTarget(
             name: "SettingsFeatureTests",
             dependencies: ["SettingsFeature"]
+        ),
+        .testTarget(
+            name: "DashboardFeatureTests",
+            dependencies: ["DashboardFeature", "Domain"]
+        ),
+        .testTarget(
+            name: "OnboardingFeatureTests",
+            dependencies: ["OnboardingFeature", "Domain"]
         )
     ]
 )

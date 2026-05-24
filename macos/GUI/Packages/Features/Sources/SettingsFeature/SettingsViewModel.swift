@@ -81,6 +81,13 @@ public final class SettingsViewModel: ObservableObject {
         )
     }
 
+    public var showInMenuBar: Binding<Bool> {
+        Binding(
+            get: { self.settings.showInMenuBar },
+            set: { newValue in self.update { $0.showInMenuBar = newValue } }
+        )
+    }
+
     public var backupAskBeforeApply: Binding<Bool> {
         Binding(
             get: { self.settings.backupAskBeforeApply },

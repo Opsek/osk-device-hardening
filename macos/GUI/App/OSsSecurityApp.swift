@@ -12,9 +12,12 @@ struct OSsSecurityApp: App {
             RootView(appState: appState)
                 .preferredColorScheme(colorScheme(for: appState.settings.theme))
                 .background(OpsekColors.background)
-                .frame(minWidth: 880, minHeight: 580)
+                .frame(minWidth: 980, minHeight: 640)
                 .task {
                     await appState.bootstrap()
+                    if appDelegate.menuBarController == nil {
+                        appDelegate.menuBarController = MenuBarController(appState: appState)
+                    }
                 }
         }
         .windowStyle(.titleBar)

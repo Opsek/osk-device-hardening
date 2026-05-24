@@ -41,6 +41,12 @@ public struct GeneralSettingsTab: View {
                 }
                 .pickerStyle(.segmented)
             }
+
+            Section {
+                Toggle(isOn: viewModel.showInMenuBar) {
+                    Text(String(localized: L.Settings.General.showInMenuBar))
+                }
+            }
         }
         .formStyle(.grouped)
         .padding(OpsekSpacing.lg)

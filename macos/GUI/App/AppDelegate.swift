@@ -1,10 +1,14 @@
 import AppKit
 
-/// Phase 1 lifecycle hooks. Menu bar item and Phase 2 menu commands will be
-/// wired here.
+/// Hosts the menu bar status item. The actual controller is installed by
+/// `OSsSecurityApp` once it has built the `AppState`, since the menu bar
+/// needs access to the app-wide observable state.
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    var menuBarController: MenuBarController?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // No-op for Phase 1. Reserved for menu bar status item, dock menu
-        // customisation and scheduled launchd registration.
+        // The controller is attached from SwiftUI's @main lifecycle once
+        // AppState is ready. Keep this hook empty so the app starts
+        // immediately and the controller is wired without race conditions.
     }
 }

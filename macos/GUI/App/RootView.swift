@@ -3,6 +3,8 @@ import Domain
 import DesignSystem
 import Localization
 import SettingsFeature
+import DashboardFeature
+import OnboardingFeature
 
 struct RootView: View {
     @ObservedObject var appState: AppState
@@ -32,6 +34,15 @@ struct RootView: View {
                 }
             )
         }
+        .fullScreenCoverIfAvailable(isPresented: Binding(
+            get: { appState.shouldShowOnboarding },
+            set: { _ in }
+        )) {
+            OnboardingView(
+                viewModel: makeOnboardingViewModel(),
+                onOpenURL: openURL
+            )
+        }
     }
 
     // MARK: - Sidebar
@@ -53,6 +64,8 @@ struct RootView: View {
     @ViewBuilder
     private var content: some View {
         switch selection {
+        case .dashboard:
+            DashboardView(viewModel: makeDashboardViewModel())
         case .settings:
             SettingsView(viewModel: SettingsViewModel(
                 store: appState.container.settingsStore,
@@ -125,6 +138,28 @@ struct RootView: View {
         }
     }
 
+    // MARK: - Factories
+
+    private func makeDashboardViewModel() -> DashboardViewModel {
+        let vm = DashboardViewModel(
+            runAudit: appState.container.runSecurityAudit,
+            applyHardening: appState.container.applyHardening,
+            backupService: appState.container.backupService,
+            settingsStore: appState.container.settingsStore
+        )
+        return vm
+    }
+
+    private func makeOnboardingViewModel() -> OnboardingViewModel {
+        OnboardingViewModel(
+            checkPermissions: appState.container.checkPermissions,
+            runAudit: appState.container.runSecurityAudit,
+            settingsStore: appState.container.settingsStore
+        )
+    }
+
+    // MARK: - Helpers
+
     private func titleKey(for requirement: PermissionRequirement) -> LocalizedStringResource {
         switch requirement {
         case .adminUser: return L.Permissions.adminRequired
@@ -159,6 +194,21 @@ enum SidebarSection: CaseIterable {
         case .modules: return "square.grid.2x2"
         case .snapshots: return "clock.arrow.circlepath"
         case .settings: return "gearshape"
+        }
+    }
+}
+
+/// macOS 13 doesn't have a true fullScreenCover, but `.sheet` with a large
+/// frame approximates it well. This wrapper lets us swap to a proper
+/// fullScreenCover on macOS 14+ later without touching call sites.
+private extension View {
+    @ViewBuilder
+    func fullScreenCoverIfAvailable<Content: View>(
+        isPresented: Binding<Bool>,
+        @ViewBuilder content: @escaping () -> Content
+    ) -> some View {
+        self.sheet(isPresented: isPresented) {
+            content()
         }
     }
 }

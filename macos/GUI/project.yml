@@ -70,6 +70,8 @@ targets:
         product: ModulesFeature
       - package: Features
         product: SnapshotsFeature
+      - package: Features
+        product: OnboardingFeature
 schemes:
   OSsSecurity:
     build:

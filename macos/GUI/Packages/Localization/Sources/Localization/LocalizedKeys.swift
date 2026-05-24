@@ -44,6 +44,7 @@ public enum L {
                 public static let light = LocalizedStringResource("settings.general.theme.light", bundle: .atURL(Bundle.module.bundleURL))
                 public static let dark = LocalizedStringResource("settings.general.theme.dark", bundle: .atURL(Bundle.module.bundleURL))
             }
+            public static let showInMenuBar = LocalizedStringResource("settings.general.showInMenuBar", bundle: .atURL(Bundle.module.bundleURL))
         }
 
         public enum Behavior {
@@ -112,6 +113,7 @@ public enum LocalizedKeyRegistry {
         "settings.general.theme.system",
         "settings.general.theme.light",
         "settings.general.theme.dark",
+        "settings.general.showInMenuBar",
         "settings.behavior.section.backup",
         "settings.behavior.backup.askToggle",
         "settings.behavior.backup.askToggle.help",
