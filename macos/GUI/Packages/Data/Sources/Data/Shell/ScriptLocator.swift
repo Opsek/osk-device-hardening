@@ -55,7 +55,13 @@ public struct ScriptLocator: Sendable {
         siblingScriptTreeRoot()?.appendingPathComponent("main.sh")
     }
 
+    /// Resolves the script tree path at dev time by walking up from
+    /// `#filePath` to the repo's `macos/` directory. Gated by `#if DEBUG`
+    /// so the absolute developer path is **not** baked into release Mach-O
+    /// binaries. In release builds this always returns nil and the
+    /// app falls back to the in-bundle `Contents/Resources/macos` tree.
     public static func devFallback() -> URL? {
+        #if DEBUG
         // From macos/GUI/Packages/Data/Sources/Data/Shell/ScriptLocator.swift
         // back to the repo's macos/ root.
         let here = URL(fileURLWithPath: #filePath)
@@ -72,5 +78,8 @@ public struct ScriptLocator: Sendable {
             return nil
         }
         return repoMacos
+        #else
+        return nil
+        #endif
     }
 }
