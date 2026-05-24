@@ -15,6 +15,7 @@ public struct SnapshotsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: OpsekSpacing.xl) {
                 header
+                autoSnapshotExplainer
                 if viewModel.snapshots.isEmpty {
                     emptyState
                 } else {
@@ -99,20 +100,47 @@ public struct SnapshotsView: View {
                         .fill(OpsekColors.accent.opacity(0.10))
                 )
                 .disabled(viewModel.isPurging || viewModel.snapshots.isEmpty)
-                .help("Removes snapshots older than \(viewModel.settings.snapshotRetentionDays) days. Set the retention in Settings > Logs & Backups (future).")
+                .help("Removes snapshots older than \(viewModel.settings.snapshotRetentionDays) days (default 30).")
             }
         }
+    }
+
+    /// Explainer banner that sits above the snapshot list. Tells the user
+    /// up-front how snapshots come into existence so they don't go looking
+    /// for a "Take snapshot now" button that doesn't exist on purpose
+    /// (snapshots are always tied to a hardening Apply via macos/main.sh).
+    private var autoSnapshotExplainer: some View {
+        HStack(alignment: .top, spacing: OpsekSpacing.md) {
+            Image(systemName: "info.circle.fill")
+                .font(.title3)
+                .foregroundStyle(OpsekColors.accent)
+            VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
+                Text("How snapshots work")
+                    .font(OpsekTypography.labelMedium)
+                    .foregroundStyle(OpsekColors.textPrimary)
+                Text("A snapshot is taken automatically just before every Apply, unless you skip the backup in the modal. Each snapshot is a copy of the files the hardening is about to change, plus a one-click rollback script. You can restore any snapshot from this view at any time.")
+                    .font(OpsekTypography.bodyMedium)
+                    .foregroundStyle(OpsekColors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(OpsekSpacing.lg)
+        .background(
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
+                .fill(OpsekColors.accentWash)
+        )
     }
 
     private var emptyState: some View {
         VStack(spacing: OpsekSpacing.md) {
             Image(systemName: "tray")
-                .font(.system(size: 36))
+                .font(.title)
                 .foregroundStyle(OpsekColors.textMuted)
             Text("No snapshots yet")
                 .font(OpsekTypography.titleSmall)
                 .foregroundStyle(OpsekColors.textPrimary)
-            Text("Snapshots are created automatically when you apply hardening without skipping the backup modal.")
+            Text("Apply a profile from the Dashboard, or pick individual modules from the Modules tab, to create your first snapshot.")
                 .font(OpsekTypography.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)
                 .multilineTextAlignment(.center)
