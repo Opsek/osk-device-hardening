@@ -46,17 +46,6 @@
         }
       }
     },
-    "common.comingSoon" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Coming soon"
-          }
-        }
-      }
-    },
     "common.yes" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -119,39 +108,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Behavior"
-          }
-        }
-      }
-    },
-    "settings.tabs.logsBackups" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Logs & Backups"
-          }
-        }
-      }
-    },
-    "settings.tabs.privacy" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Privacy"
-          }
-        }
-      }
-    },
-    "settings.tabs.advanced" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Advanced"
           }
         }
       }
@@ -339,28 +295,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Confirm before applying Paranoid Mode"
-          }
-        }
-      }
-    },
-    "settings.tab.placeholder.title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Coming in the next iteration"
-          }
-        }
-      }
-    },
-    "settings.tab.placeholder.body" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This section is reserved for upcoming controls. The underlying preferences are already persisted and will surface here without losing your earlier choices."
           }
         }
       }

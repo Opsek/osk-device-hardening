@@ -14,16 +14,8 @@ public struct GeneralSettingsTab: View {
         Form {
             Section {
                 Picker(selection: viewModel.language) {
-                    ForEach(LanguageCode.allCases, id: \.self) { code in
-                        HStack {
-                            Text(code.displayName)
-                            if !code.isAvailable {
-                                Text(String(localized: L.Common.comingSoon))
-                                    .font(OpsekTypography.labelSmall)
-                                    .foregroundStyle(OpsekColors.textMuted)
-                            }
-                        }
-                        .tag(code)
+                    ForEach(LanguageCode.allCases.filter(\.isAvailable), id: \.self) { code in
+                        Text(code.displayName).tag(code)
                     }
                 } label: {
                     Text(String(localized: L.Settings.General.language))

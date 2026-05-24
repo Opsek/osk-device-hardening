@@ -25,18 +25,6 @@ public struct SettingsView: View {
                     .tabItem {
                         Label(String(localized: L.Settings.Tabs.behavior), systemImage: "slider.horizontal.3")
                     }
-                PlaceholderSettingsTab()
-                    .tabItem {
-                        Label(String(localized: L.Settings.Tabs.logsBackups), systemImage: "doc.text")
-                    }
-                PlaceholderSettingsTab()
-                    .tabItem {
-                        Label(String(localized: L.Settings.Tabs.privacy), systemImage: "hand.raised")
-                    }
-                PlaceholderSettingsTab()
-                    .tabItem {
-                        Label(String(localized: L.Settings.Tabs.advanced), systemImage: "terminal")
-                    }
                 if let aboutViewModel {
                     AboutSettingsTab(viewModel: aboutViewModel)
                         .tabItem {

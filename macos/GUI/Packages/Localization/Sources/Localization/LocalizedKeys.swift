@@ -15,7 +15,6 @@ public enum L {
         public static let close = LocalizedStringResource("common.close", bundle: .atURL(Bundle.module.bundleURL))
         public static let dontAskAgain = LocalizedStringResource("common.dontAskAgain", bundle: .atURL(Bundle.module.bundleURL))
         public static let openSystemSettings = LocalizedStringResource("common.openSystemSettings", bundle: .atURL(Bundle.module.bundleURL))
-        public static let comingSoon = LocalizedStringResource("common.comingSoon", bundle: .atURL(Bundle.module.bundleURL))
         public static let yes = LocalizedStringResource("common.yes", bundle: .atURL(Bundle.module.bundleURL))
         public static let no = LocalizedStringResource("common.no", bundle: .atURL(Bundle.module.bundleURL))
     }
@@ -30,9 +29,6 @@ public enum L {
         public enum Tabs {
             public static let general = LocalizedStringResource("settings.tabs.general", bundle: .atURL(Bundle.module.bundleURL))
             public static let behavior = LocalizedStringResource("settings.tabs.behavior", bundle: .atURL(Bundle.module.bundleURL))
-            public static let logsBackups = LocalizedStringResource("settings.tabs.logsBackups", bundle: .atURL(Bundle.module.bundleURL))
-            public static let privacy = LocalizedStringResource("settings.tabs.privacy", bundle: .atURL(Bundle.module.bundleURL))
-            public static let advanced = LocalizedStringResource("settings.tabs.advanced", bundle: .atURL(Bundle.module.bundleURL))
             public static let about = LocalizedStringResource("settings.tabs.about", bundle: .atURL(Bundle.module.bundleURL))
         }
 
@@ -63,11 +59,6 @@ public enum L {
                 public static let dryRunToggle = LocalizedStringResource("settings.behavior.apply.dryRunToggle", bundle: .atURL(Bundle.module.bundleURL))
                 public static let confirmParanoid = LocalizedStringResource("settings.behavior.apply.confirmParanoid", bundle: .atURL(Bundle.module.bundleURL))
             }
-        }
-
-        public enum Placeholder {
-            public static let title = LocalizedStringResource("settings.tab.placeholder.title", bundle: .atURL(Bundle.module.bundleURL))
-            public static let body = LocalizedStringResource("settings.tab.placeholder.body", bundle: .atURL(Bundle.module.bundleURL))
         }
 
         public enum PersistError {
@@ -104,16 +95,12 @@ public enum LocalizedKeyRegistry {
         "common.close",
         "common.dontAskAgain",
         "common.openSystemSettings",
-        "common.comingSoon",
         "common.yes",
         "common.no",
         "app.title",
         "settings.title",
         "settings.tabs.general",
         "settings.tabs.behavior",
-        "settings.tabs.logsBackups",
-        "settings.tabs.privacy",
-        "settings.tabs.advanced",
         "settings.tabs.about",
         "settings.general.language",
         "settings.general.theme",
@@ -131,8 +118,6 @@ public enum LocalizedKeyRegistry {
         "settings.behavior.section.apply",
         "settings.behavior.apply.dryRunToggle",
         "settings.behavior.apply.confirmParanoid",
-        "settings.tab.placeholder.title",
-        "settings.tab.placeholder.body",
         "settings.persistError.title",
         "permissions.adminRequired.title",
         "permissions.fullDiskAccessRequired.title",
