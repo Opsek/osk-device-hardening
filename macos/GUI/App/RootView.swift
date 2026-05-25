@@ -52,35 +52,29 @@ struct RootView: View {
 
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Button {
+            SidebarLogoButton {
                 openURL(URL(string: "https://www.opsek.io/")!)
-            } label: {
-                HStack(spacing: 0) {
-                    OpsekLogo(
-                        height: 32,
-                        accessibilityHint: "Open opsek.io"
-                    )
-                    Spacer()
-                }
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .help("Visit opsek.io")
-            .padding(.horizontal, OpsekSpacing.lg)
-            .padding(.top, OpsekSpacing.xl)
-            .padding(.bottom, OpsekSpacing.lg)
+            .padding(.horizontal, OpsekSpacing.md)
+            .padding(.top, OpsekSpacing.lg)
+            .padding(.bottom, OpsekSpacing.md)
 
             List(selection: $selection) {
                 ForEach(SidebarSection.allCases, id: \.self) { section in
-                    Label(section.localizedTitle, systemImage: section.systemImage)
-                        .tag(section)
+                    Label {
+                        Text(section.localizedTitle)
+                            .font(OpsekTypography.labelMedium)
+                    } icon: {
+                        Image(systemName: section.systemImage)
+                    }
+                    .tag(section)
                 }
             }
             .listStyle(.sidebar)
         }
         .tint(OpsekColors.accent)
         .navigationTitle("")
-        .frame(minWidth: 240)
+        .frame(minWidth: 260)
     }
 
     // MARK: - Detail content
@@ -226,6 +220,44 @@ struct RootView: View {
 
     private func openURL(_ url: URL) {
         NSWorkspace.shared.open(url)
+    }
+}
+
+/// Sidebar brand button. Renders the OPSEK lockup at a sidebar-prominent
+/// size and surfaces a subtle hover affordance (rounded fill + tiny
+/// external-link glyph) so users understand it's clickable without the
+/// chrome of a stock button.
+private struct SidebarLogoButton: View {
+    let action: () -> Void
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .center, spacing: OpsekSpacing.xs) {
+                OpsekLogo(
+                    height: 96,
+                    accessibilityHint: "Open opsek.io"
+                )
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(OpsekColors.textMuted)
+                    .opacity(isHovering ? 1 : 0)
+                    .offset(y: -28)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, OpsekSpacing.sm)
+            .padding(.vertical, OpsekSpacing.xs)
+            .contentShape(Rectangle())
+            .background(
+                RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
+                    .fill(OpsekColors.surface)
+                    .opacity(isHovering ? 1 : 0)
+            )
+            .animation(.easeOut(duration: 0.15), value: isHovering)
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
+        .help("Visit opsek.io")
     }
 }
 

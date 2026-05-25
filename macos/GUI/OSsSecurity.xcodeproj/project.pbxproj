@@ -18,6 +18,7 @@
 		70A272C370A2CC430B812325 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BF658C71FCDF1AA5B023A2E /* RootView.swift */; };
 		713B30F41C983B052BA12F64 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6D302ABF41C29D13542612BA /* Preview Assets.xcassets */; };
 		8681C015A603F7D8EB380AE5 /* OSsSecurityApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38A75F6207F982D9B240943D /* OSsSecurityApp.swift */; };
+		941AFCEE477DEAFF4279D68C /* DebugCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5E06C203F2943507C0489BD /* DebugCommands.swift */; };
 		A093FC2062790630C1634676 /* AppDependencyContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34EF71EDCC0DEF85428C1F81 /* AppDependencyContainer.swift */; };
 		A389C589CF2A8B677BF183EA /* SettingsFeature in Frameworks */ = {isa = PBXBuildFile; productRef = E8DF32EA95E4055938C9590E /* SettingsFeature */; };
 		BD845AB5EA92BA0EA354982F /* SnapshotsFeature in Frameworks */ = {isa = PBXBuildFile; productRef = 19862D48EB039C43A78C36AF /* SnapshotsFeature */; };
@@ -39,6 +40,7 @@
 		6D302ABF41C29D13542612BA /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		8BF658C71FCDF1AA5B023A2E /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		93563359FF2676377D983627 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B5E06C203F2943507C0489BD /* DebugCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugCommands.swift; sourceTree = "<group>"; };
 		C11F02F487CC7C89675C8D21 /* Data */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Data; path = Packages/Data; sourceTree = SOURCE_ROOT; };
 		CC8379681B3BEE5A1563577A /* Features */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Features; path = Packages/Features; sourceTree = SOURCE_ROOT; };
 		DA472D622BA908A8688DF130 /* OSsSecurity.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OSsSecurity.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -102,6 +104,7 @@
 			children = (
 				3A9DEBD7756609C41ADAB552 /* AppDelegate.swift */,
 				ED205B7815D78CD982510DAD /* AppState.swift */,
+				B5E06C203F2943507C0489BD /* DebugCommands.swift */,
 				293AD7101C33C8A6F5844C27 /* MenuBarController.swift */,
 				38A75F6207F982D9B240943D /* OSsSecurityApp.swift */,
 				8BF658C71FCDF1AA5B023A2E /* RootView.swift */,
@@ -236,6 +239,7 @@
 				65F08B0211617F8CE0C7853E /* AppDelegate.swift in Sources */,
 				A093FC2062790630C1634676 /* AppDependencyContainer.swift in Sources */,
 				60D2059C9E223BF0E04CC911 /* AppState.swift in Sources */,
+				941AFCEE477DEAFF4279D68C /* DebugCommands.swift in Sources */,
 				D124421B87D040B7E352AC3F /* MenuBarController.swift in Sources */,
 				8681C015A603F7D8EB380AE5 /* OSsSecurityApp.swift in Sources */,
 				70A272C370A2CC430B812325 /* RootView.swift in Sources */,

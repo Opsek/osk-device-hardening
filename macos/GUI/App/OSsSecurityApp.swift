@@ -26,13 +26,18 @@ struct OSsSecurityApp: App {
         }
         .windowStyle(.titleBar)
         .windowToolbarStyle(.unifiedCompact)
+        .commands {
+            #if DEBUG
+            DebugCommands(appState: appState)
+            #endif
+        }
     }
 
     /// Drives the macOS appearance directly via AppKit instead of relying
     /// on SwiftUI's `.preferredColorScheme`. SwiftUI's modifier has a
     /// known issue on macOS where switching from a forced (.light or
     /// .dark) back to `nil` (follow system) does not reset the underlying
-    /// NSWindow appearance — the window stays stuck on the previously
+    /// NSWindow appearance. the window stays stuck on the previously
     /// forced theme. Setting `NSApp.appearance` directly is the only
     /// reliable way to honour the user's choice.
     private func applyAppearance(for theme: Theme) {
