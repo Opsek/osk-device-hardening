@@ -132,7 +132,7 @@ public final class ModulesViewModel: ObservableObject {
         defer { isApplying = false }
 
         // Preserve the catalog declaration order so the log reads predictably
-        // (System first, then Security, Network, Privacy — alphabetical inside).
+        // (System first, then Security, Network, Privacy. alphabetical inside).
         let orderedIDs = ModuleCatalog.all
             .filter { selectedIDs.contains($0.id) }
             .map(\.id)

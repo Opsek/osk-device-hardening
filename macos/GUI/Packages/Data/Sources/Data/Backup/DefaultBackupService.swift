@@ -214,7 +214,7 @@ public final class DefaultBackupService: BackupServicing {
     }()
 
     /// Parses `backup_YYYYMMDD_HHMMSS`. Directories that don't match are
-    /// silently ignored — they may be leftovers from manual edits.
+    /// silently ignored. they may be leftovers from manual edits.
     static func parseSnapshotName(_ name: String) -> (date: String, time: String)? {
         guard name.hasPrefix("backup_"), name.count == "backup_YYYYMMDD_HHMMSS".count else {
             return nil

@@ -1,7 +1,7 @@
 import Foundation
 
 /// A planned shell command. Built by use cases and consumed by the
-/// ShellExecuting repository. Pure data — no logic, no side effects.
+/// ShellExecuting repository. Pure data. no logic, no side effects.
 public struct ScriptInvocation: Sendable, Equatable {
     public let executable: URL
     public let arguments: [String]

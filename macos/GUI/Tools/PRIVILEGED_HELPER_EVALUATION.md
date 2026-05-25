@@ -1,4 +1,4 @@
-# Privileged Helper (SMAppService) — evaluation
+# Privileged Helper (SMAppService). evaluation
 
 Phase 4 keeps the current `osascript "do shell script ... with administrator privileges"` model for every elevated call. This note captures the trade-offs of migrating to an `SMAppService`-installed XPC helper so the decision can be revisited with context rather than re-derived from scratch.
 
@@ -15,7 +15,7 @@ Phase 4 keeps the current `osascript "do shell script ... with administrator pri
 - **One auth event for the session.** The helper is registered once via System Settings > Login Items, then receives signed XPC messages from the app without further prompts.
 - **Significantly more setup.** Required artefacts: a separate Mach-O helper binary, an `Info.plist` declaring `SMAuthorizedClients`, the app's `Info.plist` declaring the helper as a `SMPrivilegedExecutables`-style dependency, a Mach service name, a versioned XPC protocol, an entitlements file for the helper.
 - **Code-signing constraints.** Both app and helper must be signed by the same Developer ID team and both must be notarized. Re-signing in CI requires propagating the cert + private key plus the notary credentials securely.
-- **Long-lived root process.** A privileged daemon stays loaded between sessions. Any vulnerability in the helper or its XPC protocol becomes a permanent privilege-escalation surface — for an audit-reviewed security tool this changes the threat model.
+- **Long-lived root process.** A privileged daemon stays loaded between sessions. Any vulnerability in the helper or its XPC protocol becomes a permanent privilege-escalation surface. for an audit-reviewed security tool this changes the threat model.
 - **Reversal is harder.** The user has to uninstall the helper via System Settings; we can't just delete the .app.
 
 ## Recommendation

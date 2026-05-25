@@ -2,7 +2,7 @@ import Foundation
 import Domain
 
 /// In-memory `SettingsStoring` fake for tests. Mirrors the streaming
-/// semantics of UserDefaultsSettingsStore — every save broadcasts the new
+/// semantics of UserDefaultsSettingsStore. every save broadcasts the new
 /// value to active observers, and `observe()` immediately emits the
 /// current value to new subscribers.
 public final class InMemorySettingsStore: SettingsStoring, @unchecked Sendable {

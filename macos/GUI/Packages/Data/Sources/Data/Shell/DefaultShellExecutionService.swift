@@ -97,7 +97,7 @@ public final class DefaultShellExecutionService: ShellExecuting {
             // Serialise every read and the termination drain on a single
             // queue. Without this fence, terminationHandler (which fires
             // on Foundation's internal queue) could race with a still-
-            // queued readabilityHandler — calling continuation.finish()
+            // queued readabilityHandler. calling continuation.finish()
             // before the last 1-2 chunks are yielded would silently
             // truncate the tail of the output (F3 / T-C5).
             let pipeQueue = DispatchQueue(label: "io.opsek.ossecurity.shell.stream")

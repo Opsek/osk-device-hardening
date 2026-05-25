@@ -11,11 +11,11 @@ import Foundation
 ///       error   → 0.0
 ///   - Final score = round(weighted_sum / scored_count * 100)
 ///   - If there are no scored results (empty audit), the score is reported
-///     as `nil` rather than 0, so the dashboard can render "—" instead of a
+///     as `nil` rather than 0, so the dashboard can render "-" instead of a
 ///     misleading red 0/100.
 ///
 /// Criticality weighting per check (e.g. firewall counts more than esthetics)
-/// is intentionally not yet applied — it requires a check identifier we don't
+/// is intentionally not yet applied. it requires a check identifier we don't
 /// reliably extract today. It is the next iteration of this use case.
 public struct ComputeSecurityScoreUseCase: Sendable {
     public init() {}

@@ -184,7 +184,7 @@ final class DefaultBackupServiceTests: XCTestCase {
         let cutoff = isoDate("2020-01-01T00:00:00Z")
         let deleted = try await service.deleteSnapshots(olderThan: cutoff)
         XCTAssertTrue(deleted.isEmpty)
-        XCTAssertNil(shell.lastInvocation, "No stale snapshots — must not invoke rm")
+        XCTAssertNil(shell.lastInvocation, "No stale snapshots. must not invoke rm")
     }
 
     func testDeleteSnapshotsTargetsStaleOnly() async throws {
@@ -219,7 +219,7 @@ final class DefaultBackupServiceTests: XCTestCase {
 
         let invocation = try XCTUnwrap(shell.lastInvocation)
         let pathArgs = Array(invocation.arguments.dropFirst(2))
-        // Each path is a discrete argv element — never a single concatenated string.
+        // Each path is a discrete argv element. never a single concatenated string.
         XCTAssertEqual(pathArgs.count, 1)
         XCTAssertEqual(pathArgs[0], fixtureRoot.appendingPathComponent("backup_20200101_120000").path)
     }
@@ -271,7 +271,7 @@ final class DefaultBackupServiceTests: XCTestCase {
             snapshots: [URL(fileURLWithPath: "/var/backups/macos_hardening/../../../etc")],
             under: root
         )
-        // standardizedFileURL collapses ../ — the escaped path no longer
+        // standardizedFileURL collapses ../. the escaped path no longer
         // lives under the root prefix, so the candidate gets dropped.
         XCTAssertTrue(result.isEmpty)
     }

@@ -43,7 +43,7 @@ final class LogBufferTests: XCTestCase {
         buffer.appendChunk("a\nb\n")
         buffer.reset()
         buffer.appendChunk("c\n")
-        // IDs must NOT reset — keeping them monotonic guards against
+        // IDs must NOT reset. keeping them monotonic guards against
         // ForEach reusing a row from the previous run.
         XCTAssertEqual(buffer.lines.first?.id, 2)
     }
@@ -67,7 +67,7 @@ final class LogBufferTests: XCTestCase {
         buffer.appendChunk("alpha\nbeta")
         buffer.reset()
         XCTAssertTrue(buffer.lines.isEmpty)
-        // The "beta" partial must be discarded — finalize after reset is a no-op.
+        // The "beta" partial must be discarded. finalize after reset is a no-op.
         XCTAssertFalse(buffer.finalize())
     }
 }

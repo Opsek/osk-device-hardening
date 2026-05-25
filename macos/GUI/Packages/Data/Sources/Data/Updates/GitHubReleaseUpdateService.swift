@@ -3,7 +3,7 @@ import Core
 import Domain
 
 /// `UpdateChecking` implementation that calls the GitHub Releases API.
-/// Only reads — never writes — and uses no authentication.
+/// Only reads. never writes. and uses no authentication.
 ///
 /// Endpoint: `https://api.github.com/repos/{owner}/{repo}/releases/latest`
 /// Docs:    https://docs.github.com/rest/releases/releases#get-the-latest-release

@@ -5,7 +5,7 @@ import Foundation
 /// declared in macos/config/profiles.conf so the wrapper generator can
 /// invoke the right symbol after sourcing the module files.
 public struct HardeningModule: Sendable, Equatable, Hashable, Identifiable {
-    /// Bash function name — also the stable identifier across runs.
+    /// Bash function name. also the stable identifier across runs.
     public let id: String
     public let group: ModuleGroup
     /// Sentence-case label shown in the UI.

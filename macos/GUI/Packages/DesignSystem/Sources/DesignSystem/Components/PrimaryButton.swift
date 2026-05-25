@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The default call-to-action button across the app: "Apply", "Continue",
 /// "Run check", "Generate profile". Carries the affordance weight via the
-/// `actionPrimary` slate-blue, not OPSEK red — novice users press these
+/// `actionPrimary` slate-blue, not OPSEK red. novice users press these
 /// buttons constantly, alarming them on every click would undo the calm
 /// clinical tone (see `.impeccable.md`).
 ///
@@ -51,7 +51,7 @@ public struct PrimaryButton: View {
     }
 }
 
-/// Secondary action — same shape, neutral surface, used for "Cancel",
+/// Secondary action. same shape, neutral surface, used for "Cancel",
 /// "Skip", "Later" and any non-primary action that sits next to a
 /// PrimaryButton.
 public struct SecondaryButton: View {

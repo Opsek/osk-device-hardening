@@ -5,7 +5,7 @@ import Foundation
 /// use `"` as delimiter and `\` as escape character, identical to the C
 /// convention, so we only need to escape backslash and double-quote.
 ///
-/// The output is the *inner* content of the AppleScript string — callers
+/// The output is the *inner* content of the AppleScript string. callers
 /// wrap it in `"..."` themselves.
 enum OsascriptEscaper {
     static func escape(_ raw: String) -> String {
@@ -36,7 +36,7 @@ enum OsascriptEscaper {
     /// reach this function would expose the entire command line to shell
     /// metacharacter interpretation. With `/usr/bin/env ... /bin/sh -c`, the
     /// PATH/`/bin/sh` argv is fixed at build time and `shellCommand` is
-    /// posix-quoted into a single argument that `sh -c` parses on its own —
+    /// posix-quoted into a single argument that `sh -c` parses on its own -
     /// adversarial tokens stay inside that argument and cannot influence the
     /// outer invocation.
     static func buildAdminInvocation(shellCommand: String) -> (

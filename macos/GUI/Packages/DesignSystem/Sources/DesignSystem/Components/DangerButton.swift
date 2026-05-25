@@ -7,7 +7,7 @@ import SwiftUI
 ///
 /// Visually distinct from `PrimaryButton` (which is slate-blue) so that
 /// "this is the dangerous one" reads instantly. No pulse, no glow, no
-/// scale-on-hover — those alarm signals were removed when the brief
+/// scale-on-hover. those alarm signals were removed when the brief
 /// pivoted to a calm clinical tone. A subtle hover darken is enough;
 /// the colour itself is the warning.
 public struct DangerButton: View {
@@ -66,7 +66,7 @@ public struct DangerButton: View {
     VStack(spacing: OpsekSpacing.md) {
         DangerButton(
             "Paranoid Mode",
-            subtitle: "Maximum hardening — may break workflows",
+            subtitle: "Maximum hardening. May break workflows.",
             systemImage: "exclamationmark.shield"
         ) {}
         DangerButton(

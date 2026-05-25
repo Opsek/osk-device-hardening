@@ -3,7 +3,7 @@ import Core
 import Domain
 
 /// Production implementation of `MDMGenerating`. Calls `main.sh --generate-mdm`
-/// without elevation (the MDM path doesn't require root — it just writes a
+/// without elevation (the MDM path doesn't require root. it just writes a
 /// plist into `mdm_profiles/`), handles the documented exit-code-1 quirk
 /// where the script returns 1 after a successful generation, then scans the
 /// output directory for the freshly produced `.mobileconfig`.
@@ -61,7 +61,7 @@ public final class DefaultMDMGenerationService: MDMGenerating {
             )
         }
 
-        // No file appeared — surface a real error with the stderr.
+        // No file appeared. surface a real error with the stderr.
         let trimmed = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty {
             throw MDMGenerationError.generationFailed(message: ANSIStripper.strip(trimmed))

@@ -14,7 +14,7 @@ public extension AppSettings {
     /// Reads a previously persisted `AppSettings` blob, applying schema
     /// migrations as needed before handing back the decoded value.
     ///
-    /// The wire format is the same JSON the type would naturally encode to —
+    /// The wire format is the same JSON the type would naturally encode to -
     /// migrations operate on the JSON dictionary, not on a parallel envelope,
     /// so a payload written before this function existed still decodes
     /// correctly. The `schemaVersion` field on the struct doubles as the
@@ -38,7 +38,7 @@ public extension AppSettings {
             throw SettingsMigrationError.unsupportedSchemaVersion(storedVersion)
         }
 
-        // No JSON-level migrations needed yet — schemaVersion 0 (missing) and
+        // No JSON-level migrations needed yet. schemaVersion 0 (missing) and
         // 1 share the same on-disk layout, the field was always optional in
         // the persisted JSON. New migrations get inserted here as
         // `data = try migrateVN_to_VNplus1(data)`.

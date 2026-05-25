@@ -5,7 +5,7 @@ import Foundation
 public protocol MDMGenerating: Sendable {
     /// Generates a new MDM profile of the given flavor and returns the
     /// location of the freshly produced .mobileconfig. Does NOT install
-    /// the profile — that's a user action via System Settings.
+    /// the profile. that's a user action via System Settings.
     func generate(profile: MDMProfile) async throws -> MDMGenerationResult
 }
 

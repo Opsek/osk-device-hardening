@@ -10,7 +10,7 @@ import Domain
 ///
 /// ANSI color escape sequences (CSI ... m) are stripped before parsing so the
 /// matcher works on raw terminal output. Lines that don't match the expected
-/// shape are dropped silently — the script also emits banners, blanks and
+/// shape are dropped silently. the script also emits banners, blanks and
 /// trailing summaries that we don't want to count.
 public enum ChecksOutputParser {
     public static func parse(_ raw: String) -> SecurityAuditSummary {

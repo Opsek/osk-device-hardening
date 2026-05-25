@@ -415,7 +415,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This area becomes interactive in a future iteration. The foundations are in place — services, persistence, design tokens and permission checks are wired and ready."
+            "value" : "This area becomes interactive in a future iteration. The foundations are in place: services, persistence, design tokens and permission checks are wired and ready."
           }
         }
       }

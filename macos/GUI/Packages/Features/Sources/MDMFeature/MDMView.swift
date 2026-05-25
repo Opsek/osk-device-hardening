@@ -159,7 +159,7 @@ public struct MDMView: View {
                 .foregroundStyle(OpsekColors.textPrimary)
             bullet("Apple maintains these policies across OS upgrades; the shell hardening path can drift.")
             bullet("Removing the profile reverses all enforced settings in one click.")
-            bullet("Installation never asks for sudo — only the standard System Settings password.")
+            bullet("Installation never asks for sudo. Only the standard System Settings password.")
             bullet("Not every control fits an MDM payload. Use the Modules tab for what MDM can't express.")
         }
         .padding(OpsekSpacing.xl)

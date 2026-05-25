@@ -25,7 +25,7 @@ public struct SecurityCheckResult: Sendable, Equatable, Identifiable {
     }
 }
 
-/// Two SecurityCheckResults are considered equal regardless of generated id —
+/// Two SecurityCheckResults are considered equal regardless of generated id -
 /// only the parsed content matters for diffs and tests.
 public extension SecurityCheckResult {
     static func == (lhs: SecurityCheckResult, rhs: SecurityCheckResult) -> Bool {

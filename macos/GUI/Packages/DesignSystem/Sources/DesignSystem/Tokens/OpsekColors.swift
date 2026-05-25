@@ -2,14 +2,14 @@ import SwiftUI
 
 /// OPSEK brand color tokens.
 ///
-/// Hex values come directly from https://www.opsek.io CSS — they are the
+/// Hex values come directly from https://www.opsek.io CSS. they are the
 /// **official** OPSEK palette and must not be modified to "look nicer".
 /// If a value here ever needs to change, change it at opsek.io first and
 /// then mirror it here so the marketing site and the app stay in sync.
 ///
 /// Tokens are auto-theme: every surface and text colour resolves at render
 /// time to a light or dark value via `Color(light:dark:)`. We don't
-/// auto-invert — both modes were designed deliberately so neither feels
+/// auto-invert. both modes were designed deliberately so neither feels
 /// like a fallback.
 ///
 /// Palette intent (see `.impeccable.md` for the brief):
@@ -89,7 +89,7 @@ public enum OpsekColors {
     // value in light and dark so the brand stays recognisable in both
     // modes. Hover deepens to the saturated marketing-site orange.
 
-    /// Primary brand orange — used for the iris logo, primary CTAs and
+    /// Primary brand orange. used for the iris logo, primary CTAs and
     /// any high-emphasis UI element. Hex matches opsek.io exactly.
     public static let accent = Color(hex: 0xF87414)
 
@@ -144,7 +144,7 @@ private let dynamicProviderCounter = ManagedCounter()
 extension Color {
     /// Returns a colour that picks `light` in light appearance and `dark`
     /// in dark appearance. Backed by `NSColor.init(name:dynamicProvider:)`
-    /// with a unique stable name — the name is required by AppKit's cache
+    /// with a unique stable name. the name is required by AppKit's cache
     /// to invoke the provider on every appearance change. The dark check
     /// matches `appearance.name` directly because `bestMatch(from:)`
     /// returns nil for non-listed appearances and produced false negatives

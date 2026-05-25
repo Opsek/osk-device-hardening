@@ -2,7 +2,7 @@ import SwiftUI
 import DesignSystem
 
 /// Type-to-confirm sheet for Paranoid Mode. The "Apply" button stays
-/// disabled until the user types `PARANOID` exactly — same friction as
+/// disabled until the user types `PARANOID` exactly. same friction as
 /// GitHub's destructive action confirmations.
 public struct ParanoidConfirmationSheet: View {
     @State private var typed: String = ""

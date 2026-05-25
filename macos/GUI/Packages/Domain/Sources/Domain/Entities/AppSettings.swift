@@ -14,11 +14,11 @@ public struct AppSettings: Sendable, Equatable, Codable {
     public var hasCompletedOnboarding: Bool
     public var schemaVersion: Int
 
-    // MARK: - Behavior — backup
+    // MARK: - Behavior. backup
     public var backupAskBeforeApply: Bool
     public var backupDefaultBehavior: BackupBehavior
 
-    // MARK: - Behavior — apply
+    // MARK: - Behavior. apply
     public var defaultToDryRun: Bool
     public var confirmParanoidMode: Bool
 
@@ -27,7 +27,7 @@ public struct AppSettings: Sendable, Equatable, Codable {
     public var logRetentionDays: Int
     public var snapshotRetentionDays: Int
 
-    // MARK: - Privacy (security tool — defaults OFF, exposed for transparency)
+    // MARK: - Privacy (security tool. defaults OFF, exposed for transparency)
     public var telemetryEnabled: Bool
     public var crashReportsEnabled: Bool
 
