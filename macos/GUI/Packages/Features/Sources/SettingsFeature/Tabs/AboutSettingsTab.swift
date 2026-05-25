@@ -34,10 +34,10 @@ public struct AboutSettingsTab: View {
                     .font(.title2)
                     .foregroundStyle(OpsekColors.accent)
                 VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
-                    Text("OPSEK Security")
+                    Text("macOS hardening")
                         .font(OpsekTypography.titleSmall)
                         .foregroundStyle(OpsekColors.textPrimary)
-                    Text("Version \(viewModel.installedVersion) (build \(viewModel.buildNumber))")
+                    Text("Version \(viewModel.installedVersion) (build \(viewModel.buildNumber)) · by OPSEK")
                         .font(OpsekTypography.bodyMedium)
                         .foregroundStyle(OpsekColors.textSecondary)
                         .monospacedDigit()
@@ -142,7 +142,7 @@ public struct AboutSettingsTab: View {
             Text("Audited by")
                 .font(OpsekTypography.titleSmall)
                 .foregroundStyle(OpsekColors.textPrimary)
-            Text("The hardening scripts that OPSEK Security drives have been independently reviewed by Sigma Prime and Coinspect. The audit PDFs ship in the repository root.")
+            Text("The macOS hardening scripts have been independently reviewed by Sigma Prime and Coinspect. The audit PDFs ship in the repository root.")
                 .font(OpsekTypography.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)
         }
@@ -155,7 +155,7 @@ public struct AboutSettingsTab: View {
             Text("Privacy")
                 .font(OpsekTypography.titleSmall)
                 .foregroundStyle(OpsekColors.textPrimary)
-            Text("OPSEK Security only contacts the network when you press Check now in this panel. It never sends telemetry. Hardening, audits and snapshot restore happen entirely on this machine.")
+            Text("The app only contacts the network when you press Check now in this panel. It never sends telemetry. Hardening, audits and snapshot restore happen entirely on this machine.")
                 .font(OpsekTypography.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)
         }

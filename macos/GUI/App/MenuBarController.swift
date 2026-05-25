@@ -49,7 +49,7 @@ final class MenuBarController {
     private func install() {
         guard statusItem == nil else { return }
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.button?.image = NSImage(systemSymbolName: "shield.lefthalf.filled", accessibilityDescription: "OPSEK Security")
+        item.button?.image = NSImage(systemSymbolName: "shield.lefthalf.filled", accessibilityDescription: "macOS hardening")
         item.button?.imagePosition = .imageOnly
         statusItem = item
         refresh()
@@ -103,7 +103,7 @@ final class MenuBarController {
         menu.addItem(rerunItem)
 
         let openItem = NSMenuItem(
-            title: "Open OPSEK Security",
+            title: "Open the app",
             action: #selector(openMainWindow),
             keyEquivalent: "o"
         )
@@ -126,7 +126,7 @@ final class MenuBarController {
         if let score = appState?.latestScore {
             return "Security score: \(score) / 100"
         }
-        return "Security score: —"
+        return "Security score: not yet measured"
     }
 
     private func tint(for band: SecurityScoreBand) -> NSColor {
