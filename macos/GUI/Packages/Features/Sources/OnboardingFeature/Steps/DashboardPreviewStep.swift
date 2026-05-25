@@ -7,35 +7,54 @@ struct DashboardPreviewStep: View {
     let onFinish: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: OpsekSpacing.lg) {
-            stepHeader(
-                title: "You're ready",
-                subtitle: scoreSubhead
-            )
+        VStack(alignment: .leading, spacing: OpsekSpacing.xl) {
+            VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
+                Text("You're ready")
+                    .font(OpsekTypography.titleLarge)
+                    .foregroundStyle(OpsekColors.textPrimary)
+                Text(scoreSubhead)
+                    .font(OpsekTypography.bodyMedium)
+                    .foregroundStyle(OpsekColors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
+            Spacer(minLength: 0)
             highlightsCard
-
-            Spacer()
+            Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(OpsekSpacing.xl)
     }
 
     private var scoreSubhead: String {
         switch SecurityScoreBand(score: score) {
-        case .strong: return "Your posture is already strong. The dashboard lets you keep an eye on it and improve the remaining items."
-        case .fair:   return "Several improvements are recommended. Apply the Recommended profile from the dashboard to fix the easy ones."
-        case .weak:   return "Critical controls are off. Open the dashboard and apply Recommended, or Paranoid for maximum hardening."
-        case .unknown: return "Open the dashboard to run a full audit and pick the right hardening profile for you."
+        case .strong: return "Your posture is already strong. The Dashboard lets you keep an eye on it and improve the remaining items."
+        case .fair:   return "Several improvements are recommended. Apply the Recommended profile from the Dashboard to fix the easy ones."
+        case .weak:   return "Critical controls are off. Open the Dashboard and apply Recommended, or Paranoid for maximum hardening."
+        case .unknown: return "Open the Dashboard to run a full check and pick the right hardening profile for you."
         }
     }
 
     private var highlightsCard: some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.md) {
-            highlight(systemImage: "shield.lefthalf.filled", title: "Security score", description: "Live 0-100 score updated after every audit and hardening run.")
-            highlight(systemImage: "clock.arrow.circlepath", title: "Snapshots", description: "Every apply offers to back up the affected files so you can roll back.")
-            highlight(systemImage: "doc.text", title: "Live logs", description: "Watch the hardening script run in real time, with colorized output.")
+            highlight(
+                systemImage: "gauge.medium",
+                title: "Security score",
+                description: "Live 0-100 score updated after every check and every hardening run."
+            )
+            highlight(
+                systemImage: "clock.arrow.circlepath",
+                title: "Automatic snapshots",
+                description: "Every Apply automatically creates a snapshot you can restore at any time."
+            )
+            highlight(
+                systemImage: "doc.text",
+                title: "Live logs",
+                description: "Watch the hardening script run in real time, with colorized output."
+            )
         }
-        .padding(OpsekSpacing.lg)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(OpsekSpacing.xl)
         .background(
             RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
                 .fill(OpsekColors.surface)
@@ -55,7 +74,9 @@ struct DashboardPreviewStep: View {
                 Text(description)
                     .font(OpsekTypography.caption)
                     .foregroundStyle(OpsekColors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            Spacer(minLength: 0)
         }
     }
 }

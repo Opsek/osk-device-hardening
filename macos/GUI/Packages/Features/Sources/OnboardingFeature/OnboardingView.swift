@@ -28,26 +28,52 @@ public struct OnboardingView: View {
 
     // MARK: - Header
 
+    /// Brand + step indicator on the left, Skip + "don't ask again" on the
+    /// right. The checkbox is intentionally stacked under Skip so its scope
+    /// reads visually: it modifies what Skip does, not what Next does.
     private var header: some View {
-        HStack {
+        HStack(alignment: .top) {
             HStack(spacing: OpsekSpacing.sm) {
-                Image(systemName: "shield.lefthalf.filled")
-                    .foregroundStyle(OpsekColors.accent)
-                Text("OPSEK Security")
-                    .font(OpsekTypography.titleSmall)
-                    .foregroundStyle(OpsekColors.textPrimary)
+                OpsekMark(size: 22)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("macOS hardening")
+                        .font(OpsekTypography.titleSmall)
+                        .foregroundStyle(OpsekColors.textPrimary)
+                    Text(stepIndicator)
+                        .font(OpsekTypography.caption)
+                        .foregroundStyle(OpsekColors.textMuted)
+                }
             }
             Spacer()
             progressDots
             Spacer()
-            Button("Skip") {
-                Task { await viewModel.skip() }
+            VStack(alignment: .trailing, spacing: 2) {
+                Button("Skip") {
+                    Task { await viewModel.skip() }
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(OpsekColors.textSecondary)
+                Toggle(isOn: $viewModel.dontShowAgain) {
+                    Text("and don't ask again")
+                        .font(OpsekTypography.caption)
+                        .foregroundStyle(OpsekColors.textMuted)
+                }
+                .toggleStyle(.checkbox)
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(OpsekColors.textSecondary)
         }
         .padding(.horizontal, OpsekSpacing.xl)
         .padding(.vertical, OpsekSpacing.md)
+    }
+
+    private var stepIndicator: String {
+        let step = viewModel.currentStep
+        let name: String
+        switch step {
+        case .permissions:      name = "Permissions"
+        case .quickAudit:       name = "Quick check"
+        case .dashboardPreview: name = "Ready"
+        }
+        return "Step \(step.ordinal) of \(OnboardingViewModel.Step.total) · \(name)"
     }
 
     private var progressDots: some View {
@@ -90,52 +116,24 @@ public struct OnboardingView: View {
 
     private var footer: some View {
         HStack {
-            Toggle(isOn: $viewModel.dontShowAgain) {
-                Text("Don't show this wizard again")
-                    .font(OpsekTypography.caption)
-                    .foregroundStyle(OpsekColors.textSecondary)
-            }
-            .toggleStyle(.checkbox)
-
             Spacer()
 
             if viewModel.canGoBack {
                 Button("Back") { viewModel.previous() }
                     .buttonStyle(.plain)
                     .foregroundStyle(OpsekColors.textSecondary)
+                    .padding(.horizontal, OpsekSpacing.md)
             }
 
             if viewModel.isLastStep {
-                Button {
+                PrimaryButton("Open Dashboard", systemImage: "shield.lefthalf.filled") {
                     Task { await viewModel.finish() }
-                } label: {
-                    Text("Open Dashboard")
-                        .font(OpsekTypography.labelMedium)
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, OpsekSpacing.lg)
-                        .padding(.vertical, OpsekSpacing.md)
-                        .background(
-                            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
-                                .fill(OpsekColors.accent)
-                        )
                 }
-                .buttonStyle(.plain)
                 .keyboardShortcut(.defaultAction)
             } else {
-                Button {
+                PrimaryButton("Next", systemImage: "arrow.right") {
                     viewModel.next()
-                } label: {
-                    Text("Next")
-                        .font(OpsekTypography.labelMedium)
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, OpsekSpacing.lg)
-                        .padding(.vertical, OpsekSpacing.md)
-                        .background(
-                            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
-                                .fill(OpsekColors.accent)
-                        )
                 }
-                .buttonStyle(.plain)
                 .keyboardShortcut(.defaultAction)
             }
         }

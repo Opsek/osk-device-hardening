@@ -9,22 +9,39 @@ struct PermissionsStep: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.lg) {
-            stepHeader(
-                title: "Grant the permissions OPSEK needs",
-                subtitle: "OPSEK Security never sends anything online. These permissions only let it read your audit logs and apply hardening locally."
-            )
+            VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
+                stepHeader(
+                    title: "The macOS hardening script by OPSEK needs a few permissions",
+                    subtitle: "No data is being sent online or shared. Permissions are required to read your system logs and apply the hardening commands locally."
+                )
+                Text("Should take about a minute.")
+                    .font(OpsekTypography.caption)
+                    .foregroundStyle(OpsekColors.textMuted)
+            }
+
+            HStack(alignment: .center) {
+                Spacer()
+                Button(action: onRefresh) {
+                    Label("Re-check permissions", systemImage: "arrow.clockwise")
+                        .font(OpsekTypography.labelMedium)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(OpsekColors.accent)
+                .padding(.horizontal, OpsekSpacing.md)
+                .padding(.vertical, OpsekSpacing.sm)
+                .background(
+                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
+                        .fill(OpsekColors.accent.opacity(0.10))
+                )
+                .help("Click after granting a permission in System Settings.")
+            }
+
             VStack(spacing: OpsekSpacing.md) {
                 ForEach(PermissionRequirement.allCases, id: \.self) { req in
                     permissionRow(req: req, status: statuses[req] ?? .granted)
                 }
             }
             Spacer()
-            HStack {
-                Spacer()
-                Button("Re-check permissions", action: onRefresh)
-                    .buttonStyle(.plain)
-                    .foregroundStyle(OpsekColors.accent)
-            }
         }
         .padding(OpsekSpacing.xl)
     }
@@ -73,9 +90,9 @@ private extension PermissionRequirement {
     }
     var description: String {
         switch self {
-        case .adminUser: return "Required to apply changes the OS protects."
-        case .fullDiskAccess: return "Required to read /var/log and /var/backups."
-        case .scriptTreeIntegrity: return "OPSEK Security drives the existing audit-reviewed scripts."
+        case .adminUser: return "Required to apply system changes that macOS protects."
+        case .fullDiskAccess: return "Required to read system logs and existing backups on disk."
+        case .scriptTreeIntegrity: return "The macOS hardening script drives the existing audit-reviewed routines."
         }
     }
 }

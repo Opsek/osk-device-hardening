@@ -11,8 +11,8 @@ struct QuickAuditStep: View {
     var body: some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.lg) {
             stepHeader(
-                title: "Take a quick snapshot of your current posture",
-                subtitle: "We'll run a non-destructive audit (no system changes). It just reads your settings and reports back."
+                title: "Take a quick check of your current setup",
+                subtitle: "We'll read your existing settings and report back. Nothing on your Mac will change."
             )
 
             if let output = auditOutput {
@@ -32,31 +32,26 @@ struct QuickAuditStep: View {
             Spacer()
 
             HStack(alignment: .center) {
-                Text("Optional — you can run the check later from the Dashboard.")
+                Text("Optional. You can run the check later from the Dashboard.")
                     .font(OpsekTypography.caption)
                     .foregroundStyle(OpsekColors.textMuted)
                 Spacer()
-                Button(auditOutput == nil ? "Run quick audit" : "Run again", action: onRunAudit)
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, OpsekSpacing.lg)
-                    .padding(.vertical, OpsekSpacing.md)
-                    .background(
-                        RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
-                            .fill(OpsekColors.accent)
-                    )
-                    .disabled(isAuditing)
+                PrimaryButton(
+                    auditOutput == nil ? "Run quick check" : "Run again",
+                    systemImage: auditOutput == nil ? "shield.lefthalf.filled" : "arrow.clockwise"
+                ) {
+                    onRunAudit()
+                }
+                .disabled(isAuditing)
             }
         }
         .padding(OpsekSpacing.xl)
     }
 
     private func idleCard() -> some View {
-        VStack(spacing: OpsekSpacing.sm) {
-            Image(systemName: "shield.righthalf.filled")
-                .font(.system(size: 36))
-                .foregroundStyle(OpsekColors.accent)
-            Text("Click the button below to start.")
+        VStack(spacing: OpsekSpacing.md) {
+            OpsekMark(size: 48)
+            Text("Ready when you are.")
                 .font(OpsekTypography.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)
         }
@@ -70,7 +65,7 @@ struct QuickAuditStep: View {
     private func inProgressCard() -> some View {
         VStack(spacing: OpsekSpacing.sm) {
             ProgressView().controlSize(.large)
-            Text("Auditing…")
+            Text("Reading your settings…")
                 .font(OpsekTypography.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)
         }
@@ -84,13 +79,19 @@ struct QuickAuditStep: View {
     private func resultsCard(output: RunSecurityAuditUseCase.Output) -> some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.md) {
             HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.md) {
-                Text(output.score.map { "\($0)" } ?? "—")
+                Text(output.score.map { "\($0)" } ?? "-")
                     .font(OpsekTypography.displayLarge)
                     .foregroundStyle(OpsekColors.textPrimary)
                     .monospacedDigit()
                 Text("/ 100")
                     .font(OpsekTypography.caption)
                     .foregroundStyle(OpsekColors.textMuted)
+                Spacer()
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(OpsekColors.success)
+                Text("Done. Click Next to continue.")
+                    .font(OpsekTypography.caption)
+                    .foregroundStyle(OpsekColors.textSecondary)
             }
             HStack(spacing: OpsekSpacing.md) {
                 StatusBadge("\(output.summary.successCount) passed", level: .success)
