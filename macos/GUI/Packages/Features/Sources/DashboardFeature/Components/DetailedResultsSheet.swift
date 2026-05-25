@@ -1,0 +1,126 @@
+import SwiftUI
+import Domain
+import DesignSystem
+
+/// Drill-down sheet presenting the individual check results filtered by
+/// level. Triggered from the Dashboard's status tiles so a user can answer
+/// "what's the one warning?" or "which checks actually passed?" without
+/// leaving the Dashboard or hunting through the log file.
+struct DetailedResultsSheet: View {
+    let level: SecurityCheckLevel
+    let results: [SecurityCheckResult]
+    let onDismiss: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            Divider().background(OpsekColors.divider)
+            if filtered.isEmpty {
+                emptyState
+            } else {
+                resultsList
+            }
+        }
+        .frame(minWidth: 520, idealWidth: 640, minHeight: 360, idealHeight: 480)
+        .background(OpsekColors.background)
+    }
+
+    private var filtered: [SecurityCheckResult] {
+        results.filter { $0.level == level }
+    }
+
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.md) {
+            Image(systemName: levelIcon)
+                .font(.title2)
+                .foregroundStyle(levelColor)
+            VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
+                Text(headerTitle)
+                    .font(OpsekTypography.titleMedium)
+                    .foregroundStyle(OpsekColors.textPrimary)
+                Text(headerSubtitle)
+                    .font(OpsekTypography.caption)
+                    .foregroundStyle(OpsekColors.textSecondary)
+            }
+            Spacer()
+            Button("Close", action: onDismiss)
+                .keyboardShortcut(.cancelAction)
+        }
+        .padding(OpsekSpacing.xl)
+    }
+
+    private var resultsList: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
+                ForEach(filtered) { result in
+                    HStack(alignment: .top, spacing: OpsekSpacing.md) {
+                        Image(systemName: levelIcon)
+                            .font(.body)
+                            .foregroundStyle(levelColor)
+                            .padding(.top, 2)
+                        Text(result.message)
+                            .font(OpsekTypography.bodyMedium)
+                            .foregroundStyle(OpsekColors.textPrimary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .textSelection(.enabled)
+                    }
+                    .padding(OpsekSpacing.md)
+                    .background(
+                        RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
+                            .fill(OpsekColors.surface)
+                    )
+                }
+            }
+            .padding(OpsekSpacing.xl)
+        }
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: OpsekSpacing.sm) {
+            Image(systemName: "checkmark.circle")
+                .font(.title)
+                .foregroundStyle(OpsekColors.textMuted)
+            Text("Nothing in this category.")
+                .font(OpsekTypography.bodyMedium)
+                .foregroundStyle(OpsekColors.textSecondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var headerTitle: String {
+        switch level {
+        case .success: return "Passed checks"
+        case .warning: return "Warnings"
+        case .error:   return "Failed checks"
+        case .info:    return "Notes"
+        }
+    }
+
+    private var headerSubtitle: String {
+        let count = filtered.count
+        switch level {
+        case .success: return "\(count) check\(count == 1 ? "" : "s") your Mac is configured correctly for."
+        case .warning: return "\(count) item\(count == 1 ? "" : "s") to review. Not critical, but worth knowing."
+        case .error:   return "\(count) check\(count == 1 ? "" : "s") that need attention."
+        case .info:    return "\(count) informational note\(count == 1 ? "" : "s")."
+        }
+    }
+
+    private var levelIcon: String {
+        switch level {
+        case .success: return "checkmark.shield.fill"
+        case .warning: return "exclamationmark.triangle.fill"
+        case .error:   return "xmark.shield.fill"
+        case .info:    return "info.circle.fill"
+        }
+    }
+
+    private var levelColor: Color {
+        switch level {
+        case .success: return OpsekColors.success
+        case .warning: return OpsekColors.warning
+        case .error:   return OpsekColors.danger
+        case .info:    return OpsekColors.accent
+        }
+    }
+}

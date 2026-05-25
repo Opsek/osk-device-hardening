@@ -45,7 +45,7 @@ struct SecurityScoreGauge: View {
     }
 
     private var scoreText: String {
-        guard let score else { return "—" }
+        guard let score else { return "-" }
         return "\(score)"
     }
 

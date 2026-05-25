@@ -6,6 +6,8 @@ import SharedFeatureUI
 public struct DashboardView: View {
     @StateObject private var viewModel: DashboardViewModel
     @State private var showingParanoidSheet = false
+    @State private var detailLevel: SecurityCheckLevel?
+    @State private var advancedExpanded = false
 
     public init(viewModel: DashboardViewModel) {
         _viewModel = StateObject(wrappedValue: viewModel)
@@ -15,8 +17,10 @@ public struct DashboardView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: OpsekSpacing.xl) {
                 header
-                scoreSection
-                tilesSection
+                stateSection
+                if let summary = viewModel.summary {
+                    tilesSection(summary: summary)
+                }
                 actionsSection
                 if viewModel.isApplying || !viewModel.applyLog.isEmpty {
                     applyOutputSection
@@ -27,7 +31,7 @@ public struct DashboardView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpsekColors.background)
         // No auto-task here. Nothing privileged ever runs without an
-        // explicit user click — the audit, the apply, and the snapshot
+        // explicit user click. The audit, the apply, and the snapshot
         // restore must all be initiated from a button. Auto-launching
         // any of these would break the calm-clinical promise that the
         // app never surprises the user.
@@ -54,10 +58,15 @@ public struct DashboardView: View {
                 }
             )
         }
+        .sheet(item: $detailLevel) { level in
+            DetailedResultsSheet(
+                level: level,
+                results: viewModel.summary?.results ?? [],
+                onDismiss: { detailLevel = nil }
+            )
+        }
     }
 
-    /// Identifiable adapter so SwiftUI .sheet(item:) can drive presentation
-    /// from the ViewModel's `pendingApply` without an extra @State mirror.
     private var pendingApplyBinding: Binding<IdentifiedPending?> {
         Binding(
             get: { viewModel.pendingApply.map(IdentifiedPending.init) },
@@ -71,28 +80,114 @@ public struct DashboardView: View {
 
     // MARK: - Sections
 
+    /// Header copy is intentionally jargon-light. "Audit" and "hardening"
+    /// are dropped from the surface; they still appear inside the actions
+    /// card where they have context. The Run button only appears once the
+    /// user has audited at least once, so the empty-state CTA in the
+    /// score area is the unambiguous starting point on first open.
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
-                Text("Security Dashboard")
+                Text("Your Mac security at a glance")
                     .font(OpsekTypography.titleLarge)
                     .foregroundStyle(OpsekColors.textPrimary)
-                Text("Audit your Mac and apply hardening from one place.")
+                Text("See how your Mac is configured, then improve it in one click.")
                     .font(OpsekTypography.bodyMedium)
                     .foregroundStyle(OpsekColors.textSecondary)
             }
             Spacer()
+            if viewModel.auditOutput != nil {
+                PrimaryButton(
+                    "Re-run check",
+                    systemImage: "arrow.clockwise"
+                ) {
+                    Task { await viewModel.refreshAudit() }
+                }
+                .disabled(viewModel.isAuditing)
+            }
+        }
+    }
+
+    /// Center stage. Behaves as a three-way:
+    ///   - empty: invite the user to run their first check (hero CTA)
+    ///   - auditing: reassure with what's happening and how long it takes
+    ///   - results present: show the score gauge and the band copy
+    @ViewBuilder
+    private var stateSection: some View {
+        if viewModel.isAuditing {
+            inProgressCard
+        } else if viewModel.auditOutput == nil {
+            emptyStateCard
+        } else {
+            scoreCard
+        }
+    }
+
+    private var emptyStateCard: some View {
+        VStack(spacing: OpsekSpacing.lg) {
+            OpsekMark(size: 64)
+                .padding(.top, OpsekSpacing.md)
+
+            VStack(spacing: OpsekSpacing.sm) {
+                Text("Get started: run a security check")
+                    .font(OpsekTypography.titleMedium)
+                    .foregroundStyle(OpsekColors.textPrimary)
+                    .multilineTextAlignment(.center)
+                Text("Read-only. Takes about 15 seconds. We'll show you what's strong, what's missing, and what to fix.")
+                    .font(OpsekTypography.bodyMedium)
+                    .foregroundStyle(OpsekColors.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 520)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             PrimaryButton(
-                viewModel.auditOutput == nil ? "Run security check" : "Re-run check",
-                systemImage: viewModel.auditOutput == nil ? "shield.lefthalf.filled" : "arrow.clockwise"
+                "Run security check",
+                systemImage: "shield.lefthalf.filled"
             ) {
                 Task { await viewModel.refreshAudit() }
             }
             .disabled(viewModel.isAuditing)
+            .padding(.bottom, OpsekSpacing.md)
+
+            if let error = viewModel.auditError {
+                Text(error)
+                    .font(OpsekTypography.caption)
+                    .foregroundStyle(OpsekColors.danger)
+            }
         }
+        .frame(maxWidth: .infinity)
+        .padding(OpsekSpacing.xxl)
+        .background(
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                .fill(OpsekColors.accentWash)
+        )
     }
 
-    private var scoreSection: some View {
+    private var inProgressCard: some View {
+        VStack(spacing: OpsekSpacing.md) {
+            ProgressView()
+                .controlSize(.large)
+                .padding(.top, OpsekSpacing.sm)
+            Text("Running security checks…")
+                .font(OpsekTypography.titleSmall)
+                .foregroundStyle(OpsekColors.textPrimary)
+            Text("Checking firewall, SSH, file permissions, system updates, and more. This is read-only and usually takes about 15 seconds.")
+                .font(OpsekTypography.bodyMedium)
+                .foregroundStyle(OpsekColors.textSecondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 520)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(OpsekSpacing.xxl)
+        .background(
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                .fill(OpsekColors.surface)
+        )
+    }
+
+    private var scoreCard: some View {
         HStack(spacing: OpsekSpacing.xxl) {
             SecurityScoreGauge(score: viewModel.score, band: viewModel.scoreBand)
             VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
@@ -117,42 +212,117 @@ public struct DashboardView: View {
         )
     }
 
-    private var tilesSection: some View {
-        AuditStatusTiles(summary: viewModel.summary)
+    private func tilesSection(summary: SecurityAuditSummary) -> some View {
+        AuditStatusTiles(summary: summary) { level in
+            detailLevel = level
+        }
     }
 
+    /// The hardening actions stay visible at all times so users see what
+    /// the app can do, but the primary buttons are disabled until the
+    /// first audit completes. This enforces the look-understand-act
+    /// sequence without hiding the affordances entirely.
     private var actionsSection: some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.lg) {
-            Text("Hardening actions")
-                .font(OpsekTypography.titleSmall)
-                .foregroundStyle(OpsekColors.textPrimary)
-
-            HStack(spacing: OpsekSpacing.md) {
-                PrimaryButton(viewModel.recommendedButtonTitle, systemImage: "checkmark.shield") {
-                    Task { await viewModel.requestApply(profile: .recommended) }
-                }
-                .disabled(viewModel.isApplying)
-
-                Toggle("Lockdown Mode", isOn: $viewModel.lockdownEnabled)
-                    .toggleStyle(.switch)
-                    .tint(OpsekColors.accent)
+            HStack(alignment: .firstTextBaseline) {
+                Text("Hardening actions")
+                    .font(OpsekTypography.titleSmall)
                     .foregroundStyle(OpsekColors.textPrimary)
+                Spacer()
             }
 
-            DangerButton(
-                viewModel.paranoidButtonTitle,
-                subtitle: "Maximum hardening — may break workflows",
-                systemImage: "exclamationmark.shield.fill"
-            ) {
-                showingParanoidSheet = true
+            if !actionsUnlocked {
+                actionsLockedHint
             }
-            .disabled(viewModel.isApplying)
+
+            PrimaryButton(viewModel.recommendedButtonTitle, systemImage: "checkmark.shield") {
+                Task { await viewModel.requestApply(profile: .recommended) }
+            }
+            .disabled(!actionsUnlocked || viewModel.isApplying)
+
+            lockdownRow
+
+            DisclosureGroup(isExpanded: $advancedExpanded) {
+                VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
+                    Text("Paranoid Mode applies the most restrictive profile. It can break workflows. Use only if you understand the trade-offs.")
+                        .font(OpsekTypography.caption)
+                        .foregroundStyle(OpsekColors.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    DangerButton(
+                        viewModel.paranoidButtonTitle,
+                        subtitle: "Maximum hardening. May break workflows.",
+                        systemImage: "exclamationmark.shield.fill"
+                    ) {
+                        showingParanoidSheet = true
+                    }
+                    .disabled(!actionsUnlocked || viewModel.isApplying)
+                }
+                .padding(.top, OpsekSpacing.sm)
+            } label: {
+                Text("Advanced")
+                    .font(OpsekTypography.labelMedium)
+                    .foregroundStyle(OpsekColors.textSecondary)
+            }
+            .tint(OpsekColors.textSecondary)
+
+            HStack(alignment: .top, spacing: OpsekSpacing.xs) {
+                Image(systemName: "clock.arrow.circlepath")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(OpsekColors.textMuted)
+                    .padding(.top, 2)
+                Text("Every Apply automatically creates a snapshot. You can restore at any time from the Snapshots tab.")
+                    .font(OpsekTypography.caption)
+                    .foregroundStyle(OpsekColors.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.top, OpsekSpacing.xs)
         }
         .padding(OpsekSpacing.xl)
         .background(
             RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
                 .fill(OpsekColors.surface)
         )
+    }
+
+    private var actionsLockedHint: some View {
+        HStack(alignment: .top, spacing: OpsekSpacing.sm) {
+            Image(systemName: "info.circle")
+                .foregroundStyle(OpsekColors.accent)
+                .padding(.top, 2)
+            Text("Run a security check first so you can see what needs fixing before you change anything.")
+                .font(OpsekTypography.bodyMedium)
+                .foregroundStyle(OpsekColors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer()
+        }
+        .padding(OpsekSpacing.md)
+        .background(
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
+                .fill(OpsekColors.accentWash)
+        )
+    }
+
+    private var lockdownRow: some View {
+        VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
+            Toggle(isOn: $viewModel.lockdownEnabled) {
+                Text("Lockdown Mode")
+                    .font(OpsekTypography.labelMedium)
+                    .foregroundStyle(OpsekColors.textPrimary)
+            }
+            .toggleStyle(.switch)
+            .tint(OpsekColors.accent)
+            .disabled(!actionsUnlocked)
+
+            Text("Apple's built-in extreme protection. Narrows the attack surface but limits everyday features (web fonts, link previews, message attachments).")
+                .font(OpsekTypography.caption)
+                .foregroundStyle(OpsekColors.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var actionsUnlocked: Bool {
+        viewModel.auditOutput != nil
     }
 
     private var applyOutputSection: some View {
@@ -203,7 +373,7 @@ public struct DashboardView: View {
         case .strong: return "Most controls are in place. Keep an eye on remaining warnings."
         case .fair:   return "Several controls are missing. Apply Recommended to fix the easy ones."
         case .weak:   return "Critical controls are off. Run the recommended profile or consider Paranoid Mode."
-        case .unknown: return "Click Run security check above to see how your Mac is configured. The check is read-only — nothing on your system will change."
+        case .unknown: return "Click Run security check above to see how your Mac is configured. The check is read-only. Nothing on your system will change."
         }
     }
 }
@@ -229,3 +399,4 @@ private extension ScriptProfile {
         }
     }
 }
+
