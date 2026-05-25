@@ -127,12 +127,27 @@ fi
 xcodebuild "${ARCHIVE_ARGS[@]}"
 
 # ─── Stage 5: export ──────────────────────────────────────────────────────────
-log "Stage 5/8 — xcodebuild export archive"
-xcodebuild \
-    -exportArchive \
-    -archivePath "$ARCHIVE_PATH" \
-    -exportOptionsPlist "$EXPORT_OPTIONS" \
-    -exportPath "$EXPORT_DIR"
+log "Stage 5/8 — extract .app from archive"
+mkdir -p "$EXPORT_DIR"
+if [[ "$SIGNING_AVAILABLE" == "1" ]]; then
+    # Signed builds go through the official export pipeline so Xcode can
+    # re-sign the .app with the chosen Developer ID identity and strip
+    # provisioning bits that don't belong in a redistributable build.
+    xcodebuild \
+        -exportArchive \
+        -archivePath "$ARCHIVE_PATH" \
+        -exportOptionsPlist "$EXPORT_OPTIONS" \
+        -exportPath "$EXPORT_DIR"
+else
+    # Unsigned dev builds: `xcodebuild -exportArchive` refuses without a
+    # team identity, but the archive bundle already contains a complete
+    # ad-hoc signed .app. Pull it straight out and skip the re-sign pass.
+    BUILT_APP="$ARCHIVE_PATH/Products/Applications/OSsSecurity.app"
+    if [[ ! -d "$BUILT_APP" ]]; then
+        fail "Expected $BUILT_APP inside the archive, not found."
+    fi
+    cp -R "$BUILT_APP" "$EXPORT_DIR/"
+fi
 
 if [[ ! -d "$APP_PATH" ]]; then
     fail "Export step finished but $APP_PATH was not produced."
