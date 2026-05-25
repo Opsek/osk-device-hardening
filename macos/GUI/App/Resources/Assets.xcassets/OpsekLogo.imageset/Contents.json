@@ -1,7 +1,7 @@
 {
   "images" : [
     {
-      "filename" : "OpsekLogo-Light.png",
+      "filename" : "OpsekLogo-Light.svg",
       "idiom" : "universal"
     },
     {
@@ -11,7 +11,7 @@
           "value" : "dark"
         }
       ],
-      "filename" : "OpsekLogo-Dark.png",
+      "filename" : "OpsekLogo-Dark.svg",
       "idiom" : "universal"
     }
   ],
@@ -20,6 +20,6 @@
     "version" : 1
   },
   "properties" : {
-    "preserves-vector-representation" : false
+    "preserves-vector-representation" : true
   }
 }

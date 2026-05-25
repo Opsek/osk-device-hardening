@@ -3,10 +3,10 @@ import SwiftUI
 /// Renders the official OPSEK lockup (iris pictogram + "opsek" wordmark).
 ///
 /// The image asset lives in the app target's Assets.xcassets and is
-/// auto-themed: the light-appearance variant uses the slate wordmark
-/// (`H-FullColor.png`) and the dark-appearance variant uses the white
-/// wordmark (`H-FullColor-White.png`). AppKit picks the right one when
-/// the system appearance toggles, so the call site just renders
+/// auto-themed via two vector SVG variants in `OpsekLogo.imageset`: the
+/// light-appearance variant uses a slate wordmark, the dark-appearance
+/// variant uses a cream wordmark. AppKit picks the right one when the
+/// system appearance toggles, so the call site just renders
 /// `OpsekLogo()` and forgets about themes.
 ///
 /// Sizes are expressed via `height` (the natural lockup is wider than
@@ -32,10 +32,9 @@ public struct OpsekLogo: View {
 }
 
 /// Renders the OPSEK iris alone (no wordmark). Use when the wordmark
-/// is redundant or doesn't fit — small status dots, repeated lists,
-/// the menu bar status icon. Falls back to the smoke (monochrome
-/// slate) variant since the orange iris alone would over-power most
-/// dense contexts.
+/// is redundant or doesn't fit: small status dots, repeated lists,
+/// the menu bar status icon, hero moments where the iris speaks for
+/// itself.
 public struct OpsekMark: View {
     public let size: CGFloat
 
