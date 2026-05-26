@@ -12,7 +12,7 @@ struct OSsSecurityApp: App {
         WindowGroup {
             RootView(appState: appState)
                 .background(OpsekColors.background)
-                .frame(minWidth: 980, minHeight: 640)
+                .frame(width: 1100, height: 720)
                 .task {
                     await appState.bootstrap()
                     applyAppearance(for: appState.settings.theme)
@@ -26,6 +26,11 @@ struct OSsSecurityApp: App {
         }
         .windowStyle(.titleBar)
         .windowToolbarStyle(.unifiedCompact)
+        // The window is intentionally non-resizable: the calm clinical
+        // brief wants a known canvas. The titlebar zoom button (green)
+        // still lets users go full-screen if they want extra room for
+        // the live log, but drag-resizing is off.
+        .windowResizability(.contentSize)
         .commands {
             #if DEBUG
             DebugCommands(appState: appState)
