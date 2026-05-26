@@ -152,6 +152,7 @@
 			buildConfigurationList = C4B780940F5BC077F6C88A12 /* Build configuration list for PBXNativeTarget "OSsSecurity" */;
 			buildPhases = (
 				75E43AEBE68691636DFCE12C /* Sources */,
+				5A3D7891362FF9C293E4B810 /* Embed hardening scripts into Resources/macos */,
 				B7930BC9FA40CCF579F39187 /* Resources */,
 				3A7720120CC4F75DEED88BA5 /* Frameworks */,
 			);
@@ -230,6 +231,28 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		5A3D7891362FF9C293E4B810 /* Embed hardening scripts into Resources/macos */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed hardening scripts into Resources/macos";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -euo pipefail\n# The shipped .app must carry the hardening script tree so the\n# GUI can drive it on machines that don't have the repo checked\n# out. ScriptLocator looks for Contents/Resources/macos/ first.\nSRC=\"$SRCROOT/..\"\nDEST=\"$CODESIGNING_FOLDER_PATH/Contents/Resources/macos\"\nmkdir -p \"$DEST\"\nrsync -a \"$SRC/main.sh\" \"$DEST/main.sh\"\nrsync -a --delete \"$SRC/utils/\"   \"$DEST/utils/\"\nrsync -a --delete \"$SRC/modules/\" \"$DEST/modules/\"\nrsync -a --delete \"$SRC/checks/\"  \"$DEST/checks/\"\nrsync -a --delete \"$SRC/config/\"  \"$DEST/config/\"\n# Strip macOS metadata files that sometimes hitchhike on copy.\nfind \"$DEST\" -name '.DS_Store' -delete\nfind \"$DEST\" -name '._*' -delete\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		75E43AEBE68691636DFCE12C /* Sources */ = {

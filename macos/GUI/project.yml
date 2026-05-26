@@ -75,6 +75,25 @@ targets:
         product: OnboardingFeature
       - package: Features
         product: MDMFeature
+    postCompileScripts:
+      - name: Embed hardening scripts into Resources/macos
+        basedOnDependencyAnalysis: false
+        script: |
+          set -euo pipefail
+          # The shipped .app must carry the hardening script tree so the
+          # GUI can drive it on machines that don't have the repo checked
+          # out. ScriptLocator looks for Contents/Resources/macos/ first.
+          SRC="$SRCROOT/.."
+          DEST="$CODESIGNING_FOLDER_PATH/Contents/Resources/macos"
+          mkdir -p "$DEST"
+          rsync -a "$SRC/main.sh" "$DEST/main.sh"
+          rsync -a --delete "$SRC/utils/"   "$DEST/utils/"
+          rsync -a --delete "$SRC/modules/" "$DEST/modules/"
+          rsync -a --delete "$SRC/checks/"  "$DEST/checks/"
+          rsync -a --delete "$SRC/config/"  "$DEST/config/"
+          # Strip macOS metadata files that sometimes hitchhike on copy.
+          find "$DEST" -name '.DS_Store' -delete
+          find "$DEST" -name '._*' -delete
 schemes:
   OSsSecurity:
     build:
