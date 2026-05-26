@@ -18,11 +18,33 @@ public final class DefaultMDMGenerationService: MDMGenerating {
     }
 
     public func generate(profile: MDMProfile) async throws -> MDMGenerationResult {
-        guard let mainScript = scriptLocator.locateMainScript() else {
+        guard let bundleMainScript = scriptLocator.locateMainScript() else {
             throw MDMGenerationError.scriptUnavailable
         }
-        let scriptRoot = mainScript.deletingLastPathComponent()
+        let bundleScriptRoot = bundleMainScript.deletingLastPathComponent()
+
+        // The shipped .app bundle is read-only and code-signed: writing to
+        // Contents/Resources/macos/mdm_profiles/ would either fail or
+        // invalidate the signature. When the script tree lives inside the
+        // bundle we mirror it to a user-writable scratch directory under
+        // Application Support and invoke the copy. Dev runs from the repo
+        // are unaffected and keep writing next to main.sh.
+        let scriptRoot: URL
+        let mainScript: URL
+        if Self.isBundleEmbedded(bundleScriptRoot) {
+            do {
+                scriptRoot = try syncWritableScriptTree(from: bundleScriptRoot)
+            } catch {
+                throw MDMGenerationError.generationFailed(message: "Could not prepare writable script tree: \(error.localizedDescription)")
+            }
+            mainScript = scriptRoot.appendingPathComponent("main.sh")
+        } else {
+            scriptRoot = bundleScriptRoot
+            mainScript = bundleMainScript
+        }
+
         let outputDir = scriptRoot.appendingPathComponent("mdm_profiles", isDirectory: true)
+        try? FileManager.default.createDirectory(at: outputDir, withIntermediateDirectories: true)
 
         // Snapshot directory contents BEFORE the run so we can identify the
         // file the script just produced even if the timestamp pattern is
@@ -67,6 +89,65 @@ public final class DefaultMDMGenerationService: MDMGenerating {
             throw MDMGenerationError.generationFailed(message: ANSIStripper.strip(trimmed))
         }
         throw MDMGenerationError.outputMissing(expectedDirectory: outputDir)
+    }
+
+    // MARK: - Writable script tree
+
+    /// Detects whether a script root is embedded inside an app bundle. Used
+    /// to decide whether to mirror the tree to a writable scratch directory.
+    private static func isBundleEmbedded(_ url: URL) -> Bool {
+        let p = url.path
+        return p.contains(".app/Contents/Resources/") || p.contains(".app/Contents/")
+    }
+
+    /// Mirrors the read-only script tree from the .app bundle into a
+    /// user-writable scratch directory under Application Support, so the
+    /// MDM generator (which writes a .mobileconfig next to main.sh) can
+    /// land its output without touching the signed bundle.
+    ///
+    /// Re-copies on every call but is fast (just a handful of small files)
+    /// and immune to the case where the user upgraded the app: the scratch
+    /// always reflects the currently-installed version.
+    private func syncWritableScriptTree(from bundleRoot: URL) throws -> URL {
+        let fm = FileManager.default
+        let support = try fm.url(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask,
+            appropriateFor: nil,
+            create: true
+        )
+        let scratch = support
+            .appendingPathComponent("OPSEK", isDirectory: true)
+            .appendingPathComponent("scripts", isDirectory: true)
+
+        // Remove and recreate the scratch tree, but preserve the
+        // mdm_profiles/ subdirectory so previously generated profiles
+        // stay reachable across runs.
+        let preservedProfiles = scratch.appendingPathComponent("mdm_profiles", isDirectory: true)
+        let backupProfiles: URL?
+        if fm.fileExists(atPath: preservedProfiles.path) {
+            let stash = support.appendingPathComponent("OPSEK/.scripts-stash-\(UUID().uuidString)", isDirectory: true)
+            try fm.moveItem(at: preservedProfiles, to: stash)
+            backupProfiles = stash
+        } else {
+            backupProfiles = nil
+        }
+
+        try? fm.removeItem(at: scratch)
+        try fm.createDirectory(at: scratch, withIntermediateDirectories: true)
+
+        for entry in ["main.sh", "utils", "modules", "checks", "config"] {
+            let src = bundleRoot.appendingPathComponent(entry)
+            let dst = scratch.appendingPathComponent(entry)
+            guard fm.fileExists(atPath: src.path) else { continue }
+            try fm.copyItem(at: src, to: dst)
+        }
+
+        if let backup = backupProfiles {
+            try? fm.moveItem(at: backup, to: scratch.appendingPathComponent("mdm_profiles", isDirectory: true))
+        }
+
+        return scratch
     }
 
     // MARK: - Helpers
