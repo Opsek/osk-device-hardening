@@ -305,16 +305,16 @@ public struct DashboardView: View {
 
     private var lockdownRow: some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
-            Toggle(isOn: $viewModel.lockdownEnabled) {
+            Toggle(isOn: .constant(false)) {
                 Text("Lockdown Mode")
                     .font(OpsekTypography.labelMedium)
-                    .foregroundStyle(OpsekColors.textPrimary)
+                    .foregroundStyle(OpsekColors.textMuted)
             }
             .toggleStyle(.switch)
             .tint(OpsekColors.accent)
-            .disabled(!actionsUnlocked)
+            .disabled(true)
 
-            Text("Apple's built-in extreme protection. Narrows the attack surface but limits everyday features (web fonts, link previews, message attachments).")
+            Text("Temporarily disabled. The toggle is wired all the way through to the hardening script, but the script does not yet act on it. Use the Apple Lockdown Mode toggle in System Settings > Privacy & Security in the meantime.")
                 .font(OpsekTypography.caption)
                 .foregroundStyle(OpsekColors.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
