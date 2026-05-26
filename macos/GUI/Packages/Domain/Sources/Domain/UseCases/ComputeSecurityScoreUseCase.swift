@@ -4,31 +4,53 @@ import Foundation
 /// Isolated as a Use Case so the scoring rule can evolve without touching
 /// the UI or the parser.
 ///
-/// Scoring rule (Phase 2 v1, intentionally simple and explainable):
-///   - Each scored result (success / warning / error) contributes a weight:
-///       success → 1.0
-///       warning → 0.5
-///       error   → 0.0
-///   - Final score = round(weighted_sum / scored_count * 100)
-///   - If there are no scored results (empty audit), the score is reported
-///     as `nil` rather than 0, so the dashboard can render "-" instead of a
-///     misleading red 0/100.
+/// Scoring rule (Phase 2 v2 — criticality-weighted):
 ///
-/// Criticality weighting per check (e.g. firewall counts more than esthetics)
-/// is intentionally not yet applied. it requires a check identifier we don't
-/// reliably extract today. It is the next iteration of this use case.
+/// Each scored result contributes a level base × criticality weight:
+///   - level base: success = 1.0, warning = 0.5, error = 0.0
+///   - criticality weight: critical = 3.0, important = 2.0,
+///     cosmetic = 1.0, unknown = 1.0
+///
+/// `score = round(Σ(level_base × criticality_weight) / Σ(criticality_weight) × 100)`
+///
+/// Effect: a failing FileVault (critical) moves the score 3× more than a
+/// failing keyboard polish (cosmetic). On a fresh macOS where the only
+/// thing missing is, say, the firewall, the score visibly drops instead of
+/// plateauing at 98 because every check counted equally.
+///
+/// Backward compatibility: a result with `criticality == .unknown` carries
+/// weight 1.0, which makes the formula collapse to the previous flat
+/// algorithm. Existing tests that don't set criticality still pass.
+///
+/// Returns `nil` for an empty audit so the dashboard can render "-" rather
+/// than a misleading red 0/100.
 public struct ComputeSecurityScoreUseCase: Sendable {
     public init() {}
 
     public func callAsFunction(_ summary: SecurityAuditSummary) -> Int? {
-        let total = summary.scoredCount
-        guard total > 0 else { return nil }
+        let scored = summary.results.filter { $0.level != .info }
+        guard !scored.isEmpty else { return nil }
 
-        let weighted = Double(summary.successCount) * 1.0
-                     + Double(summary.warningCount) * 0.5
-                     + Double(summary.errorCount)   * 0.0
-        let ratio = weighted / Double(total)
+        var weightedSum: Double = 0
+        var maxPossible: Double = 0
+        for result in scored {
+            let criticalityWeight = result.criticality.weight
+            weightedSum += levelBase(result.level) * criticalityWeight
+            maxPossible += criticalityWeight
+        }
+        guard maxPossible > 0 else { return nil }
+
+        let ratio = weightedSum / maxPossible
         return Int((ratio * 100).rounded())
+    }
+
+    private func levelBase(_ level: SecurityCheckLevel) -> Double {
+        switch level {
+        case .success: return 1.0
+        case .warning: return 0.5
+        case .error:   return 0.0
+        case .info:    return 0.0  // filtered out above, defensive
+        }
     }
 }
 

@@ -90,7 +90,8 @@ public enum ChecksOutputParser {
         return SecurityCheckResult(
             level: level,
             message: message,
-            timestamp: timestampFormatter.date(from: timestampString)
+            timestamp: timestampFormatter.date(from: timestampString),
+            criticality: CheckCriticalityCatalog.criticality(for: message)
         )
     }
 
