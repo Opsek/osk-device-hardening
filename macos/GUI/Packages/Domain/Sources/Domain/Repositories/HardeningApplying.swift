@@ -24,7 +24,7 @@ public enum HardeningError: Error, Sendable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .scriptUnavailable:
-            return "The hardening script could not be located. Set its path in Settings > Advanced > Script path override."
+            return "The hardening script could not be located inside the app bundle. Try reinstalling from the .dmg."
         case .wrapperGenerationFailed(let reason):
             return "Could not prepare the temporary apply wrapper: \(reason)"
         case .applyFailed(let exit):

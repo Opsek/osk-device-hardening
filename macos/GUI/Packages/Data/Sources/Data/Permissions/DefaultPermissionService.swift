@@ -120,11 +120,11 @@ public final class DefaultPermissionService: PermissionChecking {
 
     static let fullDiskAccessRemediation = PermissionRemediation(
         title: "Full Disk Access required",
-        explanation: "Reading hardening logs and backup snapshots requires Full Disk Access for OPSEK Security.",
+        explanation: "Reading hardening logs and backup snapshots requires Full Disk Access for the macOS hardening app.",
         steps: [
             "Open System Settings > Privacy & Security > Full Disk Access.",
-            "Click '+' and add OPSEK Security.app.",
-            "Quit and relaunch OPSEK Security."
+            "Click '+' and add the macOS hardening app.",
+            "Quit and relaunch the app."
         ],
         openSettingsURL: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")
     )
@@ -133,11 +133,10 @@ public final class DefaultPermissionService: PermissionChecking {
         let location = root?.path ?? "unknown"
         return PermissionRemediation(
             title: "Hardening scripts not found",
-            explanation: "OPSEK Security expects the macOS hardening scripts at \(location). The folder is missing or incomplete.",
+            explanation: "The macOS hardening app expects its scripts at \(location). The folder is missing or incomplete, which usually means the .app bundle was modified or the install is corrupt.",
             steps: [
-                "Re-download the OPSEK security repository.",
-                "Ensure the GUI app is launched from inside the repository (dev) or that the scripts ship inside the app bundle (release).",
-                "Use Settings > Advanced > Script path override to point to a custom location."
+                "Reinstall from the latest .dmg.",
+                "If the app was moved or extracted manually, drag the original OSsSecurity.app into /Applications and try again."
             ],
             openSettingsURL: nil
         )

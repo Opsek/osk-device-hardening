@@ -16,10 +16,10 @@ public enum SecurityAuditError: Error, Sendable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .scriptUnavailable:
-            return "The hardening script could not be located. Set its path in Settings > Advanced > Script path override."
+            return "The hardening script could not be located inside the app bundle. Try reinstalling from the .dmg."
         case .scriptFailed(_, let stderr):
             if stderr.lowercased().contains("operation not permitted") {
-                return "macOS blocked the script from running. This usually happens when the project is in a TCC-protected folder (Documents, Desktop, Downloads). Move it elsewhere (for example ~/dev/) or grant Full Disk Access to OPSEK Security."
+                return "macOS blocked the script from running. This usually happens when the app is in a TCC-protected folder. Move the app to /Applications, or grant it Full Disk Access in System Settings > Privacy & Security."
             }
             return "The audit failed: \(stderr)"
         }

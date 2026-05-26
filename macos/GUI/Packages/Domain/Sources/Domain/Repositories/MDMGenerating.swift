@@ -18,7 +18,7 @@ public enum MDMGenerationError: Error, Sendable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .scriptUnavailable:
-            return "The hardening script could not be located. Set its path in Settings > Advanced > Script path override."
+            return "The hardening script could not be located inside the app bundle. Try reinstalling from the .dmg."
         case .generationFailed(let message):
             return "MDM generation failed: \(message)"
         case .outputMissing(let dir):
