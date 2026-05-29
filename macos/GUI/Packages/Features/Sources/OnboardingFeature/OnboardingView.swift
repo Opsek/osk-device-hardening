@@ -47,7 +47,7 @@ public struct OnboardingView: View {
             Spacer()
             progressDots
             Spacer()
-            VStack(alignment: .trailing, spacing: 2) {
+            VStack(alignment: .trailing, spacing: OpsekSpacing.xxs) {
                 Button("Skip") {
                     Task { await viewModel.skip() }
                 }
