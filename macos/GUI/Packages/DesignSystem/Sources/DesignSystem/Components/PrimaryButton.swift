@@ -2,9 +2,10 @@ import SwiftUI
 
 /// The default call-to-action button across the app: "Apply", "Continue",
 /// "Run check", "Generate profile". Carries the affordance weight via the
-/// `actionPrimary` slate-blue, not OPSEK red. novice users press these
+/// brand orange `actionPrimary`, not OPSEK red. novice users press these
 /// buttons constantly, alarming them on every click would undo the calm
-/// clinical tone (see `.impeccable.md`).
+/// clinical tone (see `.impeccable.md`). Text uses `textOnAccent` (a deep
+/// ink) rather than white so the label clears WCAG AA on the orange fill.
 ///
 /// Use `DangerButton` for destructive actions (Restore, Purge, Reset) and
 /// for the rare "Paranoid Mode" hero CTA.
@@ -27,12 +28,12 @@ public struct PrimaryButton: View {
             HStack(spacing: OpsekSpacing.sm) {
                 if let systemImage {
                     Image(systemName: systemImage)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(OpsekTypography.iconSmall)
                 }
                 Text(title)
                     .font(OpsekTypography.labelMedium)
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(OpsekColors.textOnAccent)
             .padding(.horizontal, OpsekSpacing.lg)
             .padding(.vertical, OpsekSpacing.md)
             .background(
@@ -72,7 +73,7 @@ public struct SecondaryButton: View {
             HStack(spacing: OpsekSpacing.sm) {
                 if let systemImage {
                     Image(systemName: systemImage)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(OpsekTypography.iconSmall)
                 }
                 Text(title)
                     .font(OpsekTypography.labelMedium)

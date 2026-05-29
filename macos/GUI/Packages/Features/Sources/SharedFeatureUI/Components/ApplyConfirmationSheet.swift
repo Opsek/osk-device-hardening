@@ -38,6 +38,7 @@ public struct ApplyConfirmationSheet: View {
                 Image(systemName: "clock.arrow.circlepath")
                     .font(.title2)
                     .foregroundStyle(OpsekColors.accent)
+                    .accessibilityHidden(true)
                 Text(context.title)
                     .font(OpsekTypography.titleMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
@@ -61,6 +62,7 @@ public struct ApplyConfirmationSheet: View {
                         RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
                             .fill(OpsekColors.surfaceElevated)
                     )
+                    .accessibilityLabel(Text("Snapshot path"))
             }
 
             Toggle(isOn: $dontAskAgain) {
@@ -92,7 +94,7 @@ public struct ApplyConfirmationSheet: View {
                 } label: {
                     Text("Create snapshot")
                         .font(OpsekTypography.labelMedium)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(OpsekColors.textOnAccent)
                         .padding(.horizontal, OpsekSpacing.lg)
                         .padding(.vertical, OpsekSpacing.md)
                         .background(
@@ -105,7 +107,7 @@ public struct ApplyConfirmationSheet: View {
             }
         }
         .padding(OpsekSpacing.xl)
-        .frame(minWidth: 500)
+        .frame(minWidth: 500, maxWidth: 640)
         .background(OpsekColors.surface)
     }
 }
