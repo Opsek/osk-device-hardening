@@ -112,6 +112,23 @@ public enum OpsekColors {
     public static let actionPrimary = accent
     public static let actionPrimaryHover = accentHover
 
+    // MARK: - On-fill text
+    //
+    // Text and icons that sit ON TOP of a saturated fill (accent orange or
+    // danger coral). White fails WCAG AA on both brand fills (white on
+    // `accent` is ~2.8:1, white on `danger` is ~3.3:1, below the 4.5:1
+    // needed for normal-weight label text). A deep ink reads cleanly on
+    // both (~6.4:1 on orange, ~4.8:1 on coral) and keeps the calm clinical
+    // tone. Same value in light and dark because the fill colour itself is
+    // mode-independent. Never hard-code `.white` on a coloured button; go
+    // through these tokens so the pairing stays auditable in one place.
+
+    /// Foreground for text/icons sitting on the brand orange fill.
+    public static let textOnAccent = Color(hex: 0x15191A)
+
+    /// Foreground for text/icons sitting on the danger coral fill.
+    public static let textOnDanger = Color(hex: 0x15191A)
+
     // MARK: - Semantic state
 
     public static let success = Color(

@@ -54,6 +54,20 @@ public enum OpsekTypography {
     /// content. **Never** use it for UI labels.
     public static let mono = Font.system(size: 13, weight: .regular, design: .monospaced)
 
+    // MARK: - Icons
+    //
+    // SF Symbol sizing tokens so glyph scale is centralised rather than
+    // scattered as raw `.system(size:)` literals across feature views.
+
+    /// Tiny inline glyphs (chevrons, disclosure marks).
+    public static let iconXSmall = Font.system(size: 11, weight: .semibold)
+    /// Small inline glyphs sitting next to caption text.
+    public static let iconCaption = Font.system(size: 12, weight: .semibold)
+    /// Default button / row leading glyph.
+    public static let iconSmall = Font.system(size: 13, weight: .medium)
+    /// Emphasis glyph on high-emphasis buttons (Danger / hero CTAs).
+    public static let iconMedium = Font.system(size: 16, weight: .medium)
+
     /// Editorial serif (New York). Reserved for short pedagogical passages
     ///. onboarding intro, security-check explainer, locked-feature sheet
     /// body. Bound to `.body` text style so it scales with the system.
