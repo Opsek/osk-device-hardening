@@ -19,15 +19,22 @@ public struct MDMView: View {
                     resultCard(result: result)
                 }
                 if let error = viewModel.error {
-                    Text(error)
-                        .font(OpsekTypography.caption)
-                        .foregroundStyle(OpsekColors.danger)
-                        .padding(OpsekSpacing.md)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(
-                            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                                .fill(OpsekColors.danger.opacity(0.08))
-                        )
+                    HStack(alignment: .top, spacing: OpsekSpacing.sm) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(OpsekColors.danger)
+                            .accessibilityHidden(true)
+                        Text(error)
+                            .font(OpsekTypography.caption)
+                            .foregroundStyle(OpsekColors.textPrimary)
+                    }
+                    .padding(OpsekSpacing.md)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
+                            .fill(OpsekColors.danger.opacity(0.08))
+                    )
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(Text("Error: \(error)"))
                 }
                 whyMDMCard
             }
@@ -82,12 +89,14 @@ public struct MDMView: View {
     }
 
     private func profileRow(_ profile: MDMProfile) -> some View {
-        Button {
+        let isSelected = viewModel.selectedProfile == profile
+        return Button {
             viewModel.selectedProfile = profile
         } label: {
             HStack(alignment: .top, spacing: OpsekSpacing.md) {
-                Image(systemName: viewModel.selectedProfile == profile ? "largecircle.fill.circle" : "circle")
-                    .foregroundStyle(viewModel.selectedProfile == profile ? OpsekColors.accent : OpsekColors.textMuted)
+                Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
+                    .foregroundStyle(isSelected ? OpsekColors.accent : OpsekColors.textMuted)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                     Text(profile.displayName)
                         .font(OpsekTypography.labelMedium)
@@ -102,10 +111,14 @@ public struct MDMView: View {
             .padding(OpsekSpacing.md)
             .background(
                 RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                    .fill(viewModel.selectedProfile == profile ? OpsekColors.accent.opacity(0.06) : OpsekColors.surfaceElevated)
+                    .fill(isSelected ? OpsekColors.accent.opacity(0.06) : OpsekColors.surfaceElevated)
             )
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(profile.displayName))
+        .accessibilityValue(Text(isSelected ? "Selected" : "Not selected"))
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
     private func resultCard(result: MDMGenerationResult) -> some View {

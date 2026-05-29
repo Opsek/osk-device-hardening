@@ -24,9 +24,16 @@ struct QuickAuditStep: View {
             }
 
             if let error = auditError {
-                Text(error)
-                    .font(OpsekTypography.caption)
-                    .foregroundStyle(OpsekColors.danger)
+                HStack(alignment: .top, spacing: OpsekSpacing.sm) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(OpsekColors.danger)
+                        .accessibilityHidden(true)
+                    Text(error)
+                        .font(OpsekTypography.caption)
+                        .foregroundStyle(OpsekColors.textPrimary)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(Text("Error: \(error)"))
             }
 
             Spacer()

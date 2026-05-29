@@ -40,6 +40,9 @@ struct ModuleRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(Text(module.displayName))
+        .accessibilityValue(Text(isOn ? "Selected" : "Not selected"))
+        .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
     }
 
     private func badge(text: String, color: Color) -> some View {
@@ -47,7 +50,7 @@ struct ModuleRow: View {
             .font(OpsekTypography.labelSmall)
             .foregroundStyle(color)
             .padding(.horizontal, OpsekSpacing.sm)
-            .padding(.vertical, 2)
+            .padding(.vertical, OpsekSpacing.xxs)
             .background(
                 Capsule().fill(color.opacity(0.12))
             )

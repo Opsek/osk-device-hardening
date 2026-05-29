@@ -51,6 +51,7 @@ struct PermissionsStep: View {
             Image(systemName: status.isGranted ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
                 .foregroundStyle(status.isGranted ? OpsekColors.success : OpsekColors.warning)
                 .font(.title3)
+                .accessibilityLabel(Text(status.isGranted ? "Granted" : "Not granted"))
             VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                 Text(req.label)
                     .font(OpsekTypography.labelMedium)

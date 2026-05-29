@@ -13,6 +13,7 @@ struct SecurityScoreGauge: View {
             // Track
             Circle()
                 .stroke(OpsekColors.surfaceElevated, lineWidth: 14)
+                .accessibilityHidden(true)
 
             // Progress
             Circle()
@@ -23,6 +24,7 @@ struct SecurityScoreGauge: View {
                 )
                 .rotationEffect(.degrees(-90))
                 .animation(.easeOut(duration: 0.4), value: progress)
+                .accessibilityHidden(true)
 
             VStack(spacing: OpsekSpacing.xs) {
                 Text(scoreText)
@@ -35,8 +37,17 @@ struct SecurityScoreGauge: View {
             }
         }
         .frame(width: 220, height: 220)
-        .accessibilityLabel("Security score")
-        .accessibilityValue(scoreText)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Security score"))
+        .accessibilityValue(Text(accessibilityValueText))
+    }
+
+    /// Spoken value carries the score in words. When there is no audit yet
+    /// the gauge reports that no score is available rather than reading a
+    /// bare dash that screen readers would skip.
+    private var accessibilityValueText: String {
+        guard let score else { return "No score yet" }
+        return "\(score) out of 100"
     }
 
     private var progress: Double {

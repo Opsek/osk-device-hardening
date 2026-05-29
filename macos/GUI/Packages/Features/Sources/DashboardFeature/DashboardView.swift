@@ -91,6 +91,7 @@ public struct DashboardView: View {
                 Text("Your Mac security at a glance")
                     .font(OpsekTypography.titleLarge)
                     .foregroundStyle(OpsekColors.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
                 Text("See how your Mac is configured, then improve it in one click.")
                     .font(OpsekTypography.bodyMedium)
                     .foregroundStyle(OpsekColors.textSecondary)
@@ -268,9 +269,10 @@ public struct DashboardView: View {
 
             HStack(alignment: .top, spacing: OpsekSpacing.xs) {
                 Image(systemName: "clock.arrow.circlepath")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(OpsekTypography.iconCaption)
                     .foregroundStyle(OpsekColors.textMuted)
                     .padding(.top, 2)
+                    .accessibilityHidden(true)
                 Text("Every Apply automatically creates a snapshot. You can restore at any time from the Snapshots tab.")
                     .font(OpsekTypography.caption)
                     .foregroundStyle(OpsekColors.textMuted)
@@ -290,6 +292,7 @@ public struct DashboardView: View {
             Image(systemName: "info.circle")
                 .foregroundStyle(OpsekColors.accent)
                 .padding(.top, 2)
+                .accessibilityHidden(true)
             Text("Run a security check first so you can see what needs fixing before you change anything.")
                 .font(OpsekTypography.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)

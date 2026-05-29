@@ -22,12 +22,19 @@ public struct OpsekLogo: View {
     }
 
     public var body: some View {
-        Image("OpsekLogo", bundle: .main)
+        let logo = Image("OpsekLogo", bundle: .main)
             .resizable()
             .scaledToFit()
             .frame(height: height)
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("OPSEK"))
-            .accessibilityHint(Text(accessibilityHint ?? ""))
+        // Only attach a hint when there is one, rather than announcing an
+        // empty string to VoiceOver.
+        if let accessibilityHint {
+            logo.accessibilityHint(Text(accessibilityHint))
+        } else {
+            logo
+        }
     }
 }
 

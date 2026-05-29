@@ -41,20 +41,21 @@ public struct SettingsView: View {
 
     @ViewBuilder
     private func persistErrorBanner(message: String) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: OpsekSpacing.sm) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(OpsekColors.danger)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                 Text(String(localized: L.Settings.PersistError.title))
                     .font(OpsekTypography.labelMedium)
                 Text(message)
                     .font(OpsekTypography.caption)
-                    .foregroundStyle(OpsekColors.textMuted)
+                    .foregroundStyle(OpsekColors.textPrimary)
             }
             Spacer()
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.horizontal, OpsekSpacing.md)
+        .padding(.vertical, OpsekSpacing.sm)
         .background(OpsekColors.danger.opacity(0.15))
+        .accessibilityHint(Text("Settings failed to save"))
     }
 }

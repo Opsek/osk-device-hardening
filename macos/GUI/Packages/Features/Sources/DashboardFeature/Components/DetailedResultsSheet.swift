@@ -34,6 +34,7 @@ struct DetailedResultsSheet: View {
             Image(systemName: levelIcon)
                 .font(.title2)
                 .foregroundStyle(levelColor)
+                .accessibilityLabel(Text(levelWord))
             VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                 Text(headerTitle)
                     .font(OpsekTypography.titleMedium)
@@ -58,6 +59,7 @@ struct DetailedResultsSheet: View {
                             .font(.body)
                             .foregroundStyle(levelColor)
                             .padding(.top, 2)
+                            .accessibilityLabel(Text(levelWord))
                         Text(result.message)
                             .font(OpsekTypography.bodyMedium)
                             .foregroundStyle(OpsekColors.textPrimary)
@@ -80,6 +82,7 @@ struct DetailedResultsSheet: View {
             Image(systemName: "checkmark.circle")
                 .font(.title)
                 .foregroundStyle(OpsekColors.textMuted)
+                .accessibilityHidden(true)
             Text("Nothing in this category.")
                 .font(OpsekTypography.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)
@@ -112,6 +115,17 @@ struct DetailedResultsSheet: View {
         case .warning: return "exclamationmark.triangle.fill"
         case .error:   return "xmark.shield.fill"
         case .info:    return "info.circle.fill"
+        }
+    }
+
+    /// Spoken word for the level glyph. Pass / Warn / Fail are otherwise
+    /// conveyed by color alone, which VoiceOver cannot announce.
+    private var levelWord: String {
+        switch level {
+        case .success: return "Passed"
+        case .warning: return "Warning"
+        case .error:   return "Failed"
+        case .info:    return "Information"
         }
     }
 
