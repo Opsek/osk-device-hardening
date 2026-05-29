@@ -11,6 +11,7 @@ struct SnapshotRow: View {
             Image(systemName: snapshot.isRestorable ? "clock.arrow.circlepath" : "clock.badge.exclamationmark")
                 .font(.title3)
                 .foregroundStyle(snapshot.isRestorable ? OpsekColors.accent : OpsekColors.textMuted)
+                .accessibilityLabel(Text(snapshot.isRestorable ? "Restorable snapshot" : "Not restorable, no rollback script"))
             VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                 Text(displayDate)
                     .font(OpsekTypography.labelMedium)
@@ -36,7 +37,7 @@ struct SnapshotRow: View {
             Button(action: onRestore) {
                 Text("Restore…")
                     .font(OpsekTypography.labelMedium)
-                    .foregroundStyle(snapshot.isRestorable ? .white : OpsekColors.textMuted)
+                    .foregroundStyle(snapshot.isRestorable ? OpsekColors.textOnAccent : OpsekColors.textMuted)
                     .padding(.horizontal, OpsekSpacing.md)
                     .padding(.vertical, OpsekSpacing.sm)
                     .background(
@@ -46,6 +47,10 @@ struct SnapshotRow: View {
             }
             .buttonStyle(.plain)
             .disabled(!snapshot.isRestorable)
+            .accessibilityLabel(Text("Restore this snapshot"))
+            .accessibilityHint(Text(snapshot.isRestorable
+                ? "Rolls the system back to the state captured in this snapshot."
+                : "Unavailable. This snapshot has no rollback script."))
         }
         .padding(OpsekSpacing.md)
         .background(

@@ -5,11 +5,12 @@ import SwiftUI
 /// "Paranoid Mode" with non-trivial breakage risk, "Restore previous
 /// state" (overwrites the live system), "Delete all snapshots".
 ///
-/// Visually distinct from `PrimaryButton` (which is slate-blue) so that
-/// "this is the dangerous one" reads instantly. No pulse, no glow, no
-/// scale-on-hover. those alarm signals were removed when the brief
-/// pivoted to a calm clinical tone. A subtle hover darken is enough;
-/// the colour itself is the warning.
+/// Visually distinct from `PrimaryButton` (which is brand orange): this
+/// one carries the reserved OPSEK danger coral so "this is the dangerous
+/// one" reads instantly. No pulse, no glow, no scale-on-hover. those alarm
+/// signals were removed when the brief pivoted to a calm clinical tone. A
+/// subtle hover darken is enough; the colour itself is the warning. Text
+/// uses `textOnDanger` (a deep ink) so the label clears WCAG AA on coral.
 public struct DangerButton: View {
     private let title: String
     private let subtitle: String?
@@ -36,7 +37,7 @@ public struct DangerButton: View {
                 HStack(spacing: OpsekSpacing.sm) {
                     if let systemImage {
                         Image(systemName: systemImage)
-                            .font(.system(size: 16, weight: .medium))
+                            .font(OpsekTypography.iconMedium)
                     }
                     Text(title)
                         .font(OpsekTypography.titleSmall)
@@ -47,13 +48,13 @@ public struct DangerButton: View {
                         .opacity(0.9)
                 }
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(OpsekColors.textOnDanger)
             .frame(maxWidth: .infinity)
             .padding(.horizontal, OpsekSpacing.xl)
             .padding(.vertical, OpsekSpacing.lg)
             .background(
                 RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                    .fill(isHovering ? OpsekColors.accentMuted : OpsekColors.accent)
+                    .fill(isHovering ? OpsekColors.dangerMuted : OpsekColors.danger)
             )
         }
         .buttonStyle(.plain)

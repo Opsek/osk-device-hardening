@@ -6,6 +6,7 @@ import SharedFeatureUI
 public struct SnapshotsView: View {
     @StateObject private var viewModel: SnapshotsViewModel
     @State private var pendingRestore: Snapshot?
+    @State private var showingPurgeConfirm = false
 
     public init(viewModel: SnapshotsViewModel) {
         _viewModel = StateObject(wrappedValue: viewModel)
@@ -55,6 +56,26 @@ public struct SnapshotsView: View {
                 }
             )
         }
+        .confirmationDialog(
+            "Delete old snapshots?",
+            isPresented: $showingPurgeConfirm,
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) {
+                Task { await viewModel.purgeOldSnapshots() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This permanently deletes snapshots older than \(viewModel.settings.snapshotRetentionDays) days. This cannot be undone.")
+        }
+    }
+
+    /// Placeholder line shown while a restore is starting up but before the
+    /// first chunk of output arrives, so the log panel is never blank.
+    private var displayLog: [LogLine] {
+        viewModel.restoreLog.isEmpty
+            ? [LogLine(id: 0, text: "Waiting for output…", kind: .plain)]
+            : viewModel.restoreLog
     }
 
     private var header: some View {
@@ -86,21 +107,22 @@ public struct SnapshotsView: View {
                 .disabled(viewModel.isLoading)
 
                 Button {
-                    Task { await viewModel.purgeOldSnapshots() }
+                    showingPurgeConfirm = true
                 } label: {
                     Label("Purge old", systemImage: "trash")
                         .font(OpsekTypography.labelMedium)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(OpsekColors.accent)
+                .foregroundStyle(OpsekColors.danger)
                 .padding(.horizontal, OpsekSpacing.md)
                 .padding(.vertical, OpsekSpacing.sm)
                 .background(
                     RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                        .fill(OpsekColors.accent.opacity(0.10))
+                        .fill(OpsekColors.danger.opacity(0.10))
                 )
                 .disabled(viewModel.isPurging || viewModel.snapshots.isEmpty)
                 .help("Removes snapshots older than \(viewModel.settings.snapshotRetentionDays) days (default 30).")
+                .accessibilityHint(Text("Permanently deletes snapshots older than \(viewModel.settings.snapshotRetentionDays) days. Asks for confirmation first."))
             }
         }
     }
@@ -182,9 +204,7 @@ public struct SnapshotsView: View {
                 Spacer()
             }
             LiveLogView(
-                lines: viewModel.restoreLog.isEmpty
-                    ? [LogLine(id: 0, text: "Waiting for output…", kind: .plain)]
-                    : viewModel.restoreLog,
+                lines: displayLog,
                 isStreaming: viewModel.isRestoring,
                 maxHeight: 240
             )

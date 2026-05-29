@@ -46,13 +46,15 @@ public struct RestoreConfirmationSheet: View {
             )
 
             VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
-                Text("Type **\(requiredPhrase)** to confirm:")
+                (Text("Type ") + Text(requiredPhrase).fontWeight(.semibold) + Text(" to confirm:"))
                     .font(OpsekTypography.bodyMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
                 TextField(requiredPhrase, text: $typed)
                     .textFieldStyle(.roundedBorder)
                     .font(OpsekTypography.mono)
                     .autocorrectionDisabled(true)
+                    .accessibilityLabel(Text("Confirmation phrase"))
+                    .accessibilityHint(Text("Type \(requiredPhrase) in capital letters to enable the button"))
             }
 
             HStack {
@@ -60,19 +62,22 @@ public struct RestoreConfirmationSheet: View {
                 Button("Cancel", action: onCancel)
                     .buttonStyle(.plain)
                     .foregroundStyle(OpsekColors.textSecondary)
+                let isReady = typed == requiredPhrase
                 Button(action: onConfirm) {
                     Text("Restore now")
                         .font(OpsekTypography.labelMedium)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(OpsekColors.textOnDanger)
                         .padding(.horizontal, OpsekSpacing.lg)
                         .padding(.vertical, OpsekSpacing.md)
                         .background(
                             RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
-                                .fill(typed == requiredPhrase ? OpsekColors.accent : OpsekColors.accentMuted)
+                                .fill(isReady ? OpsekColors.danger : OpsekColors.danger.opacity(0.35))
                         )
                 }
                 .buttonStyle(.plain)
-                .disabled(typed != requiredPhrase)
+                .disabled(!isReady)
+                .accessibilityLabel(Text("Restore now"))
+                .accessibilityHint(Text("Runs the rollback script and overwrites configuration changes made since this snapshot was captured."))
             }
         }
         .padding(OpsekSpacing.xl)

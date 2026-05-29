@@ -33,13 +33,15 @@ public struct ParanoidConfirmationSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
-                Text("Type **\(requiredPhrase)** to confirm:")
+                (Text("Type ") + Text(requiredPhrase).fontWeight(.semibold) + Text(" to confirm:"))
                     .font(OpsekTypography.bodyMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
                 TextField(requiredPhrase, text: $typed)
                     .textFieldStyle(.roundedBorder)
                     .font(OpsekTypography.mono)
                     .autocorrectionDisabled(true)
+                    .accessibilityLabel(Text("Confirmation phrase"))
+                    .accessibilityHint(Text("Type \(requiredPhrase) in capital letters to enable the button"))
             }
 
             HStack {
@@ -48,19 +50,22 @@ public struct ParanoidConfirmationSheet: View {
                     .buttonStyle(.plain)
                     .foregroundStyle(OpsekColors.textSecondary)
 
+                let isReady = typed == requiredPhrase
                 Button(action: onConfirm) {
                     Text("Apply Paranoid Mode")
                         .font(OpsekTypography.labelMedium)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(OpsekColors.textOnDanger)
                         .padding(.horizontal, OpsekSpacing.lg)
                         .padding(.vertical, OpsekSpacing.md)
                         .background(
                             RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
-                                .fill(typed == requiredPhrase ? OpsekColors.accent : OpsekColors.accentMuted)
+                                .fill(isReady ? OpsekColors.danger : OpsekColors.danger.opacity(0.35))
                         )
                 }
                 .buttonStyle(.plain)
-                .disabled(typed != requiredPhrase)
+                .disabled(!isReady)
+                .accessibilityLabel(Text("Apply Paranoid Mode"))
+                .accessibilityHint(Text("Applies the most aggressive hardening profile. This may break apps and workflows. A snapshot is taken first so you can roll back."))
             }
         }
         .padding(OpsekSpacing.xl)
