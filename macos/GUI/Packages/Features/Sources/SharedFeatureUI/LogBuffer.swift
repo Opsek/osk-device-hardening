@@ -21,6 +21,10 @@ import Core
 public final class LogBuffer {
     public static let defaultMaxLines = 5_000
 
+    /// Slack margin the buffer is allowed to grow past `maxLines` before a
+    /// batched trim runs. Keeps the common append path off the O(n) trim.
+    private static let trimSlack = 512
+
     private var flushed: [LogLine] = []
     private var partial: String = ""
     private var nextID: UInt64 = 0
@@ -30,10 +34,18 @@ public final class LogBuffer {
         self.maxLines = max(1, maxLines)
     }
 
-    /// Read-only snapshot of the currently flushed lines. Callers should
-    /// publish this to SwiftUI between chunks (eg. by reassigning a
+    /// Read-only snapshot of the currently flushed lines, capped at
+    /// `maxLines` (oldest dropped first). Callers should publish this to
+    /// SwiftUI between chunks (eg. by reassigning a
     /// `@Published var applyLog: [LogLine]`).
-    public var lines: [LogLine] { flushed }
+    ///
+    /// Internally `flushed` is allowed to grow a small slack past `maxLines`
+    /// so the append path stays off the O(n) trim (see `append(text:)`); the
+    /// cap is applied here on read so the published count never exceeds
+    /// `maxLines`. The common case (`count <= maxLines`) stays O(1).
+    public var lines: [LogLine] {
+        flushed.count <= maxLines ? flushed : Array(flushed.suffix(maxLines))
+    }
 
     /// Empties the buffer. Use between runs so a new apply starts fresh.
     public func reset() {
@@ -77,7 +89,12 @@ public final class LogBuffer {
         let line = LogLine(id: nextID, text: text, kind: kind)
         nextID &+= 1
         flushed.append(line)
-        if flushed.count > maxLines {
+        // Trim in batches rather than on every overflowing append. Removing a
+        // single element per append makes `removeFirst` recopy the whole tail
+        // each time (O(n) per line). Letting the buffer grow a slack margin and
+        // dropping a block at once keeps appends O(1) amortised while the live
+        // line count never drifts meaningfully above `maxLines`.
+        if flushed.count > maxLines + LogBuffer.trimSlack {
             flushed.removeFirst(flushed.count - maxLines)
         }
     }

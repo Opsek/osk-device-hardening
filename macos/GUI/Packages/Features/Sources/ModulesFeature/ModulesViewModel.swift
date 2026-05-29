@@ -14,6 +14,12 @@ public final class ModulesViewModel: ObservableObject {
     @Published public private(set) var applyLog: [LogLine] = []
     @Published public private(set) var applyError: String?
 
+    /// Path of the snapshot taken just before the most recent successful
+    /// apply, when a snapshot was created. Surfaced in the view so the user
+    /// always sees the safety net that was put in place. Nil when no apply
+    /// has succeeded yet, or when the user chose to skip the snapshot.
+    @Published public private(set) var lastSnapshotPath: String?
+
     private let logBuffer = LogBuffer()
 
     @Published public private(set) var pendingApply: PendingApply?
@@ -129,7 +135,15 @@ public final class ModulesViewModel: ObservableObject {
         logBuffer.reset()
         applyLog = []
         applyError = nil
+        lastSnapshotPath = nil
         defer { isApplying = false }
+
+        // Capture the path the backup service will write the snapshot to, so
+        // we can reassure the user where the safety net lives once the apply
+        // succeeds. Only meaningful when a snapshot is actually being created.
+        let plannedSnapshotPath: String? = backup == .createSnapshot
+            ? backupService.plannedSnapshotPath(at: Date()).path
+            : nil
 
         // Preserve the catalog declaration order so the log reads predictably
         // (System first, then Security, Network, Privacy. alphabetical inside).
@@ -155,6 +169,7 @@ public final class ModulesViewModel: ObservableObject {
             if logBuffer.finalize() {
                 applyLog = logBuffer.lines
             }
+            lastSnapshotPath = plannedSnapshotPath
         } catch {
             if logBuffer.finalize() {
                 applyLog = logBuffer.lines

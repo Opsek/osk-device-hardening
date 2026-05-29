@@ -10,6 +10,8 @@ public struct LiveLogView: View {
     public let isStreaming: Bool
     public let maxHeight: CGFloat
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     public init(
         lines: [LogLine],
         isStreaming: Bool,
@@ -33,17 +35,21 @@ public struct LiveLogView: View {
                     }
                 }
                 .padding(OpsekSpacing.md)
+                .accessibilityElement(children: .contain)
+                .accessibilityAddTraits(.updatesFrequently)
             }
             .frame(maxHeight: maxHeight)
             .background(
                 RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
                     .fill(OpsekColors.background)
             )
-            .onChange(of: lines.count) { _ in
+            .onChange(of: lines.last?.id) { _ in
                 guard isStreaming, let last = lines.last else { return }
-                withAnimation(.linear(duration: 0.12)) {
-                    proxy.scrollTo(last.id, anchor: .bottom)
-                }
+                // Jump without animation while streaming: per-line animations
+                // stack up and thrash the scroll view during a fast stream.
+                // Reduce Motion users get the same instant, non animated jump,
+                // so no withAnimation is used in either case.
+                proxy.scrollTo(last.id, anchor: .bottom)
             }
         }
     }

@@ -15,7 +15,7 @@ public struct ModulesView: View {
             VStack(alignment: .leading, spacing: OpsekSpacing.xl) {
                 header
                 presetsBar
-                ForEach(ModuleGroup.allCases.sorted(by: { $0.ordinal < $1.ordinal }), id: \.self) { group in
+                ForEach(sortedGroups, id: \.self) { group in
                     ModuleGroupSection(
                         group: group,
                         modules: ModuleCatalog.modules(for: group),
@@ -26,6 +26,9 @@ public struct ModulesView: View {
                 }
                 if viewModel.isApplying || !viewModel.applyLog.isEmpty {
                     applyLogSection
+                }
+                if !viewModel.isApplying, let path = viewModel.lastSnapshotPath {
+                    snapshotReassurance(path: path)
                 }
             }
             .padding(OpsekSpacing.xl)
@@ -44,6 +47,22 @@ public struct ModulesView: View {
                 onCancel: viewModel.cancelPendingApply
             )
         }
+    }
+
+    // MARK: - Derived state
+
+    /// Module groups in their fixed display order. Computed once per render
+    /// instead of sorting inline inside the ForEach on every body evaluation.
+    private var sortedGroups: [ModuleGroup] {
+        ModuleGroup.allCases.sorted(by: { $0.ordinal < $1.ordinal })
+    }
+
+    /// Placeholder line shown while an apply is starting up but before the
+    /// first chunk of output arrives, so the log panel is never blank.
+    private var displayLog: [LogLine] {
+        viewModel.applyLog.isEmpty
+            ? [LogLine(id: 0, text: "Waiting for output…", kind: .plain)]
+            : viewModel.applyLog
     }
 
     // MARK: - Sections
@@ -110,9 +129,7 @@ public struct ModulesView: View {
                 Spacer()
             }
             LiveLogView(
-                lines: viewModel.applyLog.isEmpty
-                    ? [LogLine(id: 0, text: "Waiting for output…", kind: .plain)]
-                    : viewModel.applyLog,
+                lines: displayLog,
                 isStreaming: viewModel.isApplying,
                 maxHeight: 280
             )
@@ -126,6 +143,28 @@ public struct ModulesView: View {
         .background(
             RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
                 .fill(OpsekColors.surface)
+        )
+    }
+
+    /// Small reassurance shown after a successful apply so the snapshot
+    /// safety net is always visible: the user can see exactly where the
+    /// pre-change snapshot landed and that they can roll back any time.
+    private func snapshotReassurance(path: String) -> some View {
+        HStack(alignment: .top, spacing: OpsekSpacing.sm) {
+            Image(systemName: "checkmark.shield.fill")
+                .font(OpsekTypography.iconSmall)
+                .foregroundStyle(OpsekColors.accent)
+            Text("Snapshot taken at \(path)")
+                .font(OpsekTypography.caption)
+                .foregroundStyle(OpsekColors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(OpsekSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
+                .fill(OpsekColors.surfaceElevated)
         )
     }
 

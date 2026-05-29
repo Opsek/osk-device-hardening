@@ -40,14 +40,17 @@ public struct LogLine: Identifiable, Equatable, Sendable {
     /// / `[INFO]` tags emitted by macos/utils/logging.sh.
     public static func classify(_ raw: String) -> Kind {
         let upper = raw.uppercased()
-        if upper.contains("[SUCCESS]") || upper.contains("[OK]") || upper.contains("[PASS]") {
-            return .success
+        // Precedence: when a line carries multiple tags, the most severe wins.
+        // Error beats warning beats success so a failure is never masked by an
+        // earlier success token on the same line.
+        if upper.contains("[ERROR]") || upper.contains("[FAIL]") || upper.contains("[FAILED]") {
+            return .error
         }
         if upper.contains("[WARNING]") || upper.contains("[WARN]") {
             return .warning
         }
-        if upper.contains("[ERROR]") || upper.contains("[FAIL]") || upper.contains("[FAILED]") {
-            return .error
+        if upper.contains("[SUCCESS]") || upper.contains("[OK]") || upper.contains("[PASS]") {
+            return .success
         }
         if upper.contains("[INFO]") {
             return .info
