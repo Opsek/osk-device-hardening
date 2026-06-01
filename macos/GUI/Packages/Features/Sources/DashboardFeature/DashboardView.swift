@@ -198,6 +198,18 @@ public struct DashboardView: View {
                 Text(scoreSubhead)
                     .font(OpsekTypography.bodyMedium)
                     .foregroundStyle(OpsekColors.textSecondary)
+                if let lastChecked = viewModel.lastAuditedAt {
+                    VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
+                        Text("Last checked \(lastChecked, format: .relative(presentation: .named)).")
+                            .font(OpsekTypography.caption)
+                            .foregroundStyle(OpsekColors.textMuted)
+                        Text("Changed a setting since then? Re-run the check to update your score.")
+                            .font(OpsekTypography.caption)
+                            .foregroundStyle(OpsekColors.textMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.top, OpsekSpacing.xxs)
+                }
                 if let error = viewModel.auditError {
                     Text(error)
                         .font(OpsekTypography.caption)

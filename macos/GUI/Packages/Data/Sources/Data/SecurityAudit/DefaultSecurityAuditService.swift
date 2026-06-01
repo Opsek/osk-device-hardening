@@ -3,8 +3,15 @@ import Core
 import Domain
 
 /// Production implementation of `SecurityAuditing`. Resolves `main.sh` via
-/// `ScriptLocator`, runs `main.sh --checks --yes` elevated, captures stdout,
-/// and parses the output through `ChecksOutputParser`.
+/// `ScriptLocator`, runs `main.sh --checks-only --yes` elevated, captures
+/// stdout, and parses the output through `ChecksOutputParser`.
+///
+/// `--checks-only` runs the CIS/OPSEK compliance checks WITHOUT first applying
+/// the hardening profile in dry-run. That keeps the audit fast and, crucially,
+/// makes the parsed result the real measured state of the system: only the
+/// `cis_check_*` / `opsek_check_*` rows, with no duplicate remediation `warn`s
+/// (e.g. the three FileVault hints) and no profile-apply noise inflating the
+/// score.
 public final class DefaultSecurityAuditService: SecurityAuditing {
     private let shell: ShellExecuting
     private let scriptLocator: ScriptLocator
@@ -20,11 +27,11 @@ public final class DefaultSecurityAuditService: SecurityAuditing {
             throw SecurityAuditError.scriptUnavailable
         }
 
-        logger.info("Running security audit via \(mainScript.path) --checks")
+        logger.info("Running security audit via \(mainScript.path) --checks-only")
 
         let invocation = ScriptInvocation(
             executable: mainScript,
-            arguments: ["--checks", "--yes", "--dry-run"],
+            arguments: ["--checks-only", "--yes", "--dry-run"],
             workingDirectory: mainScript.deletingLastPathComponent(),
             elevated: true
         )

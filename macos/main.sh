@@ -34,6 +34,7 @@ FORCE_YES=false
 VERBOSE=false
 ENABLE_LOCKDOWN=false
 ENABLE_CHECKS=false
+CHECKS_ONLY=false
 GENERATE_MDM=false
 MDM_PROFILE="recommended"
 MDM_OUTPUT_DIR="$SCRIPT_DIR/mdm_profiles"
@@ -75,12 +76,15 @@ run_cis_checks() {
     user_issues=$?
     total_issues=$((total_issues + user_issues))
     
+    # Aggregate summary line. Emitted as info, not success/warn, so the GUI
+    # parser does not count it as an extra passed/failed check on top of the
+    # individual cis_check_* results above.
     if [[ $total_issues -eq 0 ]]; then
-        success "All CIS compliance checks passed"
+        info "All CIS compliance checks passed"
     else
-        warn "$total_issues CIS compliance issues found"
+        info "$total_issues CIS compliance issues found"
     fi
-    
+
     return $total_issues
 }
 
@@ -107,12 +111,14 @@ run_opsek_checks() {
         opsek_check_keyboard_security || ((total_issues++))
     fi
     
+    # Aggregate summary line, emitted as info for the same reason as the CIS
+    # summary above (avoid double-counting in the GUI score).
     if [[ $total_issues -eq 0 ]]; then
-        success "All OPSEK compliance checks passed"
+        info "All OPSEK compliance checks passed"
     else
-        warn "$total_issues OPSEK compliance issues found"
+        info "$total_issues OPSEK compliance issues found"
     fi
-    
+
     return $total_issues
 }
 
@@ -125,6 +131,7 @@ while [[ ${#} -gt 0 ]]; do
         --paranoid) PROFILE="paranoid"; shift ;;
         --lockdown) ENABLE_LOCKDOWN=true; shift ;;
         --checks) ENABLE_CHECKS=true; shift ;;
+        --checks-only) CHECKS_ONLY=true; ENABLE_CHECKS=true; shift ;;
         --dry-run) DRY_RUN=true; shift ;;
         --yes) FORCE_YES=true; shift ;;
         --verbose) VERBOSE=true; shift ;;
@@ -202,45 +209,51 @@ main() {
         info "Backup directory: $CURRENT_BACKUP"
     fi
     
-    # Display warning and get confirmation if interactive
-    if [[ "$FORCE_YES" != true ]] && [[ "$DRY_RUN" != true ]]; then
-        echo
-        warn "WARNING: This script will modify system security settings."
-        warn "Profile: $PROFILE"
-        if [[ "$ENABLE_LOCKDOWN" == true ]]; then
-            warn "Lockdown Mode: ENABLED (may impact web browsing)"
+    # Apply the hardening profile, unless we were asked to only run the
+    # read-only compliance checks. --checks-only is used by the GUI audit so
+    # the score reflects the real system state and is not mixed with a profile
+    # dry-run that would otherwise be applied here first.
+    if [[ "$CHECKS_ONLY" != true ]]; then
+        # Display warning and get confirmation if interactive
+        if [[ "$FORCE_YES" != true ]] && [[ "$DRY_RUN" != true ]]; then
+            echo
+            warn "WARNING: This script will modify system security settings."
+            warn "Profile: $PROFILE"
+            if [[ "$ENABLE_LOCKDOWN" == true ]]; then
+                warn "Lockdown Mode: ENABLED (may impact web browsing)"
+            fi
+            warn "A backup will be created at: $CURRENT_BACKUP"
+            echo
+            read -p "Continue with hardening? (y/N): " -n 1 -r
+            echo
+            [[ ! $REPLY =~ ^[Yy]$ ]] && { info "Hardening cancelled by user"; exit 0; }
         fi
-        warn "A backup will be created at: $CURRENT_BACKUP"
+
+        # Validate profile
+        if ! validate_profile "$PROFILE"; then
+            error "Profile validation failed"
+            exit 1
+        fi
+
+        # Apply selected profile
         echo
-        read -p "Continue with hardening? (y/N): " -n 1 -r
-        echo
-        [[ ! $REPLY =~ ^[Yy]$ ]] && { info "Hardening cancelled by user"; exit 0; }
+        if ! apply_profile "$PROFILE"; then
+            error "Failed to apply profile: $PROFILE"
+            exit 1
+        fi
+
+        # Create rollback script if not dry-run
+        if [[ "$DRY_RUN" == false ]]; then
+            generate_rollback_script "$CURRENT_BACKUP" "$TIMESTAMP"
+            success "Hardening applied and backup stored in: $CURRENT_BACKUP"
+        else
+            info "Dry-run finished. No changes were applied."
+        fi
     fi
-    
-    # Validate profile
-    if ! validate_profile "$PROFILE"; then
-        error "Profile validation failed"
-        exit 1
-    fi
-    
-    # Apply selected profile
-    echo
-    if ! apply_profile "$PROFILE"; then
-        error "Failed to apply profile: $PROFILE"
-        exit 1
-    fi
-    
-    # Create rollback script if not dry-run
-    if [[ "$DRY_RUN" == false ]]; then
-        generate_rollback_script "$CURRENT_BACKUP" "$TIMESTAMP"
-        success "Hardening applied and backup stored in: $CURRENT_BACKUP"
-    else
-        info "Dry-run finished. No changes were applied."
-    fi
-    
+
     # Run compliance checks if requested
     local compliance_issues=0
-    
+
     if [[ "$ENABLE_CHECKS" == true ]]; then
         echo
         run_cis_checks
@@ -251,7 +264,12 @@ main() {
         run_opsek_checks
         opsek_issues=$?
         compliance_issues=$((compliance_issues + opsek_issues))
-        show_summary "$PROFILE" "$compliance_issues"
+
+        # The hardening summary banner only makes sense when a profile was
+        # actually applied. In checks-only mode the checks are the output.
+        if [[ "$CHECKS_ONLY" != true ]]; then
+            show_summary "$PROFILE" "$compliance_issues"
+        fi
     fi
 
 }

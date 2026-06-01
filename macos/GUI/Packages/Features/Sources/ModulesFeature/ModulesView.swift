@@ -15,11 +15,13 @@ public struct ModulesView: View {
             VStack(alignment: .leading, spacing: OpsekSpacing.xl) {
                 header
                 presetsBar
+                scoreHint
                 ForEach(sortedGroups, id: \.self) { group in
                     ModuleGroupSection(
                         group: group,
                         modules: ModuleCatalog.modules(for: group),
                         isSelected: viewModel.isSelected,
+                        isApplied: { viewModel.appliedIDs.contains($0) },
                         onToggle: viewModel.toggle,
                         selectedCount: viewModel.selectionCount(in: group)
                     )
@@ -29,6 +31,9 @@ public struct ModulesView: View {
                 }
                 if !viewModel.isApplying, let path = viewModel.lastSnapshotPath {
                     snapshotReassurance(path: path)
+                }
+                if !viewModel.isApplying, let appliedAt = viewModel.appliedAt, !viewModel.appliedIDs.isEmpty {
+                    appliedSummary(count: viewModel.appliedIDs.count, at: appliedAt)
                 }
             }
             .padding(OpsekSpacing.xl)
@@ -115,6 +120,52 @@ public struct ModulesView: View {
             )
         }
         .buttonStyle(.plain)
+    }
+
+    /// Clarifies that picking modules is a plan, not a measurement. The
+    /// security score on the Dashboard reflects the real system state and only
+    /// changes after you apply and then re-run the check, so selecting or
+    /// deselecting here will not move the score on its own.
+    private var scoreHint: some View {
+        HStack(alignment: .top, spacing: OpsekSpacing.sm) {
+            Image(systemName: "info.circle")
+                .foregroundStyle(OpsekColors.accent)
+                .padding(.top, 2)
+                .accessibilityHidden(true)
+            Text("Selecting modules plans what to apply. Your security score updates after you Apply, then re-run the check on the Dashboard.")
+                .font(OpsekTypography.caption)
+                .foregroundStyle(OpsekColors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(OpsekSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
+                .fill(OpsekColors.accentWash)
+        )
+    }
+
+    /// Confirms a real apply took effect: how many modules ran and when. Shown
+    /// only after a non-dry-run apply (see ModulesViewModel.appliedIDs).
+    private func appliedSummary(count: Int, at date: Date) -> some View {
+        HStack(alignment: .top, spacing: OpsekSpacing.sm) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(OpsekTypography.iconSmall)
+                .foregroundStyle(OpsekColors.success)
+                .accessibilityHidden(true)
+            Text("\(count) module\(count == 1 ? "" : "s") applied at \(date.formatted(date: .omitted, time: .shortened)). Re-run the security check on the Dashboard to see your new score.")
+                .font(OpsekTypography.caption)
+                .foregroundStyle(OpsekColors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(OpsekSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
+                .fill(OpsekColors.surfaceElevated)
+        )
     }
 
     private var applyLogSection: some View {

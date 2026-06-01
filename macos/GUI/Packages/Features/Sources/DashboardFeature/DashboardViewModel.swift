@@ -62,6 +62,12 @@ public final class DashboardViewModel: ObservableObject {
     public var scoreBand: SecurityScoreBand { SecurityScoreBand(score: score) }
     public var summary: SecurityAuditSummary? { auditOutput?.summary }
 
+    /// When the current score was measured. The score is a read-only snapshot
+    /// of the real system state, never recomputed silently, so we surface this
+    /// alongside it: a setting changed elsewhere (Bluetooth, FileVault, a
+    /// module apply) is only reflected after the user re-runs the check.
+    public var lastAuditedAt: Date? { auditOutput?.summary.timestamp }
+
     public var recommendedButtonTitle: String {
         settings.defaultToDryRun ? "Preview Recommended" : "Apply Recommended"
     }

@@ -5,6 +5,7 @@ import DesignSystem
 struct ModuleRow: View {
     let module: HardeningModule
     let isOn: Bool
+    let isApplied: Bool
     let onToggle: () -> Void
 
     var body: some View {
@@ -24,6 +25,9 @@ struct ModuleRow: View {
                         if module.inParanoid && !module.inRecommended {
                             badge(text: "Paranoid only", color: OpsekColors.accent)
                         }
+                        if isApplied {
+                            badge(text: "Applied", color: OpsekColors.success)
+                        }
                     }
                     Text(module.summary)
                         .font(OpsekTypography.caption)
@@ -41,7 +45,7 @@ struct ModuleRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(module.displayName))
-        .accessibilityValue(Text(isOn ? "Selected" : "Not selected"))
+        .accessibilityValue(Text(isApplied ? (isOn ? "Selected, applied" : "Not selected, applied") : (isOn ? "Selected" : "Not selected")))
         .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
     }
 

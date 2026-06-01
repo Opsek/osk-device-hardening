@@ -45,8 +45,11 @@ sudo ./main.sh
 # Test mode (no changes applied)
 sudo ./main.sh --dry-run
 
-# Run with compliance checks only
+# Apply hardening, then run the CIS/OPSEK compliance checks
 sudo ./main.sh --checks
+
+# Run the compliance checks only, applying nothing (read-only audit)
+sudo ./main.sh --checks-only
 
 # Maximum restrictions (may affect usability)
 sudo ./main.sh --paranoid

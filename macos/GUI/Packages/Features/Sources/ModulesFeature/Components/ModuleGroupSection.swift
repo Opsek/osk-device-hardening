@@ -6,6 +6,7 @@ struct ModuleGroupSection: View {
     let group: ModuleGroup
     let modules: [HardeningModule]
     let isSelected: (String) -> Bool
+    let isApplied: (String) -> Bool
     let onToggle: (String) -> Void
     let selectedCount: Int
 
@@ -17,6 +18,7 @@ struct ModuleGroupSection: View {
                     ModuleRow(
                         module: module,
                         isOn: isSelected(module.id),
+                        isApplied: isApplied(module.id),
                         onToggle: { onToggle(module.id) }
                     )
                     if module.id != modules.last?.id {

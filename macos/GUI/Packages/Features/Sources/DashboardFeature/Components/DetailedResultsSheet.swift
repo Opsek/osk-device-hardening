@@ -60,11 +60,16 @@ struct DetailedResultsSheet: View {
                             .foregroundStyle(levelColor)
                             .padding(.top, 2)
                             .accessibilityLabel(Text(levelWord))
-                        Text(result.message)
-                            .font(OpsekTypography.bodyMedium)
-                            .foregroundStyle(OpsekColors.textPrimary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .textSelection(.enabled)
+                        VStack(alignment: .leading, spacing: OpsekSpacing.xs) {
+                            Text(result.message)
+                                .font(OpsekTypography.bodyMedium)
+                                .foregroundStyle(OpsekColors.textPrimary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .textSelection(.enabled)
+                            if let remediation = remediation(for: result) {
+                                remediationView(remediation)
+                            }
+                        }
                     }
                     .padding(OpsekSpacing.md)
                     .background(
@@ -88,6 +93,49 @@ struct DetailedResultsSheet: View {
                 .foregroundStyle(OpsekColors.textSecondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// Remediation is only meaningful for things that are not already in a
+    /// good state, so we never attach it to a passed check (whose message can
+    /// still match a catalog fragment, e.g. "FileVault is enabled").
+    private func remediation(for result: SecurityCheckResult) -> CheckRemediation? {
+        guard result.level != .success else { return nil }
+        return CheckRemediationCatalog.remediation(for: result.message)
+    }
+
+    @ViewBuilder
+    private func remediationView(_ remediation: CheckRemediation) -> some View {
+        VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
+            Text(remediation.detail)
+                .font(OpsekTypography.caption)
+                .foregroundStyle(OpsekColors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+
+            if let urlString = remediation.url, let url = URL(string: urlString) {
+                Link(destination: url) {
+                    HStack(spacing: OpsekSpacing.xxs) {
+                        Image(systemName: "arrow.up.right.square")
+                            .accessibilityHidden(true)
+                        Text("Apple instructions")
+                    }
+                    .font(OpsekTypography.caption)
+                    .foregroundStyle(OpsekColors.accent)
+                }
+            }
+
+            if remediation.requiresRestart {
+                HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.xxs) {
+                    Image(systemName: "arrow.clockwise.circle")
+                        .accessibilityHidden(true)
+                    Text("Takes effect after you restart your Mac.")
+                }
+                .font(OpsekTypography.caption)
+                .foregroundStyle(OpsekColors.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var headerTitle: String {

@@ -20,6 +20,15 @@ public final class ModulesViewModel: ObservableObject {
     /// has succeeded yet, or when the user chose to skip the snapshot.
     @Published public private(set) var lastSnapshotPath: String?
 
+    /// Modules that were actually applied in the most recent successful, real
+    /// (non-dry-run) apply this session, and when. Surfaced as an "Applied"
+    /// badge so the user sees that the run took effect instead of wondering if
+    /// anything happened. Session-only by design: the system can change after
+    /// an apply, so we do not persist a claim that could go stale across
+    /// launches. A preview (dry-run) never marks anything applied.
+    @Published public private(set) var appliedIDs: Set<String> = []
+    @Published public private(set) var appliedAt: Date?
+
     private let logBuffer = LogBuffer()
 
     @Published public private(set) var pendingApply: PendingApply?
@@ -151,10 +160,11 @@ public final class ModulesViewModel: ObservableObject {
             .filter { selectedIDs.contains($0.id) }
             .map(\.id)
 
+        let dryRun = settings.defaultToDryRun
         let request = CustomHardeningRequest(
             selectedFunctionIDs: orderedIDs,
             backup: backup,
-            dryRun: settings.defaultToDryRun
+            dryRun: dryRun
         )
 
         do {
@@ -170,6 +180,12 @@ public final class ModulesViewModel: ObservableObject {
                 applyLog = logBuffer.lines
             }
             lastSnapshotPath = plannedSnapshotPath
+            // Only a real apply changes the system, so only a real apply earns
+            // the "Applied" badge. A preview must not claim anything was done.
+            if !dryRun {
+                appliedIDs = Set(orderedIDs)
+                appliedAt = Date()
+            }
         } catch {
             if logBuffer.finalize() {
                 applyLog = logBuffer.lines
