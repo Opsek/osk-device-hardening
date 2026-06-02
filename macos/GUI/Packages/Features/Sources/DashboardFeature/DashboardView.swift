@@ -22,6 +22,9 @@ public struct DashboardView: View {
                     tilesSection(summary: summary)
                 }
                 actionsSection
+                if viewModel.auditOutput != nil {
+                    manualProtectionsCard
+                }
                 if viewModel.isApplying || !viewModel.applyLog.isEmpty {
                     applyOutputSection
                 }
@@ -370,6 +373,86 @@ public struct DashboardView: View {
             RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
                 .fill(OpsekColors.surface)
         )
+    }
+
+    /// Three protections Apple does not let any tool switch on for you. Shown
+    /// plainly for a non technical user, with a direct link to Apple's own
+    /// instructions for each. Uses the calm warning tint, not red, so it reads
+    /// as guidance rather than an alarm.
+    private var manualProtectionsCard: some View {
+        VStack(alignment: .leading, spacing: OpsekSpacing.md) {
+            HStack(spacing: OpsekSpacing.sm) {
+                Image(systemName: "hand.raised.fill")
+                    .foregroundStyle(OpsekColors.warning)
+                    .accessibilityHidden(true)
+                Text("Turn these on yourself")
+                    .font(OpsekTypography.titleSmall)
+                    .foregroundStyle(OpsekColors.textPrimary)
+            }
+
+            Text("These three protections cannot be switched on automatically. Open System Settings and turn each one on.")
+                .font(OpsekTypography.bodyMedium)
+                .foregroundStyle(OpsekColors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            manualRow(
+                icon: "lock.laptopcomputer",
+                title: "FileVault",
+                detail: "Encrypts your disk so a lost or stolen Mac stays private. Keep the recovery key somewhere safe.",
+                urlString: "https://support.apple.com/guide/mac-help/protect-data-on-your-mac-with-filevault-mh11785/mac"
+            )
+            manualRow(
+                icon: "shield.lefthalf.filled",
+                title: "Lockdown Mode",
+                detail: "Extra protection against advanced, targeted attacks. Restart your Mac after turning it on.",
+                urlString: "https://support.apple.com/en-us/105120"
+            )
+            manualRow(
+                icon: "icloud.fill",
+                title: "Advanced Data Protection",
+                detail: "End to end encryption for your iCloud data, so only you can read it.",
+                urlString: "https://support.apple.com/en-us/108756"
+            )
+        }
+        .padding(OpsekSpacing.xl)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                .fill(OpsekColors.accentWash)
+        )
+    }
+
+    private func manualRow(icon: String, title: String, detail: String, urlString: String) -> some View {
+        HStack(alignment: .top, spacing: OpsekSpacing.md) {
+            Image(systemName: icon)
+                .font(.body)
+                .foregroundStyle(OpsekColors.accent)
+                .frame(width: 22)
+                .padding(.top, 2)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
+                Text(title)
+                    .font(OpsekTypography.labelMedium)
+                    .foregroundStyle(OpsekColors.textPrimary)
+                Text(detail)
+                    .font(OpsekTypography.caption)
+                    .foregroundStyle(OpsekColors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let url = URL(string: urlString) {
+                    Link(destination: url) {
+                        HStack(spacing: OpsekSpacing.xxs) {
+                            Text("How to turn it on")
+                            Image(systemName: "arrow.up.right.square")
+                                .accessibilityHidden(true)
+                        }
+                        .font(OpsekTypography.caption)
+                        .foregroundStyle(OpsekColors.accent)
+                    }
+                    .accessibilityLabel(Text("How to turn on \(title)"))
+                }
+            }
+            Spacer(minLength: 0)
+        }
     }
 
     // MARK: - Score copy
