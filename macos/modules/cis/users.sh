@@ -18,11 +18,11 @@ disable_automatic_login() {
 require_password_wake() {
     info "CIS 5.9 - Requiring password on wake"
     
-    backup_file "$HOME/Library/Preferences/com.apple.screensaver.plist"
-    
-    execute "defaults write com.apple.screensaver askForPassword -int 1"
-    execute "defaults write com.apple.screensaver askForPasswordDelay -int 0"
-    
+    user_backup_file "Library/Preferences/com.apple.screensaver.plist"
+
+    user_execute "defaults write com.apple.screensaver askForPassword -int 1"
+    user_execute "defaults write com.apple.screensaver askForPasswordDelay -int 0"
+
 }
 
 # CIS 5.11 - Require an administrator password to access system-wide preferences
@@ -71,10 +71,10 @@ set_login_message() {
 disable_password_screensaver_mode() {
     info "CIS 5.15 - Configuring screensaver password mode"
     
-    backup_file "$HOME/Library/Preferences/com.apple.screensaver.plist"
-    
-    execute "defaults write com.apple.screensaver askForPassword -int 1"
-    
+    user_backup_file "Library/Preferences/com.apple.screensaver.plist"
+
+    user_execute "defaults write com.apple.screensaver askForPassword -int 1"
+
 }
 
 # CIS 6.1.1 - Display login window as name and password
@@ -132,18 +132,20 @@ remove_guest_home() {
 show_filename_extensions() {
     info "CIS 6.2 - Showing filename extensions"
     
-    backup_file "$HOME/Library/Preferences/.GlobalPreferences.plist"
-    
-    execute "defaults write NSGlobalDomain AppleShowAllExtensions -bool true"
-    
+    user_backup_file "Library/Preferences/.GlobalPreferences.plist"
+
+    user_execute "defaults write NSGlobalDomain AppleShowAllExtensions -bool true"
+    # Restart Finder so the change is visible immediately for the user.
+    user_execute "killall Finder 2>/dev/null || true"
+
 }
 
 # CIS 6.3 - Disable the automatic run of safe files in Safari
 disable_safari_safe_files() {
     info "CIS 6.3 - Disabling Safari automatic safe file opening"
     
-    backup_file "$HOME/Library/Preferences/com.apple.Safari.plist"
-    
-    execute "defaults write com.apple.Safari AutoOpenSafeDownloads -bool false"
-    
+    user_backup_file "Library/Preferences/com.apple.Safari.plist"
+
+    user_execute "defaults write com.apple.Safari AutoOpenSafeDownloads -bool false"
+
 }

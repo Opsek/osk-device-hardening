@@ -69,9 +69,9 @@ disable_wake_on_lan() {
 disable_airdrop() {
     info "CIS 2.11 - Disabling AirDrop"
     
-    backup_file "$HOME/Library/Preferences/com.apple.NetworkBrowser.plist"
-    
-    execute "defaults write com.apple.NetworkBrowser DisableAirDrop -bool true"
+    user_backup_file "Library/Preferences/com.apple.NetworkBrowser.plist"
+
+    user_execute "defaults write com.apple.NetworkBrowser DisableAirDrop -bool true"
 
 }
 

@@ -68,6 +68,30 @@ public enum CheckRemediationCatalog {
         Rule("screensaver", CheckRemediation(
             detail: "Require a password after sleep or screen saver in System Settings, Lock Screen."
         )),
+        Rule("screen saver", CheckRemediation(
+            detail: "Require a password immediately after sleep or screen saver begins in System Settings, Lock Screen."
+        )),
+        Rule("screen lock", CheckRemediation(
+            detail: "Require a password immediately after sleep or screen saver begins in System Settings, Lock Screen."
+        )),
+        Rule("software update", CheckRemediation(
+            detail: "Open System Settings, General, Software Update and install all available updates. Outdated macOS or Safari versions miss security patches."
+        )),
+        Rule("administrator password", CheckRemediation(
+            detail: "In System Settings, Privacy & Security, Advanced, turn on Require an administrator password to access system-wide settings."
+        )),
+        Rule("system-wide settings", CheckRemediation(
+            detail: "In System Settings, Privacy & Security, Advanced, turn on Require an administrator password to access system-wide settings."
+        )),
+        Rule("filename extension", CheckRemediation(
+            detail: "Turn on Show all filename extensions in Finder, Settings, Advanced, so disguised file types are visible."
+        )),
+        Rule("airdrop", CheckRemediation(
+            detail: "Turn AirDrop receiving off in Control Center or Finder, AirDrop, set to No One when not in use."
+        )),
+        Rule("handoff", CheckRemediation(
+            detail: "Turn off Handoff and the AirPlay receiver in System Settings, General, AirDrop & Handoff."
+        )),
         Rule("bluetooth", CheckRemediation(
             detail: "Turn Bluetooth off from Control Center or System Settings, Bluetooth. After changing it, run the security check again to refresh this result."
         )),

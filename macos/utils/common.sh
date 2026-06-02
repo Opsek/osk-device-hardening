@@ -67,6 +67,98 @@ execute() {
     fi
 }
 
+# --------------------------------------------------------------------------
+# Per-user context
+#
+# The script runs as root (sudo). Under sudo, $HOME, `~`, and a bare
+# `defaults`/`security` call resolve to root, so any per-user setting would be
+# written to /var/root instead of the person actually logged in. That is why
+# screen lock, Finder, Safari, AirDrop and similar settings appeared to "not
+# change". Resolve the real console user once and route per-user changes
+# through user_execute / user_defaults so they land in the right account.
+# --------------------------------------------------------------------------
+
+# Populated by detect_target_user. Declared here so `set -u` never trips on
+# them before detection runs.
+TARGET_USER="${TARGET_USER:-}"
+TARGET_UID="${TARGET_UID:-}"
+TARGET_HOME="${TARGET_HOME:-}"
+
+detect_target_user() {
+    if [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != "root" ]]; then
+        TARGET_USER="$SUDO_USER"
+    else
+        TARGET_USER="$(/usr/bin/stat -f%Su /dev/console 2>/dev/null || true)"
+    fi
+
+    if [[ -z "$TARGET_USER" || "$TARGET_USER" == "root" || "$TARGET_USER" == "loginwindow" ]]; then
+        TARGET_USER=""
+        TARGET_UID=""
+        TARGET_HOME=""
+        warn "Could not determine a non-root login user. Per-user settings (screen lock, Finder, Safari, AirDrop) will be skipped."
+        return 0
+    fi
+
+    TARGET_UID="$(id -u "$TARGET_USER" 2>/dev/null || true)"
+    TARGET_HOME="$(/usr/bin/dscl . -read "/Users/$TARGET_USER" NFSHomeDirectory 2>/dev/null | awk '{print $2}')"
+    [[ -z "$TARGET_HOME" ]] && TARGET_HOME="/Users/$TARGET_USER"
+    info "Applying per-user settings as: $TARGET_USER (uid $TARGET_UID, home $TARGET_HOME)"
+}
+
+# Run a command as the target login user, inside their per-user launchd
+# context, so `defaults`/`security` write to that account and cfprefsd picks
+# the change up. Honors DRY_RUN. Returns non-zero (but never aborts) on
+# failure so an unsupported per-user tweak does not sink the whole run.
+user_execute() {
+    local cmd="$1"
+    debug "User execute ($TARGET_USER): $cmd"
+
+    if [[ "$DRY_RUN" == true ]]; then
+        info "[DRY-RUN] Would execute as ${TARGET_USER:-<no user>}: $cmd"
+        return 0
+    fi
+
+    if [[ -z "$TARGET_USER" || -z "$TARGET_UID" ]]; then
+        warn "No login user resolved, skipping per-user command: $cmd"
+        return 1
+    fi
+
+    if launchctl asuser "$TARGET_UID" sudo -u "$TARGET_USER" /bin/bash -c "$cmd" 2>&1 | tee -a "$LOGFILE" > /dev/null; then
+        success "Command succeeded (user $TARGET_USER): $cmd"
+        return 0
+    else
+        warn "Command failed (user $TARGET_USER): $cmd"
+        return 1
+    fi
+}
+
+# Convenience wrapper for a per-user `defaults` invocation.
+user_defaults() {
+    user_execute "defaults $*"
+}
+
+# Read a value from the target user's defaults domain (for the audit/checks).
+# Prints the value on stdout and returns the underlying status. Returns 1 with
+# no output when no login user was resolved.
+user_defaults_read() {
+    [[ -z "$TARGET_USER" ]] && return 1
+    sudo -u "$TARGET_USER" defaults read "$@" 2>/dev/null
+}
+
+# Same, for a per-user ByHost (-currentHost) value.
+user_defaults_read_currenthost() {
+    [[ -z "$TARGET_USER" ]] && return 1
+    sudo -u "$TARGET_USER" defaults -currentHost read "$@" 2>/dev/null
+}
+
+# Backup a file that lives in the target user's home, reading it from the real
+# account rather than /var/root. No-op when no login user was resolved.
+user_backup_file() {
+    local rel="$1"   # path relative to the user home, e.g. Library/Preferences/x.plist
+    [[ -z "$TARGET_HOME" ]] && return 0
+    backup_file "$TARGET_HOME/$rel"
+}
+
 # Backup file before modification
 backup_file() {
     local file="$1"
@@ -243,7 +335,11 @@ cleanup_old_backups() {
 init_environment() {
     # Load configuration
     load_config
-    
+
+    # Resolve the real login user so per-user settings are applied to them and
+    # not to root. Safe to call before the log file exists (uses warn/info).
+    detect_target_user
+
     # Initialize global variables
     readonly TIMESTAMP="$(date +%Y%m%d_%H%M%S)"
     readonly HOSTNAME="$(hostname -s)"

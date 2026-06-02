@@ -62,18 +62,29 @@ run_cis_checks() {
     local total_issues=0
     
     # CIS compliance checks
-    cis_check_filevault || ((total_issues++))
-    cis_check_firewall || ((total_issues++))
-    cis_check_gatekeeper || ((total_issues++))
-    
-    local remote_issues
-    cis_check_remote_services
-    remote_issues=$?
+    cis_check_filevault || total_issues=$((total_issues+1))
+    cis_check_firewall || total_issues=$((total_issues+1))
+    cis_check_gatekeeper || total_issues=$((total_issues+1))
+    cis_check_software_updates || total_issues=$((total_issues+1))
+    cis_check_admin_required || total_issues=$((total_issues+1))
+    cis_check_file_extensions || total_issues=$((total_issues+1))
+
+    # Capture multi-issue counts with `|| var=$?` so a non-zero return (issues
+    # found) does not trip `set -e` and abort the audit mid-run.
+    local fw_issues=0
+    cis_check_firewall_hardening || fw_issues=$?
+    total_issues=$((total_issues + fw_issues))
+
+    local lock_issues=0
+    cis_check_lockscreen || lock_issues=$?
+    total_issues=$((total_issues + lock_issues))
+
+    local remote_issues=0
+    cis_check_remote_services || remote_issues=$?
     total_issues=$((total_issues + remote_issues))
-    
-    local user_issues
-    cis_check_user_settings
-    user_issues=$?
+
+    local user_issues=0
+    cis_check_user_settings || user_issues=$?
     total_issues=$((total_issues + user_issues))
     
     # Aggregate summary line. Emitted as info, not success/warn, so the GUI
@@ -96,21 +107,27 @@ run_opsek_checks() {
     
     # OPSEK specific checks
     if function_exists "opsek_check_bluetooth"; then
-        opsek_check_bluetooth || ((total_issues++))
+        opsek_check_bluetooth || total_issues=$((total_issues+1))
     fi
     
     if function_exists "opsek_check_wifi"; then
-        opsek_check_wifi || ((total_issues++))
+        opsek_check_wifi || total_issues=$((total_issues+1))
     fi
     
     if function_exists "opsek_check_lockdown_mode"; then
-        opsek_check_lockdown_mode || ((total_issues++))
+        opsek_check_lockdown_mode || total_issues=$((total_issues+1))
     fi
     
     if function_exists "opsek_check_keyboard_security"; then
-        opsek_check_keyboard_security || ((total_issues++))
+        opsek_check_keyboard_security || total_issues=$((total_issues+1))
     fi
-    
+
+    if function_exists "opsek_check_airdrop_handoff"; then
+        local airdrop_issues=0
+        opsek_check_airdrop_handoff || airdrop_issues=$?
+        total_issues=$((total_issues + airdrop_issues))
+    fi
+
     # Aggregate summary line, emitted as info for the same reason as the CIS
     # summary above (avoid double-counting in the GUI score).
     if [[ $total_issues -eq 0 ]]; then

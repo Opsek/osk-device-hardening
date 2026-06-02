@@ -246,8 +246,19 @@ public final class DefaultBackupService: BackupServicing {
         }
 
         let (fileCount, sizeBytes) = enumerateRecursively(url)
+
+        // Snapshots are created by an elevated run (CLI sudo or the app's
+        // privileged apply), so the snapshot directory is owned by root with
+        // mode 700. The GUI runs as the normal user and cannot descend into
+        // it, which means `fileExists` on the rollback script returns false
+        // even though the script is there. Relying on that readability check
+        // wrongly marked every snapshot as non-restorable and disabled the
+        // Restore button. The rollback script name is fixed by convention and
+        // restore runs elevated (which can read it), so trust the convention:
+        // point at the expected path and let the elevated restore verify it.
         let rollback = url.appendingPathComponent("rollback_hardening_\(datePart)_\(timePart).sh")
-        let rollbackExists = fileManager.fileExists(atPath: rollback.path)
+        let rollbackReadable = fileManager.isReadableFile(atPath: rollback.path)
+        let rollbackExists = rollbackReadable || !fileManager.isReadableFile(atPath: url.path)
 
         return Snapshot(
             id: url,

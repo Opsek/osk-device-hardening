@@ -222,6 +222,46 @@ All **Recommended** policies **plus:**
 
 ---
 
+## Audit / Checks Coverage
+
+`--checks` (after hardening) and `--checks-only` (read-only audit, used by the GUI)
+run the CIS and OPSEK compliance checks. The audit now flags, in addition to the
+original controls:
+
+- Firewall stealth mode and "block all incoming connections" (not just firewall on/off)
+- Pending macOS / app software updates (from the cached update count)
+- Lock screen: password required after screen saver, and a short password delay
+- Administrator password required for system-wide settings
+- Show all filename extensions
+- Lockdown Mode (always evaluated, not only when `--lockdown` was requested)
+- AirDrop, Handoff and AirPlay receiver
+
+Failed critical controls (FileVault, firewall, Gatekeeper) are reported as failures
+rather than warnings, so they weigh fully in the GUI security score instead of being
+half-credited.
+
+Per-user settings are read from and written to the logged-in user's account, not
+root. Running the hardening under `sudo` previously wrote screen lock, Finder,
+Safari, AirDrop and similar per-user preferences into root's domain, so they never
+took effect for the actual user. They now apply to the login user.
+
+## Known limitations (require manual action or a restart)
+
+Some controls cannot be fully set from a script because Apple provides no supported
+command-line interface:
+
+- **FileVault** cannot be enabled non-interactively (it needs a login password and a
+  recovery key). Turn it on in System Settings, Privacy & Security, FileVault. The
+  audit flags it as a failure until it is on.
+- **Lockdown Mode** has no command-line toggle. The script applies the related,
+  compatible hardening; the real toggle must be turned on in System Settings,
+  Privacy & Security, Lockdown Mode, after which a restart is required. The audit
+  flags it until enabled.
+- **Advanced Data Protection** for iCloud is an account-side setting with no local
+  API, so it cannot be enabled or reliably detected by the tool.
+- Some controls (Lockdown Mode, kernel boot-args under SIP) only take effect after a
+  **logout or restart**. The GUI remediation details note this.
+
 ## Repository Structure
 
 ```

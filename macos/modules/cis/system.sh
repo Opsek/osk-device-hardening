@@ -31,11 +31,11 @@ configure_time_sync() {
 configure_screensaver() {
     info "CIS 2.3.1 - Configuring screen saver timeout"
     
-    backup_file ~/Library/Preferences/com.apple.screensaver.plist
-    
-    execute "defaults write com.apple.screensaver askForPassword -int 1"
-    execute "defaults write com.apple.screensaver askForPasswordDelay -int 0"
-    execute "defaults write com.apple.screensaver idleTime -int 1200"
+    user_backup_file "Library/Preferences/com.apple.screensaver.plist"
+
+    user_execute "defaults write com.apple.screensaver askForPassword -int 1"
+    user_execute "defaults write com.apple.screensaver askForPasswordDelay -int 0"
+    user_execute "defaults write com.apple.screensaver idleTime -int 1200"
     
 }
 
@@ -56,13 +56,29 @@ enable_filevault() {
 # CIS 2.7.1 - Turn on Firewall
 enable_firewall() {
     info "CIS 2.7.1 - Enabling Application Firewall"
-    info "You can skip this step if the system is already secured by default (socketfilterfw no longer exists on newer Mac models)."
 
-    execute "/usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate on"
-    execute "/usr/libexec/ApplicationFirewall/socketfilterfw --setstealthmode on"
-    execute "/usr/libexec/ApplicationFirewall/socketfilterfw --setallowsigned off"
-    execute "/usr/libexec/ApplicationFirewall/socketfilterfw --setallowsignedapp off"
-    execute "/usr/libexec/ApplicationFirewall/socketfilterfw --setloggingmode on"
+    local fw="/usr/libexec/ApplicationFirewall/socketfilterfw"
+    if [[ ! -x "$fw" ]]; then
+        warn "Application Firewall control (socketfilterfw) is not present on this macOS build; skipping."
+        return 0
+    fi
+
+    # Core controls: on, block all incoming, stealth mode. The feedback noted
+    # the firewall was on but "block all incoming connections" was never set,
+    # so enable it explicitly here.
+    execute "$fw --setglobalstate on"
+    execute "$fw --setblockall on"
+    execute "$fw --setstealthmode on"
+
+    # Best-effort controls. Several socketfilterfw subcommands were removed or
+    # renamed on newer macOS builds. Previously a single removed subcommand
+    # made the whole function report failure. Treat these as optional so the
+    # firewall still ends up on, blocked and stealthed.
+    execute "$fw --setallowsigned off" || warn "socketfilterfw --setallowsigned not supported on this build (ignored)"
+    execute "$fw --setallowsignedapp off" || warn "socketfilterfw --setallowsignedapp not supported on this build (ignored)"
+    execute "$fw --setloggingmode on" || warn "socketfilterfw --setloggingmode not supported on this build (ignored)"
+
+    return 0
 }
 
 # CIS 2.8 - Enable Gatekeeper
