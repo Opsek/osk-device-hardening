@@ -52,6 +52,11 @@ public struct ModulesView: View {
                 onCancel: viewModel.cancelPendingApply
             )
         }
+        .alert(viewModel.completionTitle, isPresented: $viewModel.showCompletion) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(viewModel.completionMessage)
+        }
     }
 
     // MARK: - Derived state
@@ -174,10 +179,24 @@ public struct ModulesView: View {
                 Text("Live output")
                     .font(OpsekTypography.titleSmall)
                     .foregroundStyle(OpsekColors.textPrimary)
-                if viewModel.isApplying {
-                    ProgressView().controlSize(.small).padding(.leading, OpsekSpacing.xs)
-                }
                 Spacer()
+            }
+            if viewModel.isApplying, let progress = viewModel.applyProgress {
+                VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
+                    ProgressView(value: progress)
+                        .tint(OpsekColors.accent)
+                    if let label = viewModel.applyProgressLabel {
+                        Text(label)
+                            .font(OpsekTypography.caption)
+                            .foregroundStyle(OpsekColors.textSecondary)
+                            .monospacedDigit()
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Apply progress"))
+                .accessibilityValue(Text("\(Int(progress * 100)) percent"))
+            } else if viewModel.isApplying {
+                ProgressView().controlSize(.small)
             }
             LiveLogView(
                 lines: displayLog,

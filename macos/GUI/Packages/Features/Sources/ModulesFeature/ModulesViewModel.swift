@@ -14,6 +14,23 @@ public final class ModulesViewModel: ObservableObject {
     @Published public private(set) var applyLog: [LogLine] = []
     @Published public private(set) var applyError: String?
 
+    /// Determinate progress of the in-flight apply (0...1), with the step
+    /// counts behind it. Derived from the streamed log.
+    @Published public private(set) var applyProgress: Double?
+    @Published public private(set) var applyDone: Int = 0
+    @Published public private(set) var applyTotal: Int = 0
+
+    /// Drives the "apply complete" pop-up. Settable so the view can bind it.
+    @Published public var showCompletion: Bool = false
+    @Published public private(set) var completionTitle: String = ""
+    @Published public private(set) var completionMessage: String = ""
+
+    public var applyProgressLabel: String? {
+        guard applyTotal > 0 else { return nil }
+        let percent = Int((applyProgress ?? 0) * 100)
+        return "\(percent)%  (\(min(applyDone, applyTotal)) of \(applyTotal) steps)"
+    }
+
     /// Path of the snapshot taken just before the most recent successful
     /// apply, when a snapshot was created. Surfaced in the view so the user
     /// always sees the safety net that was put in place. Nil when no apply
@@ -161,6 +178,9 @@ public final class ModulesViewModel: ObservableObject {
             .map(\.id)
 
         let dryRun = settings.defaultToDryRun
+        applyTotal = orderedIDs.count
+        applyDone = 0
+        applyProgress = applyTotal > 0 ? 0 : nil
         let request = CustomHardeningRequest(
             selectedFunctionIDs: orderedIDs,
             backup: backup,
@@ -173,12 +193,15 @@ public final class ModulesViewModel: ObservableObject {
                 case .stdout(let text), .stderr(let text):
                     if logBuffer.appendChunk(ANSIStripper.strip(text)) {
                         applyLog = logBuffer.lines
+                        updateApplyProgress()
                     }
                 }
             }
             if logBuffer.finalize() {
                 applyLog = logBuffer.lines
+                updateApplyProgress()
             }
+            if applyTotal > 0 { applyProgress = 1 }
             lastSnapshotPath = plannedSnapshotPath
             // Only a real apply changes the system, so only a real apply earns
             // the "Applied" badge. A preview must not claim anything was done.
@@ -186,12 +209,33 @@ public final class ModulesViewModel: ObservableObject {
                 appliedIDs = Set(orderedIDs)
                 appliedAt = Date()
             }
+            presentCompletion(count: orderedIDs.count, dryRun: dryRun, snapshotPath: plannedSnapshotPath)
         } catch {
             if logBuffer.finalize() {
                 applyLog = logBuffer.lines
             }
             applyError = error.localizedDescription
         }
+    }
+
+    private func updateApplyProgress() {
+        guard applyTotal > 0 else { return }
+        applyDone = HardeningProgress.completedCount(in: applyLog)
+        applyProgress = HardeningProgress.fraction(done: applyDone, total: applyTotal)
+    }
+
+    private func presentCompletion(count: Int, dryRun: Bool, snapshotPath: String?) {
+        if dryRun {
+            completionTitle = "Preview complete"
+            completionMessage = "Previewed \(count) module\(count == 1 ? "" : "s"). No changes were made to your Mac."
+        } else {
+            let snapshotNote = snapshotPath != nil
+                ? " A snapshot was saved, so you can restore anytime from the Snapshots tab."
+                : ""
+            completionTitle = "Apply complete"
+            completionMessage = "\(count) module\(count == 1 ? "" : "s") applied. Re-run the security check on the Dashboard to update your score.\(snapshotNote)"
+        }
+        showCompletion = true
     }
 
     // MARK: - Internals
