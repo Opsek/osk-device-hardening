@@ -256,8 +256,6 @@ public struct DashboardView: View {
             }
             .disabled(!actionsUnlocked || viewModel.isApplying)
 
-            lockdownRow
-
             DisclosureGroup(isExpanded: $advancedExpanded) {
                 VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
                     Text("Paranoid Mode applies the most restrictive profile. It can break workflows. Use only if you understand the trade-offs.")
@@ -319,24 +317,6 @@ public struct DashboardView: View {
             RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
                 .fill(OpsekColors.accentWash)
         )
-    }
-
-    private var lockdownRow: some View {
-        VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
-            Toggle(isOn: .constant(false)) {
-                Text("Lockdown Mode")
-                    .font(OpsekTypography.labelMedium)
-                    .foregroundStyle(OpsekColors.textMuted)
-            }
-            .toggleStyle(.switch)
-            .tint(OpsekColors.accent)
-            .disabled(true)
-
-            Text("Temporarily disabled. The toggle is wired all the way through to the hardening script, but the script does not yet act on it. Use the Apple Lockdown Mode toggle in System Settings > Privacy & Security in the meantime.")
-                .font(OpsekTypography.caption)
-                .foregroundStyle(OpsekColors.textMuted)
-                .fixedSize(horizontal: false, vertical: true)
-        }
     }
 
     private var actionsUnlocked: Bool {
