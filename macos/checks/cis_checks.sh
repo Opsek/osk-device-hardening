@@ -22,8 +22,11 @@ cis_check_filevault() {
 # CIS compliance check for Firewall
 cis_check_firewall() {
     info "Checking Firewall compliance"
-    
-    if /usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate | grep -q "Firewall is enabled"; then
+
+    # macOS 15+ prints "blocking all non-essential" in block-all mode, not
+    # "Firewall is enabled". Match every on variant; only "disabled" fails.
+    if /usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate 2>/dev/null \
+        | grep -Eqi "firewall is enabled|blocking all non-essential|set to block all"; then
         success "✓ CIS 2.7.1 - Firewall is enabled"
         return 0
     else
@@ -47,18 +50,20 @@ cis_check_firewall_hardening() {
         return 0
     fi
 
-    if "$fw" --getstealthmode 2>/dev/null | grep -qi "enabled"; then
+    # Modern: "stealth mode is on"; legacy: "Stealth mode enabled".
+    if "$fw" --getstealthmode 2>/dev/null | grep -Eqi "stealth mode is on|stealth mode enabled"; then
         success "✓ CIS 2.7.2 - Firewall stealth mode is enabled"
     else
         warn "✗ CIS 2.7.2 - Firewall stealth mode is not enabled"
         issues=$((issues+1))
     fi
 
-    if "$fw" --getblockall 2>/dev/null | grep -qi "enabled\|firewall will block all"; then
+    # Optional, paranoid-only control (it breaks AirDrop and sharing), so when
+    # off we report info rather than a warning.
+    if "$fw" --getblockall 2>/dev/null | grep -Eqi "blocking all non-essential|set to block all"; then
         success "✓ CIS 2.7.3 - Firewall blocks all incoming connections"
     else
-        warn "✗ CIS 2.7.3 - Firewall does not block all incoming connections"
-        issues=$((issues+1))
+        info "→ CIS 2.7.3 - Firewall block-all-incoming is off (optional, enabled by the paranoid profile)"
     fi
 
     return $issues
@@ -87,27 +92,49 @@ cis_check_software_updates() {
     fi
 }
 
-# CIS compliance check for screen-lock / screensaver password settings (per user).
+# CIS compliance check for screen-lock password settings (per user).
+# Reads the real state via `sysadminctl -screenLock status`; the old
+# com.apple.screensaver askForPassword keys are inert on macOS 13+.
 cis_check_lockscreen() {
     info "Checking lock screen password settings"
 
     local issues=0
-    local ask delay
+    local status
+    status="$(user_screenlock_status 2>/dev/null)"
 
+    if [[ -n "$status" ]]; then
+        if echo "$status" | grep -qi "screenLock is off"; then
+            warn "✗ CIS 5.9 - Screen lock is off: a password is not required after the screen saver or display turns off"
+            issues=$((issues+1))
+        elif echo "$status" | grep -qi "screenLock delay is immediate"; then
+            success "✓ CIS 5.9 - Screen lock requires a password immediately"
+        elif echo "$status" | grep -Eqi "screenLock delay is [0-9]+ seconds"; then
+            local secs
+            secs="$(echo "$status" | grep -Eo "[0-9]+ seconds" | grep -Eo "[0-9]+")"
+            if [[ -n "$secs" && "$secs" -le 5 ]] 2>/dev/null; then
+                success "✓ CIS 5.9 - Screen lock password delay is short ($secs seconds)"
+            else
+                warn "✗ CIS 5.9 - Screen lock password delay is too long (${secs:-unknown} seconds); set it to Immediately"
+                issues=$((issues+1))
+            fi
+        else
+            warn "✗ CIS 5.9 - Screen lock state could not be read; verify manually in System Settings > Lock Screen"
+            issues=$((issues+1))
+        fi
+        return $issues
+    fi
+
+    # Fallback when no console user resolved (e.g. an SSH-only audit).
+    local ask delay
     ask="$(user_defaults_read com.apple.screensaver askForPassword 2>/dev/null)"
     delay="$(user_defaults_read com.apple.screensaver askForPasswordDelay 2>/dev/null)"
 
-    if [[ "$ask" == "1" ]]; then
-        success "✓ CIS 5.9 - Password required after screen saver"
+    # Keep delay numeric: it comes from the user's defaults domain, and a
+    # non-numeric value in the -le arithmetic context would be evaluated.
+    if [[ "$ask" == "1" && "$delay" =~ ^[0-9]+$ ]] && (( delay <= 5 )); then
+        success "✓ CIS 5.9 - Screen lock password appears required (legacy read, confirm in System Settings > Lock Screen)"
     else
-        warn "✗ CIS 5.9 - Password is not required after screen saver"
-        issues=$((issues+1))
-    fi
-
-    if [[ -n "$delay" && "$delay" -le 5 ]] 2>/dev/null; then
-        success "✓ CIS 5.9 - Screen lock password delay is short"
-    else
-        warn "✗ CIS 5.9 - Screen lock password delay is too long (or unset)"
+        warn "✗ CIS 5.9 - Screen lock could not be confirmed; set Require password to Immediately in System Settings > Lock Screen"
         issues=$((issues+1))
     fi
 

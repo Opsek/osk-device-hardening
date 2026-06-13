@@ -17,12 +17,17 @@ disable_automatic_login() {
 # CIS 5.9 - Require a password to wake the computer from sleep or screen saver
 require_password_wake() {
     info "CIS 5.9 - Requiring password on wake"
-    
-    user_backup_file "Library/Preferences/com.apple.screensaver.plist"
 
-    user_execute "defaults write com.apple.screensaver askForPassword -int 1"
-    user_execute "defaults write com.apple.screensaver askForPasswordDelay -int 0"
+    # Cannot be set from a script on macOS 13+ (sysadminctl needs the password,
+    # the defaults keys are inert), so detect the state and guide the user.
+    local status
+    status="$(user_screenlock_status 2>/dev/null)"
 
+    if echo "$status" | grep -qi "screenLock delay is immediate"; then
+        success "CIS 5.9 - A password is already required immediately after the screen saver"
+    else
+        warn "CIS 5.9 - Set Require password to Immediately in System Settings > Lock Screen. This cannot be set from a script on this macOS; the MDM profile can enforce it."
+    fi
 }
 
 # CIS 5.11 - Require an administrator password to access system-wide preferences
@@ -66,16 +71,6 @@ set_login_message() {
     
 }
 
-
-# CIS 5.15 - Do not enter a password-based screensaver mode
-disable_password_screensaver_mode() {
-    info "CIS 5.15 - Configuring screensaver password mode"
-    
-    user_backup_file "Library/Preferences/com.apple.screensaver.plist"
-
-    user_execute "defaults write com.apple.screensaver askForPassword -int 1"
-
-}
 
 # CIS 6.1.1 - Display login window as name and password
 configure_login_window_style() {

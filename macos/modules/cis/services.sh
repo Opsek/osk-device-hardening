@@ -68,11 +68,16 @@ disable_wake_on_lan() {
 # CIS 2.11 - Disabling AirDrop
 disable_airdrop() {
     info "CIS 2.11 - Disabling AirDrop"
-    
+
+    # Live AirDrop posture on macOS 13+ is sharingd DiscoverableMode. Write it,
+    # then restart sharingd (it caches the mode and rewrites its plist on exit).
+    user_backup_file "Library/Preferences/com.apple.sharingd.plist"
+    user_execute "defaults write com.apple.sharingd DiscoverableMode -string Off"
+    user_execute "killall sharingd 2>/dev/null || true"
+
+    # Legacy marker for old systems and as an audit fallback.
     user_backup_file "Library/Preferences/com.apple.NetworkBrowser.plist"
-
     user_execute "defaults write com.apple.NetworkBrowser DisableAirDrop -bool true"
-
 }
 
 # CIS 4.1 - Disable Bonjour advertising service

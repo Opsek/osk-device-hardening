@@ -59,27 +59,63 @@ opsek_check_lockdown_mode() {
     fi
 }
 
-# OPSEK compliance check for AirDrop, Handoff and AirPlay receiver (per user).
-# The feedback flagged these being on without any warning.
+# OPSEK compliance check for AirDrop, Handoff and the AirPlay receiver (per user).
+# Reads the live OS state (sharingd DiscoverableMode, useractivityd, controlcenter)
+# rather than OPSEK's own markers, so a change in System Settings shows on the scan.
 opsek_check_airdrop_handoff() {
-    info "Checking OPSEK AirDrop and Handoff compliance"
+    info "Checking OPSEK AirDrop, Handoff and AirPlay compliance"
 
     local issues=0
 
-    if user_defaults_read com.apple.NetworkBrowser DisableAirDrop 2>/dev/null | grep -q "1"; then
+    # AirDrop
+    local mode
+    mode="$(user_defaults_read com.apple.sharingd DiscoverableMode 2>/dev/null)"
+    if [[ -n "$mode" ]]; then
+        case "$mode" in
+            Off)
+                success "✓ OPSEK - AirDrop receiving is off"
+                ;;
+            "Contacts Only")
+                warn "✗ OPSEK - AirDrop is discoverable by Contacts Only; set it to No One when not in use"
+                issues=$((issues+1))
+                ;;
+            *)
+                # Strip control bytes: log_message uses echo -e and $mode is
+                # user-controlled.
+                local mode_safe
+                mode_safe="$(printf '%s' "$mode" | LC_ALL=C tr -d '[:cntrl:]')"
+                warn "✗ OPSEK - AirDrop is discoverable ($mode_safe); set it to No One"
+                issues=$((issues+1))
+                ;;
+        esac
+    elif user_defaults_read com.apple.NetworkBrowser DisableAirDrop 2>/dev/null | grep -q "^1$"; then
         success "✓ OPSEK - AirDrop is disabled"
     else
         warn "✗ OPSEK - AirDrop is not disabled"
         issues=$((issues+1))
     fi
 
-    # Handoff: ActivityReceivingAllowed should be off (0). Stored per-host.
-    local handoff
-    handoff="$(user_defaults_read_currenthost com.apple.coreservices.useractivityd ActivityReceivingAllowed 2>/dev/null)"
-    if [[ "$handoff" == "0" ]]; then
-        success "✓ OPSEK - Handoff and AirPlay receiver are disabled"
+    # Absent keys mean enabled; off only when every scope reads an explicit 0.
+    local handoff_off=true key val
+    for key in ActivityReceivingAllowed ActivityAdvertisingAllowed; do
+        val="$(user_defaults_read_currenthost com.apple.coreservices.useractivityd "$key" 2>/dev/null)"
+        [[ -z "$val" ]] && val="$(user_defaults_read com.apple.coreservices.useractivityd "$key" 2>/dev/null)"
+        [[ "$val" != "0" ]] && handoff_off=false
+    done
+    if [[ "$handoff_off" == true ]]; then
+        success "✓ OPSEK - Handoff is disabled"
     else
-        warn "✗ OPSEK - Handoff and AirPlay receiver are not disabled"
+        warn "✗ OPSEK - Handoff is not disabled"
+        issues=$((issues+1))
+    fi
+
+    # AirPlay receiver
+    local airplay
+    airplay="$(user_defaults_read_currenthost com.apple.controlcenter AirplayRecieverEnabled 2>/dev/null)"
+    if [[ "$airplay" == "0" ]]; then
+        success "✓ OPSEK - AirPlay receiver is off"
+    else
+        warn "✗ OPSEK - AirPlay receiver is enabled"
         issues=$((issues+1))
     fi
 

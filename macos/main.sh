@@ -262,6 +262,7 @@ main() {
         # Create rollback script if not dry-run
         if [[ "$DRY_RUN" == false ]]; then
             generate_rollback_script "$CURRENT_BACKUP" "$TIMESTAMP"
+            write_snapshot_metadata "$CURRENT_BACKUP" "$TIMESTAMP"
             success "Hardening applied and backup stored in: $CURRENT_BACKUP"
         else
             info "Dry-run finished. No changes were applied."
@@ -273,14 +274,17 @@ main() {
 
     if [[ "$ENABLE_CHECKS" == true ]]; then
         echo
-        run_cis_checks
-        compliance_issues=$?
+        # Capture each with `|| var=$?`: the functions return the issue count,
+        # and a bare non-zero return would trip set -e and abort main() before
+        # run_opsek_checks ran.
+        local cis_issues=0
+        run_cis_checks || cis_issues=$?
 
         echo
-        local opsek_issues
-        run_opsek_checks
-        opsek_issues=$?
-        compliance_issues=$((compliance_issues + opsek_issues))
+        local opsek_issues=0
+        run_opsek_checks || opsek_issues=$?
+
+        compliance_issues=$((cis_issues + opsek_issues))
 
         # The hardening summary banner only makes sense when a profile was
         # actually applied. In checks-only mode the checks are the output.

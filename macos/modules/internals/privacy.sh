@@ -131,9 +131,14 @@ configure_privacy_settings() {
     user_execute "defaults write com.apple.AdLib allowApplePersonalizedAdvertising -bool false"
     user_execute "defaults write com.apple.AdLib allowIdentifierForAdvertising -bool false"
 
-    # Disable Handoff (per-user, ByHost domain)
+    # Disable Handoff (ByHost). Restart useractivityd so it takes effect now.
     user_backup_file "Library/Preferences/ByHost/com.apple.coreservices.useractivityd.plist"
     user_execute "defaults -currentHost write com.apple.coreservices.useractivityd ActivityAdvertisingAllowed -bool no"
     user_execute "defaults -currentHost write com.apple.coreservices.useractivityd ActivityReceivingAllowed -bool no"
-    
+    user_execute "killall useractivityd 2>/dev/null || true"
+
+    # Disable the AirPlay receiver (ByHost). Restart Control Center to refresh.
+    user_execute "defaults -currentHost write com.apple.controlcenter AirplayRecieverEnabled -bool false"
+    user_execute "killall ControlCenter 2>/dev/null || true"
+
 }

@@ -151,6 +151,14 @@ user_defaults_read_currenthost() {
     sudo -u "$TARGET_USER" defaults -currentHost read "$@" 2>/dev/null
 }
 
+# Read the login user's real screen-lock state via sysadminctl (the inert
+# com.apple.screensaver keys do not reflect it on macOS 13+). Runs in the
+# user's launchd context; sysadminctl prints to stderr, hence the 2>&1.
+user_screenlock_status() {
+    [[ -z "$TARGET_USER" || -z "$TARGET_UID" ]] && return 1
+    launchctl asuser "$TARGET_UID" sudo -u "$TARGET_USER" sysadminctl -screenLock status 2>&1
+}
+
 # Backup a file that lives in the target user's home, reading it from the real
 # account rather than /var/root. No-op when no login user was resolved.
 user_backup_file() {
@@ -350,6 +358,13 @@ init_environment() {
     if [[ "$DRY_RUN" == false ]]; then
         execute "mkdir -p '$CURRENT_BACKUP'"
         execute "mkdir -p '$(dirname "$LOGFILE")'"
+
+        # Let the non-root GUI list the snapshot tree: /var/backups ships 700
+        # root:wheel. 711 on the parent is traverse-only, 755 on our root lists
+        # the snapshot names; each backup_<ts> dir stays 700 (contents private).
+        execute "chmod 711 '$(dirname "$BACKUP_ROOT")'"
+        execute "chmod 755 '$BACKUP_ROOT'"
+
         execute "chmod 700 '$CURRENT_BACKUP'"
         execute "chmod 600 '$LOGFILE'"
     fi

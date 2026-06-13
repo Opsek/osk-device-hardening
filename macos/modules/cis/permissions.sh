@@ -53,13 +53,15 @@ fix_library_permissions() {
 # CIS 5.2 - Password Policy
 configure_password_policy() {
     info "CIS 5.2 - Configuring password policy"
-    
-    # Set minimum password length
+
+    # Content rules only, applied when a password is next changed. We do NOT set
+    # an expiration: maxMinutesUntilChangePassword locked users out whose current
+    # password was already older than the limit, and forced rotation is
+    # discouraged by NIST 800-63B. Content rules never reject the current password.
     execute "pwpolicy -n /Local/Default -setglobalpolicy 'minChars=14'"
     execute "pwpolicy -n /Local/Default -setglobalpolicy 'requiresAlpha=1'"
     execute "pwpolicy -n /Local/Default -setglobalpolicy 'requiresNumeric=1'"
-    execute "pwpolicy -n /Local/Default -setglobalpolicy 'maxMinutesUntilChangePassword=525600'"
-    
+
 }
 
 # CIS 5.3 - Reduce the sudo timeout period
@@ -138,12 +140,17 @@ disable_automatic_login() {
 # CIS 5.9 - Require a password to wake the computer from sleep or screen saver
 require_password_wake() {
     info "CIS 5.9 - Requiring password on wake"
-    
-    user_backup_file "Library/Preferences/com.apple.screensaver.plist"
 
-    user_execute "defaults write com.apple.screensaver askForPassword -int 1"
-    user_execute "defaults write com.apple.screensaver askForPasswordDelay -int 0"
+    # Cannot be set from a script on macOS 13+ (sysadminctl needs the password,
+    # the defaults keys are inert), so detect the state and guide the user.
+    local status
+    status="$(user_screenlock_status 2>/dev/null)"
 
+    if echo "$status" | grep -qi "screenLock delay is immediate"; then
+        success "CIS 5.9 - A password is already required immediately after the screen saver"
+    else
+        warn "CIS 5.9 - Set Require password to Immediately in System Settings > Lock Screen. This cannot be set from a script on this macOS; the MDM profile can enforce it."
+    fi
 }
 
 # CIS 5.11 - Require an administrator password to access system-wide preferences

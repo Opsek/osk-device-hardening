@@ -30,13 +30,14 @@ configure_time_sync() {
 # CIS 2.3.1 - Set an inactivity interval of 20 minutes or less for the screen saver
 configure_screensaver() {
     info "CIS 2.3.1 - Configuring screen saver timeout"
-    
+
     user_backup_file "Library/Preferences/com.apple.screensaver.plist"
 
-    user_execute "defaults write com.apple.screensaver askForPassword -int 1"
-    user_execute "defaults write com.apple.screensaver askForPasswordDelay -int 0"
-    user_execute "defaults write com.apple.screensaver idleTime -int 1200"
-    
+    # Idle timeout lives in the ByHost domain (-currentHost); 1200s = 20 min.
+    user_execute "defaults -currentHost write com.apple.screensaver idleTime -int 1200"
+
+    # The password requirement (CIS 5.9) is not set here: the defaults keys are
+    # inert on macOS 13+. See require_password_wake.
 }
 
 
@@ -63,20 +64,36 @@ enable_firewall() {
         return 0
     fi
 
-    # Core controls: on, block all incoming, stealth mode. The feedback noted
-    # the firewall was on but "block all incoming connections" was never set,
-    # so enable it explicitly here.
+    # Firewall on + stealth. Block-all is paranoid-only (see
+    # enable_firewall_block_all): it breaks AirDrop and sharing.
     execute "$fw --setglobalstate on"
-    execute "$fw --setblockall on"
     execute "$fw --setstealthmode on"
 
     # Best-effort controls. Several socketfilterfw subcommands were removed or
     # renamed on newer macOS builds. Previously a single removed subcommand
     # made the whole function report failure. Treat these as optional so the
-    # firewall still ends up on, blocked and stealthed.
+    # firewall still ends up on and stealthed.
     execute "$fw --setallowsigned off" || warn "socketfilterfw --setallowsigned not supported on this build (ignored)"
     execute "$fw --setallowsignedapp off" || warn "socketfilterfw --setallowsignedapp not supported on this build (ignored)"
     execute "$fw --setloggingmode on" || warn "socketfilterfw --setloggingmode not supported on this build (ignored)"
+
+    return 0
+}
+
+# CIS 2.7.3 - Block all incoming connections (paranoid profile only).
+# Aggressive: breaks AirDrop and sharing, so it is not in the recommended profile.
+enable_firewall_block_all() {
+    info "CIS 2.7.3 - Blocking all incoming connections (paranoid)"
+
+    local fw="/usr/libexec/ApplicationFirewall/socketfilterfw"
+    if [[ ! -x "$fw" ]]; then
+        warn "Application Firewall control (socketfilterfw) is not present on this macOS build; skipping block-all."
+        return 0
+    fi
+
+    # Ensure the firewall is on first, then block all non-essential incoming.
+    execute "$fw --setglobalstate on"
+    execute "$fw --setblockall on"
 
     return 0
 }

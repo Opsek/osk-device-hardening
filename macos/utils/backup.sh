@@ -25,27 +25,35 @@ BACKUP_DIR="$(dirname "${BASH_SOURCE[0]}")"
 
 echo "Starting rollback from $BACKUP_DIR"
 
-# Restore plist files
-find "$BACKUP_DIR" -name "*.plist" | while read -r plist; do
-    filename=$(basename "$plist")
-
-    if [[ "$filename" == "com.apple."* ]]; then
-        target_dir="/Library/Preferences"
-    else
-        target_dir="$HOME/Library/Preferences"
+# Restore every backed-up file to its original absolute path. backup_file stored
+# each file mirroring its full path under the snapshot dir, so stripping that
+# prefix recovers the destination. This handles per-user files (under
+# /Users/<name>/...) and system files alike, unlike the old basename-only copy
+# that sent every com.apple.* plist to /Library/Preferences and the rest to
+# root's home. /etc/sudoers is left to the validated block below; the rollback
+# script itself is skipped.
+find "$BACKUP_DIR" -type f ! -name 'rollback_hardening_*.sh' -print0 | while IFS= read -r -d '' src; do
+    dest="${src#"$BACKUP_DIR"}"
+    if [[ "$dest" == "$src" || "$dest" != /* || "$dest" == "/etc/sudoers" ]]; then
+        continue
     fi
-
-    mkdir -p "$target_dir"
-
-    echo "Restoring $filename to $target_dir"
-    cp "$plist" "$target_dir/" 2>/dev/null || echo "Failed to restore $filename"
+    mkdir -p "$(dirname "$dest")" 2>/dev/null || true
+    if cp -p "$src" "$dest" 2>/dev/null; then
+        # Give per-user files back to their owner: cp as root would otherwise
+        # leave the account unable to manage its own preferences.
+        case "$dest" in
+            /Users/*/*)
+                owner="$(echo "$dest" | cut -d/ -f3)"
+                if [[ -n "$owner" && "$owner" != "Shared" ]]; then
+                    chown "$owner" "$dest" 2>/dev/null || true
+                fi
+                ;;
+        esac
+        echo "Restored $dest"
+    else
+        echo "Failed to restore $dest"
+    fi
 done
-
-# Restore other configuration files
-if [[ -f "$BACKUP_DIR/etc/security/audit_control" ]]; then
-    echo "Restoring audit_control"
-    cp "$BACKUP_DIR/etc/security/audit_control" "/etc/security/audit_control" 2>/dev/null || true
-fi
 
 if [[ -f "$BACKUP_DIR/etc/sudoers" ]]; then
     echo "Validating sudoers file before restore"
@@ -62,19 +70,57 @@ fi
 # Remove timeout sudoers file if it exists
 rm -f /etc/sudoers.d/timeout 2>/dev/null || true
 
+# Clear any password policy applied by the hardening (configure_password_policy).
+# Safe no-op when none was set. Prevents a restored system from keeping content
+# rules the user no longer wants.
+pwpolicy -clearaccountpolicies 2>/dev/null || true
+pwpolicy -n /Local/Default -setglobalpolicy "" 2>/dev/null || true
+
 # Restart affected services
 launchctl unload /System/Library/LaunchDaemons/com.apple.auditd.plist 2>/dev/null || true
 launchctl load /System/Library/LaunchDaemons/com.apple.auditd.plist 2>/dev/null || true
 
+# Reload the preferences daemon so restored per-user plists take effect without
+# a logout (cfprefsd caches preferences in memory).
+killall cfprefsd 2>/dev/null || true
 killall SystemUIServer 2>/dev/null || true
 killall Finder 2>/dev/null || true
 
-echo "Rollback completed. Some changes may require a reboot to take full effect."
-echo "Please review system settings manually to ensure proper restoration."
+echo "Rollback completed. File-based settings were restored. System toggles such"
+echo "as the firewall, Gatekeeper and disabled services are not reverted by a"
+echo "snapshot. A reboot helps some changes take full effect."
 ROLL
     
     chmod +x "$rollback_script"
     info "Rollback helper saved: $rollback_script"
+}
+
+# Write a world-readable <backup_dir>.meta sidecar so the non-root GUI can show
+# the file count, size and rollback name without descending into the 700
+# snapshot dir. Format: fileCount|sizeBytes|rollbackScriptName
+write_snapshot_metadata() {
+    local backup_dir="$1"
+    local timestamp="$2"
+
+    if [[ -z "$backup_dir" || -z "$timestamp" ]]; then
+        return 0
+    fi
+    if [[ "$DRY_RUN" == true ]]; then
+        return 0
+    fi
+    [[ -d "$backup_dir" ]] || return 0
+
+    # `|| true` so a non-zero find/du under pipefail does not trip set -e.
+    local file_count size_kb size_bytes meta_file
+    file_count="$(find "$backup_dir" -type f 2>/dev/null | wc -l | tr -d ' ' || true)"
+    size_kb="$(du -sk "$backup_dir" 2>/dev/null | awk '{print $1}' || true)"
+    size_bytes=$(( ${size_kb:-0} * 1024 ))
+    meta_file="${backup_dir}.meta"
+
+    printf '%s|%s|%s\n' "${file_count:-0}" "${size_bytes:-0}" "rollback_hardening_${timestamp}.sh" \
+        > "$meta_file" 2>/dev/null || true
+    chmod 644 "$meta_file" 2>/dev/null || true
+    debug "Snapshot metadata written: $meta_file"
 }
 
 # Create backup of a file
@@ -105,6 +151,8 @@ cleanup_old_backups_in_dir() {
     
     if [[ -d "$backup_root" ]]; then
         find "$backup_root" -type d -name "backup_*" -mtime +$retention_days -exec rm -rf {} \; 2>/dev/null || true
+        # Remove the matching .meta sidecars too.
+        find "$backup_root" -type f -name "backup_*.meta" -mtime +$retention_days -exec rm -f {} \; 2>/dev/null || true
         info "Old backups cleaned up in $backup_root (older than $retention_days days)"
     fi
 }

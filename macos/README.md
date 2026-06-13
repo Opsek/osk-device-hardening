@@ -228,17 +228,28 @@ All **Recommended** policies **plus:**
 run the CIS and OPSEK compliance checks. The audit now flags, in addition to the
 original controls:
 
-- Firewall stealth mode and "block all incoming connections" (not just firewall on/off)
+- Firewall stealth mode (firewall on/off and stealth are detected across macOS 13
+  through current; the `socketfilterfw` output strings changed on macOS 15+ and the
+  checks now match every variant). "Block all incoming" is detected when present but
+  is no longer required by the recommended profile (it breaks AirDrop and sharing),
+  so it is reported as informational unless the paranoid profile turned it on.
 - Pending macOS / app software updates (from the cached update count)
-- Lock screen: password required after screen saver, and a short password delay
+- Lock screen: the password requirement is read from `sysadminctl -screenLock status`,
+  the authoritative source on macOS 13+, instead of the inert `com.apple.screensaver`
+  defaults keys that System Settings no longer uses.
 - Administrator password required for system-wide settings
 - Show all filename extensions
 - Lockdown Mode (always evaluated, not only when `--lockdown` was requested)
-- AirDrop, Handoff and AirPlay receiver
+- AirDrop, Handoff and the AirPlay receiver, graded from the live OS state
+  (`com.apple.sharingd DiscoverableMode` for AirDrop, `useractivityd` for Handoff,
+  `com.apple.controlcenter` for the AirPlay receiver), so toggling the real setting
+  in System Settings is reflected on the next scan.
 
-Failed critical controls (FileVault, firewall, Gatekeeper) are reported as failures
-rather than warnings, so they weigh fully in the GUI security score instead of being
-half-credited.
+All compliance checks run on every audit. A failing CIS check no longer aborts the
+run before the OPSEK checks (Bluetooth, Wi-Fi, Lockdown Mode, AirDrop, keyboard), so
+those always appear. Failed critical controls (FileVault, firewall, Gatekeeper) are
+reported as failures rather than warnings, so they weigh fully in the GUI security
+score instead of being half-credited.
 
 Per-user settings are read from and written to the logged-in user's account, not
 root. Running the hardening under `sudo` previously wrote screen lock, Finder,
@@ -259,8 +270,24 @@ command-line interface:
   flags it until enabled.
 - **Advanced Data Protection** for iCloud is an account-side setting with no local
   API, so it cannot be enabled or reliably detected by the tool.
+- **Screen lock password (CIS 5.9)** cannot be set non-interactively on macOS 13+:
+  `sysadminctl -screenLock` requires the user's password and the old
+  `com.apple.screensaver` defaults keys are inert. The script detects the current
+  state and guides the user to set Require password to Immediately in System Settings,
+  Lock Screen; the MDM profile can enforce it as a managed preference.
 - Some controls (Lockdown Mode, kernel boot-args under SIP) only take effect after a
   **logout or restart**. The GUI remediation details note this.
+
+### Snapshots and the GUI
+
+Snapshots are written under `/var/backups/macos_hardening/backup_<timestamp>/`. That
+tree ships as `700 root:wheel`, so the non-root GUI could not list it and the
+Snapshots tab looked empty. The installer and every hardening Apply now relax the
+parent to `711` (traverse-only) and the hardening root to `755` (listable), while each
+`backup_<timestamp>/` directory stays `700` so snapshot contents remain root-only. A
+small world-readable `backup_<timestamp>.meta` sidecar (file count, size, rollback
+name) lets the GUI show snapshot details without elevation. Existing installs self-heal
+on the next Apply, or by re-running `sudo ./install.sh`.
 
 ## Repository Structure
 
