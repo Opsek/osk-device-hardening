@@ -143,15 +143,11 @@ final class MenuBarController {
     @objc private func rerunAudit() {
         guard let appState else { return }
         auditTask?.cancel()
+        // Run through the dashboard's ViewModel so a re-run from the menu and a
+        // re-run from the dashboard share one audit path: the dashboard UI and
+        // the menu bar score (which observes the same ViewModel) both update.
         auditTask = Task { [weak appState] in
-            guard let appState else { return }
-            do {
-                let output = try await appState.container.runSecurityAudit()
-                appState.recordAudit(score: output.score)
-            } catch {
-                // Non-fatal: keep current state and surface nothing to avoid
-                // a noisy notification stream. The dashboard surfaces errors.
-            }
+            await appState?.dashboardViewModel.refreshAudit()
         }
     }
 

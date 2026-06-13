@@ -11,4 +11,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // AppState is ready. Keep this hook empty so the app starts
         // immediately and the controller is wired without race conditions.
     }
+
+    // Quit the app when its window is closed instead of leaving it running in
+    // the Dock and menu bar.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        true
+    }
 }

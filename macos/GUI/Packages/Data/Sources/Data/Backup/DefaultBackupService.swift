@@ -26,13 +26,9 @@ public final class DefaultBackupService: BackupServicing {
     public func listSnapshots() async throws -> [Snapshot] {
         let fileManager = FileManager.default
 
-        guard fileManager.fileExists(atPath: backupRoot.path) else {
-            // Empty list rather than error: a fresh install has no backups yet
-            // and we don't want to crash the snapshots view.
-            logger.info("Backup root missing: \(self.backupRoot.path)")
-            return []
-        }
-
+        // Read the root directly so we can tell "no backups yet" (no such file)
+        // apart from "not allowed to read it" (/var/backups is 700 root:wheel),
+        // instead of the old fileExists guard that returned [] for both.
         let contents: [URL]
         do {
             contents = try fileManager.contentsOfDirectory(
@@ -40,6 +36,13 @@ public final class DefaultBackupService: BackupServicing {
                 includingPropertiesForKeys: [.isDirectoryKey],
                 options: [.skipsHiddenFiles]
             )
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            // Fresh install: no backup root yet.
+            logger.info("Backup root missing: \(self.backupRoot.path)")
+            return []
+        } catch let error as CocoaError where error.code == .fileReadNoPermission {
+            logger.error("Backup root not readable: \(self.backupRoot.path)")
+            throw BackupError.backupRootInaccessible(backupRoot)
         } catch {
             logger.error("Failed to read backup root: \(error.localizedDescription)")
             throw BackupError.backupRootMissing(backupRoot)
@@ -60,7 +63,7 @@ public final class DefaultBackupService: BackupServicing {
         guard let rollback = snapshot.rollbackScriptPath else {
             throw BackupError.missingRollbackScript(snapshot.id)
         }
-        guard FileManager.default.fileExists(atPath: rollback.path) else {
+        if rollbackProvablyMissing(rollback, in: snapshot.id) {
             throw BackupError.missingRollbackScript(rollback)
         }
 
@@ -93,7 +96,7 @@ public final class DefaultBackupService: BackupServicing {
                 continuation.finish(throwing: BackupError.missingRollbackScript(snapshot.id))
                 return
             }
-            guard FileManager.default.fileExists(atPath: rollback.path) else {
+            if self.rollbackProvablyMissing(rollback, in: snapshot.id) {
                 continuation.finish(throwing: BackupError.missingRollbackScript(rollback))
                 return
             }
@@ -156,7 +159,12 @@ public final class DefaultBackupService: BackupServicing {
         guard !acceptable.isEmpty else { return [] }
 
         var arguments: [String] = ["-rf", "--"]
-        arguments.append(contentsOf: acceptable.map(\.path))
+        for candidate in acceptable {
+            arguments.append(candidate.path)
+            // Also remove the sidecar so a purge leaves no orphan .meta. It is
+            // under the already-validated parent; -f tolerates it being absent.
+            arguments.append(candidate.path + ".meta")
+        }
         let invocation = ScriptInvocation(
             executable: URL(fileURLWithPath: "/bin/rm"),
             arguments: arguments,
@@ -245,6 +253,25 @@ public final class DefaultBackupService: BackupServicing {
             return nil
         }
 
+        let rollback = url.appendingPathComponent("rollback_hardening_\(datePart)_\(timePart).sh")
+
+        // Prefer the world-readable <dir>.meta sidecar: the snapshot dir is 700
+        // root-owned, so the GUI cannot count files inside it. A present sidecar
+        // means the run finished, so the rollback exists.
+        if let meta = readSnapshotMetadata(for: url) {
+            // Use the convention-derived path, not the sidecar's rollbackName:
+            // the rollback runs as root, so its path must come from the trusted
+            // directory name, not external file content.
+            return Snapshot(
+                id: url,
+                timestamp: timestamp,
+                fileCount: meta.fileCount,
+                totalSizeBytes: meta.sizeBytes,
+                rollbackScriptPath: rollback
+            )
+        }
+
+        // No sidecar (pre-sidecar snapshot or dry-run): enumerate directly.
         let (fileCount, sizeBytes) = enumerateRecursively(url)
 
         // Snapshots are created by an elevated run (CLI sudo or the app's
@@ -256,7 +283,6 @@ public final class DefaultBackupService: BackupServicing {
         // Restore button. The rollback script name is fixed by convention and
         // restore runs elevated (which can read it), so trust the convention:
         // point at the expected path and let the elevated restore verify it.
-        let rollback = url.appendingPathComponent("rollback_hardening_\(datePart)_\(timePart).sh")
         let rollbackReadable = fileManager.isReadableFile(atPath: rollback.path)
         let rollbackExists = rollbackReadable || !fileManager.isReadableFile(atPath: url.path)
 
@@ -267,6 +293,41 @@ public final class DefaultBackupService: BackupServicing {
             totalSizeBytes: sizeBytes,
             rollbackScriptPath: rollbackExists ? rollback : nil
         )
+    }
+
+    /// Parsed contents of a `<snapshot>.meta` sidecar written by the hardening
+    /// run, format `fileCount|sizeBytes|rollbackScriptName`.
+    private struct SnapshotMetadata {
+        let fileCount: Int
+        let sizeBytes: Int64
+        let rollbackName: String
+    }
+
+    private func readSnapshotMetadata(for snapshotDir: URL) -> SnapshotMetadata? {
+        let metaURL = URL(fileURLWithPath: snapshotDir.path + ".meta")
+        guard let raw = try? String(contentsOf: metaURL, encoding: .utf8) else {
+            return nil
+        }
+        let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fields = line.split(separator: "|", maxSplits: 2, omittingEmptySubsequences: false)
+        guard fields.count == 3,
+              let fileCount = Int(fields[0].trimmingCharacters(in: .whitespaces)),
+              let sizeBytes = Int64(fields[1].trimmingCharacters(in: .whitespaces)) else {
+            return nil
+        }
+        let rollbackName = fields[2].trimmingCharacters(in: .whitespaces)
+        guard !rollbackName.isEmpty else { return nil }
+        return SnapshotMetadata(fileCount: fileCount, sizeBytes: sizeBytes, rollbackName: rollbackName)
+    }
+
+    /// True only when the rollback is provably absent. The snapshot dir is
+    /// usually 700 root-owned, so the GUI cannot stat the script even when it
+    /// exists; only trust fileExists when the dir is actually readable here,
+    /// otherwise let the elevated rollback be the authority.
+    private func rollbackProvablyMissing(_ rollback: URL, in snapshotDir: URL) -> Bool {
+        let fileManager = FileManager.default
+        return fileManager.isReadableFile(atPath: snapshotDir.path)
+            && !fileManager.fileExists(atPath: rollback.path)
     }
 
     private func enumerateRecursively(_ url: URL) -> (fileCount: Int, sizeBytes: Int64) {

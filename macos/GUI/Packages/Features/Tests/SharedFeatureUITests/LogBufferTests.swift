@@ -70,4 +70,31 @@ final class LogBufferTests: XCTestCase {
         // The "beta" partial must be discarded. finalize after reset is a no-op.
         XCTAssertFalse(buffer.finalize())
     }
+
+    func testCompletedFunctionCountTracksTerminalLines() {
+        let buffer = LogBuffer()
+        buffer.appendChunk("info: Executing: enable_firewall\n")
+        buffer.appendChunk("✓ enable_firewall completed\n")
+        buffer.appendChunk("✗ enable_filevault failed\n")
+        // "Command failed: <cmd>" ends with the command, not "failed", so it
+        // must not be counted as a finished function.
+        buffer.appendChunk("Command failed: defaults write x y\n")
+        XCTAssertEqual(buffer.completedFunctionCount, 2)
+    }
+
+    func testCompletedFunctionCountResets() {
+        let buffer = LogBuffer()
+        buffer.appendChunk("✓ a completed\n")
+        XCTAssertEqual(buffer.completedFunctionCount, 1)
+        buffer.reset()
+        XCTAssertEqual(buffer.completedFunctionCount, 0)
+    }
+
+    func testCompletedFunctionCountSurvivesTrim() {
+        // The count is cumulative run progress, so trimming old lines from the
+        // bounded buffer must not lower it.
+        let buffer = LogBuffer(maxLines: 2)
+        buffer.appendChunk("✓ a completed\n✓ b completed\n✓ c completed\n")
+        XCTAssertEqual(buffer.completedFunctionCount, 3)
+    }
 }

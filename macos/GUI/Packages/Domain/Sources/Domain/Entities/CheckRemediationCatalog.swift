@@ -90,7 +90,10 @@ public enum CheckRemediationCatalog {
             detail: "Turn AirDrop receiving off in Control Center or Finder, AirDrop, set to No One when not in use."
         )),
         Rule("handoff", CheckRemediation(
-            detail: "Turn off Handoff and the AirPlay receiver in System Settings, General, AirDrop & Handoff."
+            detail: "Turn off Handoff in System Settings, General, AirDrop & Handoff, if you do not hand tasks between this Mac and your other Apple devices."
+        )),
+        Rule("airplay", CheckRemediation(
+            detail: "Turn off the AirPlay Receiver in System Settings, General, AirDrop & Handoff, so other devices cannot stream to this Mac."
         )),
         Rule("bluetooth", CheckRemediation(
             detail: "Turn Bluetooth off from Control Center or System Settings, Bluetooth. After changing it, run the security check again to refresh this result."

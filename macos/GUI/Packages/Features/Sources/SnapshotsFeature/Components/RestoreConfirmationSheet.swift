@@ -61,6 +61,7 @@ public struct RestoreConfirmationSheet: View {
                 Spacer()
                 Button("Cancel", action: onCancel)
                     .buttonStyle(.plain)
+                    .keyboardShortcut(.cancelAction)
                     .foregroundStyle(OpsekColors.textSecondary)
                 let isReady = typed == requiredPhrase
                 Button(action: onConfirm) {

@@ -40,6 +40,7 @@ public struct ModulesView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpsekColors.background)
+        .announcesError(viewModel.applyError)
         .sheet(item: pendingApplyBinding) { pending in
             ApplyConfirmationSheet(
                 context: .init(

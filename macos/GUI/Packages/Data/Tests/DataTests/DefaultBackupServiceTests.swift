@@ -40,6 +40,9 @@ final class DefaultBackupServiceTests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
+        // Some tests drop the fixture root to 000; restore it so it can be removed.
+        try? FileManager.default.setAttributes(
+            [.posixPermissions: 0o755], ofItemAtPath: fixtureRoot.path)
         try? FileManager.default.removeItem(at: fixtureRoot)
         try super.tearDownWithError()
     }
@@ -94,6 +97,61 @@ final class DefaultBackupServiceTests: XCTestCase {
         // 1 rollback + 2 files
         XCTAssertEqual(snapshots[0].fileCount, 3)
         XCTAssertGreaterThan(snapshots[0].totalSizeBytes, 0)
+    }
+
+    // MARK: - .meta sidecar
+
+    func testMetadataSidecarCountsWinOverEnumeration() async throws {
+        let dir = try makeSnapshot(name: "backup_20260101_120000", withRollback: true)
+        // Dir holds 1 file, sidecar claims 42: the sidecar must win (the GUI
+        // cannot count inside a 700 dir in production).
+        try writeMeta(for: dir, "42|2048|rollback_hardening_20260101_120000.sh")
+
+        let snapshots = try await service.listSnapshots()
+        XCTAssertEqual(snapshots.count, 1)
+        XCTAssertEqual(snapshots[0].fileCount, 42)
+        XCTAssertEqual(snapshots[0].totalSizeBytes, 2048)
+        XCTAssertTrue(snapshots[0].isRestorable)
+        XCTAssertEqual(
+            snapshots[0].rollbackScriptPath?.lastPathComponent,
+            "rollback_hardening_20260101_120000.sh"
+        )
+    }
+
+    func testMalformedMetadataFallsBackToEnumeration() async throws {
+        let dir = try makeSnapshot(name: "backup_20260101_120000", withRollback: true)
+        try writeMeta(for: dir, "not-a-valid-meta-line")
+
+        let snapshots = try await service.listSnapshots()
+        XCTAssertEqual(snapshots.count, 1)
+        // Falls back to enumerating the test-readable directory: 1 rollback.
+        XCTAssertEqual(snapshots[0].fileCount, 1)
+    }
+
+    func testMetadataSidecarFileIsNotListedAsSnapshot() async throws {
+        let dir = try makeSnapshot(name: "backup_20260101_120000", withRollback: true)
+        try writeMeta(for: dir, "1|512|rollback_hardening_20260101_120000.sh")
+
+        let snapshots = try await service.listSnapshots()
+        // The .meta file sitting in the root must not become a second ghost row.
+        XCTAssertEqual(snapshots.count, 1)
+    }
+
+    func testListSnapshotsThrowsWhenRootUnreadable() async throws {
+        try makeSnapshot(name: "backup_20260101_120000", withRollback: true)
+        // Drop the root to 000 so the directory read fails with a permission
+        // error, like the real /var/backups 700 case.
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0o000], ofItemAtPath: fixtureRoot.path)
+
+        do {
+            _ = try await service.listSnapshots()
+            XCTFail("Expected backupRootInaccessible")
+        } catch BackupError.backupRootInaccessible {
+            // expected
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
     }
 
     // MARK: - plannedSnapshotPath
@@ -154,6 +212,28 @@ final class DefaultBackupServiceTests: XCTestCase {
         XCTAssertTrue(invocation.elevated)
     }
 
+    func testRestoreProceedsWhenSnapshotDirNotReadable() async throws {
+        // A 700 root-owned snapshot dir is unreadable to the GUI; restore must
+        // not fail fast but dispatch the elevated rollback. A missing dir stands
+        // in for "not readable".
+        let snapshotDir = fixtureRoot.appendingPathComponent("backup_20260101_120000")
+        let rollback = snapshotDir.appendingPathComponent("rollback_hardening_20260101_120000.sh")
+        let snapshot = Snapshot(
+            id: snapshotDir,
+            timestamp: .now,
+            fileCount: 3,
+            totalSizeBytes: 100,
+            rollbackScriptPath: rollback
+        )
+
+        // Does not throw even though the script is not visible here.
+        try await service.restore(snapshot)
+
+        let invocation = try XCTUnwrap(shell.lastInvocation)
+        XCTAssertEqual(invocation.arguments, [rollback.path])
+        XCTAssertTrue(invocation.elevated)
+    }
+
     func testRestorePropagatesNonZeroExit() async throws {
         let snapshotDir = try makeSnapshot(name: "backup_20260101_120000", withRollback: true)
         let rollback = snapshotDir.appendingPathComponent("rollback_hardening_20260101_120000.sh")
@@ -200,11 +280,15 @@ final class DefaultBackupServiceTests: XCTestCase {
         XCTAssertEqual(invocation.executable.path, "/bin/rm")
         XCTAssertTrue(invocation.elevated)
         XCTAssertEqual(invocation.arguments.prefix(2), ["-rf", "--"])
-        // The remaining args are the snapshot paths, each as its own argv
-        // element. There must be exactly 2, matching the stale snapshots.
-        XCTAssertEqual(invocation.arguments.count, 4)
+        // Each stale snapshot contributes two argv elements: its directory and
+        // the sibling .meta sidecar. Two stale snapshots => 2 + (2 * 2) = 6.
+        XCTAssertEqual(invocation.arguments.count, 6)
         let suppliedPaths = Set(invocation.arguments.dropFirst(2))
         XCTAssertTrue(suppliedPaths.allSatisfy { $0.hasPrefix(fixtureRoot.path + "/") })
+        // Both the directory and its sidecar are present for a stale snapshot.
+        let staleDir = fixtureRoot.appendingPathComponent("backup_20200101_120000").path
+        XCTAssertTrue(suppliedPaths.contains(staleDir))
+        XCTAssertTrue(suppliedPaths.contains(staleDir + ".meta"))
     }
 
     func testDeleteSnapshotsKeepsSpecialCharsInsidePathArg() async throws {
@@ -219,9 +303,11 @@ final class DefaultBackupServiceTests: XCTestCase {
 
         let invocation = try XCTUnwrap(shell.lastInvocation)
         let pathArgs = Array(invocation.arguments.dropFirst(2))
-        // Each path is a discrete argv element. never a single concatenated string.
-        XCTAssertEqual(pathArgs.count, 1)
+        // One stale snapshot => its directory plus the .meta sidecar, each a
+        // discrete argv element, never a single concatenated string.
+        XCTAssertEqual(pathArgs.count, 2)
         XCTAssertEqual(pathArgs[0], fixtureRoot.appendingPathComponent("backup_20200101_120000").path)
+        XCTAssertEqual(pathArgs[1], fixtureRoot.appendingPathComponent("backup_20200101_120000").path + ".meta")
     }
 
     func testDeleteSnapshotsPropagatesNonZeroExit() async throws {
@@ -345,5 +431,11 @@ final class DefaultBackupServiceTests: XCTestCase {
             try "#!/bin/bash\nexit 0\n".write(to: rollback, atomically: true, encoding: .utf8)
         }
         return dir
+    }
+
+    /// Writes a `<dir>.meta` sidecar next to a snapshot directory.
+    private func writeMeta(for snapshotDir: URL, _ contents: String) throws {
+        let metaURL = URL(fileURLWithPath: snapshotDir.path + ".meta")
+        try (contents + "\n").write(to: metaURL, atomically: true, encoding: .utf8)
     }
 }

@@ -41,10 +41,13 @@ public struct SnapshotsView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpsekColors.background)
+        .announcesError(viewModel.restoreError)
+        .announcesError(viewModel.loadError)
         .task {
-            if viewModel.snapshots.isEmpty {
-                await viewModel.refresh()
-            }
+            // Refresh on every appearance, not only when empty, so a snapshot
+            // created by an Apply on another tab shows up on return and a stale
+            // load error clears once permissions are repaired.
+            await viewModel.refresh()
         }
         .sheet(item: $pendingRestore) { snapshot in
             RestoreConfirmationSheet(

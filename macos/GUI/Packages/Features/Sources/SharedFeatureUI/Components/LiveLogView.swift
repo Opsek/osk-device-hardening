@@ -50,6 +50,11 @@ public struct LiveLogView: View {
                 // Reduce Motion users get the same instant, non animated jump,
                 // so no withAnimation is used in either case.
                 proxy.scrollTo(last.id, anchor: .bottom)
+                // Announce failures as they stream so VoiceOver users hear them.
+                // Info/success/plain lines are not announced to avoid flooding.
+                if last.kind == .warning || last.kind == .error {
+                    postAccessibilityAnnouncement(last.text)
+                }
             }
         }
     }

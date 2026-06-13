@@ -26,6 +26,7 @@ public protocol BackupServicing: Sendable {
 
 public enum BackupError: Error, Sendable, Equatable, LocalizedError {
     case backupRootMissing(URL)
+    case backupRootInaccessible(URL)
     case invalidSnapshotName(String)
     case missingRollbackScript(URL)
     case restoreFailed(message: String)
@@ -35,10 +36,12 @@ public enum BackupError: Error, Sendable, Equatable, LocalizedError {
         switch self {
         case .backupRootMissing(let url):
             return "Backup root not found at \(url.path)."
+        case .backupRootInaccessible(let url):
+            return "Snapshots may exist but the folder at \(url.path) is not readable yet. Run a hardening Apply once, or run sudo ./install.sh, to repair its permissions."
         case .invalidSnapshotName(let name):
             return "Snapshot folder name does not match the expected backup_YYYYMMDD_HHMMSS format: \(name)"
         case .missingRollbackScript(let url):
-            return "Rollback script not found for snapshot at \(url.path). It may have been created in --dry-run mode."
+            return "Rollback script not found for snapshot at \(url.path). It may have been created in dry-run mode."
         case .restoreFailed(let message):
             return "Restore failed: \(message)"
         case .purgeFailed(let message):

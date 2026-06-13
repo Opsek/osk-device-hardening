@@ -75,6 +75,7 @@ public struct ApplyConfirmationSheet: View {
             HStack {
                 Button("Cancel") { onCancel() }
                     .buttonStyle(.plain)
+                    .keyboardShortcut(.cancelAction)
                     .foregroundStyle(OpsekColors.textSecondary)
                 Spacer()
                 Button("Skip snapshot") {

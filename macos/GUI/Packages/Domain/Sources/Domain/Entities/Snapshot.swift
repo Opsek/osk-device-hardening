@@ -11,7 +11,7 @@ public struct Snapshot: Identifiable, Sendable, Hashable {
     /// Cumulative file size in bytes.
     public let totalSizeBytes: Int64
     /// Path to `rollback_hardening_<ts>.sh` inside the snapshot, if present.
-    /// `nil` when the snapshot was created in --dry-run mode or was interrupted.
+    /// `nil` when the snapshot was created in dry-run mode or was interrupted.
     public let rollbackScriptPath: URL?
 
     public init(

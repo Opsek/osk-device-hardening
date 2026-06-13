@@ -220,7 +220,7 @@ public final class ModulesViewModel: ObservableObject {
 
     private func updateApplyProgress() {
         guard applyTotal > 0 else { return }
-        applyDone = HardeningProgress.completedCount(in: applyLog)
+        applyDone = logBuffer.completedFunctionCount
         applyProgress = HardeningProgress.fraction(done: applyDone, total: applyTotal)
     }
 

@@ -33,6 +33,8 @@ public struct DashboardView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpsekColors.background)
+        .announcesError(viewModel.auditError)
+        .announcesError(viewModel.applyError)
         // No auto-task here. Nothing privileged ever runs without an
         // explicit user click. The audit, the apply, and the snapshot
         // restore must all be initiated from a button. Auto-launching

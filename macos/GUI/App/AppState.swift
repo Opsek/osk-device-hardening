@@ -1,6 +1,12 @@
 import Foundation
+import Combine
 import SwiftUI
 import Domain
+import DashboardFeature
+import ModulesFeature
+import SnapshotsFeature
+import MDMFeature
+import SettingsFeature
 
 /// App-wide observable state owned by the root scene. Holds the dependency
 /// container, the current settings, the permission statuses and the most
@@ -15,6 +21,40 @@ final class AppState: ObservableObject {
     @Published var latestAuditAt: Date?
     @Published var isReady: Bool = false
 
+    // Feature ViewModels live for the app's lifetime so their state (audit
+    // results, score, logs) survives switching sidebar tabs. RootView's detail
+    // pane swaps views with a `switch`, which would otherwise rebuild a fresh,
+    // empty ViewModel every time a tab is revisited.
+    private(set) lazy var dashboardViewModel = DashboardViewModel(
+        runAudit: container.runSecurityAudit,
+        applyHardening: container.applyHardening,
+        backupService: container.backupService,
+        settingsStore: container.settingsStore
+    )
+    private(set) lazy var modulesViewModel = ModulesViewModel(
+        applyCustom: container.applyCustomModules,
+        backupService: container.backupService,
+        settingsStore: container.settingsStore
+    )
+    private(set) lazy var snapshotsViewModel = SnapshotsViewModel(
+        listSnapshots: container.listSnapshots,
+        restoreSnapshot: container.restoreSnapshot,
+        purgeOldSnapshots: container.purgeOldSnapshots,
+        settingsStore: container.settingsStore
+    )
+    private(set) lazy var mdmViewModel = MDMViewModel(
+        generateProfile: container.generateMDMProfile
+    )
+    private(set) lazy var settingsViewModel = SettingsViewModel(
+        store: container.settingsStore,
+        initialSettings: settings
+    )
+    private(set) lazy var aboutViewModel = AboutSettingsViewModel(
+        checkForUpdates: container.checkForUpdates,
+        installedVersion: container.installedVersion,
+        buildNumber: container.buildNumber
+    )
+
     init() {
         self.container = AppDependencyContainer()
     }
@@ -23,10 +63,22 @@ final class AppState: ObservableObject {
         self.container = container
     }
 
+    private var cancellables = Set<AnyCancellable>()
+
     func bootstrap() async {
         settings = await container.loadSettings()
         permissionStatuses = await container.checkPermissions()
         isReady = true
+
+        // Mirror the dashboard's audit result into the app-wide score so the
+        // menu bar icon tracks audits run from the dashboard, not only from its
+        // own menu item.
+        dashboardViewModel.$auditOutput
+            .compactMap { $0 }
+            .sink { [weak self] output in
+                self?.recordAudit(score: output.score, at: output.summary.timestamp)
+            }
+            .store(in: &cancellables)
 
         // Keep settings live: react to mutations from any feature ViewModel.
         Task { [weak self] in

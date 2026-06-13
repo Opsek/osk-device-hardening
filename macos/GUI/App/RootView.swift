@@ -83,24 +83,17 @@ struct RootView: View {
     private var content: some View {
         switch selection {
         case .dashboard:
-            DashboardView(viewModel: makeDashboardViewModel())
+            DashboardView(viewModel: appState.dashboardViewModel)
         case .modules:
-            ModulesView(viewModel: makeModulesViewModel())
+            ModulesView(viewModel: appState.modulesViewModel)
         case .snapshots:
-            SnapshotsView(viewModel: makeSnapshotsViewModel())
+            SnapshotsView(viewModel: appState.snapshotsViewModel)
         case .mdm:
-            MDMView(viewModel: makeMDMViewModel())
+            MDMView(viewModel: appState.mdmViewModel)
         case .settings:
             SettingsView(
-                viewModel: SettingsViewModel(
-                    store: appState.container.settingsStore,
-                    initialSettings: appState.settings
-                ),
-                aboutViewModel: AboutSettingsViewModel(
-                    checkForUpdates: appState.container.checkForUpdates,
-                    installedVersion: appState.container.installedVersion,
-                    buildNumber: appState.container.buildNumber
-                )
+                viewModel: appState.settingsViewModel,
+                aboutViewModel: appState.aboutViewModel
             )
         }
     }
@@ -169,43 +162,15 @@ struct RootView: View {
 
     // MARK: - Factories
 
-    private func makeDashboardViewModel() -> DashboardViewModel {
-        let vm = DashboardViewModel(
-            runAudit: appState.container.runSecurityAudit,
-            applyHardening: appState.container.applyHardening,
-            backupService: appState.container.backupService,
-            settingsStore: appState.container.settingsStore
-        )
-        return vm
-    }
-
+    // Feature ViewModels are owned by AppState so their state survives tab
+    // switches (see AppState). Onboarding is shown once via a cover, so its
+    // ViewModel can be built on the spot.
     private func makeOnboardingViewModel() -> OnboardingViewModel {
         OnboardingViewModel(
             checkPermissions: appState.container.checkPermissions,
             runAudit: appState.container.runSecurityAudit,
             settingsStore: appState.container.settingsStore
         )
-    }
-
-    private func makeModulesViewModel() -> ModulesViewModel {
-        ModulesViewModel(
-            applyCustom: appState.container.applyCustomModules,
-            backupService: appState.container.backupService,
-            settingsStore: appState.container.settingsStore
-        )
-    }
-
-    private func makeSnapshotsViewModel() -> SnapshotsViewModel {
-        SnapshotsViewModel(
-            listSnapshots: appState.container.listSnapshots,
-            restoreSnapshot: appState.container.restoreSnapshot,
-            purgeOldSnapshots: appState.container.purgeOldSnapshots,
-            settingsStore: appState.container.settingsStore
-        )
-    }
-
-    private func makeMDMViewModel() -> MDMViewModel {
-        MDMViewModel(generateProfile: appState.container.generateMDMProfile)
     }
 
     // MARK: - Helpers

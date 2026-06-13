@@ -30,6 +30,12 @@ public final class LogBuffer {
     private var nextID: UInt64 = 0
     private let maxLines: Int
 
+    /// Cumulative count of hardening functions that have reported a terminal
+    /// "completed"/"failed" line this run. Tracked as lines are appended so
+    /// progress never rescans the whole buffer per chunk. Not decremented when
+    /// old lines are trimmed: it is run progress, not a visible-line count.
+    public private(set) var completedFunctionCount: Int = 0
+
     public init(maxLines: Int = LogBuffer.defaultMaxLines) {
         self.maxLines = max(1, maxLines)
     }
@@ -51,6 +57,7 @@ public final class LogBuffer {
     public func reset() {
         flushed.removeAll(keepingCapacity: true)
         partial.removeAll(keepingCapacity: true)
+        completedFunctionCount = 0
         // ID counter intentionally NOT reset. keeping it monotonic across
         // runs guarantees ForEach diffing never reuses a stale row.
     }
@@ -89,6 +96,13 @@ public final class LogBuffer {
         let line = LogLine(id: nextID, text: text, kind: kind)
         nextID &+= 1
         flushed.append(line)
+
+        // Count a function's terminal line as it arrives (same predicate as
+        // HardeningProgress) so progress is O(1) per line, not a full rescan.
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.hasSuffix(" completed") || trimmed.hasSuffix(" failed") {
+            completedFunctionCount += 1
+        }
         // Trim in batches rather than on every overflowing append. Removing a
         // single element per append makes `removeFirst` recopy the whole tail
         // each time (O(n) per line). Letting the buffer grow a slack margin and
