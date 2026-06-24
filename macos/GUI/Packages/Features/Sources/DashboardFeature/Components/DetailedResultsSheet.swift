@@ -37,10 +37,10 @@ struct DetailedResultsSheet: View {
                 .accessibilityLabel(Text(levelWord))
             VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                 Text(headerTitle)
-                    .font(OpsekTypography.titleMedium)
+                    .opsekFont(.titleMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
                 Text(headerSubtitle)
-                    .font(OpsekTypography.caption)
+                    .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.textSecondary)
             }
             Spacer()
@@ -62,7 +62,7 @@ struct DetailedResultsSheet: View {
                             .accessibilityLabel(Text(levelWord))
                         VStack(alignment: .leading, spacing: OpsekSpacing.xs) {
                             Text(result.message)
-                                .font(OpsekTypography.bodyMedium)
+                                .opsekFont(.bodyMedium)
                                 .foregroundStyle(OpsekColors.textPrimary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .textSelection(.enabled)
@@ -89,7 +89,7 @@ struct DetailedResultsSheet: View {
                 .foregroundStyle(OpsekColors.textMuted)
                 .accessibilityHidden(true)
             Text("Nothing in this category.")
-                .font(OpsekTypography.bodyMedium)
+                .opsekFont(.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -107,7 +107,7 @@ struct DetailedResultsSheet: View {
     private func remediationView(_ remediation: CheckRemediation) -> some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
             Text(remediation.detail)
-                .font(OpsekTypography.caption)
+                .opsekFont(.caption)
                 .foregroundStyle(OpsekColors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
@@ -119,7 +119,7 @@ struct DetailedResultsSheet: View {
                             .accessibilityHidden(true)
                         Text("Apple instructions")
                     }
-                    .font(OpsekTypography.caption)
+                    .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.accent)
                 }
             }
@@ -130,7 +130,7 @@ struct DetailedResultsSheet: View {
                         .accessibilityHidden(true)
                     Text("Takes effect after you restart your Mac.")
                 }
-                .font(OpsekTypography.caption)
+                .opsekFont(.caption)
                 .foregroundStyle(OpsekColors.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
             }

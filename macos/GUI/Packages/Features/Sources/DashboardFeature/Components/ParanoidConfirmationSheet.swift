@@ -23,22 +23,22 @@ public struct ParanoidConfirmationSheet: View {
                     .font(.title2)
                     .foregroundStyle(OpsekColors.accent)
                 Text("Apply Paranoid Mode")
-                    .font(OpsekTypography.titleMedium)
+                    .opsekFont(.titleMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
             }
 
             Text("Paranoid Mode applies the most aggressive hardening profile. It can break apps, workflows, AirDrop and Bluetooth. A snapshot lets you roll back, but the change is wide.")
-                .font(OpsekTypography.bodyMedium)
+                .opsekFont(.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
             VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
                 (Text("Type ") + Text(requiredPhrase).fontWeight(.semibold) + Text(" to confirm:"))
-                    .font(OpsekTypography.bodyMedium)
+                    .opsekFont(.bodyMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
                 TextField(requiredPhrase, text: $typed)
                     .textFieldStyle(.roundedBorder)
-                    .font(OpsekTypography.mono)
+                    .opsekFont(.mono)
                     .autocorrectionDisabled(true)
                     .accessibilityLabel(Text("Confirmation phrase"))
                     .accessibilityHint(Text("Type \(requiredPhrase) in capital letters to enable the button"))
@@ -54,7 +54,7 @@ public struct ParanoidConfirmationSheet: View {
                 let isReady = typed == requiredPhrase
                 Button(action: onConfirm) {
                     Text("Apply Paranoid Mode")
-                        .font(OpsekTypography.labelMedium)
+                        .opsekFont(.labelMedium)
                         .foregroundStyle(OpsekColors.textOnDanger)
                         .padding(.horizontal, OpsekSpacing.lg)
                         .padding(.vertical, OpsekSpacing.md)

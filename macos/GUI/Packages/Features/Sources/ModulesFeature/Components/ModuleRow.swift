@@ -17,7 +17,7 @@ struct ModuleRow: View {
                 VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                     HStack(spacing: OpsekSpacing.sm) {
                         Text(module.displayName)
-                            .font(OpsekTypography.labelMedium)
+                            .opsekFont(.labelMedium)
                             .foregroundStyle(OpsekColors.textPrimary)
                         if module.inRecommended {
                             badge(text: "Recommended", color: OpsekColors.success)
@@ -30,7 +30,7 @@ struct ModuleRow: View {
                         }
                     }
                     Text(module.summary)
-                        .font(OpsekTypography.caption)
+                        .opsekFont(.caption)
                         .foregroundStyle(OpsekColors.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -51,7 +51,7 @@ struct ModuleRow: View {
 
     private func badge(text: String, color: Color) -> some View {
         Text(text)
-            .font(OpsekTypography.labelSmall)
+            .opsekFont(.labelSmall)
             .foregroundStyle(color)
             .padding(.horizontal, OpsekSpacing.sm)
             .padding(.vertical, OpsekSpacing.xxs)

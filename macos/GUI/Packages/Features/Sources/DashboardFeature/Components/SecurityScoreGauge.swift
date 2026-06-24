@@ -28,11 +28,11 @@ struct SecurityScoreGauge: View {
 
             VStack(spacing: OpsekSpacing.xs) {
                 Text(scoreText)
-                    .font(OpsekTypography.displayLarge)
+                    .opsekFont(.displayLarge)
                     .foregroundStyle(OpsekColors.textPrimary)
                     .monospacedDigit()
                 Text("/ 100")
-                    .font(OpsekTypography.caption)
+                    .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.textMuted)
             }
         }

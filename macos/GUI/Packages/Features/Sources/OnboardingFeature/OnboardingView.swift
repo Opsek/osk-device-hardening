@@ -37,10 +37,10 @@ public struct OnboardingView: View {
                 OpsekMark(size: 22)
                 VStack(alignment: .leading, spacing: 0) {
                     Text("macOS hardening")
-                        .font(OpsekTypography.titleSmall)
+                        .opsekFont(.titleSmall)
                         .foregroundStyle(OpsekColors.textPrimary)
                     Text(stepIndicator)
-                        .font(OpsekTypography.caption)
+                        .opsekFont(.caption)
                         .foregroundStyle(OpsekColors.textMuted)
                 }
             }
@@ -55,7 +55,7 @@ public struct OnboardingView: View {
                 .foregroundStyle(OpsekColors.textSecondary)
                 Toggle(isOn: $viewModel.dontShowAgain) {
                     Text("and don't ask again")
-                        .font(OpsekTypography.caption)
+                        .opsekFont(.caption)
                         .foregroundStyle(OpsekColors.textMuted)
                 }
                 .toggleStyle(.checkbox)

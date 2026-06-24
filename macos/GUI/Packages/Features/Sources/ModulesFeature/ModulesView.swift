@@ -82,10 +82,10 @@ public struct ModulesView: View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                 Text("Modules")
-                    .font(OpsekTypography.titleLarge)
+                    .opsekFont(.titleLarge)
                     .foregroundStyle(OpsekColors.textPrimary)
                 Text("Pick exactly which hardening functions to apply. \(viewModel.selectionCount) selected.")
-                    .font(OpsekTypography.bodyMedium)
+                    .opsekFont(.bodyMedium)
                     .foregroundStyle(OpsekColors.textSecondary)
             }
             Spacer()
@@ -115,7 +115,7 @@ public struct ModulesView: View {
             HStack(spacing: OpsekSpacing.sm) {
                 Image(systemName: systemImage)
                 Text(title)
-                    .font(OpsekTypography.labelMedium)
+                    .opsekFont(.labelMedium)
             }
             .foregroundStyle(OpsekColors.textPrimary)
             .padding(.horizontal, OpsekSpacing.md)
@@ -139,7 +139,7 @@ public struct ModulesView: View {
                 .padding(.top, 2)
                 .accessibilityHidden(true)
             Text("Selecting modules plans what to apply. Your security score updates after you Apply, then re-run the check on the Dashboard.")
-                .font(OpsekTypography.caption)
+                .opsekFont(.caption)
                 .foregroundStyle(OpsekColors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -157,11 +157,11 @@ public struct ModulesView: View {
     private func appliedSummary(count: Int, at date: Date) -> some View {
         HStack(alignment: .top, spacing: OpsekSpacing.sm) {
             Image(systemName: "checkmark.circle.fill")
-                .font(OpsekTypography.iconSmall)
+                .opsekFont(.iconSmall)
                 .foregroundStyle(OpsekColors.success)
                 .accessibilityHidden(true)
             Text("\(count) module\(count == 1 ? "" : "s") applied at \(date.formatted(date: .omitted, time: .shortened)). Re-run the security check on the Dashboard to see your new score.")
-                .font(OpsekTypography.caption)
+                .opsekFont(.caption)
                 .foregroundStyle(OpsekColors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -178,7 +178,7 @@ public struct ModulesView: View {
         VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
             HStack {
                 Text("Live output")
-                    .font(OpsekTypography.titleSmall)
+                    .opsekFont(.titleSmall)
                     .foregroundStyle(OpsekColors.textPrimary)
                 Spacer()
             }
@@ -188,7 +188,7 @@ public struct ModulesView: View {
                         .tint(OpsekColors.accent)
                     if let label = viewModel.applyProgressLabel {
                         Text(label)
-                            .font(OpsekTypography.caption)
+                            .opsekFont(.caption)
                             .foregroundStyle(OpsekColors.textSecondary)
                             .monospacedDigit()
                     }
@@ -206,7 +206,7 @@ public struct ModulesView: View {
             )
             if let error = viewModel.applyError {
                 Text(error)
-                    .font(OpsekTypography.caption)
+                    .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.danger)
             }
         }
@@ -223,10 +223,10 @@ public struct ModulesView: View {
     private func snapshotReassurance(path: String) -> some View {
         HStack(alignment: .top, spacing: OpsekSpacing.sm) {
             Image(systemName: "checkmark.shield.fill")
-                .font(OpsekTypography.iconSmall)
+                .opsekFont(.iconSmall)
                 .foregroundStyle(OpsekColors.accent)
             Text("Snapshot taken at \(path)")
-                .font(OpsekTypography.caption)
+                .opsekFont(.caption)
                 .foregroundStyle(OpsekColors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)

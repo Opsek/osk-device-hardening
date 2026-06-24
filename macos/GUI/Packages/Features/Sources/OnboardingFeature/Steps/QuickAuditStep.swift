@@ -29,7 +29,7 @@ struct QuickAuditStep: View {
                         .foregroundStyle(OpsekColors.danger)
                         .accessibilityHidden(true)
                     Text(error)
-                        .font(OpsekTypography.caption)
+                        .opsekFont(.caption)
                         .foregroundStyle(OpsekColors.textPrimary)
                 }
                 .accessibilityElement(children: .combine)
@@ -40,7 +40,7 @@ struct QuickAuditStep: View {
 
             HStack(alignment: .center) {
                 Text("Optional. You can run the check later from the Dashboard.")
-                    .font(OpsekTypography.caption)
+                    .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.textMuted)
                 Spacer()
                 PrimaryButton(
@@ -59,7 +59,7 @@ struct QuickAuditStep: View {
         VStack(spacing: OpsekSpacing.md) {
             OpsekMark(size: 48)
             Text("Ready when you are.")
-                .font(OpsekTypography.bodyMedium)
+                .opsekFont(.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)
         }
         .frame(maxWidth: .infinity, minHeight: 160)
@@ -73,7 +73,7 @@ struct QuickAuditStep: View {
         VStack(spacing: OpsekSpacing.sm) {
             ProgressView().controlSize(.large)
             Text("Reading your settings…")
-                .font(OpsekTypography.bodyMedium)
+                .opsekFont(.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)
         }
         .frame(maxWidth: .infinity, minHeight: 160)
@@ -87,17 +87,17 @@ struct QuickAuditStep: View {
         VStack(alignment: .leading, spacing: OpsekSpacing.md) {
             HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.md) {
                 Text(output.score.map { "\($0)" } ?? "-")
-                    .font(OpsekTypography.displayLarge)
+                    .opsekFont(.displayLarge)
                     .foregroundStyle(OpsekColors.textPrimary)
                     .monospacedDigit()
                 Text("/ 100")
-                    .font(OpsekTypography.caption)
+                    .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.textMuted)
                 Spacer()
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(OpsekColors.success)
                 Text("Done. Click Next to continue.")
-                    .font(OpsekTypography.caption)
+                    .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.textSecondary)
             }
             HStack(spacing: OpsekSpacing.md) {

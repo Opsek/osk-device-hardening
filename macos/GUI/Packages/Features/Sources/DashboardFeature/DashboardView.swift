@@ -75,6 +75,9 @@ public struct DashboardView: View {
         } message: {
             Text(viewModel.completionMessage)
         }
+        // While the overlay is up, hide the dimmed content from VoiceOver so it
+        // cannot tab into controls behind the blocking layer.
+        .accessibilityHidden(viewModel.isApplying)
         // Full-screen overlay while the elevated apply runs. macOS returns the
         // privileged step's output only when it finishes, so there is no live
         // percentage; a clear blocking indicator is the honest way to show the
@@ -88,7 +91,7 @@ public struct DashboardView: View {
 
     private var applyingOverlay: some View {
         ZStack {
-            Color.black.opacity(0.55)
+            OpsekColors.scrim.opacity(0.55)
                 .ignoresSafeArea()
             VStack(spacing: OpsekSpacing.lg) {
                 ProgressView()
@@ -96,10 +99,10 @@ public struct DashboardView: View {
                     .tint(OpsekColors.accent)
                 VStack(spacing: OpsekSpacing.xs) {
                     Text("Applying hardening")
-                        .font(OpsekTypography.titleSmall)
+                        .opsekFont(.titleSmall)
                         .foregroundStyle(OpsekColors.textPrimary)
                     Text("This can take up to a minute. Please keep the app open.")
-                        .font(OpsekTypography.bodyMedium)
+                        .opsekFont(.bodyMedium)
                         .foregroundStyle(OpsekColors.textSecondary)
                         .multilineTextAlignment(.center)
                 }
@@ -113,6 +116,7 @@ public struct DashboardView: View {
         }
         .transition(.opacity)
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isModal)
         .accessibilityLabel(Text("Applying hardening, please wait"))
     }
 
@@ -138,11 +142,11 @@ public struct DashboardView: View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                 Text("Your Mac security at a glance")
-                    .font(OpsekTypography.titleLarge)
+                    .opsekFont(.titleLarge)
                     .foregroundStyle(OpsekColors.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                 Text("See how your Mac is configured, then improve it in one click.")
-                    .font(OpsekTypography.bodyMedium)
+                    .opsekFont(.bodyMedium)
                     .foregroundStyle(OpsekColors.textSecondary)
             }
             Spacer()
@@ -180,11 +184,11 @@ public struct DashboardView: View {
 
             VStack(spacing: OpsekSpacing.sm) {
                 Text("Get started: run a security check")
-                    .font(OpsekTypography.titleMedium)
+                    .opsekFont(.titleMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
                     .multilineTextAlignment(.center)
                 Text("Read-only. Takes about 15 seconds. We'll show you what's strong, what's missing, and what to fix.")
-                    .font(OpsekTypography.bodyMedium)
+                    .opsekFont(.bodyMedium)
                     .foregroundStyle(OpsekColors.textSecondary)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 520)
@@ -202,7 +206,7 @@ public struct DashboardView: View {
 
             if let error = viewModel.auditError {
                 Text(error)
-                    .font(OpsekTypography.caption)
+                    .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.danger)
             }
         }
@@ -220,10 +224,10 @@ public struct DashboardView: View {
                 .controlSize(.large)
                 .padding(.top, OpsekSpacing.sm)
             Text("Running security checks…")
-                .font(OpsekTypography.titleSmall)
+                .opsekFont(.titleSmall)
                 .foregroundStyle(OpsekColors.textPrimary)
             Text("Checking firewall, SSH, file permissions, system updates, and more. This is read-only and usually takes about 15 seconds.")
-                .font(OpsekTypography.bodyMedium)
+                .opsekFont(.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 520)
@@ -242,18 +246,18 @@ public struct DashboardView: View {
             SecurityScoreGauge(score: viewModel.score, band: viewModel.scoreBand)
             VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
                 Text(scoreHeadline)
-                    .font(OpsekTypography.titleMedium)
+                    .opsekFont(.titleMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
                 Text(scoreSubhead)
-                    .font(OpsekTypography.bodyMedium)
+                    .opsekFont(.bodyMedium)
                     .foregroundStyle(OpsekColors.textSecondary)
                 if let lastChecked = viewModel.lastAuditedAt {
                     VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                         Text("Last checked \(lastChecked, format: .relative(presentation: .named)).")
-                            .font(OpsekTypography.caption)
+                            .opsekFont(.caption)
                             .foregroundStyle(OpsekColors.textMuted)
                         Text("Changed a setting since then? Re-run the check to update your score.")
-                            .font(OpsekTypography.caption)
+                            .opsekFont(.caption)
                             .foregroundStyle(OpsekColors.textMuted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -261,7 +265,7 @@ public struct DashboardView: View {
                 }
                 if let error = viewModel.auditError {
                     Text(error)
-                        .font(OpsekTypography.caption)
+                        .opsekFont(.caption)
                         .foregroundStyle(OpsekColors.danger)
                 }
             }
@@ -288,7 +292,7 @@ public struct DashboardView: View {
         VStack(alignment: .leading, spacing: OpsekSpacing.lg) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Hardening actions")
-                    .font(OpsekTypography.titleSmall)
+                    .opsekFont(.titleSmall)
                     .foregroundStyle(OpsekColors.textPrimary)
                 Spacer()
             }
@@ -305,7 +309,7 @@ public struct DashboardView: View {
             DisclosureGroup(isExpanded: $advancedExpanded) {
                 VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
                     Text("Paranoid Mode applies the most restrictive profile. It can break workflows. Use only if you understand the trade-offs.")
-                        .font(OpsekTypography.caption)
+                        .opsekFont(.caption)
                         .foregroundStyle(OpsekColors.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -321,19 +325,19 @@ public struct DashboardView: View {
                 .padding(.top, OpsekSpacing.sm)
             } label: {
                 Text("Advanced")
-                    .font(OpsekTypography.labelMedium)
+                    .opsekFont(.labelMedium)
                     .foregroundStyle(OpsekColors.textSecondary)
             }
             .tint(OpsekColors.textSecondary)
 
             HStack(alignment: .top, spacing: OpsekSpacing.xs) {
                 Image(systemName: "clock.arrow.circlepath")
-                    .font(OpsekTypography.iconCaption)
+                    .opsekFont(.iconCaption)
                     .foregroundStyle(OpsekColors.textMuted)
                     .padding(.top, 2)
                     .accessibilityHidden(true)
                 Text("Every Apply automatically creates a snapshot. You can restore at any time from the Snapshots tab.")
-                    .font(OpsekTypography.caption)
+                    .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -353,7 +357,7 @@ public struct DashboardView: View {
                 .padding(.top, 2)
                 .accessibilityHidden(true)
             Text("Run a security check first so you can see what needs fixing before you change anything.")
-                .font(OpsekTypography.bodyMedium)
+                .opsekFont(.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer()
@@ -373,7 +377,7 @@ public struct DashboardView: View {
         VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
             HStack {
                 Text("Live output")
-                    .font(OpsekTypography.titleSmall)
+                    .opsekFont(.titleSmall)
                     .foregroundStyle(OpsekColors.textPrimary)
                 Spacer()
             }
@@ -383,7 +387,7 @@ public struct DashboardView: View {
                         .tint(OpsekColors.accent)
                     if let label = viewModel.applyProgressLabel {
                         Text(label)
-                            .font(OpsekTypography.caption)
+                            .opsekFont(.caption)
                             .foregroundStyle(OpsekColors.textSecondary)
                             .monospacedDigit()
                     }
@@ -400,7 +404,7 @@ public struct DashboardView: View {
                     HStack(spacing: OpsekSpacing.sm) {
                         ProgressView().controlSize(.small)
                         Text("Applying hardening. This can take up to a minute.")
-                            .font(OpsekTypography.caption)
+                            .opsekFont(.caption)
                             .foregroundStyle(OpsekColors.textSecondary)
                     }
                     ProgressView()
@@ -418,7 +422,7 @@ public struct DashboardView: View {
             )
             if let error = viewModel.applyError {
                 Text(error)
-                    .font(OpsekTypography.caption)
+                    .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.danger)
             }
         }
@@ -440,12 +444,12 @@ public struct DashboardView: View {
                     .foregroundStyle(OpsekColors.warning)
                     .accessibilityHidden(true)
                 Text("Turn these on yourself")
-                    .font(OpsekTypography.titleSmall)
+                    .opsekFont(.titleSmall)
                     .foregroundStyle(OpsekColors.textPrimary)
             }
 
             Text("These three protections cannot be switched on automatically. Open System Settings and turn each one on.")
-                .font(OpsekTypography.bodyMedium)
+                .opsekFont(.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -486,10 +490,10 @@ public struct DashboardView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                 Text(title)
-                    .font(OpsekTypography.labelMedium)
+                    .opsekFont(.labelMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
                 Text(detail)
-                    .font(OpsekTypography.caption)
+                    .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if let url = URL(string: urlString) {
@@ -499,7 +503,7 @@ public struct DashboardView: View {
                             Image(systemName: "arrow.up.right.square")
                                 .accessibilityHidden(true)
                         }
-                        .font(OpsekTypography.caption)
+                        .opsekFont(.caption)
                         .foregroundStyle(OpsekColors.accent)
                     }
                     .accessibilityLabel(Text("How to turn on \(title)"))

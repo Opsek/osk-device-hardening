@@ -28,7 +28,7 @@ public struct LiveLogView: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(lines) { line in
                         Text(line.text)
-                            .font(OpsekTypography.mono)
+                            .opsekFont(.mono)
                             .foregroundStyle(line.color)
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)

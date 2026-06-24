@@ -27,11 +27,11 @@ public struct RestoreConfirmationSheet: View {
                     .font(.title2)
                     .foregroundStyle(OpsekColors.accent)
                 Text("Restore snapshot")
-                    .font(OpsekTypography.titleMedium)
+                    .opsekFont(.titleMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
             }
             Text("This will run the rollback script for the snapshot below, overwriting any configuration changes made since it was created.")
-                .font(OpsekTypography.bodyMedium)
+                .opsekFont(.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: OpsekSpacing.xs) {
@@ -47,11 +47,11 @@ public struct RestoreConfirmationSheet: View {
 
             VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
                 (Text("Type ") + Text(requiredPhrase).fontWeight(.semibold) + Text(" to confirm:"))
-                    .font(OpsekTypography.bodyMedium)
+                    .opsekFont(.bodyMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
                 TextField(requiredPhrase, text: $typed)
                     .textFieldStyle(.roundedBorder)
-                    .font(OpsekTypography.mono)
+                    .opsekFont(.mono)
                     .autocorrectionDisabled(true)
                     .accessibilityLabel(Text("Confirmation phrase"))
                     .accessibilityHint(Text("Type \(requiredPhrase) in capital letters to enable the button"))
@@ -66,7 +66,7 @@ public struct RestoreConfirmationSheet: View {
                 let isReady = typed == requiredPhrase
                 Button(action: onConfirm) {
                     Text("Restore now")
-                        .font(OpsekTypography.labelMedium)
+                        .opsekFont(.labelMedium)
                         .foregroundStyle(OpsekColors.textOnDanger)
                         .padding(.horizontal, OpsekSpacing.lg)
                         .padding(.vertical, OpsekSpacing.md)
@@ -96,11 +96,11 @@ public struct RestoreConfirmationSheet: View {
     private func detailRow(label: String, value: String) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(label)
-                .font(OpsekTypography.caption)
+                .opsekFont(.caption)
                 .foregroundStyle(OpsekColors.textMuted)
                 .frame(width: 80, alignment: .leading)
             Text(value)
-                .font(OpsekTypography.mono)
+                .opsekFont(.mono)
                 .foregroundStyle(OpsekColors.textPrimary)
                 .textSelection(.enabled)
             Spacer()

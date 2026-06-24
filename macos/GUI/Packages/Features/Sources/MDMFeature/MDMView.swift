@@ -24,7 +24,7 @@ public struct MDMView: View {
                             .foregroundStyle(OpsekColors.danger)
                             .accessibilityHidden(true)
                         Text(error)
-                            .font(OpsekTypography.caption)
+                            .opsekFont(.caption)
                             .foregroundStyle(OpsekColors.textPrimary)
                     }
                     .padding(OpsekSpacing.md)
@@ -47,10 +47,10 @@ public struct MDMView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
             Text("MDM profile generator")
-                .font(OpsekTypography.titleLarge)
+                .opsekFont(.titleLarge)
                 .foregroundStyle(OpsekColors.textPrimary)
             Text("Build a .mobileconfig you can install through System Settings > Device Management. Apple keeps these policies in sync across macOS upgrades.")
-                .font(OpsekTypography.bodyMedium)
+                .opsekFont(.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)
         }
     }
@@ -58,7 +58,7 @@ public struct MDMView: View {
     private var profileCard: some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.md) {
             Text("Pick a profile flavor")
-                .font(OpsekTypography.titleSmall)
+                .opsekFont(.titleSmall)
                 .foregroundStyle(OpsekColors.textPrimary)
             VStack(spacing: OpsekSpacing.sm) {
                 ForEach(MDMProfile.allCases, id: \.self) { profile in
@@ -76,7 +76,7 @@ public struct MDMView: View {
                 HStack(spacing: OpsekSpacing.sm) {
                     ProgressView().controlSize(.small)
                     Text("Generating…")
-                        .font(OpsekTypography.caption)
+                        .opsekFont(.caption)
                         .foregroundStyle(OpsekColors.textSecondary)
                 }
             }
@@ -99,10 +99,10 @@ public struct MDMView: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                     Text(profile.displayName)
-                        .font(OpsekTypography.labelMedium)
+                        .opsekFont(.labelMedium)
                         .foregroundStyle(OpsekColors.textPrimary)
                     Text(profile.summary)
-                        .font(OpsekTypography.caption)
+                        .opsekFont(.caption)
                         .foregroundStyle(OpsekColors.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -127,15 +127,15 @@ public struct MDMView: View {
                 Image(systemName: "checkmark.seal.fill")
                     .foregroundStyle(OpsekColors.success)
                 Text("Profile ready")
-                    .font(OpsekTypography.titleSmall)
+                    .opsekFont(.titleSmall)
                     .foregroundStyle(OpsekColors.textPrimary)
                 Spacer()
                 Text(formattedDate(result.generatedAt))
-                    .font(OpsekTypography.caption)
+                    .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.textMuted)
             }
             Text(result.mobileconfigURL.path)
-                .font(OpsekTypography.mono)
+                .opsekFont(.mono)
                 .foregroundStyle(OpsekColors.textPrimary)
                 .padding(OpsekSpacing.sm)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -155,7 +155,7 @@ public struct MDMView: View {
             }
 
             Text("Opening the file launches System Settings > General > Device Management where you can review and install the profile. Apple will prompt for your account password.")
-                .font(OpsekTypography.caption)
+                .opsekFont(.caption)
                 .foregroundStyle(OpsekColors.textSecondary)
         }
         .padding(OpsekSpacing.xl)
@@ -168,7 +168,7 @@ public struct MDMView: View {
     private var whyMDMCard: some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
             Text("Why MDM?")
-                .font(OpsekTypography.titleSmall)
+                .opsekFont(.titleSmall)
                 .foregroundStyle(OpsekColors.textPrimary)
             bullet("Apple maintains these policies across OS upgrades; the shell hardening path can drift.")
             bullet("Removing the profile reverses all enforced settings in one click.")
@@ -187,7 +187,7 @@ public struct MDMView: View {
             Text("•")
                 .foregroundStyle(OpsekColors.accent)
             Text(text)
-                .font(OpsekTypography.bodyMedium)
+                .opsekFont(.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }

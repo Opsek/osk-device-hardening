@@ -38,14 +38,14 @@ public struct DangerButton: View {
                 HStack(spacing: OpsekSpacing.sm) {
                     if let systemImage {
                         Image(systemName: systemImage)
-                            .font(OpsekTypography.iconMedium)
+                            .opsekFont(.iconMedium)
                     }
                     Text(title)
-                        .font(OpsekTypography.titleSmall)
+                        .opsekFont(.titleSmall)
                 }
                 if let subtitle {
                     Text(subtitle)
-                        .font(OpsekTypography.caption)
+                        .opsekFont(.caption)
                         .opacity(0.9)
                 }
             }

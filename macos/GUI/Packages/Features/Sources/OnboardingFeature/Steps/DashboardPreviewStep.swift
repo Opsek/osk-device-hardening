@@ -10,10 +10,10 @@ struct DashboardPreviewStep: View {
         VStack(alignment: .leading, spacing: OpsekSpacing.xl) {
             VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
                 Text("You're ready")
-                    .font(OpsekTypography.titleLarge)
+                    .opsekFont(.titleLarge)
                     .foregroundStyle(OpsekColors.textPrimary)
                 Text(scoreSubhead)
-                    .font(OpsekTypography.bodyMedium)
+                    .opsekFont(.bodyMedium)
                     .foregroundStyle(OpsekColors.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -69,10 +69,10 @@ struct DashboardPreviewStep: View {
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                 Text(title)
-                    .font(OpsekTypography.labelMedium)
+                    .opsekFont(.labelMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
                 Text(description)
-                    .font(OpsekTypography.caption)
+                    .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

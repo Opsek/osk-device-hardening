@@ -35,10 +35,10 @@ public struct AboutSettingsTab: View {
                     .foregroundStyle(OpsekColors.accent)
                 VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                     Text("macOS hardening")
-                        .font(OpsekTypography.titleSmall)
+                        .opsekFont(.titleSmall)
                         .foregroundStyle(OpsekColors.textPrimary)
                     Text("Version \(viewModel.installedVersion) (build \(viewModel.buildNumber)) · by OPSEK")
-                        .font(OpsekTypography.bodyMedium)
+                        .opsekFont(.bodyMedium)
                         .foregroundStyle(OpsekColors.textSecondary)
                         .monospacedDigit()
                 }
@@ -53,7 +53,7 @@ public struct AboutSettingsTab: View {
         VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
             HStack {
                 Text("Updates")
-                    .font(OpsekTypography.titleSmall)
+                    .opsekFont(.titleSmall)
                     .foregroundStyle(OpsekColors.textPrimary)
                 Spacer()
                 Button("Check now") {
@@ -67,7 +67,7 @@ public struct AboutSettingsTab: View {
                 HStack(spacing: OpsekSpacing.sm) {
                     ProgressView().controlSize(.small)
                     Text("Checking…")
-                        .font(OpsekTypography.caption)
+                        .opsekFont(.caption)
                         .foregroundStyle(OpsekColors.textSecondary)
                 }
             }
@@ -77,12 +77,12 @@ public struct AboutSettingsTab: View {
                         Image(systemName: "arrow.down.circle.fill")
                             .foregroundStyle(OpsekColors.success)
                         Text("New version \(result.latest.version) available.")
-                            .font(OpsekTypography.bodyMedium)
+                            .opsekFont(.bodyMedium)
                             .foregroundStyle(OpsekColors.textPrimary)
                     }
                     if let notes = result.latest.notes, !notes.isEmpty {
                         Text(notes)
-                            .font(OpsekTypography.caption)
+                            .opsekFont(.caption)
                             .foregroundStyle(OpsekColors.textSecondary)
                             .lineLimit(6)
                             .fixedSize(horizontal: false, vertical: true)
@@ -118,18 +118,18 @@ public struct AboutSettingsTab: View {
                         Image(systemName: "checkmark.seal.fill")
                             .foregroundStyle(OpsekColors.success)
                         Text("You're up to date (\(result.latest.version)).")
-                            .font(OpsekTypography.bodyMedium)
+                            .opsekFont(.bodyMedium)
                             .foregroundStyle(OpsekColors.textSecondary)
                     }
                 }
             } else if !viewModel.isChecking {
                 Text("Click \"Check now\" to fetch the latest published release from GitHub.")
-                    .font(OpsekTypography.caption)
+                    .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.textMuted)
             }
             if let error = viewModel.lastError {
                 Text(error)
-                    .font(OpsekTypography.caption)
+                    .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.danger)
             }
         }
@@ -140,10 +140,10 @@ public struct AboutSettingsTab: View {
     private var auditCard: some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
             Text("Audited by")
-                .font(OpsekTypography.titleSmall)
+                .opsekFont(.titleSmall)
                 .foregroundStyle(OpsekColors.textPrimary)
             Text("The macOS hardening scripts have been independently reviewed by Sigma Prime and Coinspect. The audit PDFs ship in the repository root.")
-                .font(OpsekTypography.bodyMedium)
+                .opsekFont(.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)
         }
         .padding(OpsekSpacing.lg)
@@ -153,10 +153,10 @@ public struct AboutSettingsTab: View {
     private var privacyCard: some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
             Text("Privacy")
-                .font(OpsekTypography.titleSmall)
+                .opsekFont(.titleSmall)
                 .foregroundStyle(OpsekColors.textPrimary)
             Text("The app only contacts the network when you press Check now in this panel. It never sends telemetry. Hardening, audits and snapshot restore happen entirely on this machine.")
-                .font(OpsekTypography.bodyMedium)
+                .opsekFont(.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)
         }
         .padding(OpsekSpacing.lg)
@@ -169,10 +169,10 @@ public struct AboutSettingsTab: View {
                 OpsekMark(size: 32)
                 VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                     Text("Learn more about OPSEK")
-                        .font(OpsekTypography.titleSmall)
+                        .opsekFont(.titleSmall)
                         .foregroundStyle(OpsekColors.textPrimary)
                     Text("Visit opsek.io for the team behind OPSEK, the rationale for each hardening profile, and the latest research notes.")
-                        .font(OpsekTypography.bodyMedium)
+                        .opsekFont(.bodyMedium)
                         .foregroundStyle(OpsekColors.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -184,7 +184,7 @@ public struct AboutSettingsTab: View {
                 HStack(spacing: OpsekSpacing.xs) {
                     Image(systemName: "arrow.up.right.square")
                     Text("Open opsek.io")
-                        .font(OpsekTypography.labelMedium)
+                        .opsekFont(.labelMedium)
                 }
                 .foregroundStyle(.white)
                 .padding(.horizontal, OpsekSpacing.md)

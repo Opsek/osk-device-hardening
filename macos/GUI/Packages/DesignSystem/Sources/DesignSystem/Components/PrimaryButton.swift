@@ -29,10 +29,10 @@ public struct PrimaryButton: View {
             HStack(spacing: OpsekSpacing.sm) {
                 if let systemImage {
                     Image(systemName: systemImage)
-                        .font(OpsekTypography.iconSmall)
+                        .opsekFont(.iconSmall)
                 }
                 Text(title)
-                    .font(OpsekTypography.labelMedium)
+                    .opsekFont(.labelMedium)
             }
             .foregroundStyle(OpsekColors.textOnAccent)
             .padding(.horizontal, OpsekSpacing.lg)
@@ -78,10 +78,10 @@ public struct SecondaryButton: View {
             HStack(spacing: OpsekSpacing.sm) {
                 if let systemImage {
                     Image(systemName: systemImage)
-                        .font(OpsekTypography.iconSmall)
+                        .opsekFont(.iconSmall)
                 }
                 Text(title)
-                    .font(OpsekTypography.labelMedium)
+                    .opsekFont(.labelMedium)
             }
             .foregroundStyle(OpsekColors.textPrimary)
             .padding(.horizontal, OpsekSpacing.lg)

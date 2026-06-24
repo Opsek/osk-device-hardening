@@ -21,7 +21,7 @@ public struct StatusBadge: View {
             Image(systemName: iconName)
                 .font(.caption2)
             Text(text)
-                .font(OpsekTypography.labelSmall)
+                .opsekFont(.labelSmall)
         }
         .foregroundStyle(foreground)
         .padding(.horizontal, OpsekSpacing.sm)

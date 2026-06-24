@@ -46,9 +46,9 @@ public struct SettingsView: View {
                 .foregroundStyle(OpsekColors.danger)
             VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                 Text(String(localized: L.Settings.PersistError.title))
-                    .font(OpsekTypography.labelMedium)
+                    .opsekFont(.labelMedium)
                 Text(message)
-                    .font(OpsekTypography.caption)
+                    .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.textPrimary)
             }
             Spacer()

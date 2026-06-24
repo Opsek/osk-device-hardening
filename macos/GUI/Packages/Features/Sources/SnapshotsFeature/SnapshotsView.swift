@@ -28,7 +28,7 @@ public struct SnapshotsView: View {
                 }
                 if let msg = viewModel.purgeMessage {
                     Text(msg)
-                        .font(OpsekTypography.caption)
+                        .opsekFont(.caption)
                         .foregroundStyle(OpsekColors.textSecondary)
                         .padding(OpsekSpacing.sm)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -39,7 +39,7 @@ public struct SnapshotsView: View {
                 }
                 if let msg = viewModel.actionMessage {
                     Text(msg)
-                        .font(OpsekTypography.caption)
+                        .opsekFont(.caption)
                         .foregroundStyle(OpsekColors.textSecondary)
                         .padding(OpsekSpacing.sm)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -111,10 +111,10 @@ public struct SnapshotsView: View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                 Text("Snapshots")
-                    .font(OpsekTypography.titleLarge)
+                    .opsekFont(.titleLarge)
                     .foregroundStyle(OpsekColors.textPrimary)
                 Text("\(viewModel.snapshots.count) snapshot\(viewModel.snapshots.count == 1 ? "" : "s") at /var/backups/macos_hardening/")
-                    .font(OpsekTypography.bodyMedium)
+                    .opsekFont(.bodyMedium)
                     .foregroundStyle(OpsekColors.textSecondary)
             }
             Spacer()
@@ -123,7 +123,7 @@ public struct SnapshotsView: View {
                     Task { await viewModel.createSnapshotNow() }
                 } label: {
                     Label(viewModel.isCreatingSnapshot ? "Creating…" : "Create", systemImage: "plus.circle")
-                        .font(OpsekTypography.labelMedium)
+                        .opsekFont(.labelMedium)
                         .lineLimit(1)
                         .fixedSize()
                 }
@@ -142,7 +142,7 @@ public struct SnapshotsView: View {
                     Task { await viewModel.refresh() }
                 } label: {
                     Label("Refresh", systemImage: "arrow.clockwise")
-                        .font(OpsekTypography.labelMedium)
+                        .opsekFont(.labelMedium)
                         .lineLimit(1)
                         .fixedSize()
                 }
@@ -160,7 +160,7 @@ public struct SnapshotsView: View {
                     showingPurgeConfirm = true
                 } label: {
                     Label("Purge old", systemImage: "trash")
-                        .font(OpsekTypography.labelMedium)
+                        .opsekFont(.labelMedium)
                         .lineLimit(1)
                         .fixedSize()
                 }
@@ -189,10 +189,10 @@ public struct SnapshotsView: View {
                 .foregroundStyle(OpsekColors.accent)
             VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                 Text("How snapshots work")
-                    .font(OpsekTypography.labelMedium)
+                    .opsekFont(.labelMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
                 Text("A snapshot is taken automatically just before every Apply, unless you skip the backup in the modal. You can also use Create snapshot to save a restore point of your current settings without applying anything. Each snapshot includes a one-click rollback script, and you can restore or delete any snapshot from this view at any time.")
-                    .font(OpsekTypography.bodyMedium)
+                    .opsekFont(.bodyMedium)
                     .foregroundStyle(OpsekColors.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -211,16 +211,16 @@ public struct SnapshotsView: View {
                 .font(.title)
                 .foregroundStyle(OpsekColors.textMuted)
             Text("No snapshots yet")
-                .font(OpsekTypography.titleSmall)
+                .opsekFont(.titleSmall)
                 .foregroundStyle(OpsekColors.textPrimary)
             Text("Apply a profile from the Dashboard, or pick individual modules from the Modules tab, to create your first snapshot.")
-                .font(OpsekTypography.bodyMedium)
+                .opsekFont(.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 480)
             if let err = viewModel.loadError {
                 Text(err)
-                    .font(OpsekTypography.caption)
+                    .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.danger)
             }
         }
@@ -249,7 +249,7 @@ public struct SnapshotsView: View {
         VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
             HStack {
                 Text(viewModel.isRestoring ? "Restore in progress" : "Restore result")
-                    .font(OpsekTypography.titleSmall)
+                    .opsekFont(.titleSmall)
                     .foregroundStyle(OpsekColors.textPrimary)
                 if viewModel.isRestoring {
                     ProgressView().controlSize(.small).padding(.leading, OpsekSpacing.xs)
@@ -267,7 +267,7 @@ public struct SnapshotsView: View {
             }
             if let error = viewModel.restoreError {
                 Text(error)
-                    .font(OpsekTypography.caption)
+                    .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.danger)
             }
         }

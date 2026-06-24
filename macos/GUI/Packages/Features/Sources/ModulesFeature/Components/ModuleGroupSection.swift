@@ -38,11 +38,11 @@ struct ModuleGroupSection: View {
             Image(systemName: group.systemImage)
                 .foregroundStyle(OpsekColors.accent)
             Text(group.displayName)
-                .font(OpsekTypography.titleSmall)
+                .opsekFont(.titleSmall)
                 .foregroundStyle(OpsekColors.textPrimary)
             Spacer()
             Text("\(selectedCount) / \(modules.count) selected")
-                .font(OpsekTypography.caption)
+                .opsekFont(.caption)
                 .foregroundStyle(OpsekColors.textMuted)
                 .monospacedDigit()
         }

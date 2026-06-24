@@ -48,10 +48,10 @@ public struct LockedFeatureSheet: View {
             }
             VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                 Text(title)
-                    .font(OpsekTypography.titleMedium)
+                    .opsekFont(.titleMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
                 Text("This action is unavailable until the requirements below are met.")
-                    .font(OpsekTypography.bodyMedium)
+                    .opsekFont(.bodyMedium)
                     .foregroundStyle(OpsekColors.textSecondary)
             }
         }
@@ -60,19 +60,19 @@ public struct LockedFeatureSheet: View {
     private func remediationBlock(_ remediation: PermissionRemediation) -> some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
             Text(remediation.title)
-                .font(OpsekTypography.titleSmall)
+                .opsekFont(.titleSmall)
                 .foregroundStyle(OpsekColors.textPrimary)
             Text(remediation.explanation)
-                .font(OpsekTypography.bodyMedium)
+                .opsekFont(.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)
             VStack(alignment: .leading, spacing: OpsekSpacing.xs) {
                 ForEach(Array(remediation.steps.enumerated()), id: \.offset) { index, step in
                     HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.sm) {
                         Text("\(index + 1).")
-                            .font(OpsekTypography.labelMedium)
+                            .opsekFont(.labelMedium)
                             .foregroundStyle(OpsekColors.accent)
                         Text(step)
-                            .font(OpsekTypography.bodyMedium)
+                            .opsekFont(.bodyMedium)
                             .foregroundStyle(OpsekColors.textPrimary)
                     }
                 }

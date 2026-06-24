@@ -15,20 +15,20 @@ struct SnapshotRow: View {
                 .accessibilityLabel(Text(snapshot.isRestorable ? "Restorable snapshot" : "Not restorable, no rollback script"))
             VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                 Text(displayDate)
-                    .font(OpsekTypography.labelMedium)
+                    .opsekFont(.labelMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
                 Text(snapshot.id.lastPathComponent)
-                    .font(OpsekTypography.caption)
+                    .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.textMuted)
                 HStack(spacing: OpsekSpacing.md) {
                     if detailsAvailable {
                         Label("\(snapshot.fileCount) change\(snapshot.fileCount == 1 ? "" : "s")", systemImage: "slider.horizontal.3")
                             .labelStyle(.titleAndIcon)
-                            .font(OpsekTypography.caption)
+                            .opsekFont(.caption)
                             .foregroundStyle(OpsekColors.textSecondary)
                         Label(formattedSize, systemImage: "internaldrive")
                             .labelStyle(.titleAndIcon)
-                            .font(OpsekTypography.caption)
+                            .opsekFont(.caption)
                             .foregroundStyle(OpsekColors.textSecondary)
                     } else {
                         // Older snapshots have no readable metadata and the
@@ -36,7 +36,7 @@ struct SnapshotRow: View {
                         // their contents. Say so plainly instead of "0 changes".
                         Label("Details unavailable", systemImage: "questionmark.circle")
                             .labelStyle(.titleAndIcon)
-                            .font(OpsekTypography.caption)
+                            .opsekFont(.caption)
                             .foregroundStyle(OpsekColors.textMuted)
                     }
                     if !snapshot.isRestorable {
@@ -47,7 +47,7 @@ struct SnapshotRow: View {
             Spacer()
             Button(action: onRestore) {
                 Text("Restore…")
-                    .font(OpsekTypography.labelMedium)
+                    .opsekFont(.labelMedium)
                     .foregroundStyle(snapshot.isRestorable ? OpsekColors.textOnAccent : OpsekColors.textMuted)
                     .padding(.horizontal, OpsekSpacing.md)
                     .padding(.vertical, OpsekSpacing.sm)
@@ -65,7 +65,7 @@ struct SnapshotRow: View {
 
             Button(action: onDelete) {
                 Image(systemName: "trash")
-                    .font(OpsekTypography.labelMedium)
+                    .opsekFont(.labelMedium)
                     .foregroundStyle(OpsekColors.danger)
                     .padding(.horizontal, OpsekSpacing.sm)
                     .padding(.vertical, OpsekSpacing.sm)

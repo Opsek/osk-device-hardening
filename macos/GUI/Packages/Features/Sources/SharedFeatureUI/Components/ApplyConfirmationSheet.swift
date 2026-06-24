@@ -40,21 +40,21 @@ public struct ApplyConfirmationSheet: View {
                     .foregroundStyle(OpsekColors.accent)
                     .accessibilityHidden(true)
                 Text(context.title)
-                    .font(OpsekTypography.titleMedium)
+                    .opsekFont(.titleMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
             }
 
             Text("Create a snapshot before applying? A snapshot lets you roll back to the current state from the Snapshots view if something breaks.")
-                .font(OpsekTypography.bodyMedium)
+                .opsekFont(.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
             VStack(alignment: .leading, spacing: OpsekSpacing.xs) {
                 Text("Snapshot would be created at:")
-                    .font(OpsekTypography.caption)
+                    .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.textMuted)
                 Text(context.plannedSnapshotPath.path)
-                    .font(OpsekTypography.mono)
+                    .opsekFont(.mono)
                     .foregroundStyle(OpsekColors.textPrimary)
                     .padding(OpsekSpacing.sm)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -67,7 +67,7 @@ public struct ApplyConfirmationSheet: View {
 
             Toggle(isOn: $dontAskAgain) {
                 Text("Don't ask again")
-                    .font(OpsekTypography.bodyMedium)
+                    .opsekFont(.bodyMedium)
                     .foregroundStyle(OpsekColors.textSecondary)
             }
             .toggleStyle(.checkbox)
@@ -94,7 +94,7 @@ public struct ApplyConfirmationSheet: View {
                     onChoice(.createSnapshot, dontAskAgain)
                 } label: {
                     Text("Create snapshot")
-                        .font(OpsekTypography.labelMedium)
+                        .opsekFont(.labelMedium)
                         .foregroundStyle(OpsekColors.textOnAccent)
                         .padding(.horizontal, OpsekSpacing.lg)
                         .padding(.vertical, OpsekSpacing.md)

@@ -66,9 +66,11 @@ public enum OpsekColors {
         dark:  hex(0xCDCDCD)        // opsek.io muted light grey
     )
 
+    // Darkened (light) / lightened (dark) from the original 0x6B7280 / 0x7E8689
+    // so even small caption text clears WCAG AA (>=4.5:1) on its surfaces.
     public static let textMuted = Color(
-        light: hex(0x6B7280),
-        dark:  hex(0x7E8689)
+        light: hex(0x4F5765),
+        dark:  hex(0x9BA4A8)
     )
 
     // MARK: - Borders & dividers
@@ -152,6 +154,13 @@ public enum OpsekColors {
         light: hex(0x2960A8),
         dark:  hex(0x5E94D0)
     )
+
+    // MARK: - Scrim
+    //
+    // Dimming layer behind blocking overlays. A brand-tinted near-black, not
+    // pure #000 (CLAUDE.md bans pure black/white). Apply opacity at the call
+    // site. Mode-independent: a scrim is meant to read as "dark" in both themes.
+    public static let scrim = hex(0x0B0D0E)
 }
 
 // MARK: - Color helpers

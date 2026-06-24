@@ -17,7 +17,7 @@ public struct BehaviorSettingsTab: View {
                     VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                         Text(String(localized: L.Settings.Behavior.Backup.askToggle))
                         Text(String(localized: L.Settings.Behavior.Backup.askToggleHelp))
-                            .font(OpsekTypography.caption)
+                            .opsekFont(.caption)
                             .foregroundStyle(OpsekColors.textSecondary)
                     }
                 }

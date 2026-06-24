@@ -132,7 +132,7 @@ public struct LockedFeatureDefaultLabel: View {
                 Image(systemName: systemImage)
             }
             Text(title)
-                .font(OpsekTypography.labelMedium)
+                .opsekFont(.labelMedium)
         }
         .foregroundStyle(OpsekColors.textPrimary)
         .padding(.horizontal, OpsekSpacing.lg)

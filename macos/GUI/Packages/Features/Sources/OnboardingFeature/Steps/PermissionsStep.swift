@@ -15,7 +15,7 @@ struct PermissionsStep: View {
                     subtitle: "No data is being sent online or shared. Permissions are required to read your system logs and apply the hardening commands locally."
                 )
                 Text("Should take about a minute.")
-                    .font(OpsekTypography.caption)
+                    .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.textMuted)
             }
 
@@ -23,7 +23,7 @@ struct PermissionsStep: View {
                 Spacer()
                 Button(action: onRefresh) {
                     Label("Re-check permissions", systemImage: "arrow.clockwise")
-                        .font(OpsekTypography.labelMedium)
+                        .opsekFont(.labelMedium)
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(OpsekColors.accent)
@@ -54,10 +54,10 @@ struct PermissionsStep: View {
                 .accessibilityLabel(Text(status.isGranted ? "Granted" : "Not granted"))
             VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                 Text(req.label)
-                    .font(OpsekTypography.labelMedium)
+                    .opsekFont(.labelMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
                 Text(req.description)
-                    .font(OpsekTypography.caption)
+                    .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.textSecondary)
             }
             Spacer()
@@ -102,10 +102,10 @@ private extension PermissionRequirement {
 func stepHeader(title: String, subtitle: String) -> some View {
     VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
         Text(title)
-            .font(OpsekTypography.titleMedium)
+            .opsekFont(.titleMedium)
             .foregroundStyle(OpsekColors.textPrimary)
         Text(subtitle)
-            .font(OpsekTypography.bodyMedium)
+            .opsekFont(.bodyMedium)
             .foregroundStyle(OpsekColors.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
     }
