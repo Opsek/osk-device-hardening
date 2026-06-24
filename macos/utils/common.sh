@@ -307,11 +307,16 @@ apply_profile() {
         *) error "Unknown profile: $profile"; return 1 ;;
     esac
     
+    # Capture the pre-Apply state of system toggles into the revert journal
+    # before any hardening runs, so Restore can put them back. No-op in dry-run.
+    snapshot_system_state "$profile"
+
     # Execute each function from normalized array
     while IFS= read -r line; do
         profile_array+=("$line")
     done <<< "$profile_functions"
     
+    local apply_failures=0
     for rawfunc in "${profile_array[@]}"; do
         func="$(_trim "$rawfunc")"
         [[ -z "$func" ]] && continue
@@ -322,13 +327,24 @@ apply_profile() {
                 success "✓ $func completed"
             else
                 warn "✗ $func failed"
+                apply_failures=$((apply_failures + 1))
             fi
         else
             warn "Function not found: $func - skipping"
         fi
     done
-    
+
     success "Profile applied: $profile"
+
+    # Machine-checkable outcome the GUI gates on, so a half-applied run is never
+    # reported as a clean success. Per-function failures are warnings above (a
+    # control unsupported on this macOS build is expected), but the count is
+    # surfaced here so the Swift side can tell clean from partial.
+    if [[ "$apply_failures" -eq 0 ]]; then
+        echo "OPSEK_APPLY_OK"
+    else
+        echo "OPSEK_APPLY_FAILED failures=$apply_failures"
+    fi
 }
 
 # Clean up old backups
@@ -352,6 +368,7 @@ init_environment() {
     readonly TIMESTAMP="$(date +%Y%m%d_%H%M%S)"
     readonly HOSTNAME="$(hostname -s)"
     readonly CURRENT_BACKUP="$BACKUP_ROOT/backup_$TIMESTAMP"
+    readonly REVERT_JOURNAL="$CURRENT_BACKUP/revert_state.sh"
     readonly LOGFILE="$LOG_ROOT/macos_hardening_$TIMESTAMP.log"
     
     # Create necessary directories
@@ -367,6 +384,10 @@ init_environment() {
 
         execute "chmod 700 '$CURRENT_BACKUP'"
         execute "chmod 600 '$LOGFILE'"
+
+        # Start the revert journal inside the snapshot dir so toggle captures
+        # have somewhere to record (see snapshot_system_state in utils/backup.sh).
+        init_revert_journal
     fi
     
     # Load modules

@@ -49,6 +49,22 @@ public final class DefaultHardeningService: HardeningApplying {
         }
     }
 
+    public func createSnapshot() async throws {
+        guard let mainScript = scriptLocator.locateMainScript() else {
+            throw HardeningError.scriptUnavailable
+        }
+        let invocation = ScriptInvocation(
+            executable: mainScript,
+            arguments: ["--snapshot-only", "--yes"],
+            workingDirectory: mainScript.deletingLastPathComponent(),
+            elevated: true
+        )
+        let result = try await shell.run(invocation)
+        guard result.exitCode == 0 else {
+            throw HardeningError.applyFailed(exitCode: result.exitCode)
+        }
+    }
+
     public func applyCustom(_ request: CustomHardeningRequest) -> AsyncThrowingStream<ScriptOutputChunk, Error> {
         let invocation: ScriptInvocation
         let wrapperToCleanup: URL?

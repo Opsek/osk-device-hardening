@@ -69,10 +69,13 @@ public final class DefaultBackupService: BackupServicing {
 
         logger.info("Restoring snapshot \(snapshot.id.path) via \(rollback.path)")
 
+        // Do NOT set the working directory to the snapshot dir: it is 700
+        // root-owned, so the non-root GUI process cannot chdir into it and the
+        // launch fails with ShellExecutionError.launchFailed. The rollback script
+        // resolves its own directory via BASH_SOURCE, so the cwd is irrelevant.
         let invocation = ScriptInvocation(
             executable: URL(fileURLWithPath: "/bin/bash"),
             arguments: [rollback.path],
-            workingDirectory: snapshot.id,
             elevated: true
         )
 
@@ -103,10 +106,12 @@ public final class DefaultBackupService: BackupServicing {
 
             self.logger.info("Restoring snapshot \(snapshot.id.path) (stream) via \(rollback.path)")
 
+            // No working directory: the snapshot dir is 700 root-owned and the
+            // non-root GUI cannot chdir into it (that was the silent
+            // launchFailed). The rollback finds its own dir via BASH_SOURCE.
             let invocation = ScriptInvocation(
                 executable: URL(fileURLWithPath: "/bin/bash"),
                 arguments: [rollback.path],
-                workingDirectory: snapshot.id,
                 elevated: true
             )
 
@@ -183,6 +188,37 @@ public final class DefaultBackupService: BackupServicing {
         }
 
         return acceptable
+    }
+
+    public func deleteSnapshot(_ snapshot: Snapshot) async throws {
+        // Same safety contract as the age-based purge: only ever rm a path that
+        // standardizes to something strictly under the backup root.
+        let acceptable = Self.acceptablePurgeCandidates(
+            snapshots: [snapshot.id],
+            under: backupRoot,
+            log: { [logger] path in
+                logger.warning("Refusing to delete snapshot outside backup root: \(path)")
+            }
+        )
+        guard let target = acceptable.first else {
+            throw BackupError.purgeFailed(message: "Snapshot is not under the backup root.")
+        }
+
+        let invocation = ScriptInvocation(
+            executable: URL(fileURLWithPath: "/bin/rm"),
+            arguments: ["-rf", "--", target.path, target.path + ".meta"],
+            elevated: true
+        )
+        do {
+            let result = try await shell.run(invocation)
+            guard result.exitCode == 0 else {
+                throw BackupError.purgeFailed(message: "rm exited \(result.exitCode): \(result.stderr)")
+            }
+        } catch let error as BackupError {
+            throw error
+        } catch {
+            throw BackupError.purgeFailed(message: error.localizedDescription)
+        }
     }
 
     // MARK: - Safety filters

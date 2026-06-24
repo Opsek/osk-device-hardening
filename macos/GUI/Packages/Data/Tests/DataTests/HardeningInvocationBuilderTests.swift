@@ -9,35 +9,35 @@ final class HardeningInvocationBuilderTests: XCTestCase {
         let args = HardeningInvocationBuilder.arguments(
             for: HardeningRequest(profile: .recommended)
         )
-        XCTAssertEqual(args, ["--yes"])
+        XCTAssertEqual(args, ["--yes", "--checks"])
     }
 
     func testParanoidAddsFlag() {
         let args = HardeningInvocationBuilder.arguments(
             for: HardeningRequest(profile: .paranoid)
         )
-        XCTAssertEqual(args, ["--yes", "--paranoid"])
+        XCTAssertEqual(args, ["--yes", "--checks", "--paranoid"])
     }
 
     func testLockdownToggleAdded() {
         let args = HardeningInvocationBuilder.arguments(
             for: HardeningRequest(profile: .recommended, lockdown: true)
         )
-        XCTAssertEqual(args, ["--yes", "--lockdown"])
+        XCTAssertEqual(args, ["--yes", "--checks", "--lockdown"])
     }
 
     func testDryRunAdded() {
         let args = HardeningInvocationBuilder.arguments(
             for: HardeningRequest(profile: .paranoid, dryRun: true)
         )
-        XCTAssertEqual(args, ["--yes", "--paranoid", "--dry-run"])
+        XCTAssertEqual(args, ["--yes", "--checks", "--paranoid", "--dry-run"])
     }
 
     func testFullCombo() {
         let args = HardeningInvocationBuilder.arguments(
             for: HardeningRequest(profile: .paranoid, lockdown: true, dryRun: true)
         )
-        XCTAssertEqual(args, ["--yes", "--paranoid", "--lockdown", "--dry-run"])
+        XCTAssertEqual(args, ["--yes", "--checks", "--paranoid", "--lockdown", "--dry-run"])
     }
 
     // MARK: - wrapper rendering
@@ -128,5 +128,35 @@ final class HardeningInvocationBuilderTests: XCTestCase {
             )
         )
         XCTAssertTrue(wrapper.contains("'/path with spaces/macos'"))
+    }
+
+    func testCustomWrapperWithSnapshotCapturesStateAndGeneratesRollback() {
+        let wrapper = HardeningInvocationBuilder.renderCustomModulesWrapper(
+            scriptTreeRoot: URL(fileURLWithPath: "/opt/ossec/macos"),
+            request: CustomHardeningRequest(
+                selectedFunctionIDs: ["enable_firewall"],
+                backup: .createSnapshot,
+                dryRun: false
+            )
+        )
+        // A snapshotting custom run must capture toggle state and write the
+        // rollback + metadata so it is restorable from the Snapshots tab.
+        XCTAssertTrue(wrapper.contains("BACKUP_ENABLED=true"))
+        XCTAssertTrue(wrapper.contains("snapshot_system_state"))
+        XCTAssertTrue(wrapper.contains("generate_rollback_script"))
+        XCTAssertTrue(wrapper.contains("write_snapshot_metadata"))
+    }
+
+    func testCustomWrapperWithSkipBackupDisablesSnapshotFlag() {
+        let wrapper = HardeningInvocationBuilder.renderCustomModulesWrapper(
+            scriptTreeRoot: URL(fileURLWithPath: "/opt/ossec/macos"),
+            request: CustomHardeningRequest(
+                selectedFunctionIDs: ["enable_firewall"],
+                backup: .skipSnapshot,
+                dryRun: false
+            )
+        )
+        // The rollback/capture calls are gated behind this flag at runtime.
+        XCTAssertTrue(wrapper.contains("BACKUP_ENABLED=false"))
     }
 }

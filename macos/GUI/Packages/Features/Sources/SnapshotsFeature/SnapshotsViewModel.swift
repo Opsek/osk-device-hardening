@@ -23,11 +23,16 @@ public final class SnapshotsViewModel: ObservableObject {
     @Published public private(set) var isPurging: Bool = false
     @Published public private(set) var purgeMessage: String?
 
+    @Published public private(set) var isCreatingSnapshot: Bool = false
+    @Published public private(set) var actionMessage: String?
+
     @Published public private(set) var settings: AppSettings = .default
 
     private let listSnapshots: ListSnapshotsUseCase
     private let restoreSnapshot: RestoreSnapshotUseCase
     private let purgeOldSnapshots: PurgeOldSnapshotsUseCase
+    private let deleteSnapshotUseCase: DeleteSnapshotUseCase
+    private let createSnapshotUseCase: CreateSnapshotUseCase
     private let settingsStore: SettingsStoring
 
     private var settingsTask: Task<Void, Never>?
@@ -36,11 +41,15 @@ public final class SnapshotsViewModel: ObservableObject {
         listSnapshots: ListSnapshotsUseCase,
         restoreSnapshot: RestoreSnapshotUseCase,
         purgeOldSnapshots: PurgeOldSnapshotsUseCase,
+        deleteSnapshot: DeleteSnapshotUseCase,
+        createSnapshot: CreateSnapshotUseCase,
         settingsStore: SettingsStoring
     ) {
         self.listSnapshots = listSnapshots
         self.restoreSnapshot = restoreSnapshot
         self.purgeOldSnapshots = purgeOldSnapshots
+        self.deleteSnapshotUseCase = deleteSnapshot
+        self.createSnapshotUseCase = createSnapshot
         self.settingsStore = settingsStore
         startObservingSettings()
     }
@@ -93,6 +102,17 @@ public final class SnapshotsViewModel: ObservableObject {
             if logBuffer.finalize() {
                 restoreLog = logBuffer.lines
             }
+            // The rollback prints a definitive sentinel as its last line. The
+            // streaming shell path cannot see the process exit code, so without
+            // this a crashed or cancelled rollback would look like success.
+            let transcript = restoreLog.map(\.text).joined(separator: "\n")
+            if transcript.contains("OPSEK_ROLLBACK_FAILED") {
+                restoreError = "Restore reported a failure. Review the log below and try again."
+            } else if transcript.contains("OPSEK_ROLLBACK_PARTIAL") {
+                restoreError = "Restore finished, but some files could not be put back. Review the log below to see which."
+            } else if !transcript.contains("OPSEK_ROLLBACK_OK") {
+                restoreError = "Restore did not confirm completion. The rollback may not have finished. Review the log below."
+            }
             await refresh()
         } catch {
             if logBuffer.finalize() {
@@ -118,6 +138,33 @@ public final class SnapshotsViewModel: ObservableObject {
             await refresh()
         } catch {
             purgeMessage = error.localizedDescription
+        }
+    }
+
+    // MARK: - Delete a single snapshot
+
+    public func delete(_ snapshot: Snapshot) async {
+        actionMessage = nil
+        do {
+            try await deleteSnapshotUseCase(snapshot)
+            await refresh()
+        } catch {
+            actionMessage = error.localizedDescription
+        }
+    }
+
+    // MARK: - Create a standalone restore point
+
+    public func createSnapshotNow() async {
+        isCreatingSnapshot = true
+        actionMessage = nil
+        defer { isCreatingSnapshot = false }
+        do {
+            try await createSnapshotUseCase()
+            actionMessage = "Restore point created from your current settings."
+            await refresh()
+        } catch {
+            actionMessage = error.localizedDescription
         }
     }
 

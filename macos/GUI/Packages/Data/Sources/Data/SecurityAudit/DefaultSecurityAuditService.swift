@@ -49,7 +49,7 @@ public final class DefaultSecurityAuditService: SecurityAuditing {
         // least one structured row. If it did, the run produced useful data
         // and we surface it. Only treat the run as a hard failure when there
         // is genuinely nothing to show.
-        let summary = ChecksOutputParser.parse(result.stdout + "\n" + result.stderr)
+        let summary = parseSummary(from: result.stdout + "\n" + result.stderr)
 
         if summary.isEmpty && result.exitCode != 0 {
             let combined = (result.stderr.isEmpty ? result.stdout : result.stderr)
@@ -64,5 +64,27 @@ public final class DefaultSecurityAuditService: SecurityAuditing {
         }
 
         return summary
+    }
+
+    /// Parses raw `main.sh` output into a summary. When the output contains the
+    /// `OPSEK_CHECKS_BEGIN`/`OPSEK_CHECKS_END` markers (an Apply run with
+    /// `--checks` interleaves apply-log lines with the check rows), only the text
+    /// between them is parsed so apply-log `[SUCCESS]/[INFO]/[WARN]` lines do not
+    /// pollute the results. Without markers the whole text is parsed (unchanged
+    /// behavior for older script output).
+    public func parseSummary(from rawOutput: String) -> SecurityAuditSummary {
+        let checksText = Self.sliceChecksSection(from: rawOutput)
+        return ChecksOutputParser.parse(checksText)
+    }
+
+    static func sliceChecksSection(from raw: String) -> String {
+        guard let beginRange = raw.range(of: "OPSEK_CHECKS_BEGIN") else {
+            return raw
+        }
+        let afterBegin = raw[beginRange.upperBound...]
+        if let endRange = afterBegin.range(of: "OPSEK_CHECKS_END") {
+            return String(afterBegin[..<endRange.lowerBound])
+        }
+        return String(afterBegin)
     }
 }

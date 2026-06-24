@@ -338,7 +338,7 @@ public struct DashboardView: View {
                     .foregroundStyle(OpsekColors.textPrimary)
                 Spacer()
             }
-            if viewModel.isApplying, let progress = viewModel.applyProgress {
+            if viewModel.isApplying, let progress = viewModel.applyProgress, progress > 0 {
                 VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                     ProgressView(value: progress)
                         .tint(OpsekColors.accent)
@@ -353,11 +353,27 @@ public struct DashboardView: View {
                 .accessibilityLabel(Text("Hardening progress"))
                 .accessibilityValue(Text("\(Int(progress * 100)) percent"))
             } else if viewModel.isApplying {
-                ProgressView().controlSize(.small)
+                // macOS runs the privileged step through one elevated process that
+                // returns its output only when it finishes, so there is no live
+                // percentage until the end. Show an animated indeterminate bar and
+                // say so, rather than a bar frozen at zero that looks stuck.
+                VStack(alignment: .leading, spacing: OpsekSpacing.xs) {
+                    HStack(spacing: OpsekSpacing.sm) {
+                        ProgressView().controlSize(.small)
+                        Text("Applying hardening. This can take up to a minute.")
+                            .font(OpsekTypography.caption)
+                            .foregroundStyle(OpsekColors.textSecondary)
+                    }
+                    ProgressView()
+                        .progressViewStyle(.linear)
+                        .tint(OpsekColors.accent)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Applying hardening, please wait"))
             }
             LiveLogView(
                 lines: viewModel.applyLog.isEmpty
-                    ? [LogLine(id: 0, text: "Waiting for output…", kind: .plain)]
+                    ? [LogLine(id: 0, text: viewModel.isApplying ? "Working. The full log appears here when the run finishes." : "Waiting for output…", kind: .plain)]
                     : viewModel.applyLog,
                 isStreaming: viewModel.isApplying
             )

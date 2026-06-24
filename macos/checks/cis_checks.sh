@@ -50,20 +50,32 @@ cis_check_firewall_hardening() {
         return 0
     fi
 
+    # Stealth mode only matters while the firewall is on: macOS keeps the stealth
+    # preference set even after the firewall is turned off, which made this report
+    # a false pass. Gate it on the firewall actually being enabled.
+    local fw_on=false
+    if "$fw" --getglobalstate 2>/dev/null | grep -Eqi "firewall is enabled|blocking all non-essential|set to block all"; then
+        fw_on=true
+    fi
+
     # Modern: "stealth mode is on"; legacy: "Stealth mode enabled".
-    if "$fw" --getstealthmode 2>/dev/null | grep -Eqi "stealth mode is on|stealth mode enabled"; then
+    if [[ "$fw_on" == true ]] && "$fw" --getstealthmode 2>/dev/null | grep -Eqi "stealth mode is on|stealth mode enabled"; then
         success "✓ CIS 2.7.2 - Firewall stealth mode is enabled"
+    elif [[ "$fw_on" != true ]]; then
+        warn "✗ CIS 2.7.2 - Firewall stealth mode is off (the firewall itself is disabled)"
+        issues=$((issues+1))
     else
         warn "✗ CIS 2.7.2 - Firewall stealth mode is not enabled"
         issues=$((issues+1))
     fi
 
-    # Optional, paranoid-only control (it breaks AirDrop and sharing), so when
-    # off we report info rather than a warning.
+    # Block-all is an optional, Paranoid-only control because it breaks AirDrop,
+    # printer and file sharing. Off is the intended state for the Recommended
+    # profile, so report it as info (neutral), never a failure.
     if "$fw" --getblockall 2>/dev/null | grep -Eqi "blocking all non-essential|set to block all"; then
         success "✓ CIS 2.7.3 - Firewall blocks all incoming connections"
     else
-        info "→ CIS 2.7.3 - Firewall block-all-incoming is off (optional, enabled by the paranoid profile)"
+        info "→ CIS 2.7.3 - Block all incoming is off (intended for Recommended; the Paranoid profile turns it on)"
     fi
 
     return $issues
@@ -87,8 +99,13 @@ cis_check_software_updates() {
         success "✓ CIS 1.1 - No pending software updates"
         return 0
     else
-        warn "✗ CIS 1.1 - $pending pending software update(s) not installed"
-        return 1
+        # Informational, not scored: a detected pending update is real system
+        # state that a snapshot restore cannot undo (you cannot un-detect an
+        # available update), so counting it against the score would make the
+        # score fail to return to baseline after a restore. The user still sees
+        # it and can install from System Settings.
+        info "→ CIS 1.1 - $pending pending software update(s) available; install from System Settings (not counted in the score)"
+        return 0
     fi
 }
 
@@ -192,12 +209,16 @@ cis_check_remote_services() {
     
     local issues=0
     
-    # Check SSH
-    if systemsetup -getremotelogin | grep -q "Remote Login: Off"; then
-        success "✓ CIS 2.4.5 - SSH is disabled"
-    else
+    # Check SSH (remote login). systemsetup -getremotelogin needs Full Disk
+    # Access and fails under the GUI's root-without-FDA context (it returns an
+    # admin error, which the old grep read as "SSH enabled", a false warning that
+    # made the score flicker). The sshd launchd job state is readable without FDA
+    # and reflects the same on/off.
+    if launchctl print system/com.openssh.sshd >/dev/null 2>&1; then
         warn "✗ CIS 2.4.5 - SSH is enabled"
         issues=$((issues+1))
+    else
+        success "✓ CIS 2.4.5 - SSH is disabled"
     fi
     
     # Check Screen Sharing
@@ -208,12 +229,19 @@ cis_check_remote_services() {
         issues=$((issues+1))
     fi
     
-    # Check Remote Apple Events
-    if systemsetup -getremoteappleevents | grep -q "Remote Apple Events: Off"; then
-        success "✓ CIS 2.4.1 - Remote Apple Events disabled"
-    else
+    # Check Remote Apple Events. Capture stderr too and branch explicitly: any
+    # output that is neither "On" nor "Off" (a systemsetup error, or the feature
+    # being absent on newer Mac models) is reported as not-applicable rather than
+    # a false "enabled".
+    local rae
+    rae="$(systemsetup -getremoteappleevents 2>&1)"
+    if echo "$rae" | grep -qi "remote apple events: on"; then
         warn "✗ CIS 2.4.1 - Remote Apple Events enabled"
         issues=$((issues+1))
+    elif echo "$rae" | grep -qi "remote apple events: off"; then
+        success "✓ CIS 2.4.1 - Remote Apple Events disabled"
+    else
+        info "→ CIS 2.4.1 - Remote Apple Events state unavailable (often not present on newer Macs)"
     fi
     
     return $issues

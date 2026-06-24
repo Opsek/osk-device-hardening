@@ -186,8 +186,23 @@ public final class DashboardViewModel: ObservableObject {
                 updateApplyProgress()
             }
             if applyTotal > 0 { applyProgress = 1 }
-            await refreshAudit()
-            presentCompletion(profile: request.profile, dryRun: request.dryRun, backup: request.backup)
+            // Refresh the score from THIS run's output: the Apply ran with
+            // `--checks`, so the checks already executed in the same elevated
+            // process. Parsing that output avoids a second elevated audit (and
+            // thus a second password prompt).
+            let transcript = logBuffer.lines.map(\.text).joined(separator: "\n")
+            auditError = nil
+            auditOutput = runAudit.parse(transcript)
+            // The script prints a machine-checkable outcome. Without it a
+            // half-applied run (some steps failed) would be reported as a clean
+            // success. Dry-run still prints OPSEK_APPLY_OK (its steps are no-ops).
+            let appliedPartially = transcript.contains("OPSEK_APPLY_FAILED")
+            presentCompletion(
+                profile: request.profile,
+                dryRun: request.dryRun,
+                backup: request.backup,
+                partial: appliedPartially
+            )
         } catch {
             if logBuffer.finalize() {
                 applyLog = logBuffer.lines
@@ -202,17 +217,31 @@ public final class DashboardViewModel: ObservableObject {
         applyProgress = HardeningProgress.fraction(done: applyDone, total: applyTotal)
     }
 
-    private func presentCompletion(profile: ScriptProfile, dryRun: Bool, backup: BackupBehavior) {
+    private func presentCompletion(profile: ScriptProfile, dryRun: Bool, backup: BackupBehavior, partial: Bool = false) {
         let name = profile == .paranoid ? "Paranoid Mode" : "Recommended"
         if dryRun {
             completionTitle = "Preview complete"
             completionMessage = "Previewed \(name). No changes were made to your Mac."
+        } else if partial {
+            // Some steps did not apply (often a control unsupported on this macOS
+            // build). Be honest rather than reporting a clean success.
+            let snapshotNote = backup == .createSnapshot
+                ? " A snapshot was saved, so you can restore anytime from the Snapshots tab."
+                : ""
+            completionTitle = "Hardening finished with warnings"
+            completionMessage = "\(name) was applied, but some steps could not be completed. Open the log to see which.\(snapshotNote)"
         } else {
             let snapshotNote = backup == .createSnapshot
                 ? " A snapshot was saved, so you can restore anytime from the Snapshots tab."
                 : ""
             completionTitle = "Hardening complete"
-            completionMessage = "\(name) was applied and your security score has been refreshed.\(snapshotNote)"
+            if auditError != nil {
+                completionMessage = "\(name) was applied. Re-run the security check to see your updated score.\(snapshotNote)"
+            } else if let currentScore = score {
+                completionMessage = "\(name) was applied. Your security score is now \(currentScore)/100.\(snapshotNote)"
+            } else {
+                completionMessage = "\(name) was applied and your security score has been refreshed.\(snapshotNote)"
+            }
         }
         showCompletion = true
     }

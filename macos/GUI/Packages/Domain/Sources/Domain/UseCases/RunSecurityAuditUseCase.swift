@@ -26,4 +26,12 @@ public struct RunSecurityAuditUseCase: Sendable {
         let score = computeScore(summary)
         return Output(summary: summary, score: score)
     }
+
+    /// Builds an Output from an already-captured `main.sh` output (e.g. an Apply
+    /// run with `--checks`), without spawning a shell. Used to refresh the score
+    /// after Apply without a second elevated call.
+    public func parse(_ rawOutput: String) -> Output {
+        let summary = auditor.parseSummary(from: rawOutput)
+        return Output(summary: summary, score: computeScore(summary))
+    }
 }

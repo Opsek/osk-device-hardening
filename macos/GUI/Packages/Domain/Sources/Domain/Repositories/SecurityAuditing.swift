@@ -7,6 +7,12 @@ public protocol SecurityAuditing: Sendable {
     /// parsed summary. The shell call may require elevation depending on
     /// what `main.sh --checks` exposes; the implementation decides.
     func runAudit() async throws -> SecurityAuditSummary
+
+    /// Parses an already-captured `main.sh` output (e.g. the combined apply +
+    /// checks output produced by an Apply run with `--checks`) into a summary,
+    /// without spawning a shell. Lets the GUI refresh the score from the Apply
+    /// run instead of a second elevated audit.
+    func parseSummary(from rawOutput: String) -> SecurityAuditSummary
 }
 
 public enum SecurityAuditError: Error, Sendable, LocalizedError {

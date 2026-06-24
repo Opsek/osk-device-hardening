@@ -23,7 +23,11 @@ public enum HardeningInvocationBuilder {
     /// Builds the script arguments without considering backup behavior.
     /// Returns the argv that should follow the executable path.
     public static func arguments(for request: HardeningRequest) -> [String] {
-        var args: [String] = ["--yes"]
+        // `--checks` makes the Apply run the CIS/OPSEK checks in the SAME elevated
+        // process, so the GUI can refresh the score from this run's output instead
+        // of spawning a second elevated audit (which would prompt for the password
+        // a second time).
+        var args: [String] = ["--yes", "--checks"]
         if let flag = request.profile.cliFlag {
             args.append(flag)
         }
@@ -71,6 +75,7 @@ public enum HardeningInvocationBuilder {
     ) -> String {
         let scriptDir = scriptTreeRoot.path
         let dryRun = request.dryRun ? "true" : "false"
+        let backupEnabled = request.backup == .createSnapshot ? "true" : "false"
         let skipBackupBlock = request.backup == .skipSnapshot
             ? """
               backup_file() { :; }
@@ -100,6 +105,7 @@ public enum HardeningInvocationBuilder {
         VERBOSE=false
         ENABLE_LOCKDOWN=false
         PROFILE=custom
+        BACKUP_ENABLED=\(backupEnabled)
 
         source "$SCRIPT_DIR/utils/common.sh"
         source "$SCRIPT_DIR/utils/logging.sh"
@@ -108,6 +114,13 @@ public enum HardeningInvocationBuilder {
         \(skipBackupBlock)
 
         init_environment
+
+        # Capture pre-Apply toggle state so this custom run is restorable, just
+        # like a full profile Apply. Skipped when the user opted out of the
+        # snapshot; snapshot_system_state is a no-op in dry-run.
+        if [[ "$BACKUP_ENABLED" == true ]]; then
+            snapshot_system_state "$PROFILE"
+        fi
 
         __opsec_run_one() {
             local func="$1"
@@ -126,6 +139,15 @@ public enum HardeningInvocationBuilder {
         info "=== Applying custom module selection ==="
         \(functionCalls)
         info "=== Custom selection complete ==="
+
+        # Write the rollback script + metadata so this run shows up as a
+        # restorable snapshot in the Snapshots tab, mirroring main.sh's own
+        # post-apply step. Skipped for dry-run or when backup was opted out.
+        if [[ "$BACKUP_ENABLED" == true && "$DRY_RUN" == false ]]; then
+            generate_rollback_script "$CURRENT_BACKUP" "$TIMESTAMP"
+            write_snapshot_metadata "$CURRENT_BACKUP" "$TIMESTAMP"
+            success "Snapshot stored in: $CURRENT_BACKUP"
+        fi
         """
     }
 

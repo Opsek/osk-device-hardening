@@ -28,6 +28,8 @@ public final class AppDependencyContainer {
     public let applyCustomModules: ApplyCustomModulesUseCase
     public let restoreSnapshot: RestoreSnapshotUseCase
     public let purgeOldSnapshots: PurgeOldSnapshotsUseCase
+    public let deleteSnapshot: DeleteSnapshotUseCase
+    public let createSnapshot: CreateSnapshotUseCase
     public let generateMDMProfile: GenerateMDMProfileUseCase
     public let checkForUpdates: CheckForUpdatesUseCase
 
@@ -58,6 +60,8 @@ public final class AppDependencyContainer {
         self.applyCustomModules = ApplyCustomModulesUseCase(hardener: hardening)
         self.restoreSnapshot = RestoreSnapshotUseCase(backupService: backup)
         self.purgeOldSnapshots = PurgeOldSnapshotsUseCase(backupService: backup)
+        self.deleteSnapshot = DeleteSnapshotUseCase(backupService: backup)
+        self.createSnapshot = CreateSnapshotUseCase(hardener: hardening)
         self.generateMDMProfile = GenerateMDMProfileUseCase(generator: mdm)
 
         let installed = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.0"

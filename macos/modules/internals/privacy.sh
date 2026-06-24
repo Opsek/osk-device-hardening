@@ -138,6 +138,13 @@ configure_privacy_settings() {
     user_execute "killall useractivityd 2>/dev/null || true"
 
     # Disable the AirPlay receiver (ByHost). Restart Control Center to refresh.
+    # Back up the ByHost controlcenter plist first so Restore reverts AirPlay (the
+    # OPSEK audit reads this). The file carries a hardware-UUID suffix, so glob it.
+    if [[ -n "$TARGET_HOME" ]]; then
+        for _cc in "$TARGET_HOME"/Library/Preferences/ByHost/com.apple.controlcenter.*.plist; do
+            [[ -f "$_cc" ]] && backup_file "$_cc"
+        done
+    fi
     user_execute "defaults -currentHost write com.apple.controlcenter AirplayRecieverEnabled -bool false"
     user_execute "killall ControlCenter 2>/dev/null || true"
 

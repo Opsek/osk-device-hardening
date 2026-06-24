@@ -64,6 +64,10 @@ enable_firewall() {
         return 0
     fi
 
+    # Snapshot the firewall preferences so Restore can put globalstate, stealth
+    # and block-all back. The rollback re-applies them from this file.
+    backup_file "/Library/Preferences/com.apple.alf.plist"
+
     # Firewall on + stealth. Block-all is paranoid-only (see
     # enable_firewall_block_all): it breaks AirDrop and sharing.
     execute "$fw --setglobalstate on"
@@ -90,6 +94,9 @@ enable_firewall_block_all() {
         warn "Application Firewall control (socketfilterfw) is not present on this macOS build; skipping block-all."
         return 0
     fi
+
+    # Snapshot the firewall preferences so Restore can put block-all back.
+    backup_file "/Library/Preferences/com.apple.alf.plist"
 
     # Ensure the firewall is on first, then block all non-essential incoming.
     execute "$fw --setglobalstate on"

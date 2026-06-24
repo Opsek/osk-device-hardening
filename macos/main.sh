@@ -35,6 +35,7 @@ VERBOSE=false
 ENABLE_LOCKDOWN=false
 ENABLE_CHECKS=false
 CHECKS_ONLY=false
+SNAPSHOT_ONLY=false
 GENERATE_MDM=false
 MDM_PROFILE="recommended"
 MDM_OUTPUT_DIR="$SCRIPT_DIR/mdm_profiles"
@@ -149,6 +150,7 @@ while [[ ${#} -gt 0 ]]; do
         --lockdown) ENABLE_LOCKDOWN=true; shift ;;
         --checks) ENABLE_CHECKS=true; shift ;;
         --checks-only) CHECKS_ONLY=true; ENABLE_CHECKS=true; shift ;;
+        --snapshot-only) SNAPSHOT_ONLY=true; FORCE_YES=true; shift ;;
         --dry-run) DRY_RUN=true; shift ;;
         --yes) FORCE_YES=true; shift ;;
         --verbose) VERBOSE=true; shift ;;
@@ -225,7 +227,22 @@ main() {
     else
         info "Backup directory: $CURRENT_BACKUP"
     fi
-    
+
+    # Standalone restore point: capture the current system state (so it can be
+    # rolled back to) without applying any hardening, then exit. Used by the GUI
+    # "Create snapshot" button so users can save a checkpoint on demand.
+    if [[ "$SNAPSHOT_ONLY" == true ]]; then
+        if [[ "$DRY_RUN" == false ]]; then
+            snapshot_system_state paranoid
+            generate_rollback_script "$CURRENT_BACKUP" "$TIMESTAMP"
+            write_snapshot_metadata "$CURRENT_BACKUP" "$TIMESTAMP"
+            success "Restore point saved in: $CURRENT_BACKUP"
+        else
+            info "Dry-run: no restore point created."
+        fi
+        exit 0
+    fi
+
     # Apply the hardening profile, unless we were asked to only run the
     # read-only compliance checks. --checks-only is used by the GUI audit so
     # the score reflects the real system state and is not mixed with a profile
@@ -277,12 +294,16 @@ main() {
         # Capture each with `|| var=$?`: the functions return the issue count,
         # and a bare non-zero return would trip set -e and abort main() before
         # run_opsek_checks ran.
+        # Markers so a combined apply+checks run (GUI Apply uses --checks) can
+        # isolate the check rows from the apply log noise when parsing the score.
+        echo "OPSEK_CHECKS_BEGIN"
         local cis_issues=0
         run_cis_checks || cis_issues=$?
 
         echo
         local opsek_issues=0
         run_opsek_checks || opsek_issues=$?
+        echo "OPSEK_CHECKS_END"
 
         compliance_issues=$((cis_issues + opsek_issues))
 

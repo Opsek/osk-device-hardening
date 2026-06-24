@@ -208,7 +208,10 @@ final class DefaultBackupServiceTests: XCTestCase {
         let invocation = try XCTUnwrap(shell.lastInvocation)
         XCTAssertEqual(invocation.executable.path, "/bin/bash")
         XCTAssertEqual(invocation.arguments, [rollback.path])
-        XCTAssertEqual(invocation.workingDirectory?.path, snapshotDir.path)
+        // The working directory must NOT be the snapshot dir: it is 700
+        // root-owned, so the non-root GUI cannot chdir into it and the process
+        // launch would fail. The rollback resolves its own dir via BASH_SOURCE.
+        XCTAssertNil(invocation.workingDirectory)
         XCTAssertTrue(invocation.elevated)
     }
 

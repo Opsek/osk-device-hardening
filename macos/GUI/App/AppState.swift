@@ -40,6 +40,8 @@ final class AppState: ObservableObject {
         listSnapshots: container.listSnapshots,
         restoreSnapshot: container.restoreSnapshot,
         purgeOldSnapshots: container.purgeOldSnapshots,
+        deleteSnapshot: container.deleteSnapshot,
+        createSnapshot: container.createSnapshot,
         settingsStore: container.settingsStore
     )
     private(set) lazy var mdmViewModel = MDMViewModel(

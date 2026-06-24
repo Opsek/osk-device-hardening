@@ -22,6 +22,11 @@ public protocol BackupServicing: Sendable {
     /// Returns the URLs of removed snapshots so the UI can confirm what was
     /// purged. May require elevation if snapshots were created under root.
     func deleteSnapshots(olderThan date: Date) async throws -> [URL]
+
+    /// Deletes a single snapshot directory (and its `.meta` sidecar). Elevated,
+    /// because snapshot directories are root-owned. Throws if the snapshot path
+    /// does not live under the backup root.
+    func deleteSnapshot(_ snapshot: Snapshot) async throws
 }
 
 public enum BackupError: Error, Sendable, Equatable, LocalizedError {

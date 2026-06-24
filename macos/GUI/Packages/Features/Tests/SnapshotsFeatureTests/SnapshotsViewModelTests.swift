@@ -49,7 +49,8 @@ final class SnapshotsViewModelTests: XCTestCase {
         let backup = StubBackupService()
         backup.stubbedRestoreChunks = [
             .stdout("[INFO] starting rollback\n"),
-            .stdout("[SUCCESS] sshd_config restored\n")
+            .stdout("[SUCCESS] sshd_config restored\n"),
+            .stdout("OPSEK_ROLLBACK_OK\n")
         ]
         let vm = makeViewModel(backup: backup)
         let snapshot = makeSnapshot(name: "backup_a", restorable: true)
@@ -58,10 +59,59 @@ final class SnapshotsViewModelTests: XCTestCase {
 
         XCTAssertEqual(vm.restoreLog.map(\.text), [
             "[INFO] starting rollback",
-            "[SUCCESS] sshd_config restored"
+            "[SUCCESS] sshd_config restored",
+            "OPSEK_ROLLBACK_OK"
         ])
+        XCTAssertNil(vm.restoreError)
         XCTAssertFalse(vm.isRestoring)
         XCTAssertNil(vm.activeRestoreID)
+    }
+
+    func testRestoreWithPartialSentinelSurfacesError() async {
+        let backup = StubBackupService()
+        // A restore that put the toggles back but failed to copy some files
+        // reports PARTIAL. The user must be told, not shown a clean success.
+        backup.stubbedRestoreChunks = [
+            .stdout("[INFO] starting rollback\n"),
+            .stdout("Failed to restore /Library/Preferences/example.plist\n"),
+            .stdout("OPSEK_ROLLBACK_PARTIAL restore_failures=1\n")
+        ]
+        let vm = makeViewModel(backup: backup)
+        let snapshot = makeSnapshot(name: "backup_a", restorable: true)
+
+        await vm.restore(snapshot)
+
+        XCTAssertNotNil(vm.restoreError)
+    }
+
+    func testRestoreWithoutSuccessSentinelSurfacesError() async {
+        let backup = StubBackupService()
+        // The streaming shell path cannot read the process exit code, so a run
+        // that ends without the success sentinel (a crash or cancelled auth)
+        // must be reported, not silently treated as a successful restore.
+        backup.stubbedRestoreChunks = [
+            .stdout("[INFO] starting rollback\n")
+        ]
+        let vm = makeViewModel(backup: backup)
+        let snapshot = makeSnapshot(name: "backup_a", restorable: true)
+
+        await vm.restore(snapshot)
+
+        XCTAssertNotNil(vm.restoreError)
+    }
+
+    func testRestoreWithFailureSentinelSurfacesError() async {
+        let backup = StubBackupService()
+        backup.stubbedRestoreChunks = [
+            .stdout("[INFO] starting rollback\n"),
+            .stdout("OPSEK_ROLLBACK_FAILED: 2\n")
+        ]
+        let vm = makeViewModel(backup: backup)
+        let snapshot = makeSnapshot(name: "backup_a", restorable: true)
+
+        await vm.restore(snapshot)
+
+        XCTAssertNotNil(vm.restoreError)
     }
 
     func testRestoreSurfacesErrorWithoutCrashing() async {
@@ -110,12 +160,15 @@ final class SnapshotsViewModelTests: XCTestCase {
 
     private func makeViewModel(
         backup: BackupServicing = StubBackupService(),
+        hardener: HardeningApplying = StubHardener(),
         store: SettingsStoring = InMemorySettingsStore()
     ) -> SnapshotsViewModel {
         SnapshotsViewModel(
             listSnapshots: ListSnapshotsUseCase(backupService: backup),
             restoreSnapshot: RestoreSnapshotUseCase(backupService: backup),
             purgeOldSnapshots: PurgeOldSnapshotsUseCase(backupService: backup),
+            deleteSnapshot: DeleteSnapshotUseCase(backupService: backup),
+            createSnapshot: CreateSnapshotUseCase(hardener: hardener),
             settingsStore: store
         )
     }

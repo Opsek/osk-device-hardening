@@ -7,8 +7,27 @@
 # OPSEK compliance check for Bluetooth
 opsek_check_bluetooth() {
     info "Checking OPSEK Bluetooth compliance"
-    
-    if defaults read /Library/Preferences/com.apple.Bluetooth ControllerPowerState 2>/dev/null | grep -q "0"; then
+
+    # Read the live controller state, which is what System Settings reflects. The
+    # old check read the stale system ControllerPowerState key with an unanchored
+    # grep "0", so it reported a false "disabled" while Bluetooth was actually on.
+    local state
+    state="$(system_profiler SPBluetoothDataType 2>/dev/null)"
+
+    if echo "$state" | grep -Eqi "State: On|Bluetooth Power: On"; then
+        warn "✗ OPSEK - Bluetooth is not disabled"
+        return 1
+    elif echo "$state" | grep -Eqi "State: Off|Bluetooth Power: Off"; then
+        success "✓ OPSEK - Bluetooth is disabled"
+        return 0
+    fi
+
+    # Fallback when system_profiler does not expose the state: require the system
+    # power key to be exactly 0 AND the user ByHost power to be off or absent.
+    local cps user_pe
+    cps="$(defaults read /Library/Preferences/com.apple.Bluetooth ControllerPowerState 2>/dev/null)"
+    user_pe="$(user_defaults_read_currenthost com.apple.Bluetooth PowerEnabled 2>/dev/null)"
+    if [[ "$cps" == "0" && ( -z "$user_pe" || "$user_pe" == "0" ) ]]; then
         success "✓ OPSEK - Bluetooth is disabled"
         return 0
     else

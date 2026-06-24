@@ -14,6 +14,11 @@ public protocol HardeningApplying: Sendable {
     /// modules then calls only the selected functions, honoring the backup
     /// and dry-run preferences from the request.
     func applyCustom(_ request: CustomHardeningRequest) -> AsyncThrowingStream<ScriptOutputChunk, Error>
+
+    /// Captures the current system state as a standalone restore point by
+    /// running `main.sh --snapshot-only` (no hardening applied). Elevated.
+    /// Lets the user save a checkpoint on demand, not only before an Apply.
+    func createSnapshot() async throws
 }
 
 public enum HardeningError: Error, Sendable, LocalizedError {

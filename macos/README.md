@@ -285,9 +285,23 @@ tree ships as `700 root:wheel`, so the non-root GUI could not list it and the
 Snapshots tab looked empty. The installer and every hardening Apply now relax the
 parent to `711` (traverse-only) and the hardening root to `755` (listable), while each
 `backup_<timestamp>/` directory stays `700` so snapshot contents remain root-only. A
-small world-readable `backup_<timestamp>.meta` sidecar (file count, size, rollback
-name) lets the GUI show snapshot details without elevation. Existing installs self-heal
-on the next Apply, or by re-running `sudo ./install.sh`.
+small world-readable `backup_<timestamp>.meta` sidecar (restorable change count, size,
+rollback name) lets the GUI show snapshot details without elevation. Existing installs
+self-heal on the next Apply, or by re-running `sudo ./install.sh`.
+
+**Restore reverts system toggles, not just files.** Hardening changes two kinds of
+state: configuration files (backed up and restored from the snapshot) and live system
+toggles such as the firewall, Gatekeeper, Remote Apple Events, sharing services, network
+time, power settings, and (in Paranoid) Wi-Fi, IPv6 and Bluetooth. Every Apply now also
+writes a `revert_state.sh` journal that records each toggle's pre-Apply value before it
+is changed. The generated `rollback_hardening_<timestamp>.sh` restores the files,
+re-applies the firewall from the snapshot, then replays the journal, and finishes with a
+summary line `OPSEK_ROLLBACK_OK` (the GUI uses that sentinel to confirm a real restore
+rather than reporting a silent success). The Snapshots tab count is the number of
+restorable changes (config files plus captured reverts). A few steps are intentionally
+not reverted because undoing them would weaken the Mac or cannot be undone safely: the
+root account stays disabled, tightened file permissions stay in place, and a removed
+Guest home is not recreated. Some changes take full effect only after a restart.
 
 ## Repository Structure
 

@@ -41,6 +41,32 @@ final class DashboardViewModelTests: XCTestCase {
         XCTAssertEqual(hardener.receivedRequest?.profile, .recommended)
     }
 
+    func testApplyWithFailureSentinelReportsWarnings() async {
+        let hardener = StubHardener()
+        hardener.stubbedChunks = [
+            .stdout("[INFO] Executing: enable_firewall\n"),
+            .stdout("OPSEK_APPLY_FAILED failures=2\n")
+        ]
+        let auditor = StubAuditor()
+        let vm = makeViewModel(auditor: auditor, hardener: hardener)
+        await vm.apply(HardeningRequest(profile: .recommended))
+        XCTAssertTrue(vm.showCompletion)
+        XCTAssertEqual(vm.completionTitle, "Hardening finished with warnings")
+    }
+
+    func testApplyWithSuccessSentinelReportsComplete() async {
+        let hardener = StubHardener()
+        hardener.stubbedChunks = [
+            .stdout("[INFO] Executing: enable_firewall\n"),
+            .stdout("OPSEK_APPLY_OK\n")
+        ]
+        let auditor = StubAuditor()
+        let vm = makeViewModel(auditor: auditor, hardener: hardener)
+        await vm.apply(HardeningRequest(profile: .recommended))
+        XCTAssertTrue(vm.showCompletion)
+        XCTAssertEqual(vm.completionTitle, "Hardening complete")
+    }
+
     func testRecommendedButtonTitleTracksDryRunPreference() async {
         let store = InMemorySettingsStore()
         var initial = AppSettings.default

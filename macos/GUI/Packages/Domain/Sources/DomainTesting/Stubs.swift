@@ -16,6 +16,10 @@ public final class StubAuditor: SecurityAuditing, @unchecked Sendable {
         if let stubbedError { throw stubbedError }
         return stubbedSummary
     }
+
+    public func parseSummary(from rawOutput: String) -> SecurityAuditSummary {
+        stubbedSummary
+    }
 }
 
 /// Stub `PermissionChecking` returning per-requirement statuses from a
@@ -58,6 +62,13 @@ public final class StubHardener: HardeningApplying, @unchecked Sendable {
     public func applyCustom(_ request: CustomHardeningRequest) -> AsyncThrowingStream<ScriptOutputChunk, Error> {
         receivedCustomRequest = request
         return makeStream()
+    }
+
+    public var createSnapshotCalled = false
+    public var stubbedCreateSnapshotError: Error?
+    public func createSnapshot() async throws {
+        createSnapshotCalled = true
+        if let stubbedCreateSnapshotError { throw stubbedCreateSnapshotError }
     }
 
     private func makeStream() -> AsyncThrowingStream<ScriptOutputChunk, Error> {
@@ -124,6 +135,12 @@ public final class StubBackupService: BackupServicing, @unchecked Sendable {
         lastPurgeCutoff = date
         if let stubbedDeleteError { throw stubbedDeleteError }
         return stubbedDeletedURLs
+    }
+
+    public private(set) var lastDeletedSnapshotID: URL?
+    public func deleteSnapshot(_ snapshot: Snapshot) async throws {
+        lastDeletedSnapshotID = snapshot.id
+        if let stubbedDeleteError { throw stubbedDeleteError }
     }
 }
 
