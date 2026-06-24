@@ -2,53 +2,67 @@ import SwiftUI
 import Domain
 import DesignSystem
 
-/// Three side-by-side counters showing how many checks passed, warned, failed.
-/// Each tile is a button: tapping it surfaces the matching results in a
-/// detail sheet so the user can answer "what passed?" or "what's the one
-/// warning?" without leaving the Dashboard.
+/// Passed / Warnings / Failed summary. Rendered as ONE segmented strip rather
+/// than three identical stat cards: a single cohesive element reads as less
+/// templated than a repeated card grid, and keeps the dashboard's visual weight
+/// on the score gauge above it. Each segment is still a button that opens the
+/// matching results in a detail sheet.
 struct AuditStatusTiles: View {
     let summary: SecurityAuditSummary
     let onSelect: (SecurityCheckLevel) -> Void
 
     var body: some View {
-        HStack(spacing: OpsekSpacing.md) {
-            tile(
+        HStack(spacing: 0) {
+            segment(
                 level: .success,
-                title: "Passed",
                 stateWord: "Passed",
                 count: summary.successCount,
                 color: OpsekColors.success,
                 systemImage: "checkmark.shield.fill"
             )
-            tile(
+            divider
+            segment(
                 level: .warning,
-                title: "Warnings",
                 stateWord: "Warning",
                 count: summary.warningCount,
                 color: OpsekColors.warning,
                 systemImage: "exclamationmark.triangle.fill"
             )
-            tile(
+            divider
+            segment(
                 level: .error,
-                title: "Failed",
                 stateWord: "Failed",
                 count: summary.errorCount,
                 color: OpsekColors.danger,
                 systemImage: "xmark.shield.fill"
             )
         }
+        .background(
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
+                .fill(OpsekColors.surface)
+                .overlay(
+                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
+                        .stroke(OpsekColors.border, lineWidth: 1)
+                )
+        )
+        .clipShape(RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous))
     }
 
-    private func tile(
+    private var divider: some View {
+        Rectangle()
+            .fill(OpsekColors.border)
+            .frame(width: 1)
+            .accessibilityHidden(true)
+    }
+
+    private func segment(
         level: SecurityCheckLevel,
-        title: String,
         stateWord: String,
         count: Int,
         color: Color,
         systemImage: String
     ) -> some View {
-        TileButton(
-            title: title,
+        SegmentButton(
             stateWord: stateWord,
             count: count,
             color: color,
@@ -58,10 +72,9 @@ struct AuditStatusTiles: View {
     }
 }
 
-/// Pulled out so we can attach `.onHover` for a calm focus halo without
-/// fighting Button's default chrome.
-private struct TileButton: View {
-    let title: String
+/// One segment. Pulled out so each carries its own hover state for the focus
+/// highlight without fighting Button's default chrome.
+private struct SegmentButton: View {
     let stateWord: String
     let count: Int
     let color: Color
@@ -72,42 +85,30 @@ private struct TileButton: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
-                HStack(spacing: OpsekSpacing.sm) {
-                    Image(systemName: systemImage)
-                        .foregroundStyle(color)
-                        .accessibilityHidden(true)
-                    Text(title)
-                        .opsekFont(.labelMedium)
+            HStack(spacing: OpsekSpacing.sm) {
+                Image(systemName: systemImage)
+                    .foregroundStyle(color)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(count)")
+                        .opsekFont(.titleMedium)
                         .foregroundStyle(OpsekColors.textPrimary)
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right")
-                        .opsekFont(.iconXSmall)
-                        .foregroundStyle(OpsekColors.textMuted)
-                        .opacity(isHovering ? 1 : 0.5)
-                        .accessibilityHidden(true)
+                        .monospacedDigit()
+                    Text(stateWord == "Warning" ? "Warnings" : stateWord)
+                        .opsekFont(.caption)
+                        .foregroundStyle(OpsekColors.textSecondary)
                 }
-                Text("\(count)")
-                    .opsekFont(.titleLarge)
-                    .foregroundStyle(OpsekColors.textPrimary)
-                    .monospacedDigit()
+                Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(OpsekSpacing.lg)
-            .background(
-                RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
-                    .fill(isHovering ? OpsekColors.surfaceElevated : OpsekColors.surface)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
-                            .stroke(isHovering ? color.opacity(0.4) : OpsekColors.border, lineWidth: 1)
-                    )
-            )
+            .background(isHovering ? OpsekColors.surfaceElevated : Color.clear)
             .contentShape(Rectangle())
             .animation(.easeOut(duration: 0.15), value: isHovering)
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
-        .help("View detailed \(title.lowercased()) results")
+        .help("View detailed \(stateWord.lowercased()) results")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("\(stateWord), \(count)"))
         .accessibilityHint(Text("Opens detailed results"))

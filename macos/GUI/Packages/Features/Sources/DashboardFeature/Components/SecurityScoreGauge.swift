@@ -8,6 +8,10 @@ struct SecurityScoreGauge: View {
     let score: Int?
     let band: SecurityScoreBand
 
+    /// The ring grows with the system text-size setting so the (now scaling)
+    /// score number keeps its proportions instead of overflowing a fixed ring.
+    @ScaledMetric(relativeTo: .largeTitle) private var diameter: CGFloat = 220
+
     var body: some View {
         ZStack {
             // Track
@@ -31,12 +35,15 @@ struct SecurityScoreGauge: View {
                     .opsekFont(.displayLarge)
                     .foregroundStyle(OpsekColors.textPrimary)
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
                 Text("/ 100")
                     .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.textMuted)
             }
+            .padding(.horizontal, OpsekSpacing.lg)
         }
-        .frame(width: 220, height: 220)
+        .frame(width: diameter, height: diameter)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Security score"))
         .accessibilityValue(Text(accessibilityValueText))
