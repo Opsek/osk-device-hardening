@@ -100,37 +100,34 @@ snapshot_system_state() {
         record_revert "spctl --master-disable"
     fi
 
-    # Application firewall (enable_firewall, enable_firewall_block_all). The
-    # firewall is .critical for the score and was previously reverted ONLY by
-    # re-applying com.apple.alf.plist, which does not exist on modern macOS, so
-    # Restore never put it back and the score stayed high. Journal the inverse of
-    # the live state directly via socketfilterfw, independent of any plist.
-    # Overridable so the round-trip harness can point this at a shell-function
-    # stub; production uses the absolute path. command -v matches both an
-    # executable absolute path and a function name.
+    # Application firewall (enable_firewall, enable_firewall_block_all). Captured
+    # to a DEDICATED file, NOT the journal, because the rollback must apply the
+    # firewall LAST, after cfprefsd and the firewall daemon have restarted.
+    # com.apple.alf.plist is owned by com.apple.alf.agent; restoring it by cp and
+    # then killing cfprefsd makes the daemon re-sync and overwrite an earlier
+    # toggle, which is why a journal-time `setglobalstate off` ran yet did not
+    # stick. Applying the firewall once at the very end avoids that race.
+    # OPSEK_SOCKETFILTERFW lets the round-trip harness point this at a function
+    # stub; command -v matches both an absolute path and a function name.
     local fw="${OPSEK_SOCKETFILTERFW:-/usr/libexec/ApplicationFirewall/socketfilterfw}"
+    local fw_target="$(dirname "$REVERT_JOURNAL")/firewall_restore.sh"
     if command -v "$fw" >/dev/null 2>&1; then
-        local fw_global fw_stealth fw_block
+        local fw_global fw_stealth fw_block g s b
         fw_global="$("$fw" --getglobalstate 2>/dev/null || true)"
         fw_stealth="$("$fw" --getstealthmode 2>/dev/null || true)"
         fw_block="$("$fw" --getblockall 2>/dev/null || true)"
-        # "(State = 0)" is the only off state; 1 and 2 are both on.
-        if echo "$fw_global" | grep -q "State = 0"; then
-            record_revert "'$fw' --setglobalstate off"
-        else
-            record_revert "'$fw' --setglobalstate on"
-        fi
-        # "disabled" never contains the substring "enabled", so -i is safe here.
-        if echo "$fw_stealth" | grep -qi "enabled"; then
-            record_revert "'$fw' --setstealthmode on"
-        else
-            record_revert "'$fw' --setstealthmode off"
-        fi
-        if echo "$fw_block" | grep -qi "enabled"; then
-            record_revert "'$fw' --setblockall on"
-        else
-            record_revert "'$fw' --setblockall off"
-        fi
+        # "(State = 0)" is the only off state; 1 and 2 are both on. "disabled"
+        # never contains the substring "enabled", so -i is safe for the others.
+        echo "$fw_global"  | grep -q  "State = 0" && g=off || g=on
+        echo "$fw_stealth" | grep -qi "enabled"   && s=on  || s=off
+        echo "$fw_block"   | grep -qi "enabled"   && b=on  || b=off
+        # Global state last: if it ends up off, stealth/blockall are moot anyway.
+        {
+            printf "'%s' --setstealthmode %s\n" "$fw" "$s"
+            printf "'%s' --setblockall %s\n"    "$fw" "$b"
+            printf "'%s' --setglobalstate %s\n" "$fw" "$g"
+        } > "$fw_target" 2>/dev/null || true
+        chmod 600 "$fw_target" 2>/dev/null || true
     fi
 
     # Remote Apple Events (disable_remote_apple_events). systemsetup
@@ -328,11 +325,13 @@ while IFS= read -r -d '' src; do
     if [[ "$dest" == "$src" || "$dest" != /* || "$dest" == "/etc/sudoers" ]]; then
         continue
     fi
-    # SystemConfiguration plists are owned by configd; a raw cp is rejected and
-    # would not take effect anyway. Those settings are reverted through the
-    # journal (defaults write) instead, so do not try to copy them back here.
+    # Daemon-owned plists must not be cp'd back: configd (SystemConfiguration)
+    # rejects the write, and com.apple.alf.plist (the firewall) gets re-synced
+    # and overwritten by its daemon, clobbering the firewall toggle. These are
+    # reverted through the journal / dedicated firewall pass instead.
     case "$dest" in
         /Library/Preferences/SystemConfiguration/*) continue ;;
+        /Library/Preferences/com.apple.alf.plist) continue ;;
     esac
     mkdir -p "$(dirname "$dest")" 2>/dev/null || true
     if cp -p "$src" "$dest" 2>/dev/null; then
@@ -354,6 +353,7 @@ while IFS= read -r -d '' src; do
 done < <(find "$BACKUP_DIR" -type f \
     ! -name 'rollback_hardening_*.sh' \
     ! -name 'revert_state.sh' \
+    ! -name 'firewall_restore.sh' \
     ! -name '*.meta' \
     -print0)
 
@@ -377,25 +377,6 @@ rm -f /etc/sudoers.d/timeout 2>/dev/null || true
 # rules the user no longer wants.
 pwpolicy -clearaccountpolicies 2>/dev/null || true
 pwpolicy -n /Local/Default -setglobalpolicy "" 2>/dev/null || true
-
-# Re-apply the firewall state from the just-restored alf.plist so it takes
-# effect immediately (restoring the plist alone does not reload the running
-# firewall). Read the file directly with PlistBuddy to bypass the cfprefsd cache.
-if [[ -f "$BACKUP_DIR/Library/Preferences/com.apple.alf.plist" ]]; then
-    fw=/usr/libexec/ApplicationFirewall/socketfilterfw
-    gs="$(/usr/libexec/PlistBuddy -c 'Print :globalstate' /Library/Preferences/com.apple.alf.plist 2>/dev/null || echo "")"
-    sm="$(/usr/libexec/PlistBuddy -c 'Print :stealthenabled' /Library/Preferences/com.apple.alf.plist 2>/dev/null || echo "")"
-    if [[ -x "$fw" && -n "$gs" ]]; then
-        case "$gs" in
-            0) "$fw" --setglobalstate off >/dev/null 2>&1 || true ;;
-            1) "$fw" --setglobalstate on >/dev/null 2>&1 || true; "$fw" --setblockall off >/dev/null 2>&1 || true ;;
-            2) "$fw" --setglobalstate on >/dev/null 2>&1 || true; "$fw" --setblockall on >/dev/null 2>&1 || true ;;
-        esac
-        [[ "$sm" == "1" ]] && "$fw" --setstealthmode on >/dev/null 2>&1 || true
-        [[ "$sm" == "0" ]] && "$fw" --setstealthmode off >/dev/null 2>&1 || true
-        echo "Firewall state re-applied from snapshot (globalstate=$gs, stealth=$sm)"
-    fi
-fi
 
 # Replay the revert journal: re-apply each captured toggle to its pre-Apply
 # value. Best effort; some reverts (a service that was not present, an nvram
@@ -426,6 +407,18 @@ launchctl load /System/Library/LaunchDaemons/com.apple.auditd.plist 2>/dev/null 
 killall cfprefsd 2>/dev/null || true
 killall SystemUIServer 2>/dev/null || true
 killall Finder 2>/dev/null || true
+
+# Re-apply the firewall LAST, once the daemons above have settled. Done earlier,
+# restoring com.apple.alf.plist and killing cfprefsd makes the firewall daemon
+# re-sync and overwrite the toggle, so the firewall is applied here at the very
+# end (and the alf.plist file is deliberately not restored, see the cp loop).
+if [[ -f "$BACKUP_DIR/firewall_restore.sh" ]]; then
+    echo "Re-applying firewall state (final pass)"
+    while IFS= read -r fwline; do
+        case "$fwline" in ''|\#*) continue ;; esac
+        eval "$fwline" >/dev/null 2>&1 || true
+    done < "$BACKUP_DIR/firewall_restore.sh"
+fi
 
 echo ""
 echo "Rollback summary:"

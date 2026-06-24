@@ -75,6 +75,45 @@ public struct DashboardView: View {
         } message: {
             Text(viewModel.completionMessage)
         }
+        // Full-screen overlay while the elevated apply runs. macOS returns the
+        // privileged step's output only when it finishes, so there is no live
+        // percentage; a clear blocking indicator is the honest way to show the
+        // app is working and to stop the user from clicking elsewhere meanwhile.
+        .overlay {
+            if viewModel.isApplying {
+                applyingOverlay
+            }
+        }
+    }
+
+    private var applyingOverlay: some View {
+        ZStack {
+            Color.black.opacity(0.55)
+                .ignoresSafeArea()
+            VStack(spacing: OpsekSpacing.lg) {
+                ProgressView()
+                    .controlSize(.large)
+                    .tint(OpsekColors.accent)
+                VStack(spacing: OpsekSpacing.xs) {
+                    Text("Applying hardening")
+                        .font(OpsekTypography.titleSmall)
+                        .foregroundStyle(OpsekColors.textPrimary)
+                    Text("This can take up to a minute. Please keep the app open.")
+                        .font(OpsekTypography.bodyMedium)
+                        .foregroundStyle(OpsekColors.textSecondary)
+                        .multilineTextAlignment(.center)
+                }
+            }
+            .padding(OpsekSpacing.xxl)
+            .background(
+                RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                    .fill(OpsekColors.surfaceElevated)
+            )
+            .shadow(radius: 30)
+        }
+        .transition(.opacity)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("Applying hardening, please wait"))
     }
 
     private var pendingApplyBinding: Binding<IdentifiedPending?> {

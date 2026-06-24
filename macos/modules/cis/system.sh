@@ -64,9 +64,10 @@ enable_firewall() {
         return 0
     fi
 
-    # Snapshot the firewall preferences so Restore can put globalstate, stealth
-    # and block-all back. The rollback re-applies them from this file.
-    backup_file "/Library/Preferences/com.apple.alf.plist"
+    # Firewall state for Restore is captured by snapshot_system_state into a
+    # dedicated firewall_restore.sh (applied last in the rollback). We do NOT
+    # back up com.apple.alf.plist: it is daemon-owned, and restoring it by cp
+    # makes the firewall daemon re-sync and clobber the toggle.
 
     # Firewall on + stealth. Block-all is paranoid-only (see
     # enable_firewall_block_all): it breaks AirDrop and sharing.
@@ -95,8 +96,9 @@ enable_firewall_block_all() {
         return 0
     fi
 
-    # Snapshot the firewall preferences so Restore can put block-all back.
-    backup_file "/Library/Preferences/com.apple.alf.plist"
+    # Firewall state (including block-all) is captured for Restore by
+    # snapshot_system_state into firewall_restore.sh; the daemon-owned
+    # com.apple.alf.plist is intentionally not backed up (see enable_firewall).
 
     # Ensure the firewall is on first, then block all non-essential incoming.
     execute "$fw --setglobalstate on"

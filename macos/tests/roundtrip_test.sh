@@ -219,8 +219,8 @@ systemsetup(){ echo "setremoteappleevents: requires Full Disk Access" >&2; retur
 init_revert_journal
 snapshot_system_state recommended
 if grep -q "systemsetup" "$REVERT_JOURNAL"; then no "FDA-blocked systemsetup still journaled a revert"; else ok "no systemsetup revert journaled when FDA is denied"; fi
-# Firewall must still be captured even when systemsetup is blind.
-grep -q -- "--setglobalstate" "$REVERT_JOURNAL" && ok "firewall still captured under no-FDA" || no "firewall capture lost under no-FDA"
+# Firewall must still be captured (to its dedicated file) even when systemsetup is blind.
+grep -q -- "--setglobalstate" "$SNAP2/firewall_restore.sh" 2>/dev/null && ok "firewall captured to firewall_restore.sh under no-FDA" || no "firewall capture lost under no-FDA"
 # restore the working systemsetup stub for any later use
 systemsetup(){ case "$1" in -getremoteappleevents) echo "Remote Apple Events: ${STATE[rae]}";; esac; return 0; }
 
@@ -232,6 +232,8 @@ grep -q "! -name 'revert_state.sh'" "$BK" && ok "restore loop excludes revert_st
 grep -q "! -name '\*.meta'" "$BK" && ok "restore loop excludes *.meta" || no "restore loop does NOT exclude *.meta"
 grep -q "OPSEK_ROLLBACK_PARTIAL" "$BK" && ok "rollback can report PARTIAL on file failures" || no "rollback has no PARTIAL sentinel"
 grep -q "SystemConfiguration/\*) continue" "$BK" && ok "restore loop skips configd-owned SystemConfiguration plists" || no "restore loop still cp's SystemConfiguration plists"
+grep -q "com.apple.alf.plist) continue" "$BK" && ok "restore loop skips daemon-owned com.apple.alf.plist" || no "restore loop still cp's alf.plist (would clobber firewall)"
+grep -q "firewall_restore.sh" "$BK" && ok "firewall applied via dedicated last-pass file" || no "no dedicated firewall restore pass"
 grep -q "OPSEK_APPLY_OK" "$REPO/utils/common.sh" && ok "apply emits OPSEK_APPLY_OK sentinel" || no "apply has no success sentinel"
 
 # =============================================================================
