@@ -21,7 +21,7 @@ public enum CheckCriticality: String, Sendable, Codable, CaseIterable, Equatable
 
     /// Catalog lookup failed (new check the catalog doesn't know about).
     /// Treated as weight 1.0 by the scoring engine so an unmapped check
-    /// behaves identically to the previous flat-weight algorithm.
+    /// gets a neutral, flat weight.
     case unknown
 
     /// Multiplier applied to the level-of-result base weight (success=1.0,

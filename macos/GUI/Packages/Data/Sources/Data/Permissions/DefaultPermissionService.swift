@@ -65,10 +65,9 @@ public final class DefaultPermissionService: PermissionChecking {
     private func checkFullDiskAccess() -> PermissionStatus {
         // Full Disk Access gates *reading* TCC-protected files. An access()-style
         // check (FileManager.isReadableFile) passes for a non-sandboxed app even
-        // without FDA, which is why probing /var/log/install.log gave a false
-        // "granted" on a machine that was never granted the right. Instead try to
-        // actually open and read a path that strictly requires FDA: TCC blocks the
-        // open(), so a successful read is a reliable signal that we hold FDA.
+        // without FDA, so it can report a false "granted". Actually open and read a
+        // path that strictly requires FDA: TCC blocks the open(), so a successful
+        // read is a reliable signal that we hold FDA.
         if fullDiskAccessProbePaths.contains(where: Self.canReadProtectedFile) {
             return .granted
         }

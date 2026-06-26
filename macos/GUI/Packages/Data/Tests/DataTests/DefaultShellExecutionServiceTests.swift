@@ -80,12 +80,10 @@ final class DefaultShellExecutionServiceTests: XCTestCase {
         }
     }
 
-    // Race regression test (F3 / T-C5): a short-lived process that prints
-    // a known number of lines then exits should never lose any of them.
-    // Before the pipeQueue fence + terminationHandler tail drain, the last
-    // 1-2 lines could land after `continuation.finish()` and silently
-    // disappear. Running many short cycles in a row would surface the race
-    // on at least one of them; with the fix all cycles deliver every line.
+    // Race regression test: a short-lived process that prints a known number
+    // of lines then exits must never lose any of them. The last line or two
+    // can race the termination handler and land after `continuation.finish()`;
+    // running many short cycles in a row surfaces the race if it regresses.
     func testStreamShortRunDoesNotTruncateTail() async throws {
         let expectedLineCount = 50
         let cycles = 20

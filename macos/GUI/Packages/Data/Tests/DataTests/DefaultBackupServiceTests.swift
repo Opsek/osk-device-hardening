@@ -360,8 +360,8 @@ final class DefaultBackupServiceTests: XCTestCase {
             snapshots: [URL(fileURLWithPath: "/var/backups/macos_hardening/../../../etc")],
             under: root
         )
-        // standardizedFileURL collapses ../. the escaped path no longer
-        // lives under the root prefix, so the candidate gets dropped.
+        // standardizedFileURL collapses the `..` segments, so the escaped path
+        // no longer lives under the root prefix and the candidate gets dropped.
         XCTAssertTrue(result.isEmpty)
     }
 

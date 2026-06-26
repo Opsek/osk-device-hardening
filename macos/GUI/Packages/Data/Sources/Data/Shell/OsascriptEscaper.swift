@@ -5,7 +5,7 @@ import Foundation
 /// use `"` as delimiter and `\` as escape character, identical to the C
 /// convention, so we only need to escape backslash and double-quote.
 ///
-/// The output is the *inner* content of the AppleScript string. callers
+/// The output is the *inner* content of the AppleScript string; callers
 /// wrap it in `"..."` themselves.
 enum OsascriptEscaper {
     static func escape(_ raw: String) -> String {
@@ -29,14 +29,13 @@ enum OsascriptEscaper {
     /// across `/usr/bin`, `/usr/sbin` and sometimes `/usr/local/bin`, so we
     /// need a fuller PATH at runtime.
     ///
-    /// **Why `/usr/bin/env PATH=... /bin/sh -c <posix-quoted-command>` instead
-    /// of `export PATH && <command>`**:
-    /// the `&&` form concatenates the user-controlled `shellCommand` into the
-    /// outer shell string, so any future code that lets an untrusted value
-    /// reach this function would expose the entire command line to shell
-    /// metacharacter interpretation. With `/usr/bin/env ... /bin/sh -c`, the
+    /// Uses `/usr/bin/env PATH=... /bin/sh -c <posix-quoted-command>` rather
+    /// than `export PATH && <command>`: the `&&` form concatenates the
+    /// user-controlled `shellCommand` into the outer shell string, so any code
+    /// that lets an untrusted value reach this function would expose the entire
+    /// command line to shell metacharacter interpretation. Here the
     /// PATH/`/bin/sh` argv is fixed at build time and `shellCommand` is
-    /// posix-quoted into a single argument that `sh -c` parses on its own -
+    /// posix-quoted into a single argument that `sh -c` parses on its own, so
     /// adversarial tokens stay inside that argument and cannot influence the
     /// outer invocation.
     static func buildAdminInvocation(shellCommand: String) -> (

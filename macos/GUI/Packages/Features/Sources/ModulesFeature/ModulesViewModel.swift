@@ -25,8 +25,8 @@ public final class ModulesViewModel: ObservableObject {
     @Published public private(set) var completionTitle: String = ""
     @Published public private(set) var completionMessage: String = ""
 
-    /// Drives the completion popup that replaces the raw "Live output" panel.
-    /// Settable so the view can bind it to `.sheet(item:)`.
+    /// Drives the completion popup. Settable so the view can bind it to
+    /// `.sheet(item:)`.
     @Published public var completionResult: OperationResult?
 
     public var applyProgressLabel: String? {
@@ -41,12 +41,11 @@ public final class ModulesViewModel: ObservableObject {
     /// has succeeded yet, or when the user chose to skip the snapshot.
     @Published public private(set) var lastSnapshotPath: String?
 
-    /// Modules that were actually applied in the most recent successful, real
-    /// (non-dry-run) apply this session, and when. Surfaced as an "Applied"
-    /// badge so the user sees that the run took effect instead of wondering if
-    /// anything happened. Session-only by design: the system can change after
-    /// an apply, so we do not persist a claim that could go stale across
-    /// launches. A preview (dry-run) never marks anything applied.
+    /// Modules applied in the most recent successful real (non-dry-run) apply
+    /// this session, and when. Surfaced as an "Applied" badge so the user sees
+    /// the run took effect. Session-only: the system can change after an apply,
+    /// so persisting this claim would let it go stale across launches. A
+    /// preview (dry-run) never marks anything applied.
     @Published public private(set) var appliedIDs: Set<String> = []
     @Published public private(set) var appliedAt: Date?
 
@@ -208,7 +207,7 @@ public final class ModulesViewModel: ObservableObject {
             if applyTotal > 0 { applyProgress = 1 }
             lastSnapshotPath = plannedSnapshotPath
             // Only a real apply changes the system, so only a real apply earns
-            // the "Applied" badge. A preview must not claim anything was done.
+            // the "Applied" badge.
             if !dryRun {
                 appliedIDs = Set(orderedIDs)
                 appliedAt = Date()

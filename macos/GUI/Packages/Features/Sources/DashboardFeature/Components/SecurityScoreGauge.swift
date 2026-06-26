@@ -8,8 +8,8 @@ struct SecurityScoreGauge: View {
     let score: Int?
     let band: SecurityScoreBand
 
-    /// The ring grows with the system text-size setting so the (now scaling)
-    /// score number keeps its proportions instead of overflowing a fixed ring.
+    /// The ring grows with the system text-size setting so the scaling score
+    /// number keeps its proportions instead of overflowing a fixed ring.
     @ScaledMetric(relativeTo: .largeTitle) private var diameter: CGFloat = 220
 
     var body: some View {

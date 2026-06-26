@@ -1,9 +1,9 @@
 import Foundation
 import Domain
 
-/// Pure function that turns a `HardeningRequest` into a ready-to-run
-/// `ScriptInvocation`. Isolated as a value-only helper so it can be unit
-/// tested without touching the file system.
+/// Turns a `HardeningRequest` into a ready-to-run `ScriptInvocation`. A
+/// value-only helper so it can be unit tested without touching the file
+/// system.
 ///
 /// Two code paths:
 ///   1. `request.backup == .createSnapshot` → run `main.sh` directly with
@@ -12,13 +12,12 @@ import Domain
 ///   2. `request.backup == .skipSnapshot` → synthesize a tiny wrapper
 ///      script that sources `main.sh`'s utilities, redefines `backup_file`
 ///      as a no-op, then invokes the relevant hardening flow. The original
-///      scripts are never modified. the wrapper is written to a temp dir
+///      scripts are never modified. The wrapper is written to a temp dir
 ///      and lives only for the duration of the call.
 ///
-/// Wrapper synthesis is intentionally minimal in Phase 2 and only covers
-/// the whole-profile flows (Recommended / Paranoid / Lockdown). Per-module
-/// toggles (Phase 3) will extend the wrapper template to source individual
-/// module files and call selected functions.
+/// Wrapper synthesis covers the whole-profile flows (Recommended,
+/// Paranoid, Lockdown). Per-module toggles extend the wrapper template to
+/// source individual module files and call selected functions.
 public enum HardeningInvocationBuilder {
     /// Builds the script arguments without considering backup behavior.
     /// Returns the argv that should follow the executable path.

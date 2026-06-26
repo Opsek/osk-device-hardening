@@ -1,2 +1,2 @@
-// Umbrella file for ModulesFeature. Per-module toggle grid is implemented
-// in Phase 3.
+// Umbrella file for ModulesFeature. The per-module toggle grid lives in
+// ModulesView, driven by ModulesViewModel.

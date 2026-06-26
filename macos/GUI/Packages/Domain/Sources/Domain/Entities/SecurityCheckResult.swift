@@ -13,7 +13,7 @@ public struct SecurityCheckResult: Sendable, Equatable, Identifiable {
     public let timestamp: Date?
     /// Impact bucket used by the scoring engine to weight this check.
     /// Defaults to `.unknown` (weight 1.0) so call sites that don't set it
-    /// inherit the previous flat-weight behaviour.
+    /// fall back to flat weighting.
     public let criticality: CheckCriticality
 
     public init(

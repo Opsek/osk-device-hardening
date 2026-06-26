@@ -45,7 +45,7 @@ public struct ScriptLocator: Sendable {
 
     private func siblingScriptTreeRoot() -> URL? {
         guard let bundleURL else { return nil }
-        // /Applications/OSsSecurity.app/Contents/Resources/macos/. Phase 5 layout
+        // /Applications/OSsSecurity.app/Contents/Resources/macos/
         let candidate = bundleURL
             .appendingPathComponent("Contents/Resources/macos", isDirectory: true)
         return FileManager.default.fileExists(atPath: candidate.path) ? candidate : nil

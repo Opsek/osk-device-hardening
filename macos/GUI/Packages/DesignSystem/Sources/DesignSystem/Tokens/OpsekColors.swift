@@ -2,29 +2,25 @@ import SwiftUI
 
 /// OPSEK brand color tokens.
 ///
-/// Hex values come directly from https://www.opsek.io CSS. they are the
-/// **official** OPSEK palette and must not be modified to "look nicer".
-/// If a value here ever needs to change, change it at opsek.io first and
-/// then mirror it here so the marketing site and the app stay in sync.
+/// Hex values come directly from https://www.opsek.io CSS and are the
+/// official OPSEK palette. To change a value, change it at opsek.io first
+/// and then mirror it here so the marketing site and the app stay in sync.
 ///
 /// Tokens are auto-theme: every surface and text colour resolves at render
-/// time to a light or dark value via `Color(light:dark:)`. We don't
-/// auto-invert. both modes were designed deliberately so neither feels
-/// like a fallback.
+/// time to a light or dark value via `Color(light:dark:)`. Both modes are
+/// tuned deliberately so neither reads as a fallback.
 ///
-/// Palette intent (see `.impeccable.md` for the brief):
+/// Palette intent:
 ///   - **Primary brand is orange `#F87414`**, not red. The OPSEK iris in
 ///     the logo is orange; mirroring that in the app keeps brand identity
 ///     consistent.
-///   - **Primary action is the same orange** so novice users immediately
-///     associate "click here" with the brand. The previous slate-blue
-///     was correct in spirit (calm) but disconnected from the visual
-///     identity. Hover deepens the orange to `#FF5400` (the saturated
-///     CTA variant on the marketing site).
+///   - **Primary action is the same orange** so novice users associate
+///     "click here" with the brand. Hover deepens to `#FF5400` (the
+///     saturated CTA variant on the marketing site).
 ///   - **Danger / destructive actions use coral red `#FD495C`**, the
 ///     same red opsek.io uses for error states. Reserved for Restore,
 ///     Purge, Reset, Paranoid Mode. No pulsing.
-///   - **Dark surfaces** trace `#15191A → #202728` (same scale as the
+///   - **Dark surfaces** trace `#15191A` to `#202728` (same scale as the
 ///     marketing site). **Light surfaces** are a warm off-white tuned
 ///     to make the orange sing without burning eyes.
 public enum OpsekColors {
@@ -66,8 +62,7 @@ public enum OpsekColors {
         dark:  hex(0xCDCDCD)        // opsek.io muted light grey
     )
 
-    // Darkened (light) / lightened (dark) from the original 0x6B7280 / 0x7E8689
-    // so even small caption text clears WCAG AA (>=4.5:1) on its surfaces.
+    // Tuned so even small caption text clears WCAG AA (>=4.5:1) on its surfaces.
     public static let textMuted = Color(
         light: hex(0x4F5765),
         dark:  hex(0x9BA4A8)
@@ -87,11 +82,11 @@ public enum OpsekColors {
 
     // MARK: - Brand & action colours
     //
-    // The OPSEK orange IS the primary action color across the app. Same
+    // The OPSEK orange is the primary action color across the app. Same
     // value in light and dark so the brand stays recognisable in both
     // modes. Hover deepens to the saturated marketing-site orange.
 
-    /// Primary brand orange. used for the iris logo, primary CTAs and
+    /// Primary brand orange. Used for the iris logo, primary CTAs and
     /// any high-emphasis UI element. Hex matches opsek.io exactly.
     public static let accent = Color(hex: 0xF87414)
 
@@ -102,15 +97,14 @@ public enum OpsekColors {
     public static let accentMuted = Color(hex: 0xFA9852)
 
     /// Very light orange wash for backgrounds (info callouts in light
-    /// mode). In dark mode, fall back to the elevated surface tinted
-    /// orange so we don't blow out the contrast.
+    /// mode). In dark mode, an orange-tinted elevated surface keeps the
+    /// contrast in check.
     public static let accentWash = Color(
         light: hex(0xFEF0E6),
         dark:  hex(0x2A2018)
     )
 
-    /// Alias kept for backwards-compat with the previous "actionPrimary"
-    /// API in the codebase. Resolves to the brand orange.
+    /// `actionPrimary` alias, resolves to the brand orange.
     public static let actionPrimary = accent
     public static let actionPrimaryHover = accentHover
 
@@ -170,10 +164,10 @@ private let dynamicProviderCounter = ManagedCounter()
 extension Color {
     /// Returns a colour that picks `light` in light appearance and `dark`
     /// in dark appearance. Backed by `NSColor.init(name:dynamicProvider:)`
-    /// with a unique stable name. the name is required by AppKit's cache
+    /// with a unique stable name; the name is required by AppKit's cache
     /// to invoke the provider on every appearance change. The dark check
     /// matches `appearance.name` directly because `bestMatch(from:)`
-    /// returns nil for non-listed appearances and produced false negatives
+    /// returns nil for non-listed appearances, giving false negatives
     /// on some accessibility variants.
     init(light: Color, dark: Color) {
         let id = dynamicProviderCounter.next()

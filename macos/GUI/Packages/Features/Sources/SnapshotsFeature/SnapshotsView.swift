@@ -224,9 +224,9 @@ public struct SnapshotsView: View {
         }
     }
 
-    /// Calm progress card shown while a rollback runs. The full transcript is
-    /// no longer dumped on the page: it lands in the result popup's "Show
-    /// technical log" disclosure once the restore finishes.
+    /// Calm progress card shown while a rollback runs. The full transcript lands
+    /// in the result popup's "Show technical log" disclosure once the restore
+    /// finishes, not on the page.
     private var restoreProgressRow: some View {
         HStack(spacing: OpsekSpacing.md) {
             ProgressView().controlSize(.small)

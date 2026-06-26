@@ -2,11 +2,10 @@ import SwiftUI
 import Domain
 import DesignSystem
 
-/// Passed / Warnings / Failed summary. Rendered as ONE segmented strip rather
-/// than three identical stat cards: a single cohesive element reads as less
-/// templated than a repeated card grid, and keeps the dashboard's visual weight
-/// on the score gauge above it. Each segment is still a button that opens the
-/// matching results in a detail sheet.
+/// Passed / Warnings / Failed summary. Rendered as one segmented strip rather
+/// than three stat cards, keeping the dashboard's visual weight on the score
+/// gauge above it. Each segment is a button that opens the matching results in
+/// a detail sheet.
 struct AuditStatusTiles: View {
     let summary: SecurityAuditSummary
     let onSelect: (SecurityCheckLevel) -> Void

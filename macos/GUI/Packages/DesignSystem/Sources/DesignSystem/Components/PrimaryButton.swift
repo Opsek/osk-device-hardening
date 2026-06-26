@@ -2,10 +2,9 @@ import SwiftUI
 
 /// The default call-to-action button across the app: "Apply", "Continue",
 /// "Run check", "Generate profile". Carries the affordance weight via the
-/// brand orange `actionPrimary`, not OPSEK red. novice users press these
-/// buttons constantly, alarming them on every click would undo the calm
-/// clinical tone (see `.impeccable.md`). Text uses `textOnAccent` (a deep
-/// ink) rather than white so the label clears WCAG AA on the orange fill.
+/// brand orange `actionPrimary`, not OPSEK red, so routine clicks stay calm
+/// rather than alarming. Text uses `textOnAccent` (a deep ink) rather than
+/// white so the label clears WCAG AA on the orange fill.
 ///
 /// Use `DangerButton` for destructive actions (Restore, Purge, Reset) and
 /// for the rare "Paranoid Mode" hero CTA.
@@ -56,7 +55,7 @@ public struct PrimaryButton: View {
     }
 }
 
-/// Secondary action. same shape, neutral surface, used for "Cancel",
+/// Secondary action: same shape, neutral surface, used for "Cancel",
 /// "Skip", "Later" and any non-primary action that sits next to a
 /// PrimaryButton.
 public struct SecondaryButton: View {

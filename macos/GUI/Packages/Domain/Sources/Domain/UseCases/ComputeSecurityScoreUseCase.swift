@@ -4,7 +4,7 @@ import Foundation
 /// Isolated as a Use Case so the scoring rule can evolve without touching
 /// the UI or the parser.
 ///
-/// Scoring rule (Phase 2 v2 — criticality-weighted):
+/// Scoring rule (criticality-weighted):
 ///
 /// Each scored result contributes a level base × criticality weight:
 ///   - level base: success = 1.0, warning = 0.5, error = 0.0
@@ -13,14 +13,12 @@ import Foundation
 ///
 /// `score = round(Σ(level_base × criticality_weight) / Σ(criticality_weight) × 100)`
 ///
-/// Effect: a failing FileVault (critical) moves the score 3× more than a
-/// failing keyboard polish (cosmetic). On a fresh macOS where the only
-/// thing missing is, say, the firewall, the score visibly drops instead of
-/// plateauing at 98 because every check counted equally.
+/// A failing FileVault (critical) moves the score 3× more than a failing
+/// keyboard polish (cosmetic), so a single critical gap on an otherwise clean
+/// machine drops the score visibly rather than getting diluted.
 ///
-/// Backward compatibility: a result with `criticality == .unknown` carries
-/// weight 1.0, which makes the formula collapse to the previous flat
-/// algorithm. Existing tests that don't set criticality still pass.
+/// A result with `criticality == .unknown` carries weight 1.0, which collapses
+/// the formula to a flat per-check average.
 ///
 /// Returns `nil` for an empty audit so the dashboard can render "-" rather
 /// than a misleading red 0/100.

@@ -1,2 +1,2 @@
-// Umbrella file for DashboardFeature. Real content (security status tiles,
-// score 0-100, paranoid button, live logs) is implemented in Phase 2.
+// Umbrella file for DashboardFeature. The views and view models live in
+// sibling files within this module.

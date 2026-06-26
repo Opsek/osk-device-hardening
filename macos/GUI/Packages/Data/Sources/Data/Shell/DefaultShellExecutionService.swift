@@ -102,11 +102,11 @@ public final class DefaultShellExecutionService: ShellExecuting {
             process.standardError = stderrPipe
 
             // Serialise every read and the termination drain on a single
-            // queue. Without this fence, terminationHandler (which fires
-            // on Foundation's internal queue) could race with a still-
-            // queued readabilityHandler. calling continuation.finish()
-            // before the last 1-2 chunks are yielded would silently
-            // truncate the tail of the output (F3 / T-C5).
+            // queue. Without this fence, terminationHandler (which fires on
+            // Foundation's internal queue) can race a still-queued
+            // readabilityHandler: continuation.finish() running before the
+            // last chunks are yielded would silently truncate the tail of the
+            // output.
             let pipeQueue = DispatchQueue(label: "io.opsek.ossecurity.shell.stream")
             let alreadyFinished = StreamFinishFlag()
             let stderrBuffer = StreamTextBuffer()
@@ -185,10 +185,9 @@ public final class DefaultShellExecutionService: ShellExecuting {
 
     /// osascript reports a cancelled `with administrator privileges` prompt by
     /// printing the AppleScript userCanceledErr ("... User canceled. (-128)")
-    /// to stderr and exiting NON-zero (commonly 1), NOT by exiting with -128.
-    /// The previous `exitCode == -128` guard therefore never fired, so a
-    /// cancelled apply finished cleanly and showed the success modal. Detect
-    /// both: the historical exit code (kept as a belt) and the locale-
+    /// to stderr and exiting non-zero (commonly 1), NOT by exiting with -128.
+    /// So a bare exit-code check misses it and a cancelled apply looks like
+    /// success. Detect both: the -128 exit code as a belt, and the locale-
     /// independent "(-128)" signature in stderr.
     static func indicatesUserCancellation(exitCode: Int32, stderr: String) -> Bool {
         exitCode == -128 || stderr.contains("(-128)")

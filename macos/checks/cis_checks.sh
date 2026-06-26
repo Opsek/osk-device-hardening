@@ -210,10 +210,9 @@ cis_check_remote_services() {
     local issues=0
     
     # Check SSH (remote login). systemsetup -getremotelogin needs Full Disk
-    # Access and fails under the GUI's root-without-FDA context (it returns an
-    # admin error, which the old grep read as "SSH enabled", a false warning that
-    # made the score flicker). The sshd launchd job state is readable without FDA
-    # and reflects the same on/off.
+    # Access and fails under the GUI's root-without-FDA context, returning an
+    # admin error that is easily misread as "SSH enabled". The sshd launchd job
+    # state is readable without FDA and reflects the same on/off.
     if launchctl print system/com.openssh.sshd >/dev/null 2>&1; then
         warn "✗ CIS 2.4.5 - SSH is enabled"
         issues=$((issues+1))

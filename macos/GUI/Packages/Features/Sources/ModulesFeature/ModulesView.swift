@@ -128,9 +128,8 @@ public struct ModulesView: View {
     }
 
     /// Clarifies that picking modules is a plan, not a measurement. The
-    /// security score on the Dashboard reflects the real system state and only
-    /// changes after you apply and then re-run the check, so selecting or
-    /// deselecting here will not move the score on its own.
+    /// Dashboard score reflects real system state and only moves after an
+    /// apply followed by a re-run of the check.
     private var scoreHint: some View {
         HStack(alignment: .top, spacing: OpsekSpacing.sm) {
             Image(systemName: "info.circle")
@@ -173,9 +172,9 @@ public struct ModulesView: View {
         )
     }
 
-    /// Calm progress card while a custom apply runs. The raw transcript is no
-    /// longer dumped here: a successful run is confirmed by the completion
-    /// popup (with the full log behind its "Show technical log" disclosure).
+    /// Calm progress card while a custom apply runs. The raw transcript stays
+    /// out of this card: a successful run is confirmed by the completion popup
+    /// (with the full log behind its "Show technical log" disclosure).
     private var applyProgressSection: some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
             HStack(spacing: OpsekSpacing.sm) {
@@ -216,8 +215,8 @@ public struct ModulesView: View {
     }
 
     /// Compact, calm banner for an apply that did not complete (most often the
-    /// user cancelled the password prompt). Carries the short, honest message
-    /// instead of a raw shell log.
+    /// user cancelled the password prompt). Carries a short, plain message,
+    /// not a raw shell log.
     private func applyErrorBanner(_ message: String) -> some View {
         HStack(alignment: .top, spacing: OpsekSpacing.sm) {
             Image(systemName: "exclamationmark.circle")

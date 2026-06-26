@@ -5,7 +5,7 @@ import Foundation
 /// optionally synthesize a temporary wrapper that disables backup, then
 /// stream the output back so the UI can render live logs.
 public protocol HardeningApplying: Sendable {
-    /// Streaming variant. emits chunks as `main.sh` runs. The Task is
+    /// Streaming variant that emits chunks as `main.sh` runs. The Task is
     /// cancellable by terminating the consuming iterator.
     func apply(_ request: HardeningRequest) -> AsyncThrowingStream<ScriptOutputChunk, Error>
 

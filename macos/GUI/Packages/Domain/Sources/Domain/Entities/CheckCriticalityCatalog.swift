@@ -5,9 +5,8 @@ import Foundation
 /// substring rules so adding a new check is a one-line append.
 ///
 /// Match is case-insensitive and uses the first rule that fires.
-/// Unmatched checks resolve to `.unknown` (weight 1.0), preserving the
-/// historical flat-weight scoring behaviour for any check the catalog
-/// hasn't been taught about yet.
+/// Unmatched checks resolve to `.unknown` (weight 1.0), so any check the
+/// catalog does not cover falls back to flat-weight scoring.
 public enum CheckCriticalityCatalog {
     /// Each rule is a substring fragment that should appear in the parsed
     /// message (after the level / glyph have been stripped). Order matters:

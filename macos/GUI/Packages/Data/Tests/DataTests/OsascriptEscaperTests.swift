@@ -62,7 +62,7 @@ final class OsascriptEscaperTests: XCTestCase {
         )
     }
 
-    // MARK: - Adversarial argv tests (T-C1)
+    // MARK: - Adversarial argv tests
     //
     // The escape chain is:
     //   raw arg

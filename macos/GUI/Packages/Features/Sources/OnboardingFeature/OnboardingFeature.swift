@@ -1,4 +1,3 @@
-// Umbrella file for OnboardingFeature. The 3-step wizard (permissions,
-// quick audit, dashboard preview) lives in Steps/ and is composed by
-// OnboardingView. ViewModel orchestrates step transitions and the
-// "Don't show again" persistence rule.
+// Umbrella file for OnboardingFeature. A single-screen permission gate
+// (PermissionsStep in Steps/) composed by OnboardingView. ViewModel holds
+// the permission statuses and the "Don't show again" persistence rule.

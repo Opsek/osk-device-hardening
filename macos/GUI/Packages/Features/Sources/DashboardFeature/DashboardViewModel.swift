@@ -218,7 +218,7 @@ public final class DashboardViewModel: ObservableObject {
                 updateApplyProgress()
             }
             if applyTotal > 0 { applyProgress = 1 }
-            // Refresh the score from THIS run's output: the Apply ran with
+            // Refresh the score from this run's output: the Apply ran with
             // `--checks`, so the checks already executed in the same elevated
             // process. Parsing that output avoids a second elevated audit (and
             // thus a second password prompt).

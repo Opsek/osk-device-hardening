@@ -112,7 +112,7 @@ final class ModulesViewModelTests: XCTestCase {
         let vm = makeViewModel(hardener: hardener, store: store)
         try? await Task.sleep(nanoseconds: 30_000_000)
 
-        // Out-of-order selection. the apply call must reorder to catalog order.
+        // Out-of-order selection: the apply call must reorder to catalog order.
         vm.setSelection([
             ModuleCatalog.all.last!.id,
             ModuleCatalog.all.first!.id

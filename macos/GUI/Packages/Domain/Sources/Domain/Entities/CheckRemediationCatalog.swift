@@ -1,10 +1,9 @@
 import Foundation
 
 /// What to show under a failed or warning check so the single result row can
-/// carry its fix without spawning extra rows. This is the GUI side of the
-/// remediation hints the shell used to print as separate `warn` lines (for
-/// example the three FileVault lines). Keeping them here means one warning,
-/// with its details attached, instead of five near-duplicate rows.
+/// carry its fix without spawning extra rows. Attaching the remediation here
+/// keeps one warning with its details inline, rather than several
+/// near-duplicate rows (for example the three FileVault hints).
 public struct CheckRemediation: Sendable, Equatable {
     /// One or two plain sentences telling the user how to fix it.
     public let detail: String

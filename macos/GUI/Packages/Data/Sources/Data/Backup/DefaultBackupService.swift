@@ -27,8 +27,8 @@ public final class DefaultBackupService: BackupServicing {
         let fileManager = FileManager.default
 
         // Read the root directly so we can tell "no backups yet" (no such file)
-        // apart from "not allowed to read it" (/var/backups is 700 root:wheel),
-        // instead of the old fileExists guard that returned [] for both.
+        // apart from "not allowed to read it" (/var/backups is 700 root:wheel).
+        // A plain fileExists check cannot distinguish those two cases.
         let contents: [URL]
         do {
             contents = try fileManager.contentsOfDirectory(
@@ -72,7 +72,7 @@ public final class DefaultBackupService: BackupServicing {
         // Do NOT set the working directory to the snapshot dir: it is 700
         // root-owned, so the non-root GUI process cannot chdir into it and the
         // launch fails with ShellExecutionError.launchFailed. The rollback script
-        // resolves its own directory via BASH_SOURCE, so the cwd is irrelevant.
+        // resolves its own directory via BASH_SOURCE, so the cwd does not matter.
         let invocation = ScriptInvocation(
             executable: URL(fileURLWithPath: "/bin/bash"),
             arguments: [rollback.path],
@@ -107,8 +107,8 @@ public final class DefaultBackupService: BackupServicing {
             self.logger.info("Restoring snapshot \(snapshot.id.path) (stream) via \(rollback.path)")
 
             // No working directory: the snapshot dir is 700 root-owned and the
-            // non-root GUI cannot chdir into it (that was the silent
-            // launchFailed). The rollback finds its own dir via BASH_SOURCE.
+            // non-root GUI cannot chdir into it, which would fail the launch.
+            // The rollback finds its own dir via BASH_SOURCE.
             let invocation = ScriptInvocation(
                 executable: URL(fileURLWithPath: "/bin/bash"),
                 arguments: [rollback.path],
@@ -301,7 +301,7 @@ public final class DefaultBackupService: BackupServicing {
     }()
 
     /// Parses `backup_YYYYMMDD_HHMMSS`. Directories that don't match are
-    /// silently ignored. they may be leftovers from manual edits.
+    /// silently ignored, since they may be leftovers from manual edits.
     static func parseSnapshotName(_ name: String) -> (date: String, time: String)? {
         guard name.hasPrefix("backup_"), name.count == "backup_YYYYMMDD_HHMMSS".count else {
             return nil
@@ -357,11 +357,10 @@ public final class DefaultBackupService: BackupServicing {
         // privileged apply), so the snapshot directory is owned by root with
         // mode 700. The GUI runs as the normal user and cannot descend into
         // it, which means `fileExists` on the rollback script returns false
-        // even though the script is there. Relying on that readability check
-        // wrongly marked every snapshot as non-restorable and disabled the
-        // Restore button. The rollback script name is fixed by convention and
-        // restore runs elevated (which can read it), so trust the convention:
-        // point at the expected path and let the elevated restore verify it.
+        // even though the script is there. The rollback script name is fixed by
+        // convention and restore runs elevated (which can read it), so trust the
+        // convention: point at the expected path and let the elevated restore
+        // verify it, rather than gating on a readability check that can't see in.
         let rollbackReadable = fileManager.isReadableFile(atPath: rollback.path)
         let rollbackExists = rollbackReadable || !fileManager.isReadableFile(atPath: url.path)
 

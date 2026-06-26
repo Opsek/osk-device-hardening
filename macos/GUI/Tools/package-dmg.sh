@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# OPSEK Security — macOS GUI distribution pipeline.
+# OPSEK Security : macOS GUI distribution pipeline.
 #
 # End-to-end build of a notarized, ready-to-ship `OSsSecurity.dmg`.
 # Designed to run identically on a developer machine and on a GitHub Actions
@@ -15,16 +15,16 @@
 #   - create-dmg (brew install create-dmg)
 #
 # Required env vars for a full signed + notarized build:
-#   DEVELOPER_ID_APPLICATION  — "Developer ID Application: Name (TEAMID)"
-#   DEVELOPMENT_TEAM          — Apple team identifier
-#   NOTARY_APPLE_ID           — Apple ID used for notarization
-#   NOTARY_TEAM_ID            — same as DEVELOPMENT_TEAM most of the time
-#   NOTARY_PASSWORD           — app-specific password from appleid.apple.com
+#   DEVELOPER_ID_APPLICATION  - "Developer ID Application: Name (TEAMID)"
+#   DEVELOPMENT_TEAM          - Apple team identifier
+#   NOTARY_APPLE_ID           - Apple ID used for notarization
+#   NOTARY_TEAM_ID            - same as DEVELOPMENT_TEAM most of the time
+#   NOTARY_PASSWORD           - app-specific password from appleid.apple.com
 #
 # Optional:
-#   PROVISIONING_PROFILE_SPECIFIER — for manual signing
-#   APP_VERSION                    — overrides MARKETING_VERSION
-#   ALLOW_DIRTY_BUILD=1            — skip the clean-tree guard
+#   PROVISIONING_PROFILE_SPECIFIER - for manual signing
+#   APP_VERSION                    - overrides MARKETING_VERSION
+#   ALLOW_DIRTY_BUILD=1            - skip the clean-tree guard
 #
 # Without notarization credentials the script still produces an unsigned
 # .app and a non-notarized .dmg for local inspection. It refuses to call
@@ -65,7 +65,7 @@ if ! command -v create-dmg >/dev/null 2>&1; then
     fail "create-dmg not found. Install with: brew install create-dmg"
 fi
 
-# Refuse to package over uncommitted changes — releases must be reproducible
+# Refuse to package over uncommitted changes ; releases must be reproducible
 # from a known commit.
 if [[ "${ALLOW_DIRTY_BUILD:-0}" != "1" ]]; then
     if ! git diff --quiet || ! git diff --cached --quiet; then
@@ -157,7 +157,7 @@ fi
 log "Stage 6/8 — verify signature"
 if [[ "$SIGNING_AVAILABLE" == "1" ]]; then
     codesign --verify --deep --strict --verbose=2 "$APP_PATH"
-    # spctl is informational here — it will report "unnotarized" until stage 8 runs.
+    # spctl is informational here : it will report "unnotarized" until stage 8 runs.
     spctl --assess --type execute --verbose "$APP_PATH" || true
 else
     warn "Skipping codesign verification (no signing identity)."

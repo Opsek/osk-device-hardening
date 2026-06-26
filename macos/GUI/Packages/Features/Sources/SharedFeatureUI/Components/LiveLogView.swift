@@ -26,8 +26,8 @@ public struct LiveLogView: View {
         ScrollViewReader { proxy in
             // Terminal-style: each line stays on its own row and the box scrolls
             // both ways. Wrapping mono lines (long file paths, the banner, prose
-            // summaries) used to break into an unreadable mess at popup width;
-            // single-line rows with horizontal scroll read cleanly instead.
+            // summaries) reads as an unreadable mess at popup width; single-line
+            // rows with horizontal scroll stay legible.
             ScrollView([.vertical, .horizontal]) {
                 LazyVStack(alignment: .leading, spacing: 3) {
                     ForEach(lines) { line in

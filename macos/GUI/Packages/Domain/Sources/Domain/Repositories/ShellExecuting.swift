@@ -10,7 +10,7 @@ public protocol ShellExecuting: Sendable {
     func run(_ invocation: ScriptInvocation) async throws -> ScriptResult
 
     /// Streaming variant: emits each stdout/stderr chunk as it arrives.
-    /// Backs the live log view in DashboardFeature (Phase 2).
+    /// Backs the live log view in DashboardFeature.
     func stream(_ invocation: ScriptInvocation) -> AsyncThrowingStream<ScriptOutputChunk, Error>
 }
 

@@ -7,10 +7,9 @@ import SwiftUI
 ///
 /// Visually distinct from `PrimaryButton` (which is brand orange): this
 /// one carries the reserved OPSEK danger coral so "this is the dangerous
-/// one" reads instantly. No pulse, no glow, no scale-on-hover. those alarm
-/// signals were removed when the brief pivoted to a calm clinical tone. A
-/// subtle hover darken is enough; the colour itself is the warning. Text
-/// uses `textOnDanger` (a deep ink) so the label clears WCAG AA on coral.
+/// one" reads instantly. No pulse, glow, or scale-on-hover; the colour
+/// itself is the warning and a subtle hover darken is enough. Text uses
+/// `textOnDanger` (a deep ink) so the label clears WCAG AA on coral.
 public struct DangerButton: View {
     private let title: String
     private let subtitle: String?

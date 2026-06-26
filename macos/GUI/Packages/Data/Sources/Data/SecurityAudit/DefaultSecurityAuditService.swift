@@ -6,9 +6,9 @@ import Domain
 /// `ScriptLocator`, runs `main.sh --checks-only --yes` elevated, captures
 /// stdout, and parses the output through `ChecksOutputParser`.
 ///
-/// `--checks-only` runs the CIS/OPSEK compliance checks WITHOUT first applying
-/// the hardening profile in dry-run. That keeps the audit fast and, crucially,
-/// makes the parsed result the real measured state of the system: only the
+/// `--checks-only` runs the CIS/OPSEK compliance checks without first applying
+/// the hardening profile in dry-run. That keeps the audit fast and makes the
+/// parsed result the real measured state of the system: only the
 /// `cis_check_*` / `opsek_check_*` rows, with no duplicate remediation `warn`s
 /// (e.g. the three FileVault hints) and no profile-apply noise inflating the
 /// score.
@@ -72,8 +72,7 @@ public final class DefaultSecurityAuditService: SecurityAuditing {
     /// `OPSEK_CHECKS_BEGIN`/`OPSEK_CHECKS_END` markers (an Apply run with
     /// `--checks` interleaves apply-log lines with the check rows), only the text
     /// between them is parsed so apply-log `[SUCCESS]/[INFO]/[WARN]` lines do not
-    /// pollute the results. Without markers the whole text is parsed (unchanged
-    /// behavior for older script output).
+    /// pollute the results. Without markers the whole text is parsed.
     public func parseSummary(from rawOutput: String) -> SecurityAuditSummary {
         let checksText = Self.sliceChecksSection(from: rawOutput)
         return ChecksOutputParser.parse(checksText)

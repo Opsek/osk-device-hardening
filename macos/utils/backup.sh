@@ -312,11 +312,9 @@ echo "Starting rollback from $BACKUP_DIR"
 # Restore every backed-up file to its original absolute path. backup_file stored
 # each file mirroring its full path under the snapshot dir, so stripping that
 # prefix recovers the destination. This handles per-user files (under
-# /Users/<name>/...) and system files alike, unlike the old basename-only copy
-# that sent every com.apple.* plist to /Library/Preferences and the rest to
-# root's home. /etc/sudoers is left to the validated block below; the rollback
-# script, the revert journal and the .meta sidecar are bookkeeping, not system
-# files, so they are skipped (restoring revert_state.sh to / was a real bug).
+# /Users/<name>/...) and system files alike. /etc/sudoers is left to the
+# validated block below; the rollback script, the revert journal and the .meta
+# sidecar are bookkeeping, not system files, so they are skipped.
 restore_failures=0
 # Read from a process substitution, not a pipe, so the loop runs in this shell
 # and restore_failures survives (a `find | while` body runs in a subshell).

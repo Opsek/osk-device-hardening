@@ -1,7 +1,7 @@
 import Foundation
 
 /// Loads persisted settings and applies the schema migration if needed.
-/// Phase 1 ships with schema v1 only, so `migrate(from:to:)` is a no-op.
+/// Only schema v1 exists today, so migration is effectively a no-op.
 public struct LoadSettingsUseCase: Sendable {
     private let settingsStore: SettingsStoring
 

@@ -75,9 +75,8 @@ enable_firewall() {
     execute "$fw --setstealthmode on"
 
     # Best-effort controls. Several socketfilterfw subcommands were removed or
-    # renamed on newer macOS builds. Previously a single removed subcommand
-    # made the whole function report failure. Treat these as optional so the
-    # firewall still ends up on and stealthed.
+    # renamed on newer macOS builds, so any one of them can fail. Treat these as
+    # optional so the firewall still ends up on and stealthed.
     execute "$fw --setallowsigned off" || warn "socketfilterfw --setallowsigned not supported on this build (ignored)"
     execute "$fw --setallowsignedapp off" || warn "socketfilterfw --setallowsignedapp not supported on this build (ignored)"
     execute "$fw --setloggingmode on" || warn "socketfilterfw --setloggingmode not supported on this build (ignored)"

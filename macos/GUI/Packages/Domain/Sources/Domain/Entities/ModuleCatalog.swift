@@ -7,9 +7,7 @@ import Foundation
 /// file at runtime.
 ///
 /// Maintenance contract: when profiles.conf gains or removes a function,
-/// update the matching `HardeningModule` entry here. The Localization
-/// catalog test will not catch this. adding a one-shot test that diffs
-/// catalog ids against profiles.conf is a worthwhile follow-up.
+/// update the matching `HardeningModule` entry here.
 public enum ModuleCatalog {
     public static let all: [HardeningModule] = [
         // MARK: - System

@@ -35,11 +35,9 @@ public struct DashboardView: View {
         .background(OpsekColors.background)
         .announcesError(viewModel.auditError)
         .announcesError(viewModel.applyError)
-        // No auto-task here. Nothing privileged ever runs without an
-        // explicit user click. The audit, the apply, and the snapshot
-        // restore must all be initiated from a button. Auto-launching
-        // any of these would break the calm-clinical promise that the
-        // app never surprises the user.
+        // No auto-task. Nothing privileged runs without an explicit user
+        // click: the audit, the apply, and the snapshot restore must all
+        // start from a button.
         .sheet(isPresented: $showingParanoidSheet) {
             ParanoidConfirmationSheet(
                 onCancel: { showingParanoidSheet = false },
@@ -80,8 +78,8 @@ public struct DashboardView: View {
         .accessibilityHidden(viewModel.isApplying)
         // Full-screen overlay while the elevated apply runs. macOS returns the
         // privileged step's output only when it finishes, so there is no live
-        // percentage; a clear blocking indicator is the honest way to show the
-        // app is working and to stop the user from clicking elsewhere meanwhile.
+        // percentage; a blocking indicator both shows progress and stops the
+        // user from clicking elsewhere meanwhile.
         .overlay {
             if viewModel.isApplying {
                 applyingOverlay
@@ -133,11 +131,10 @@ public struct DashboardView: View {
 
     // MARK: - Sections
 
-    /// Header copy is intentionally jargon-light. "Audit" and "hardening"
-    /// are dropped from the surface; they still appear inside the actions
-    /// card where they have context. The Run button only appears once the
-    /// user has audited at least once, so the empty-state CTA in the
-    /// score area is the unambiguous starting point on first open.
+    /// Header copy is intentionally jargon-light: "audit" and "hardening"
+    /// stay in the actions card where they have context. The Run button only
+    /// appears once the user has audited at least once, so the empty-state CTA
+    /// in the score area is the starting point on first open.
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
@@ -382,8 +379,8 @@ public struct DashboardView: View {
     }
 
     /// Recommended/Paranoid are actionable only after an audit, when no audit or
-    /// apply is in flight (010), and while the profile still has something it can
-    /// auto-fix (009). Re-applying a fully-applied profile is pointless, so the
+    /// apply is in flight, and while the profile still has something it can
+    /// auto-fix. Re-applying a fully-applied profile is pointless, so the
     /// button goes quiet instead.
     private var recommendedDisabled: Bool {
         !actionsUnlocked || viewModel.isApplying || viewModel.isAuditing || !viewModel.canApplyRecommended
@@ -413,11 +410,10 @@ public struct DashboardView: View {
         }
     }
 
-    /// Compact, calm banner for the case where an apply did not complete (most
-    /// often the user cancelled the password prompt). The progress itself shows
-    /// in the full-screen overlay while applying, and a successful run is
-    /// confirmed by the completion popup, so this only needs to carry the
-    /// short, honest "no changes were made" message.
+    /// Banner for an apply that did not complete (most often the user
+    /// cancelled the password prompt). Progress shows in the full-screen
+    /// overlay and success in the completion popup, so this only carries the
+    /// short "no changes were made" message.
     private func applyErrorBanner(_ message: String) -> some View {
         HStack(alignment: .top, spacing: OpsekSpacing.sm) {
             Image(systemName: "exclamationmark.circle")

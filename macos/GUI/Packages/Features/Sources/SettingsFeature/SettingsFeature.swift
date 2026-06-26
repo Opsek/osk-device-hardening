@@ -1,2 +1,2 @@
 // Umbrella file for SettingsFeature. SettingsView, SettingsViewModel and
-// per-tab views are added in Checkpoint 9.
+// per-tab views live in their own files.

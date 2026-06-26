@@ -43,7 +43,7 @@ final class LogBufferTests: XCTestCase {
         buffer.appendChunk("a\nb\n")
         buffer.reset()
         buffer.appendChunk("c\n")
-        // IDs must NOT reset. keeping them monotonic guards against
+        // IDs must not reset. Keeping them monotonic guards against
         // ForEach reusing a row from the previous run.
         XCTAssertEqual(buffer.lines.first?.id, 2)
     }

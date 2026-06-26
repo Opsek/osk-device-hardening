@@ -31,9 +31,9 @@ final class CheckRemediationCatalogTests: XCTestCase {
         XCTAssertNil(CheckRemediationCatalog.remediation(for: "Some unrelated message"))
     }
 
-    /// AirPlay is now its own check line, split out of the combined Handoff
-    /// message. Confirm the two messages resolve to distinct rules and that
-    /// the AirPlay line does not fall through to the Handoff remediation.
+    /// AirPlay and Handoff are separate check lines: confirm they resolve to
+    /// distinct rules and the AirPlay line does not fall through to the Handoff
+    /// remediation.
     func testAirPlayAndHandoffMapToDistinctRules() {
         let airplay = CheckRemediationCatalog.remediation(for: "OPSEK - AirPlay receiver is enabled")
         XCTAssertNotNil(airplay)

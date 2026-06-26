@@ -3,9 +3,8 @@ import Domain
 import DesignSystem
 
 /// Pre-apply modal: "Create a snapshot before applying?" with three actions
-/// (Skip / Cancel / Create) and a "Don't ask again" checkbox. Consolidated
-/// from the previously-duplicated DashboardFeature and ModulesFeature
-/// versions; the only difference between callers is the title.
+/// (Skip / Cancel / Create) and a "Don't ask again" checkbox. Shared by the
+/// Dashboard and Modules features, which differ only in the title.
 public struct ApplyConfirmationSheet: View {
     public struct Context: Equatable {
         public let title: String

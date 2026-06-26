@@ -13,11 +13,9 @@ import Core
 ///     Older lines are dropped first when the cap is reached.
 ///   - `reset()` clears the buffer between runs.
 ///
-/// Designed to fix the F1/F2/F4 issues in the review: instead of
-/// `applyLog: String` rebuilding the whole log on every chunk
-/// (O(N²) string growth + view re-eval), feature ViewModels keep an
-/// owned LogBuffer that grows in O(1) amortised and feeds LiveLogView
-/// stable identifiers so LazyVStack reuse works.
+/// Each `LogLine` carries a stable identifier so a SwiftUI LazyVStack can
+/// reuse rows, and appends stay O(1) amortised rather than rebuilding the
+/// whole log on every chunk.
 public final class LogBuffer {
     public static let defaultMaxLines = 5_000
 
@@ -58,7 +56,7 @@ public final class LogBuffer {
         flushed.removeAll(keepingCapacity: true)
         partial.removeAll(keepingCapacity: true)
         completedFunctionCount = 0
-        // ID counter intentionally NOT reset. keeping it monotonic across
+        // ID counter intentionally NOT reset: keeping it monotonic across
         // runs guarantees ForEach diffing never reuses a stale row.
     }
 
@@ -81,8 +79,8 @@ public final class LogBuffer {
     }
 
     /// Flushes any pending partial line (no trailing newline) as a final
-    /// log entry. Call on stream completion so the very last line. which
-    /// may never terminate with `\n`. is not dropped.
+    /// log entry. Call on stream completion so the very last line, which
+    /// may never terminate with `\n`, is not dropped.
     @discardableResult
     public func finalize() -> Bool {
         guard !partial.isEmpty else { return false }

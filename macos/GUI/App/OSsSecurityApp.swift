@@ -12,9 +12,9 @@ struct OSsSecurityApp: App {
         WindowGroup {
             RootView(appState: appState)
                 .background(OpsekColors.background)
-                // Only a minimum. An ideal/max here pinned the content size and,
-                // with .contentMinSize below, fought AppKit's window zoom so
-                // double-click on the title bar appeared to do nothing.
+                // Minimum only. An ideal/max here pins the content size and,
+                // together with .windowResizability below, fights AppKit's
+                // window zoom so double-click on the title bar does nothing.
                 .frame(minWidth: 940, minHeight: 600)
                 .task {
                     await appState.bootstrap()
@@ -42,13 +42,13 @@ struct OSsSecurityApp: App {
         }
     }
 
-    /// Drives the macOS appearance directly via AppKit instead of relying
-    /// on SwiftUI's `.preferredColorScheme`. SwiftUI's modifier has a
-    /// known issue on macOS where switching from a forced (.light or
-    /// .dark) back to `nil` (follow system) does not reset the underlying
-    /// NSWindow appearance. the window stays stuck on the previously
-    /// forced theme. Setting `NSApp.appearance` directly is the only
-    /// reliable way to honour the user's choice.
+    /// Drives the macOS appearance directly via AppKit instead of
+    /// SwiftUI's `.preferredColorScheme`. That modifier has a known issue
+    /// on macOS where switching from a forced (.light or .dark) back to
+    /// `nil` (follow system) does not reset the underlying NSWindow
+    /// appearance, leaving the window stuck on the forced theme. Setting
+    /// `NSApp.appearance` directly is the only reliable way to honour the
+    /// user's choice.
     private func applyAppearance(for theme: Theme) {
         switch theme {
         case .system:
