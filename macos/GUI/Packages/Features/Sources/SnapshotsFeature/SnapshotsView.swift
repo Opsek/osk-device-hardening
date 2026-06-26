@@ -23,8 +23,8 @@ public struct SnapshotsView: View {
                 } else {
                     snapshotList
                 }
-                if viewModel.isRestoring || !viewModel.restoreLog.isEmpty || viewModel.restoreError != nil {
-                    restoreLogSection
+                if viewModel.isRestoring {
+                    restoreProgressRow
                 }
                 if let msg = viewModel.purgeMessage {
                     Text(msg)
@@ -71,17 +71,22 @@ public struct SnapshotsView: View {
                 }
             )
         }
+        .sheet(item: $viewModel.restoreResult) { result in
+            OperationResultSheet(result: result) {
+                viewModel.dismissRestoreResult()
+            }
+        }
         .confirmationDialog(
-            "Delete old snapshots?",
+            "Delete all snapshots?",
             isPresented: $showingPurgeConfirm,
             titleVisibility: .visible
         ) {
-            Button("Delete", role: .destructive) {
-                Task { await viewModel.purgeOldSnapshots() }
+            Button("Delete all", role: .destructive) {
+                Task { await viewModel.purgeAllSnapshots() }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This permanently deletes snapshots older than \(viewModel.settings.snapshotRetentionDays) days. This cannot be undone.")
+            Text("This permanently deletes all \(viewModel.snapshots.count) snapshot\(viewModel.snapshots.count == 1 ? "" : "s") and their rollback scripts. This cannot be undone.")
         }
         .confirmationDialog(
             "Delete this snapshot?",
@@ -97,14 +102,6 @@ public struct SnapshotsView: View {
         } message: { snap in
             Text("This permanently deletes the snapshot \(snap.id.lastPathComponent). This cannot be undone.")
         }
-    }
-
-    /// Placeholder line shown while a restore is starting up but before the
-    /// first chunk of output arrives, so the log panel is never blank.
-    private var displayLog: [LogLine] {
-        viewModel.restoreLog.isEmpty
-            ? [LogLine(id: 0, text: "Waiting for output…", kind: .plain)]
-            : viewModel.restoreLog
     }
 
     private var header: some View {
@@ -135,31 +132,13 @@ public struct SnapshotsView: View {
                     RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
                         .fill(OpsekColors.accent)
                 )
-                .disabled(viewModel.isCreatingSnapshot)
+                .disabled(viewModel.isCreatingSnapshot || viewModel.isRestoring)
                 .help("Saves a restore point of your current settings without applying any hardening.")
-
-                Button {
-                    Task { await viewModel.refresh() }
-                } label: {
-                    Label("Refresh", systemImage: "arrow.clockwise")
-                        .opsekFont(.labelMedium)
-                        .lineLimit(1)
-                        .fixedSize()
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(OpsekColors.textPrimary)
-                .padding(.horizontal, OpsekSpacing.md)
-                .padding(.vertical, OpsekSpacing.sm)
-                .background(
-                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                        .fill(OpsekColors.surfaceElevated)
-                )
-                .disabled(viewModel.isLoading)
 
                 Button {
                     showingPurgeConfirm = true
                 } label: {
-                    Label("Purge old", systemImage: "trash")
+                    Label("Purge all", systemImage: "trash")
                         .opsekFont(.labelMedium)
                         .lineLimit(1)
                         .fixedSize()
@@ -172,9 +151,9 @@ public struct SnapshotsView: View {
                     RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
                         .fill(OpsekColors.danger.opacity(0.10))
                 )
-                .disabled(viewModel.isPurging || viewModel.snapshots.isEmpty)
-                .help("Removes snapshots older than \(viewModel.settings.snapshotRetentionDays) days (default 30).")
-                .accessibilityHint(Text("Permanently deletes snapshots older than \(viewModel.settings.snapshotRetentionDays) days. Asks for confirmation first."))
+                .disabled(viewModel.isPurging || viewModel.snapshots.isEmpty || viewModel.isRestoring)
+                .help("Permanently deletes every snapshot and its rollback script.")
+                .accessibilityHint(Text("Permanently deletes all snapshots. Asks for confirmation first."))
             }
         }
     }
@@ -245,36 +224,24 @@ public struct SnapshotsView: View {
         }
     }
 
-    private var restoreLogSection: some View {
-        VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
-            HStack {
-                Text(viewModel.isRestoring ? "Restore in progress" : "Restore result")
-                    .opsekFont(.titleSmall)
-                    .foregroundStyle(OpsekColors.textPrimary)
-                if viewModel.isRestoring {
-                    ProgressView().controlSize(.small).padding(.leading, OpsekSpacing.xs)
-                }
-                Spacer()
-            }
-            // Only show the log panel when there is actual output; an error with
-            // no output is surfaced by the message below instead of a blank box.
-            if viewModel.isRestoring || !viewModel.restoreLog.isEmpty {
-                LiveLogView(
-                    lines: displayLog,
-                    isStreaming: viewModel.isRestoring,
-                    maxHeight: 240
-                )
-            }
-            if let error = viewModel.restoreError {
-                Text(error)
-                    .opsekFont(.caption)
-                    .foregroundStyle(OpsekColors.danger)
-            }
+    /// Calm progress card shown while a rollback runs. The full transcript is
+    /// no longer dumped on the page: it lands in the result popup's "Show
+    /// technical log" disclosure once the restore finishes.
+    private var restoreProgressRow: some View {
+        HStack(spacing: OpsekSpacing.md) {
+            ProgressView().controlSize(.small)
+            Text("Restoring snapshot. This can take a moment.")
+                .opsekFont(.bodyMedium)
+                .foregroundStyle(OpsekColors.textSecondary)
+            Spacer(minLength: 0)
         }
-        .padding(OpsekSpacing.xl)
+        .padding(OpsekSpacing.lg)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
                 .fill(OpsekColors.surface)
         )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("Restoring snapshot, please wait"))
     }
 }

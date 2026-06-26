@@ -25,6 +25,10 @@ public final class ModulesViewModel: ObservableObject {
     @Published public private(set) var completionTitle: String = ""
     @Published public private(set) var completionMessage: String = ""
 
+    /// Drives the completion popup that replaces the raw "Live output" panel.
+    /// Settable so the view can bind it to `.sheet(item:)`.
+    @Published public var completionResult: OperationResult?
+
     public var applyProgressLabel: String? {
         guard applyTotal > 0 else { return nil }
         let percent = Int((applyProgress ?? 0) * 100)
@@ -235,7 +239,26 @@ public final class ModulesViewModel: ObservableObject {
             completionTitle = "Apply complete"
             completionMessage = "\(count) module\(count == 1 ? "" : "s") applied. Re-run the security check on the Dashboard to update your score.\(snapshotNote)"
         }
+
+        var facts: [OperationResult.Fact] = [
+            .init(id: 0, label: "Modules", value: "\(count)")
+        ]
+        if !dryRun, let path = snapshotPath {
+            facts.append(.init(id: 1, label: "Snapshot", value: path))
+        }
+        completionResult = OperationResult(
+            kind: .success,
+            title: completionTitle,
+            message: completionMessage,
+            facts: facts,
+            log: applyLog
+        )
         showCompletion = true
+    }
+
+    public func dismissCompletion() {
+        completionResult = nil
+        showCompletion = false
     }
 
     // MARK: - Internals

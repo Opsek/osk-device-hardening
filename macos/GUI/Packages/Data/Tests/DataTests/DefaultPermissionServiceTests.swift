@@ -29,9 +29,9 @@ final class DefaultPermissionServiceTests: XCTestCase {
         try? "ok".write(to: temp, atomically: true, encoding: .utf8)
         defer { try? FileManager.default.removeItem(at: temp) }
 
-        let granting = DefaultPermissionService(fullDiskAccessProbePath: temp)
+        let granting = DefaultPermissionService(fullDiskAccessProbePaths: [temp])
         let denying = DefaultPermissionService(
-            fullDiskAccessProbePath: URL(fileURLWithPath: "/nonexistent/path")
+            fullDiskAccessProbePaths: [URL(fileURLWithPath: "/nonexistent/path")]
         )
 
         let grantedStatus = await granting.status(of: .fullDiskAccess)

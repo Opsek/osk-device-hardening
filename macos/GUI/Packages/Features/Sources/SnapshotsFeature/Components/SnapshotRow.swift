@@ -46,7 +46,7 @@ struct SnapshotRow: View {
             }
             Spacer()
             Button(action: onRestore) {
-                Text("Restore…")
+                Text("Restore")
                     .opsekFont(.labelMedium)
                     .foregroundStyle(snapshot.isRestorable ? OpsekColors.textOnAccent : OpsekColors.textMuted)
                     .padding(.horizontal, OpsekSpacing.md)

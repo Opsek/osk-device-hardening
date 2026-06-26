@@ -168,7 +168,6 @@ struct RootView: View {
     private func makeOnboardingViewModel() -> OnboardingViewModel {
         OnboardingViewModel(
             checkPermissions: appState.container.checkPermissions,
-            runAudit: appState.container.runSecurityAudit,
             settingsStore: appState.container.settingsStore
         )
     }

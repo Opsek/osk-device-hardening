@@ -147,16 +147,19 @@ opsek_check_keyboard_security() {
     
     local issues=0
     
-    # Check if automatic spelling correction is disabled
-    if defaults read NSGlobalDomain NSAutomaticSpellingCorrectionEnabled 2>/dev/null | grep -q "0"; then
+    # Check if automatic spelling correction is disabled. Read the LOGIN USER's
+    # domain (secure_keyboard_settings writes it via user_execute), not root's:
+    # under the GUI's elevated run a bare `defaults read` hits /var/root and the
+    # warning never cleared no matter how often Paranoid was applied.
+    if user_defaults_read NSGlobalDomain NSAutomaticSpellingCorrectionEnabled 2>/dev/null | grep -q "0"; then
         success "✓ OPSEK - Automatic spelling correction disabled"
     else
         warn "✗ OPSEK - Automatic spelling correction enabled"
         issues=$((issues+1))
     fi
-    
-    # Check if automatic capitalization is disabled
-    if defaults read NSGlobalDomain NSAutomaticCapitalizationEnabled 2>/dev/null | grep -q "0"; then
+
+    # Check if automatic capitalization is disabled (login user's domain, as above).
+    if user_defaults_read NSGlobalDomain NSAutomaticCapitalizationEnabled 2>/dev/null | grep -q "0"; then
         success "✓ OPSEK - Automatic capitalization disabled"
     else
         warn "✗ OPSEK - Automatic capitalization enabled"

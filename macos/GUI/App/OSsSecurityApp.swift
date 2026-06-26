@@ -12,10 +12,10 @@ struct OSsSecurityApp: App {
         WindowGroup {
             RootView(appState: appState)
                 .background(OpsekColors.background)
-                .frame(
-                    minWidth: 940, idealWidth: 1100, maxWidth: .infinity,
-                    minHeight: 600, idealHeight: 720, maxHeight: .infinity
-                )
+                // Only a minimum. An ideal/max here pinned the content size and,
+                // with .contentMinSize below, fought AppKit's window zoom so
+                // double-click on the title bar appeared to do nothing.
+                .frame(minWidth: 940, minHeight: 600)
                 .task {
                     await appState.bootstrap()
                     applyAppearance(for: appState.settings.theme)
@@ -29,11 +29,12 @@ struct OSsSecurityApp: App {
         }
         .windowStyle(.titleBar)
         .windowToolbarStyle(.unifiedCompact)
-        // Defaults to the calm clinical canvas (1100x720) but stays resizable
-        // down to a sensible minimum. Drag-resizing is allowed so users who
-        // scale up the system text size (accessibility) have room for the
-        // larger layout instead of clipping a fixed window.
-        .windowResizability(.contentMinSize)
+        // Launches at the calm clinical canvas (1100x720).
+        .defaultSize(width: 1100, height: 720)
+        // Free resize and standard double-click-to-zoom. `.automatic` lets AppKit
+        // own the window geometry; the content's minWidth/minHeight still pins a
+        // sensible floor (useful when the user scales up the system text size).
+        .windowResizability(.automatic)
         .commands {
             #if DEBUG
             DebugCommands(appState: appState)

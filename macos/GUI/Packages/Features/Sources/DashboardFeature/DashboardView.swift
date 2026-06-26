@@ -15,7 +15,7 @@ public struct DashboardView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: OpsekSpacing.xl) {
+            LazyVStack(alignment: .leading, spacing: OpsekSpacing.xl) {
                 header
                 stateSection
                 if let summary = viewModel.summary {
@@ -25,8 +25,8 @@ public struct DashboardView: View {
                 if viewModel.auditOutput != nil {
                     manualProtectionsCard
                 }
-                if viewModel.isApplying || !viewModel.applyLog.isEmpty {
-                    applyOutputSection
+                if !viewModel.isApplying, let err = viewModel.applyError {
+                    applyErrorBanner(err)
                 }
             }
             .padding(OpsekSpacing.xl)
@@ -70,10 +70,10 @@ public struct DashboardView: View {
                 onDismiss: { detailLevel = nil }
             )
         }
-        .alert(viewModel.completionTitle, isPresented: $viewModel.showCompletion) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(viewModel.completionMessage)
+        .sheet(item: $viewModel.completionResult) { result in
+            OperationResultSheet(result: result) {
+                viewModel.dismissCompletion()
+            }
         }
         // While the overlay is up, hide the dimmed content from VoiceOver so it
         // cannot tab into controls behind the blocking layer.
@@ -157,7 +157,7 @@ public struct DashboardView: View {
                 ) {
                     Task { await viewModel.refreshAudit() }
                 }
-                .disabled(viewModel.isAuditing)
+                .disabled(viewModel.isAuditing || viewModel.isApplying)
             }
         }
     }
@@ -201,7 +201,7 @@ public struct DashboardView: View {
             ) {
                 Task { await viewModel.refreshAudit() }
             }
-            .disabled(viewModel.isAuditing)
+            .disabled(viewModel.isAuditing || viewModel.isApplying)
             .padding(.bottom, OpsekSpacing.md)
 
             if let error = viewModel.auditError {
@@ -304,7 +304,11 @@ public struct DashboardView: View {
             PrimaryButton(viewModel.recommendedButtonTitle, systemImage: "checkmark.shield") {
                 Task { await viewModel.requestApply(profile: .recommended) }
             }
-            .disabled(!actionsUnlocked || viewModel.isApplying)
+            .disabled(recommendedDisabled)
+
+            if showAllClear(canApply: viewModel.canApplyRecommended) {
+                allClearHint("All Recommended controls that can be applied automatically are already in place.")
+            }
 
             DisclosureGroup(isExpanded: $advancedExpanded) {
                 VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
@@ -320,7 +324,11 @@ public struct DashboardView: View {
                     ) {
                         showingParanoidSheet = true
                     }
-                    .disabled(!actionsUnlocked || viewModel.isApplying)
+                    .disabled(paranoidDisabled)
+
+                    if showAllClear(canApply: viewModel.canApplyParanoid) {
+                        allClearHint("All Paranoid controls that can be applied automatically are already in place.")
+                    }
                 }
                 .padding(.top, OpsekSpacing.sm)
             } label: {
@@ -373,63 +381,59 @@ public struct DashboardView: View {
         viewModel.auditOutput != nil
     }
 
-    private var applyOutputSection: some View {
-        VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
-            HStack {
-                Text("Live output")
-                    .opsekFont(.titleSmall)
-                    .foregroundStyle(OpsekColors.textPrimary)
-                Spacer()
-            }
-            if viewModel.isApplying, let progress = viewModel.applyProgress, progress > 0 {
-                VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
-                    ProgressView(value: progress)
-                        .tint(OpsekColors.accent)
-                    if let label = viewModel.applyProgressLabel {
-                        Text(label)
-                            .opsekFont(.caption)
-                            .foregroundStyle(OpsekColors.textSecondary)
-                            .monospacedDigit()
-                    }
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("Hardening progress"))
-                .accessibilityValue(Text("\(Int(progress * 100)) percent"))
-            } else if viewModel.isApplying {
-                // macOS runs the privileged step through one elevated process that
-                // returns its output only when it finishes, so there is no live
-                // percentage until the end. Show an animated indeterminate bar and
-                // say so, rather than a bar frozen at zero that looks stuck.
-                VStack(alignment: .leading, spacing: OpsekSpacing.xs) {
-                    HStack(spacing: OpsekSpacing.sm) {
-                        ProgressView().controlSize(.small)
-                        Text("Applying hardening. This can take up to a minute.")
-                            .opsekFont(.caption)
-                            .foregroundStyle(OpsekColors.textSecondary)
-                    }
-                    ProgressView()
-                        .progressViewStyle(.linear)
-                        .tint(OpsekColors.accent)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("Applying hardening, please wait"))
-            }
-            LiveLogView(
-                lines: viewModel.applyLog.isEmpty
-                    ? [LogLine(id: 0, text: viewModel.isApplying ? "Working. The full log appears here when the run finishes." : "Waiting for output…", kind: .plain)]
-                    : viewModel.applyLog,
-                isStreaming: viewModel.isApplying
-            )
-            if let error = viewModel.applyError {
-                Text(error)
-                    .opsekFont(.caption)
-                    .foregroundStyle(OpsekColors.danger)
-            }
+    /// Recommended/Paranoid are actionable only after an audit, when no audit or
+    /// apply is in flight (010), and while the profile still has something it can
+    /// auto-fix (009). Re-applying a fully-applied profile is pointless, so the
+    /// button goes quiet instead.
+    private var recommendedDisabled: Bool {
+        !actionsUnlocked || viewModel.isApplying || viewModel.isAuditing || !viewModel.canApplyRecommended
+    }
+
+    private var paranoidDisabled: Bool {
+        !actionsUnlocked || viewModel.isApplying || viewModel.isAuditing || !viewModel.canApplyParanoid
+    }
+
+    /// Show the "already in place" note only when the profile is genuinely done
+    /// (audited, idle, nothing left to fix), not when it is merely locked or busy.
+    private func showAllClear(canApply: Bool) -> Bool {
+        actionsUnlocked && !viewModel.isApplying && !viewModel.isAuditing && !canApply
+    }
+
+    private func allClearHint(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: OpsekSpacing.xs) {
+            Image(systemName: "checkmark.circle")
+                .opsekFont(.iconCaption)
+                .foregroundStyle(OpsekColors.success)
+                .padding(.top, 2)
+                .accessibilityHidden(true)
+            Text(text)
+                .opsekFont(.caption)
+                .foregroundStyle(OpsekColors.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(OpsekSpacing.xl)
+    }
+
+    /// Compact, calm banner for the case where an apply did not complete (most
+    /// often the user cancelled the password prompt). The progress itself shows
+    /// in the full-screen overlay while applying, and a successful run is
+    /// confirmed by the completion popup, so this only needs to carry the
+    /// short, honest "no changes were made" message.
+    private func applyErrorBanner(_ message: String) -> some View {
+        HStack(alignment: .top, spacing: OpsekSpacing.sm) {
+            Image(systemName: "exclamationmark.circle")
+                .foregroundStyle(OpsekColors.danger)
+                .accessibilityHidden(true)
+            Text(message)
+                .opsekFont(.bodyMedium)
+                .foregroundStyle(OpsekColors.danger)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(OpsekSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
-                .fill(OpsekColors.surface)
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
+                .fill(OpsekColors.danger.opacity(0.08))
         )
     }
 
@@ -448,7 +452,7 @@ public struct DashboardView: View {
                     .foregroundStyle(OpsekColors.textPrimary)
             }
 
-            Text("These three protections cannot be switched on automatically. Open System Settings and turn each one on.")
+            Text("These protections cannot be switched on automatically. Open System Settings and turn each one on.")
                 .opsekFont(.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -464,6 +468,12 @@ public struct DashboardView: View {
                 title: "Lockdown Mode",
                 detail: "Extra protection against advanced, targeted attacks. Restart your Mac after turning it on.",
                 urlString: "https://support.apple.com/en-us/105120"
+            )
+            manualRow(
+                icon: "lock.display",
+                title: "Require password on wake",
+                detail: "Ask for your password immediately after sleep or the screen saver. macOS does not let a tool set this for you. Turn it on in System Settings, Lock Screen.",
+                urlString: "https://support.apple.com/guide/mac-help/mchlp2270/mac"
             )
             manualRow(
                 icon: "icloud.fill",

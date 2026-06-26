@@ -18,6 +18,11 @@ public final class SnapshotsViewModel: ObservableObject {
     @Published public private(set) var restoreError: String?
     @Published public private(set) var activeRestoreID: Snapshot.ID?
 
+    /// Result of the most recent restore, presented as a friendly popup instead
+    /// of leaving the raw rollback log on the page. Settable so the view can
+    /// bind it to `.sheet(item:)` and clear it on dismiss.
+    @Published public var restoreResult: OperationResult?
+
     private let logBuffer = LogBuffer()
 
     @Published public private(set) var isPurging: Bool = false
@@ -30,7 +35,7 @@ public final class SnapshotsViewModel: ObservableObject {
 
     private let listSnapshots: ListSnapshotsUseCase
     private let restoreSnapshot: RestoreSnapshotUseCase
-    private let purgeOldSnapshots: PurgeOldSnapshotsUseCase
+    private let purgeAllSnapshotsUseCase: PurgeAllSnapshotsUseCase
     private let deleteSnapshotUseCase: DeleteSnapshotUseCase
     private let createSnapshotUseCase: CreateSnapshotUseCase
     private let settingsStore: SettingsStoring
@@ -40,14 +45,14 @@ public final class SnapshotsViewModel: ObservableObject {
     public init(
         listSnapshots: ListSnapshotsUseCase,
         restoreSnapshot: RestoreSnapshotUseCase,
-        purgeOldSnapshots: PurgeOldSnapshotsUseCase,
+        purgeAllSnapshots: PurgeAllSnapshotsUseCase,
         deleteSnapshot: DeleteSnapshotUseCase,
         createSnapshot: CreateSnapshotUseCase,
         settingsStore: SettingsStoring
     ) {
         self.listSnapshots = listSnapshots
         self.restoreSnapshot = restoreSnapshot
-        self.purgeOldSnapshots = purgeOldSnapshots
+        self.purgeAllSnapshotsUseCase = purgeAllSnapshots
         self.deleteSnapshotUseCase = deleteSnapshot
         self.createSnapshotUseCase = createSnapshot
         self.settingsStore = settingsStore
@@ -107,11 +112,20 @@ public final class SnapshotsViewModel: ObservableObject {
             // this a crashed or cancelled rollback would look like success.
             let transcript = restoreLog.map(\.text).joined(separator: "\n")
             if transcript.contains("OPSEK_ROLLBACK_FAILED") {
-                restoreError = "Restore reported a failure. Review the log below and try again."
+                restoreError = "Restore reported a failure. Open the log to see what went wrong, then try again."
+                setRestoreResult(.failure, snapshot: snapshot, message: restoreError!)
             } else if transcript.contains("OPSEK_ROLLBACK_PARTIAL") {
-                restoreError = "Restore finished, but some files could not be put back. Review the log below to see which."
+                restoreError = "Restore finished, but some files could not be put back. Open the log to see which."
+                setRestoreResult(.warning, snapshot: snapshot, message: restoreError!)
             } else if !transcript.contains("OPSEK_ROLLBACK_OK") {
-                restoreError = "Restore did not confirm completion. The rollback may not have finished. Review the log below."
+                restoreError = "Restore did not confirm completion. The rollback may not have finished. Open the log to review."
+                setRestoreResult(.failure, snapshot: snapshot, message: restoreError!)
+            } else {
+                setRestoreResult(
+                    .success,
+                    snapshot: snapshot,
+                    message: "Your settings were rolled back to this snapshot. Re-run the security check on the Dashboard to see your updated score."
+                )
             }
             await refresh()
         } catch {
@@ -119,21 +133,55 @@ public final class SnapshotsViewModel: ObservableObject {
                 restoreLog = logBuffer.lines
             }
             restoreError = error.localizedDescription
+            setRestoreResult(.failure, snapshot: snapshot, message: error.localizedDescription)
         }
+    }
+
+    /// Builds the popup shown after a restore. Keeps `restoreLog` available
+    /// behind the popup's "Show technical log" disclosure so nothing is hidden.
+    private func setRestoreResult(_ kind: OperationResult.Kind, snapshot: Snapshot, message: String) {
+        let title: String
+        switch kind {
+        case .success: title = "Snapshot restored"
+        case .warning: title = "Restore finished with warnings"
+        case .failure: title = "Restore didn't finish"
+        }
+        restoreResult = OperationResult(
+            kind: kind,
+            title: title,
+            message: message,
+            facts: [
+                .init(id: 0, label: "Files", value: "\(snapshot.fileCount)"),
+                .init(id: 1, label: "Snapshot", value: snapshot.id.lastPathComponent),
+                .init(id: 2, label: "Captured", value: Self.shortTimestamp(snapshot.timestamp))
+            ],
+            log: restoreLog
+        )
+    }
+
+    public func dismissRestoreResult() {
+        restoreResult = nil
+    }
+
+    private static func shortTimestamp(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        return formatter.string(from: date)
     }
 
     // MARK: - Purge
 
-    public func purgeOldSnapshots() async {
+    public func purgeAllSnapshots() async {
         isPurging = true
         purgeMessage = nil
         defer { isPurging = false }
         do {
-            let removed = try await purgeOldSnapshots(retentionDays: settings.snapshotRetentionDays)
+            let removed = try await purgeAllSnapshotsUseCase()
             if removed.isEmpty {
-                purgeMessage = "No snapshots older than \(settings.snapshotRetentionDays) days."
+                purgeMessage = "No snapshots to remove."
             } else {
-                purgeMessage = "Removed \(removed.count) snapshot\(removed.count == 1 ? "" : "s") older than \(settings.snapshotRetentionDays) days."
+                purgeMessage = "Removed all \(removed.count) snapshot\(removed.count == 1 ? "" : "s")."
             }
             await refresh()
         } catch {

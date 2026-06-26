@@ -39,7 +39,7 @@ final class AppState: ObservableObject {
     private(set) lazy var snapshotsViewModel = SnapshotsViewModel(
         listSnapshots: container.listSnapshots,
         restoreSnapshot: container.restoreSnapshot,
-        purgeOldSnapshots: container.purgeOldSnapshots,
+        purgeAllSnapshots: container.purgeAllSnapshots,
         deleteSnapshot: container.deleteSnapshot,
         createSnapshot: container.createSnapshot,
         settingsStore: container.settingsStore

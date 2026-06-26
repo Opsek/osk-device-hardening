@@ -8,6 +8,13 @@ private final class StreamFinishFlag {
     var value: Bool = false
 }
 
+/// Reference-typed String accumulator for the streamed stderr. Serialised
+/// through the same `pipeQueue` so the termination handler can inspect the
+/// full stderr text to detect a cancelled authorization prompt.
+private final class StreamTextBuffer {
+    var value: String = ""
+}
+
 /// Production implementation of `ShellExecuting` over `Foundation.Process`.
 /// Elevation is implemented by wrapping the command through
 /// `osascript "do shell script ... with administrator privileges"`.
@@ -56,7 +63,7 @@ public final class DefaultShellExecutionService: ShellExecuting {
         let stderrString = String(data: stderrData, encoding: .utf8) ?? ""
         let exit = process.terminationStatus
 
-        if invocation.elevated, exit == -128 {
+        if invocation.elevated, Self.indicatesUserCancellation(exitCode: exit, stderr: stderrString) {
             throw ShellExecutionError.userCancelledAuthorization
         }
 
@@ -102,6 +109,7 @@ public final class DefaultShellExecutionService: ShellExecuting {
             // truncate the tail of the output (F3 / T-C5).
             let pipeQueue = DispatchQueue(label: "io.opsek.ossecurity.shell.stream")
             let alreadyFinished = StreamFinishFlag()
+            let stderrBuffer = StreamTextBuffer()
 
             stdoutPipe.fileHandleForReading.readabilityHandler = { handle in
                 let chunk = handle.availableData
@@ -125,6 +133,7 @@ public final class DefaultShellExecutionService: ShellExecuting {
                 pipeQueue.async {
                     if alreadyFinished.value { return }
                     if let text = String(data: chunk, encoding: .utf8) {
+                        stderrBuffer.value += text
                         continuation.yield(.stderr(text))
                     }
                 }
@@ -144,10 +153,12 @@ public final class DefaultShellExecutionService: ShellExecuting {
                     if let tail = try? stderrPipe.fileHandleForReading.readToEnd(),
                        !tail.isEmpty,
                        let text = String(data: tail, encoding: .utf8) {
+                        stderrBuffer.value += text
                         continuation.yield(.stderr(text))
                     }
                     alreadyFinished.value = true
-                    if invocation.elevated, proc.terminationStatus == -128 {
+                    if invocation.elevated,
+                       Self.indicatesUserCancellation(exitCode: proc.terminationStatus, stderr: stderrBuffer.value) {
                         continuation.finish(throwing: ShellExecutionError.userCancelledAuthorization)
                     } else {
                         continuation.finish()
@@ -171,6 +182,17 @@ public final class DefaultShellExecutionService: ShellExecuting {
     }
 
     // MARK: - Helpers
+
+    /// osascript reports a cancelled `with administrator privileges` prompt by
+    /// printing the AppleScript userCanceledErr ("... User canceled. (-128)")
+    /// to stderr and exiting NON-zero (commonly 1), NOT by exiting with -128.
+    /// The previous `exitCode == -128` guard therefore never fired, so a
+    /// cancelled apply finished cleanly and showed the success modal. Detect
+    /// both: the historical exit code (kept as a belt) and the locale-
+    /// independent "(-128)" signature in stderr.
+    static func indicatesUserCancellation(exitCode: Int32, stderr: String) -> Bool {
+        exitCode == -128 || stderr.contains("(-128)")
+    }
 
     private func effectiveProcess(
         for invocation: ScriptInvocation

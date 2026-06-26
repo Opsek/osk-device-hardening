@@ -27,6 +27,12 @@ public protocol BackupServicing: Sendable {
     /// because snapshot directories are root-owned. Throws if the snapshot path
     /// does not live under the backup root.
     func deleteSnapshot(_ snapshot: Snapshot) async throws
+
+    /// Deletes every snapshot directory under the backup root (and each
+    /// `.meta` sidecar) in a single elevated call. Returns the URLs removed so
+    /// the UI can confirm the count. Same path-safety contract as the age-based
+    /// purge: only ever removes paths that standardize to under the backup root.
+    func deleteAllSnapshots() async throws -> [URL]
 }
 
 public enum BackupError: Error, Sendable, Equatable, LocalizedError {

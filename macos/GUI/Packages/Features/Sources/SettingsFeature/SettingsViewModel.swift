@@ -65,6 +65,13 @@ public final class SettingsViewModel: ObservableObject {
         }
     }
 
+    /// Clears the onboarding-completed flag so the permission gate is shown
+    /// again. Persisted via UserDefaults, which survives reinstall, so this is
+    /// the only reliable way for a user to replay onboarding.
+    public func replayOnboarding() {
+        update { $0.hasCompletedOnboarding = false }
+    }
+
     private func persist(_ value: AppSettings) {
         Task { [store, logger] in
             do {

@@ -3,93 +3,59 @@ import SwiftUI
 import Core
 import Domain
 
-/// Orchestrates the 3-step onboarding flow.
+/// Drives the single-screen onboarding permission gate.
 ///
-/// Persistence rules:
-///   - Completing all 3 steps → hasCompletedOnboarding = true.
-///   - Skipping with `dontShowAgain` checked → hasCompletedOnboarding = true.
-///   - Skipping with the checkbox unchecked → leaves the flag false so the
-///     wizard reappears on next launch (matches the user's explicit ask).
+/// The app cannot apply or audit anything without an administrator account AND
+/// Full Disk Access, so onboarding is a hard gate rather than a wizard: there
+/// is no Skip, and "Continue" stays disabled until both permissions are granted.
+/// Completing the gate persists `hasCompletedOnboarding`. The gate can be shown
+/// again from Settings ("Show onboarding again"), which clears that flag.
 @MainActor
 public final class OnboardingViewModel: ObservableObject {
-    public enum Step: Int, CaseIterable, Equatable {
-        case permissions
-        case quickAudit
-        case dashboardPreview
-
-        public var ordinal: Int { rawValue + 1 }
-        public static var total: Int { Step.allCases.count }
-    }
-
-    @Published public var currentStep: Step = .permissions
-    @Published public var dontShowAgain: Bool = true
+    /// The permissions the gate enforces. Script-tree integrity is intentionally
+    /// not part of the gate (a broken install surfaces via the RootView banner).
+    public static let requiredPermissions: [PermissionRequirement] = [.adminUser, .fullDiskAccess]
 
     @Published public private(set) var permissionStatuses: [PermissionRequirement: PermissionStatus] = [:]
-    @Published public private(set) var auditOutput: RunSecurityAuditUseCase.Output?
-    @Published public private(set) var isAuditing: Bool = false
-    @Published public private(set) var auditError: String?
-
     @Published public private(set) var isDismissed: Bool = false
 
     private let checkPermissions: CheckPermissionsUseCase
-    private let runAudit: RunSecurityAuditUseCase
     private let settingsStore: SettingsStoring
     private let logger = AppLogger(category: .settings)
 
     public init(
         checkPermissions: CheckPermissionsUseCase,
-        runAudit: RunSecurityAuditUseCase,
         settingsStore: SettingsStoring
     ) {
         self.checkPermissions = checkPermissions
-        self.runAudit = runAudit
         self.settingsStore = settingsStore
     }
 
-    // MARK: - Navigation
-
-    public var canGoBack: Bool { currentStep != .permissions }
-    public var canGoForward: Bool { currentStep != .dashboardPreview }
-    public var isLastStep: Bool { currentStep == .dashboardPreview }
-
-    public func next() {
-        guard let nextIndex = Step.allCases.firstIndex(of: currentStep).map({ $0 + 1 }),
-              nextIndex < Step.allCases.count else { return }
-        currentStep = Step.allCases[nextIndex]
+    /// True only when every required permission is granted. Gates "Continue".
+    public var allRequiredPermissionsGranted: Bool {
+        if Self.developerGateBypass { return true }
+        return Self.requiredPermissions.allSatisfy { permissionStatuses[$0]?.isGranted == true }
     }
 
-    public func previous() {
-        guard let prevIndex = Step.allCases.firstIndex(of: currentStep).map({ $0 - 1 }),
-              prevIndex >= 0 else { return }
-        currentStep = Step.allCases[prevIndex]
+    /// Development/testing escape hatch for UNSIGNED local builds, where macOS
+    /// frequently refuses to apply Full Disk Access to an ad-hoc-signed binary,
+    /// so the gate can never be satisfied no matter how often it is granted.
+    /// Enable with either of:
+    ///   defaults write io.opsek.ossecurity.gui io.opsek.dev.skipPermissionGate -bool YES
+    ///   OPSEK_DEV_SKIP_GATE=1 (launch env)
+    /// Both are off and absent on a normal launch, so the gate stays hard for
+    /// shipped, signed + notarized builds.
+    static var developerGateBypass: Bool {
+        UserDefaults.standard.bool(forKey: "io.opsek.dev.skipPermissionGate")
+            || ProcessInfo.processInfo.environment["OPSEK_DEV_SKIP_GATE"] != nil
     }
-
-    // MARK: - Actions
 
     public func refreshPermissions() async {
-        permissionStatuses = await checkPermissions()
-    }
-
-    public func runQuickAudit() async {
-        isAuditing = true
-        auditError = nil
-        defer { isAuditing = false }
-        do {
-            auditOutput = try await runAudit()
-        } catch {
-            auditError = error.localizedDescription
-        }
+        permissionStatuses = await checkPermissions(requirements: Self.requiredPermissions)
     }
 
     public func finish() async {
         await markCompleted()
-        isDismissed = true
-    }
-
-    public func skip() async {
-        if dontShowAgain {
-            await markCompleted()
-        }
         isDismissed = true
     }
 
@@ -102,8 +68,8 @@ public final class OnboardingViewModel: ObservableObject {
         do {
             try await settingsStore.save(settings)
         } catch {
-            // Worst case: the wizard reappears on the next launch. Log so
-            // the failure is at least observable instead of silently lost.
+            // Worst case: the gate reappears on the next launch. Log so the
+            // failure is at least observable instead of silently lost.
             logger.error("Onboarding completion persistence failed: \(error.localizedDescription)")
         }
     }

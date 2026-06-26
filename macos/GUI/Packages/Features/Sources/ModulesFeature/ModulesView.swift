@@ -12,9 +12,10 @@ public struct ModulesView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: OpsekSpacing.xl) {
+            LazyVStack(alignment: .leading, spacing: OpsekSpacing.xl) {
                 header
                 presetsBar
+                    .disabled(viewModel.isApplying)
                 scoreHint
                 ForEach(sortedGroups, id: \.self) { group in
                     ModuleGroupSection(
@@ -26,8 +27,14 @@ public struct ModulesView: View {
                         selectedCount: viewModel.selectionCount(in: group)
                     )
                 }
-                if viewModel.isApplying || !viewModel.applyLog.isEmpty {
-                    applyLogSection
+                // Don't let the selection change mid-run; the apply already
+                // captured its module list.
+                .disabled(viewModel.isApplying)
+                if viewModel.isApplying {
+                    applyProgressSection
+                }
+                if !viewModel.isApplying, let err = viewModel.applyError {
+                    applyErrorBanner(err)
                 }
                 if !viewModel.isApplying, let path = viewModel.lastSnapshotPath {
                     snapshotReassurance(path: path)
@@ -53,10 +60,10 @@ public struct ModulesView: View {
                 onCancel: viewModel.cancelPendingApply
             )
         }
-        .alert(viewModel.completionTitle, isPresented: $viewModel.showCompletion) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(viewModel.completionMessage)
+        .sheet(item: $viewModel.completionResult) { result in
+            OperationResultSheet(result: result) {
+                viewModel.dismissCompletion()
+            }
         }
     }
 
@@ -66,14 +73,6 @@ public struct ModulesView: View {
     /// instead of sorting inline inside the ForEach on every body evaluation.
     private var sortedGroups: [ModuleGroup] {
         ModuleGroup.allCases.sorted(by: { $0.ordinal < $1.ordinal })
-    }
-
-    /// Placeholder line shown while an apply is starting up but before the
-    /// first chunk of output arrives, so the log panel is never blank.
-    private var displayLog: [LogLine] {
-        viewModel.applyLog.isEmpty
-            ? [LogLine(id: 0, text: "Waiting for output…", kind: .plain)]
-            : viewModel.applyLog
     }
 
     // MARK: - Sections
@@ -174,15 +173,19 @@ public struct ModulesView: View {
         )
     }
 
-    private var applyLogSection: some View {
+    /// Calm progress card while a custom apply runs. The raw transcript is no
+    /// longer dumped here: a successful run is confirmed by the completion
+    /// popup (with the full log behind its "Show technical log" disclosure).
+    private var applyProgressSection: some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
-            HStack {
-                Text("Live output")
-                    .opsekFont(.titleSmall)
-                    .foregroundStyle(OpsekColors.textPrimary)
-                Spacer()
+            HStack(spacing: OpsekSpacing.sm) {
+                ProgressView().controlSize(.small)
+                Text("Applying selected modules. This can take up to a minute.")
+                    .opsekFont(.bodyMedium)
+                    .foregroundStyle(OpsekColors.textSecondary)
+                Spacer(minLength: 0)
             }
-            if viewModel.isApplying, let progress = viewModel.applyProgress {
+            if let progress = viewModel.applyProgress, progress > 0 {
                 VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                     ProgressView(value: progress)
                         .tint(OpsekColors.accent)
@@ -196,24 +199,41 @@ public struct ModulesView: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text("Apply progress"))
                 .accessibilityValue(Text("\(Int(progress * 100)) percent"))
-            } else if viewModel.isApplying {
-                ProgressView().controlSize(.small)
-            }
-            LiveLogView(
-                lines: displayLog,
-                isStreaming: viewModel.isApplying,
-                maxHeight: 280
-            )
-            if let error = viewModel.applyError {
-                Text(error)
-                    .opsekFont(.caption)
-                    .foregroundStyle(OpsekColors.danger)
+            } else {
+                ProgressView()
+                    .progressViewStyle(.linear)
+                    .tint(OpsekColors.accent)
             }
         }
         .padding(OpsekSpacing.xl)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
                 .fill(OpsekColors.surface)
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("Applying selected modules, please wait"))
+    }
+
+    /// Compact, calm banner for an apply that did not complete (most often the
+    /// user cancelled the password prompt). Carries the short, honest message
+    /// instead of a raw shell log.
+    private func applyErrorBanner(_ message: String) -> some View {
+        HStack(alignment: .top, spacing: OpsekSpacing.sm) {
+            Image(systemName: "exclamationmark.circle")
+                .foregroundStyle(OpsekColors.danger)
+                .accessibilityHidden(true)
+            Text(message)
+                .opsekFont(.bodyMedium)
+                .foregroundStyle(OpsekColors.danger)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(OpsekSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
+                .fill(OpsekColors.danger.opacity(0.08))
         )
     }
 

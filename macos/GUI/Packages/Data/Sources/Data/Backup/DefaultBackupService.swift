@@ -190,6 +190,49 @@ public final class DefaultBackupService: BackupServicing {
         return acceptable
     }
 
+    /// Removes every snapshot under the backup root. Same safety contract as
+    /// `deleteSnapshots(olderThan:)`: argv handed straight to `/bin/rm -rf --`,
+    /// every target validated to standardize strictly under `backupRoot`, and a
+    /// single elevated invocation so the user sees one auth prompt for the whole
+    /// purge. Returns the paths that were targeted for deletion.
+    public func deleteAllSnapshots() async throws -> [URL] {
+        let snapshots = try await listSnapshots()
+        guard !snapshots.isEmpty else { return [] }
+
+        let acceptable = Self.acceptablePurgeCandidates(
+            snapshots: snapshots.map(\.id),
+            under: backupRoot,
+            log: { [logger] path in
+                logger.warning("Refusing to purge snapshot outside backup root: \(path)")
+            }
+        )
+        guard !acceptable.isEmpty else { return [] }
+
+        var arguments: [String] = ["-rf", "--"]
+        for candidate in acceptable {
+            arguments.append(candidate.path)
+            arguments.append(candidate.path + ".meta")
+        }
+        let invocation = ScriptInvocation(
+            executable: URL(fileURLWithPath: "/bin/rm"),
+            arguments: arguments,
+            elevated: true
+        )
+
+        do {
+            let result = try await shell.run(invocation)
+            guard result.exitCode == 0 else {
+                throw BackupError.purgeFailed(message: "rm exited \(result.exitCode): \(result.stderr)")
+            }
+        } catch let error as BackupError {
+            throw error
+        } catch {
+            throw BackupError.purgeFailed(message: error.localizedDescription)
+        }
+
+        return acceptable
+    }
+
     public func deleteSnapshot(_ snapshot: Snapshot) async throws {
         // Same safety contract as the age-based purge: only ever rm a path that
         // standardizes to something strictly under the backup root.

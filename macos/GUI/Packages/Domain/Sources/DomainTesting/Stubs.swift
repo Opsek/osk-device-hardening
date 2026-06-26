@@ -137,6 +137,13 @@ public final class StubBackupService: BackupServicing, @unchecked Sendable {
         return stubbedDeletedURLs
     }
 
+    public private(set) var didDeleteAll: Bool = false
+    public func deleteAllSnapshots() async throws -> [URL] {
+        didDeleteAll = true
+        if let stubbedDeleteError { throw stubbedDeleteError }
+        return stubbedDeletedURLs
+    }
+
     public private(set) var lastDeletedSnapshotID: URL?
     public func deleteSnapshot(_ snapshot: Snapshot) async throws {
         lastDeletedSnapshotID = snapshot.id

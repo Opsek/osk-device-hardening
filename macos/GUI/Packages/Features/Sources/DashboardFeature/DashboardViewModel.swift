@@ -35,6 +35,16 @@ public final class DashboardViewModel: ObservableObject {
     @Published public private(set) var completionTitle: String = ""
     @Published public private(set) var completionMessage: String = ""
 
+    /// Drives the completion popup that replaces the raw "Live output" panel.
+    /// Settable so the view can bind it to `.sheet(item:)` and clear it on
+    /// dismiss.
+    @Published public var completionResult: OperationResult?
+
+    /// Path of the snapshot taken just before the most recent successful, real
+    /// apply (nil for a preview or when the snapshot was skipped). Surfaced in
+    /// the completion popup so the safety net stays visible.
+    @Published public private(set) var lastSnapshotPath: String?
+
     public var applyProgressLabel: String? {
         guard applyTotal > 0 else { return nil }
         let percent = Int((applyProgress ?? 0) * 100)
@@ -85,6 +95,23 @@ public final class DashboardViewModel: ObservableObject {
     /// alongside it: a setting changed elsewhere (Bluetooth, FileVault, a
     /// module apply) is only reflected after the user re-runs the check.
     public var lastAuditedAt: Date? { auditOutput?.summary.timestamp }
+
+    /// Whether the Recommended profile still has at least one failing/warning
+    /// control it can auto-fix. Drives the Apply Recommended enabled state so the
+    /// user can't re-apply a profile that is already fully in place. False until
+    /// an audit has run (nothing to fix is known yet).
+    public var canApplyRecommended: Bool { remainingFixableCount(\.recommended) > 0 }
+
+    /// Same, for the Paranoid profile.
+    public var canApplyParanoid: Bool { remainingFixableCount(\.paranoid) > 0 }
+
+    private func remainingFixableCount(_ keyPath: KeyPath<CheckFixabilityCatalog.Fixability, Bool>) -> Int {
+        guard let results = auditOutput?.summary.results else { return 0 }
+        return results.filter { result in
+            (result.level == .warning || result.level == .error)
+                && CheckFixabilityCatalog.fixability(for: result.message)[keyPath: keyPath]
+        }.count
+    }
 
     public var recommendedButtonTitle: String {
         settings.defaultToDryRun ? "Preview Recommended" : "Apply Recommended"
@@ -169,6 +196,11 @@ public final class DashboardViewModel: ObservableObject {
             : ModuleCatalog.recommendedSelection.count
         applyDone = 0
         applyProgress = applyTotal > 0 ? 0 : nil
+        lastSnapshotPath = nil
+        // Only a real apply that creates a snapshot has a safety net to point at.
+        let plannedSnapshotPath: String? = (!request.dryRun && request.backup == .createSnapshot)
+            ? backupService.plannedSnapshotPath(at: Date()).path
+            : nil
         defer { isApplying = false }
 
         do {
@@ -197,6 +229,7 @@ public final class DashboardViewModel: ObservableObject {
             // half-applied run (some steps failed) would be reported as a clean
             // success. Dry-run still prints OPSEK_APPLY_OK (its steps are no-ops).
             let appliedPartially = transcript.contains("OPSEK_APPLY_FAILED")
+            lastSnapshotPath = plannedSnapshotPath
             presentCompletion(
                 profile: request.profile,
                 dryRun: request.dryRun,
@@ -243,7 +276,29 @@ public final class DashboardViewModel: ObservableObject {
                 completionMessage = "\(name) was applied and your security score has been refreshed.\(snapshotNote)"
             }
         }
+
+        var facts: [OperationResult.Fact] = [
+            .init(id: 0, label: "Profile", value: name)
+        ]
+        if !dryRun, let currentScore = score {
+            facts.append(.init(id: 1, label: "Score", value: "\(currentScore)/100"))
+        }
+        if let path = lastSnapshotPath {
+            facts.append(.init(id: 2, label: "Snapshot", value: path))
+        }
+        completionResult = OperationResult(
+            kind: partial ? .warning : .success,
+            title: completionTitle,
+            message: completionMessage,
+            facts: facts,
+            log: applyLog
+        )
         showCompletion = true
+    }
+
+    public func dismissCompletion() {
+        completionResult = nil
+        showCompletion = false
     }
 
     // MARK: - Internals

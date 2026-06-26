@@ -24,14 +24,19 @@ public struct LiveLogView: View {
 
     public var body: some View {
         ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
+            // Terminal-style: each line stays on its own row and the box scrolls
+            // both ways. Wrapping mono lines (long file paths, the banner, prose
+            // summaries) used to break into an unreadable mess at popup width;
+            // single-line rows with horizontal scroll read cleanly instead.
+            ScrollView([.vertical, .horizontal]) {
+                LazyVStack(alignment: .leading, spacing: 3) {
                     ForEach(lines) { line in
                         Text(line.text)
                             .opsekFont(.mono)
                             .foregroundStyle(line.color)
                             .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                 }
                 .padding(OpsekSpacing.md)

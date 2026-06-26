@@ -138,7 +138,7 @@ final class SnapshotsViewModelTests: XCTestCase {
         let store = InMemorySettingsStore()
         let vm = makeViewModel(backup: backup, store: store)
 
-        await vm.purgeOldSnapshots()
+        await vm.purgeAllSnapshots()
 
         XCTAssertNotNil(vm.purgeMessage)
         XCTAssertTrue(vm.purgeMessage!.contains("2"))
@@ -150,7 +150,7 @@ final class SnapshotsViewModelTests: XCTestCase {
         backup.stubbedDeletedURLs = []
         let vm = makeViewModel(backup: backup)
 
-        await vm.purgeOldSnapshots()
+        await vm.purgeAllSnapshots()
 
         XCTAssertNotNil(vm.purgeMessage)
         XCTAssertTrue(vm.purgeMessage!.lowercased().contains("no snapshots"))
@@ -166,7 +166,7 @@ final class SnapshotsViewModelTests: XCTestCase {
         SnapshotsViewModel(
             listSnapshots: ListSnapshotsUseCase(backupService: backup),
             restoreSnapshot: RestoreSnapshotUseCase(backupService: backup),
-            purgeOldSnapshots: PurgeOldSnapshotsUseCase(backupService: backup),
+            purgeAllSnapshots: PurgeAllSnapshotsUseCase(backupService: backup),
             deleteSnapshot: DeleteSnapshotUseCase(backupService: backup),
             createSnapshot: CreateSnapshotUseCase(hardener: hardener),
             settingsStore: store

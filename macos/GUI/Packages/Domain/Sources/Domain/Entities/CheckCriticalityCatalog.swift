@@ -61,6 +61,7 @@ public enum CheckCriticalityCatalog {
         Rule("spell",         .cosmetic),
         Rule("auto-cap",      .cosmetic),
         Rule("auto cap",      .cosmetic),
+        Rule("capital",       .cosmetic),  // "Automatic capitalization"
         Rule("smart quotes",  .cosmetic),
         Rule("smart dashes",  .cosmetic),
         Rule("dock",          .cosmetic),

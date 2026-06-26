@@ -39,6 +39,17 @@ public struct GeneralSettingsTab: View {
                     Text(String(localized: L.Settings.General.showInMenuBar))
                 }
             }
+
+            // Not localized, matching the onboarding feature's own copy. Lets a
+            // user replay the first-run permission gate (the completion flag
+            // otherwise survives reinstall in UserDefaults).
+            Section {
+                Button("Show onboarding again") {
+                    viewModel.replayOnboarding()
+                }
+            } footer: {
+                Text("Reopens the first-run setup, including the permissions gate.")
+            }
         }
         .formStyle(.grouped)
         .padding(OpsekSpacing.lg)

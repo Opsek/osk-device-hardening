@@ -7,15 +7,26 @@ import Domain
 /// the filesystem so call sites should treat them as async.
 public final class DefaultPermissionService: PermissionChecking {
     private let scriptLocator: ScriptLocator
-    private let fullDiskAccessProbePath: URL
+    private let fullDiskAccessProbePaths: [URL]
     private let logger = AppLogger(category: .permissions)
 
     public init(
         scriptLocator: ScriptLocator = ScriptLocator(),
-        fullDiskAccessProbePath: URL = URL(fileURLWithPath: "/var/log/install.log")
+        fullDiskAccessProbePaths: [URL]? = nil
     ) {
         self.scriptLocator = scriptLocator
-        self.fullDiskAccessProbePath = fullDiskAccessProbePath
+        self.fullDiskAccessProbePaths = fullDiskAccessProbePaths ?? DefaultPermissionService.defaultFullDiskAccessProbePaths()
+    }
+
+    /// Paths that can only be read with Full Disk Access. The TCC databases are
+    /// the canonical choice: they always exist and `open()` on them is denied
+    /// without FDA. The login user's DB first, then the system DB as a fallback.
+    static func defaultFullDiskAccessProbePaths() -> [URL] {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        return [
+            home.appendingPathComponent("Library/Application Support/com.apple.TCC/TCC.db"),
+            URL(fileURLWithPath: "/Library/Application Support/com.apple.TCC/TCC.db")
+        ]
     }
 
     // MARK: - PermissionChecking
@@ -52,13 +63,29 @@ public final class DefaultPermissionService: PermissionChecking {
     }
 
     private func checkFullDiskAccess() -> PermissionStatus {
-        // FileManager.isReadableFile returns false for paths protected by TCC
-        // when the calling app lacks Full Disk Access. /var/log/install.log
-        // exists on every macOS install and is one of those protected paths.
-        if FileManager.default.isReadableFile(atPath: fullDiskAccessProbePath.path) {
+        // Full Disk Access gates *reading* TCC-protected files. An access()-style
+        // check (FileManager.isReadableFile) passes for a non-sandboxed app even
+        // without FDA, which is why probing /var/log/install.log gave a false
+        // "granted" on a machine that was never granted the right. Instead try to
+        // actually open and read a path that strictly requires FDA: TCC blocks the
+        // open(), so a successful read is a reliable signal that we hold FDA.
+        if fullDiskAccessProbePaths.contains(where: Self.canReadProtectedFile) {
             return .granted
         }
         return .denied(remediation: Self.fullDiskAccessRemediation)
+    }
+
+    /// True only if the file exists and the kernel allows opening and reading it.
+    /// `FileHandle(forReadingFrom:)` throws when TCC denies the open, so a
+    /// non-throwing open of a TCC-protected path means FDA is granted.
+    static func canReadProtectedFile(at url: URL) -> Bool {
+        guard FileManager.default.fileExists(atPath: url.path) else { return false }
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
+        defer { try? handle.close() }
+        // The open() above already passed TCC. Read a byte as a final confirmation;
+        // an empty file would still mean access was granted.
+        _ = try? handle.read(upToCount: 1)
+        return true
     }
 
     private func checkScriptTreeIntegrity() -> PermissionStatus {

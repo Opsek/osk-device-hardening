@@ -39,6 +39,8 @@ public final class DefaultSecurityAuditService: SecurityAuditing {
         let result: ScriptResult
         do {
             result = try await shell.run(invocation)
+        } catch ShellExecutionError.userCancelledAuthorization {
+            throw SecurityAuditError.cancelled
         } catch {
             throw SecurityAuditError.scriptFailed(exitCode: -1, stderr: error.localizedDescription)
         }
