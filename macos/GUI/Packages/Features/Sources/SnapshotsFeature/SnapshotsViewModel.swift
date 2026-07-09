@@ -41,6 +41,8 @@ public final class SnapshotsViewModel: ObservableObject {
     private let settingsStore: SettingsStoring
 
     private var settingsTask: Task<Void, Never>?
+    private var purgeMessageTask: Task<Void, Never>?
+    private var actionMessageTask: Task<Void, Never>?
 
     public init(
         listSnapshots: ListSnapshotsUseCase,
@@ -174,30 +176,30 @@ public final class SnapshotsViewModel: ObservableObject {
 
     public func purgeAllSnapshots() async {
         isPurging = true
-        purgeMessage = nil
+        setPurgeMessage(nil)
         defer { isPurging = false }
         do {
             let removed = try await purgeAllSnapshotsUseCase()
             if removed.isEmpty {
-                purgeMessage = "No snapshots to remove."
+                setPurgeMessage("No snapshots to remove.")
             } else {
-                purgeMessage = "Removed all \(removed.count) snapshot\(removed.count == 1 ? "" : "s")."
+                setPurgeMessage("Removed all \(removed.count) snapshot\(removed.count == 1 ? "" : "s").")
             }
             await refresh()
         } catch {
-            purgeMessage = error.localizedDescription
+            setPurgeMessage(error.localizedDescription)
         }
     }
 
     // MARK: - Delete a single snapshot
 
     public func delete(_ snapshot: Snapshot) async {
-        actionMessage = nil
+        setActionMessage(nil)
         do {
             try await deleteSnapshotUseCase(snapshot)
             await refresh()
         } catch {
-            actionMessage = error.localizedDescription
+            setActionMessage(error.localizedDescription)
         }
     }
 
@@ -205,18 +207,46 @@ public final class SnapshotsViewModel: ObservableObject {
 
     public func createSnapshotNow() async {
         isCreatingSnapshot = true
-        actionMessage = nil
+        setActionMessage(nil)
         defer { isCreatingSnapshot = false }
         do {
             try await createSnapshotUseCase()
-            actionMessage = "Restore point created from your current settings."
+            setActionMessage("Restore point created from your current settings.")
             await refresh()
+        } catch let error as ShellExecutionError {
+            if case .userCancelledAuthorization = error {
+                setActionMessage("Creating the snapshot was cancelled. No changes were made.")
+            } else {
+                setActionMessage(error.localizedDescription)
+            }
         } catch {
-            actionMessage = error.localizedDescription
+            setActionMessage(error.localizedDescription)
         }
     }
 
     // MARK: - Internals
+
+    private func setPurgeMessage(_ message: String?) {
+        purgeMessageTask?.cancel()
+        purgeMessage = message
+        guard message != nil else { return }
+        purgeMessageTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            guard !Task.isCancelled else { return }
+            self?.purgeMessage = nil
+        }
+    }
+
+    private func setActionMessage(_ message: String?) {
+        actionMessageTask?.cancel()
+        actionMessage = message
+        guard message != nil else { return }
+        actionMessageTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            guard !Task.isCancelled else { return }
+            self?.actionMessage = nil
+        }
+    }
 
     private func startObservingSettings() {
         settingsTask = Task { [weak self] in

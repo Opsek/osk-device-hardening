@@ -61,18 +61,25 @@ public final class ModulesViewModel: ObservableObject {
     }
 
     private let applyCustom: ApplyCustomModulesUseCase
+    private let runAudit: RunSecurityAuditUseCase?
     private let backupService: BackupServicing
     private let settingsStore: SettingsStoring
     private let logger = AppLogger(category: .settings)
+
+    /// Called when an apply finishes so the Dashboard score can be refreshed
+    /// from the same transcript instead of requiring a second elevated audit.
+    public var onAuditRefreshed: ((RunSecurityAuditUseCase.Output) -> Void)?
 
     private var settingsTask: Task<Void, Never>?
 
     public init(
         applyCustom: ApplyCustomModulesUseCase,
+        runAudit: RunSecurityAuditUseCase? = nil,
         backupService: BackupServicing,
         settingsStore: SettingsStoring
     ) {
         self.applyCustom = applyCustom
+        self.runAudit = runAudit
         self.backupService = backupService
         self.settingsStore = settingsStore
         startObservingSettings()
@@ -89,6 +96,9 @@ public final class ModulesViewModel: ObservableObject {
     }
 
     public func toggle(_ moduleID: String) {
+        // Applied modules are already in place for this session; don't let the
+        // user toggle them off or queue them for another apply.
+        guard !appliedIDs.contains(moduleID) else { return }
         if selectedIDs.contains(moduleID) {
             selectedIDs.remove(moduleID)
         } else {
@@ -101,22 +111,28 @@ public final class ModulesViewModel: ObservableObject {
     }
 
     public func selectRecommendedPreset() {
-        selectedIDs = ModuleCatalog.recommendedSelection
+        selectedIDs = ModuleCatalog.recommendedSelection.union(appliedIDs)
     }
 
     public func selectParanoidPreset() {
-        selectedIDs = ModuleCatalog.paranoidSelection
+        selectedIDs = ModuleCatalog.paranoidSelection.union(appliedIDs)
     }
 
     public func resetSelection() {
-        selectedIDs = []
+        selectedIDs = appliedIDs
     }
 
-    public var selectionCount: Int { selectedIDs.count }
-    public var hasSelection: Bool { !selectedIDs.isEmpty }
+    public var selectionCount: Int { selectedIDs.union(appliedIDs).count }
+    public var hasSelection: Bool {
+        // Only count modules that are selected but not already applied; applying
+        // an already-applied module again is pointless.
+        !selectedIDs.subtracting(appliedIDs).isEmpty
+    }
 
     public func selectionCount(in group: ModuleGroup) -> Int {
-        ModuleCatalog.modules(for: group).filter { selectedIDs.contains($0.id) }.count
+        ModuleCatalog.modules(for: group)
+            .filter { selectedIDs.contains($0.id) || appliedIDs.contains($0.id) }
+            .count
     }
 
     // MARK: - Apply flow
@@ -176,9 +192,15 @@ public final class ModulesViewModel: ObservableObject {
 
         // Preserve the catalog declaration order so the log reads predictably
         // (System first, then Security, Network, Privacy. alphabetical inside).
+        // Skip modules already applied this session so we don't run them twice.
         let orderedIDs = ModuleCatalog.all
-            .filter { selectedIDs.contains($0.id) }
+            .filter { selectedIDs.contains($0.id) && !appliedIDs.contains($0.id) }
             .map(\.id)
+
+        guard !orderedIDs.isEmpty else {
+            isApplying = false
+            return
+        }
 
         let dryRun = settings.defaultToDryRun
         applyTotal = orderedIDs.count
@@ -207,12 +229,34 @@ public final class ModulesViewModel: ObservableObject {
             if applyTotal > 0 { applyProgress = 1 }
             lastSnapshotPath = plannedSnapshotPath
             // Only a real apply changes the system, so only a real apply earns
-            // the "Applied" badge.
+            // the "Applied" badge. Keep applied modules selected so the user
+            // cannot queue them again and the counters stay honest.
             if !dryRun {
                 appliedIDs = Set(orderedIDs)
+                selectedIDs.formUnion(appliedIDs)
                 appliedAt = Date()
             }
-            presentCompletion(count: orderedIDs.count, dryRun: dryRun, snapshotPath: plannedSnapshotPath)
+            let transcript = logBuffer.lines.map(\.text).joined(separator: "\n")
+            let appliedPartially = transcript.contains("OPSEK_APPLY_FAILED")
+            if let runAudit {
+                let output = runAudit.parse(transcript)
+                onAuditRefreshed?(output)
+            }
+            presentCompletion(
+                count: orderedIDs.count,
+                dryRun: dryRun,
+                snapshotPath: plannedSnapshotPath,
+                partial: appliedPartially
+            )
+        } catch let error as ShellExecutionError {
+            if logBuffer.finalize() {
+                applyLog = logBuffer.lines
+            }
+            if case .userCancelledAuthorization = error {
+                applyError = "Applying changes was cancelled. No changes were made."
+            } else {
+                applyError = error.localizedDescription
+            }
         } catch {
             if logBuffer.finalize() {
                 applyLog = logBuffer.lines
@@ -227,16 +271,22 @@ public final class ModulesViewModel: ObservableObject {
         applyProgress = HardeningProgress.fraction(done: applyDone, total: applyTotal)
     }
 
-    private func presentCompletion(count: Int, dryRun: Bool, snapshotPath: String?) {
+    private func presentCompletion(count: Int, dryRun: Bool, snapshotPath: String?, partial: Bool = false) {
         if dryRun {
             completionTitle = "Preview complete"
             completionMessage = "Previewed \(count) module\(count == 1 ? "" : "s"). No changes were made to your Mac."
+        } else if partial {
+            let snapshotNote = snapshotPath != nil
+                ? " A snapshot was saved, so you can restore anytime from the Snapshots tab."
+                : ""
+            completionTitle = "Apply finished with warnings"
+            completionMessage = "\(count) module\(count == 1 ? "" : "s") were applied, but some steps could not be completed.\(snapshotNote)"
         } else {
             let snapshotNote = snapshotPath != nil
                 ? " A snapshot was saved, so you can restore anytime from the Snapshots tab."
                 : ""
             completionTitle = "Apply complete"
-            completionMessage = "\(count) module\(count == 1 ? "" : "s") applied. Re-run the security check on the Dashboard to update your score.\(snapshotNote)"
+            completionMessage = "\(count) module\(count == 1 ? "" : "s") applied. Your security score has been updated on the Dashboard.\(snapshotNote)"
         }
 
         var facts: [OperationResult.Fact] = [
@@ -245,14 +295,29 @@ public final class ModulesViewModel: ObservableObject {
         if !dryRun, let path = snapshotPath {
             facts.append(.init(id: 1, label: "Snapshot", value: path))
         }
+        let failedSteps = partial ? Self.failedSteps(from: applyLog) : []
         completionResult = OperationResult(
-            kind: .success,
+            kind: partial ? .warning : .success,
             title: completionTitle,
             message: completionMessage,
             facts: facts,
+            failedSteps: failedSteps,
             log: applyLog
         )
         showCompletion = true
+    }
+
+    private static func failedSteps(from log: [LogLine]) -> [String] {
+        log.compactMap { line in
+            let trimmed = line.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard trimmed.hasSuffix(" failed") else { return nil }
+            let withoutSuffix = trimmed.dropLast(" failed".count)
+            let clean = String(withoutSuffix)
+            if clean.hasPrefix("✗ ") {
+                return String(clean.dropFirst(2))
+            }
+            return clean
+        }
     }
 
     public func dismissCompletion() {

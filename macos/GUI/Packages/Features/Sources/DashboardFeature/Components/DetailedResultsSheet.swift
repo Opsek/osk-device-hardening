@@ -44,7 +44,7 @@ struct DetailedResultsSheet: View {
                     .foregroundStyle(OpsekColors.textSecondary)
             }
             Spacer()
-            Button("Close", action: onDismiss)
+            SecondaryButton("Close", action: onDismiss)
                 .keyboardShortcut(.cancelAction)
         }
         .padding(OpsekSpacing.xl)

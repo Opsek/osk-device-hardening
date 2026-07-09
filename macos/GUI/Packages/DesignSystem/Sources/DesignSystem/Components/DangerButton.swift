@@ -17,7 +17,6 @@ public struct DangerButton: View {
     private let action: () -> Void
 
     @State private var isHovering = false
-    @FocusState private var isFocused: Bool
 
     public init(
         _ title: String,
@@ -56,13 +55,10 @@ public struct DangerButton: View {
                 RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
                     .fill(isHovering ? OpsekColors.dangerMuted : OpsekColors.danger)
             )
-            .focusRing(isFocused, cornerRadius: OpsekSpacing.Radius.small)
         }
         .buttonStyle(.plain)
-        .focused($isFocused)
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.15), value: isHovering)
-        .animation(.easeOut(duration: 0.12), value: isFocused)
     }
 }
 

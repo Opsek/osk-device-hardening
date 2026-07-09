@@ -71,6 +71,7 @@ struct RootView: View {
                 }
             }
             .listStyle(.sidebar)
+            .focusable(false)
         }
         .tint(OpsekColors.accent)
         .navigationTitle("")

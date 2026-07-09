@@ -21,7 +21,9 @@ public struct AboutSettingsTab: View {
                 learnMoreCard
             }
             .padding(OpsekSpacing.lg)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpsekColors.background)
     }
 

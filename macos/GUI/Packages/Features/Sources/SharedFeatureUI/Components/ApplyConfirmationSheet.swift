@@ -64,45 +64,32 @@ public struct ApplyConfirmationSheet: View {
                     .accessibilityLabel(Text("Snapshot path"))
             }
 
-            Toggle(isOn: $dontAskAgain) {
-                Text("Don't ask again")
-                    .opsekFont(.bodyMedium)
-                    .foregroundStyle(OpsekColors.textSecondary)
+            Button(action: { dontAskAgain.toggle() }) {
+                HStack(spacing: OpsekSpacing.sm) {
+                    Image(systemName: dontAskAgain ? "checkmark.square.fill" : "square")
+                        .font(.title3)
+                        .foregroundStyle(dontAskAgain ? OpsekColors.accent : OpsekColors.textMuted)
+                    Text("Don't ask again")
+                        .opsekFont(.bodyMedium)
+                        .foregroundStyle(OpsekColors.textSecondary)
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
             }
-            .toggleStyle(.checkbox)
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Don't ask again"))
+            .accessibilityValue(Text(dontAskAgain ? "Checked" : "Unchecked"))
 
             HStack {
-                Button("Cancel") { onCancel() }
-                    .buttonStyle(.plain)
+                SecondaryButton("Cancel", action: onCancel)
                     .keyboardShortcut(.cancelAction)
-                    .foregroundStyle(OpsekColors.textSecondary)
                 Spacer()
-                Button("Skip snapshot") {
+                SecondaryButton("Skip snapshot") {
                     onChoice(.skipSnapshot, dontAskAgain)
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(OpsekColors.textPrimary)
-                .padding(.horizontal, OpsekSpacing.lg)
-                .padding(.vertical, OpsekSpacing.md)
-                .background(
-                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
-                        .fill(OpsekColors.surfaceElevated)
-                )
-
-                Button {
+                PrimaryButton("Create snapshot") {
                     onChoice(.createSnapshot, dontAskAgain)
-                } label: {
-                    Text("Create snapshot")
-                        .opsekFont(.labelMedium)
-                        .foregroundStyle(OpsekColors.textOnAccent)
-                        .padding(.horizontal, OpsekSpacing.lg)
-                        .padding(.vertical, OpsekSpacing.md)
-                        .background(
-                            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
-                                .fill(OpsekColors.accent)
-                        )
                 }
-                .buttonStyle(.plain)
                 .keyboardShortcut(.defaultAction)
             }
         }

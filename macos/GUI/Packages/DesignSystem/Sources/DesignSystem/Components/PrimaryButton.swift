@@ -15,7 +15,6 @@ public struct PrimaryButton: View {
 
     @State private var isHovering = false
     @State private var isPressed = false
-    @FocusState private var isFocused: Bool
 
     public init(_ title: String, systemImage: String? = nil, action: @escaping () -> Void) {
         self.title = title
@@ -40,18 +39,15 @@ public struct PrimaryButton: View {
                 RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
                     .fill(isHovering ? OpsekColors.actionPrimaryHover : OpsekColors.actionPrimary)
             )
-            .focusRing(isFocused, cornerRadius: OpsekSpacing.Radius.small)
             .opacity(isPressed ? 0.92 : 1.0)
         }
         .buttonStyle(.plain)
-        .focused($isFocused)
         .onHover { isHovering = $0 }
         .pressEvents(
             onPress: { isPressed = true },
             onRelease: { isPressed = false }
         )
         .animation(.easeOut(duration: 0.15), value: isHovering)
-        .animation(.easeOut(duration: 0.12), value: isFocused)
     }
 }
 
@@ -64,7 +60,6 @@ public struct SecondaryButton: View {
     private let action: () -> Void
 
     @State private var isHovering = false
-    @FocusState private var isFocused: Bool
 
     public init(_ title: String, systemImage: String? = nil, action: @escaping () -> Void) {
         self.title = title
@@ -93,13 +88,10 @@ public struct SecondaryButton: View {
                             .stroke(OpsekColors.border, lineWidth: 1)
                     )
             )
-            .focusRing(isFocused, cornerRadius: OpsekSpacing.Radius.small)
         }
         .buttonStyle(.plain)
-        .focused($isFocused)
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.15), value: isHovering)
-        .animation(.easeOut(duration: 0.12), value: isFocused)
     }
 }
 

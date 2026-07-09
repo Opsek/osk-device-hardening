@@ -9,16 +9,17 @@ struct ModuleRow: View {
     let onToggle: () -> Void
 
     var body: some View {
+        let isSelected = isOn || isApplied
         Button(action: onToggle) {
             HStack(alignment: .top, spacing: OpsekSpacing.md) {
-                Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
-                    .foregroundStyle(isOn ? OpsekColors.accent : OpsekColors.textMuted)
+                    .foregroundStyle(isSelected ? OpsekColors.accent : OpsekColors.textMuted)
                 VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                     HStack(spacing: OpsekSpacing.sm) {
                         Text(module.displayName)
                             .opsekFont(.labelMedium)
-                            .foregroundStyle(OpsekColors.textPrimary)
+                            .foregroundStyle(isApplied ? OpsekColors.textSecondary : OpsekColors.textPrimary)
                         if module.inRecommended {
                             badge(text: "Recommended", color: OpsekColors.success)
                         }
@@ -39,13 +40,14 @@ struct ModuleRow: View {
             .padding(OpsekSpacing.md)
             .background(
                 RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                    .fill(isOn ? OpsekColors.accent.opacity(0.06) : Color.clear)
+                    .fill(isSelected && !isApplied ? OpsekColors.accent.opacity(0.06) : Color.clear)
             )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(isApplied)
         .accessibilityLabel(Text(module.displayName))
-        .accessibilityValue(Text(isApplied ? (isOn ? "Selected, applied" : "Not selected, applied") : (isOn ? "Selected" : "Not selected")))
+        .accessibilityValue(Text(isApplied ? "Applied" : (isOn ? "Selected" : "Not selected")))
         .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
     }
 

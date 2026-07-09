@@ -33,6 +33,7 @@ final class AppState: ObservableObject {
     )
     private(set) lazy var modulesViewModel = ModulesViewModel(
         applyCustom: container.applyCustomModules,
+        runAudit: container.runSecurityAudit,
         backupService: container.backupService,
         settingsStore: container.settingsStore
     )
@@ -81,6 +82,14 @@ final class AppState: ObservableObject {
                 self?.recordAudit(score: output.score, at: output.summary.timestamp)
             }
             .store(in: &cancellables)
+
+        // When a custom module apply finishes, parse its audit output and feed it
+        // back to the Dashboard so the score updates without a second password prompt.
+        modulesViewModel.onAuditRefreshed = { [weak self] output in
+            guard let self else { return }
+            self.dashboardViewModel.receiveApplyAuditOutput(output)
+            self.recordAudit(score: output.score, at: output.summary.timestamp)
+        }
 
         // Keep settings live: react to mutations from any feature ViewModel.
         Task { [weak self] in

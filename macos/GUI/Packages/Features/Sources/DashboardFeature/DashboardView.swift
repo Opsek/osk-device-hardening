@@ -14,22 +14,31 @@ public struct DashboardView: View {
     }
 
     public var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: OpsekSpacing.xl) {
-                header
-                stateSection
-                if let summary = viewModel.summary {
-                    tilesSection(summary: summary)
+        ZStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: OpsekSpacing.xl) {
+                    header
+                    stateSection
+                    if let summary = viewModel.summary {
+                        tilesSection(summary: summary)
+                    }
+                    actionsSection
+                    if viewModel.auditOutput != nil {
+                        manualProtectionsCard
+                    }
+                    if !viewModel.isApplying, let err = viewModel.applyError {
+                        applyErrorBanner(err)
+                    }
                 }
-                actionsSection
-                if viewModel.auditOutput != nil {
-                    manualProtectionsCard
-                }
-                if !viewModel.isApplying, let err = viewModel.applyError {
-                    applyErrorBanner(err)
-                }
+                .padding(OpsekSpacing.xl)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(OpsekSpacing.xl)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(OpsekColors.background)
+
+            if viewModel.isApplying {
+                applyingOverlay
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpsekColors.background)
@@ -76,21 +85,11 @@ public struct DashboardView: View {
         // While the overlay is up, hide the dimmed content from VoiceOver so it
         // cannot tab into controls behind the blocking layer.
         .accessibilityHidden(viewModel.isApplying)
-        // Full-screen overlay while the elevated apply runs. macOS returns the
-        // privileged step's output only when it finishes, so there is no live
-        // percentage; a blocking indicator both shows progress and stops the
-        // user from clicking elsewhere meanwhile.
-        .overlay {
-            if viewModel.isApplying {
-                applyingOverlay
-            }
-        }
     }
 
     private var applyingOverlay: some View {
         ZStack {
             OpsekColors.scrim.opacity(0.55)
-                .ignoresSafeArea()
             VStack(spacing: OpsekSpacing.lg) {
                 ProgressView()
                     .controlSize(.large)
@@ -104,6 +103,19 @@ public struct DashboardView: View {
                         .foregroundStyle(OpsekColors.textSecondary)
                         .multilineTextAlignment(.center)
                 }
+                if let progress = viewModel.applyProgress, progress > 0 {
+                    VStack(spacing: OpsekSpacing.xs) {
+                        ProgressView(value: progress)
+                            .tint(OpsekColors.accent)
+                            .frame(width: 220)
+                        if let label = viewModel.applyProgressLabel {
+                            Text(label)
+                                .opsekFont(.caption)
+                                .foregroundStyle(OpsekColors.textSecondary)
+                                .monospacedDigit()
+                        }
+                    }
+                }
             }
             .padding(OpsekSpacing.xxl)
             .background(
@@ -112,6 +124,7 @@ public struct DashboardView: View {
             )
             .shadow(radius: 30)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .transition(.opacity)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isModal)

@@ -3,9 +3,6 @@ import DesignSystem
 
 /// Outcome of a completed Apply or Restore, surfaced as a friendly modal so the
 /// user gets a clear confirmation instead of a raw shell log left on the page.
-/// The full transcript stays one tap away under "Show technical log", which
-/// keeps the honest-UX promise (nothing hidden) without the noise of a banner
-/// and a wall of `Restored /Library/...` lines on every run.
 public struct OperationResult: Identifiable, Sendable {
     public enum Kind: Sendable {
         case success
@@ -30,6 +27,7 @@ public struct OperationResult: Identifiable, Sendable {
     public let title: String
     public let message: String
     public let facts: [Fact]
+    public let failedSteps: [String]
     public let log: [LogLine]?
 
     public init(
@@ -38,6 +36,7 @@ public struct OperationResult: Identifiable, Sendable {
         title: String,
         message: String,
         facts: [Fact] = [],
+        failedSteps: [String] = [],
         log: [LogLine]? = nil
     ) {
         self.id = id
@@ -45,17 +44,17 @@ public struct OperationResult: Identifiable, Sendable {
         self.title = title
         self.message = message
         self.facts = facts
+        self.failedSteps = failedSteps
         self.log = log
     }
 }
 
 /// Presents an `OperationResult` as a calm, branded confirmation sheet: a
-/// status badge, a headline, a short message, the key facts, and an optional
-/// collapsible technical log. One primary "Done" action dismisses it.
+/// status badge, a headline, a short message, the key facts, and the list of
+/// steps that could not be completed when the run finished with warnings.
 public struct OperationResultSheet: View {
     public let result: OperationResult
     public let onDismiss: () -> Void
-    @State private var showLog = false
 
     public init(result: OperationResult, onDismiss: @escaping () -> Void) {
         self.result = result
@@ -76,12 +75,12 @@ public struct OperationResultSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            if !result.facts.isEmpty {
-                factsCard
+            if !result.failedSteps.isEmpty {
+                failedStepsSection
             }
 
-            if !displayLog.isEmpty {
-                logDisclosure(displayLog)
+            if !result.facts.isEmpty {
+                factsCard
             }
 
             HStack {
@@ -107,6 +106,37 @@ public struct OperationResultSheet: View {
                 .foregroundStyle(tint)
         }
         .accessibilityHidden(true)
+    }
+
+    private var failedStepsSection: some View {
+        VStack(alignment: .leading, spacing: OpsekSpacing.xs) {
+            Text("Steps that could not be completed")
+                .opsekFont(.labelMedium)
+                .foregroundStyle(OpsekColors.textPrimary)
+            ScrollView {
+                VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
+                    ForEach(result.failedSteps, id: \.self) { step in
+                        HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.sm) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .font(.caption)
+                                .foregroundStyle(OpsekColors.warning)
+                            Text(step)
+                                .opsekFont(.caption)
+                                .foregroundStyle(OpsekColors.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                        }
+                    }
+                }
+            }
+            .frame(maxHeight: 160)
+        }
+        .padding(OpsekSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
+                .fill(OpsekColors.surfaceElevated)
+        )
     }
 
     private var factsCard: some View {
@@ -135,18 +165,6 @@ public struct OperationResultSheet: View {
         )
     }
 
-    private func logDisclosure(_ log: [LogLine]) -> some View {
-        DisclosureGroup(isExpanded: $showLog) {
-            LiveLogView(lines: log, isStreaming: false, maxHeight: 220)
-                .padding(.top, OpsekSpacing.xs)
-        } label: {
-            Text("Show technical log")
-                .opsekFont(.labelMedium)
-                .foregroundStyle(OpsekColors.textSecondary)
-        }
-        .tint(OpsekColors.textSecondary)
-    }
-
     private var tint: Color {
         switch result.kind {
         case .success: return OpsekColors.success
@@ -161,42 +179,5 @@ public struct OperationResultSheet: View {
         case .warning: return "exclamationmark.triangle.fill"
         case .failure: return "xmark.octagon.fill"
         }
-    }
-
-    /// The log with shell decoration removed, so "Show technical log" reads like
-    /// real output instead of a mangled ASCII banner. Drops the script's banner
-    /// block, the machine-readable `OPSEK_*` sentinels, leftover box-drawing, and
-    /// blank lines. The underlying `result.log` is left untouched.
-    private var displayLog: [LogLine] {
-        guard let log = result.log else { return [] }
-        return Self.cleaned(log)
-    }
-
-    static func cleaned(_ lines: [LogLine]) -> [LogLine] {
-        var out = lines
-        // Remove the decorative banner as a block: top border to bottom border,
-        // inclusive (this also takes the borderless version line in its middle).
-        if let top = out.firstIndex(where: { $0.text.contains("╔") }),
-           let bottom = out.firstIndex(where: { $0.text.contains("╚") }),
-           bottom >= top {
-            out.removeSubrange(top...bottom)
-        }
-        return out.filter { line in
-            let trimmed = line.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            if trimmed.isEmpty { return false }
-            if isMachineSentinel(trimmed) { return false }
-            // Any stray Unicode box-drawing glyph (U+2500...U+257F) is decoration.
-            if trimmed.unicodeScalars.contains(where: { (0x2500...0x257F).contains($0.value) }) {
-                return false
-            }
-            return true
-        }
-    }
-
-    /// True for the all-caps `OPSEK_APPLY_OK` / `OPSEK_ROLLBACK_OK` style markers
-    /// the scripts print for the app to parse. They mean nothing to a human.
-    static func isMachineSentinel(_ trimmed: String) -> Bool {
-        guard trimmed.hasPrefix("OPSEK_") else { return false }
-        return trimmed.allSatisfy { $0.isUppercase || $0.isNumber || $0 == "_" }
     }
 }

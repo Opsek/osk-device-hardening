@@ -39,6 +39,7 @@ public struct MDMView: View {
                 whyMDMCard
             }
             .padding(OpsekSpacing.xl)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpsekColors.background)

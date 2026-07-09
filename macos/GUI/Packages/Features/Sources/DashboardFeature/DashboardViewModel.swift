@@ -236,6 +236,15 @@ public final class DashboardViewModel: ObservableObject {
                 backup: request.backup,
                 partial: appliedPartially
             )
+        } catch let error as ShellExecutionError {
+            if logBuffer.finalize() {
+                applyLog = logBuffer.lines
+            }
+            if case .userCancelledAuthorization = error {
+                applyError = "Applying changes was cancelled. No changes were made."
+            } else {
+                applyError = error.localizedDescription
+            }
         } catch {
             if logBuffer.finalize() {
                 applyLog = logBuffer.lines
@@ -257,12 +266,12 @@ public final class DashboardViewModel: ObservableObject {
             completionMessage = "Previewed \(name). No changes were made to your Mac."
         } else if partial {
             // Some steps did not apply (often a control unsupported on this macOS
-            // build). Be honest rather than reporting a clean success.
+            // build). The list of failed steps is surfaced in the modal.
             let snapshotNote = backup == .createSnapshot
                 ? " A snapshot was saved, so you can restore anytime from the Snapshots tab."
                 : ""
             completionTitle = "Hardening finished with warnings"
-            completionMessage = "\(name) was applied, but some steps could not be completed. Open the log to see which.\(snapshotNote)"
+            completionMessage = "\(name) was applied, but some steps could not be completed.\(snapshotNote)"
         } else {
             let snapshotNote = backup == .createSnapshot
                 ? " A snapshot was saved, so you can restore anytime from the Snapshots tab."
@@ -286,19 +295,41 @@ public final class DashboardViewModel: ObservableObject {
         if let path = lastSnapshotPath {
             facts.append(.init(id: 2, label: "Snapshot", value: path))
         }
+        let failedSteps = partial ? Self.failedSteps(from: applyLog) : []
         completionResult = OperationResult(
             kind: partial ? .warning : .success,
             title: completionTitle,
             message: completionMessage,
             facts: facts,
+            failedSteps: failedSteps,
             log: applyLog
         )
         showCompletion = true
     }
 
+    private static func failedSteps(from log: [LogLine]) -> [String] {
+        log.compactMap { line in
+            let trimmed = line.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard trimmed.hasSuffix(" failed") else { return nil }
+            // Expected format: "✗ function_name failed" or "function_name failed"
+            let withoutSuffix = trimmed.dropLast(" failed".count)
+            let clean = String(withoutSuffix)
+            // Drop a leading failure marker if present
+            if clean.hasPrefix("✗ ") {
+                return String(clean.dropFirst(2))
+            }
+            return clean
+        }
+    }
+
     public func dismissCompletion() {
         completionResult = nil
         showCompletion = false
+    }
+
+    public func receiveApplyAuditOutput(_ output: RunSecurityAuditUseCase.Output) {
+        auditError = nil
+        auditOutput = output
     }
 
     // MARK: - Internals

@@ -12,11 +12,10 @@ public struct ModulesView: View {
 
     public var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: OpsekSpacing.xl) {
+            VStack(alignment: .leading, spacing: OpsekSpacing.xl) {
                 header
                 presetsBar
                     .disabled(viewModel.isApplying)
-                scoreHint
                 ForEach(sortedGroups, id: \.self) { group in
                     ModuleGroupSection(
                         group: group,
@@ -44,6 +43,7 @@ public struct ModulesView: View {
                 }
             }
             .padding(OpsekSpacing.xl)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpsekColors.background)
