@@ -51,7 +51,6 @@ public enum CheckCriticalityCatalog {
         Rule("bluetooth",          .important),
         Rule("wifi",               .important),
         Rule("wi-fi",              .important),
-        Rule("lockdown",           .important),
 
         // Cosmetic: hygiene defaults that do not change the threat model.
         Rule("spotlight",     .cosmetic),

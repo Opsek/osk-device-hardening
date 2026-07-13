@@ -103,10 +103,6 @@ public enum CheckRemediationCatalog {
         Rule("wifi", CheckRemediation(
             detail: "Turn Wi-Fi off from Control Center or System Settings, Wi-Fi, if this Mac stays on wired networking. Run the check again after changing it."
         )),
-        Rule("lockdown", CheckRemediation(
-            detail: "Enable Lockdown Mode in System Settings, Privacy & Security. It greatly reduces the attack surface for high-risk users.",
-            requiresRestart: true
-        )),
         Rule("spelling", CheckRemediation(
             detail: "Disable automatic spelling correction in System Settings, Keyboard, Text Input."
         )),

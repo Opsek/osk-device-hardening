@@ -15,11 +15,6 @@ final class CheckRemediationCatalogTests: XCTestCase {
         XCTAssertNil(remediation?.url)
     }
 
-    func testLockdownRequiresRestart() {
-        let remediation = CheckRemediationCatalog.remediation(for: "OPSEK - Lockdown Mode settings are not enabled")
-        XCTAssertEqual(remediation?.requiresRestart, true)
-    }
-
     func testMostChecksDoNotRequireRestart() {
         XCTAssertEqual(
             CheckRemediationCatalog.remediation(for: "CIS 2.7.1 - Firewall is not enabled")?.requiresRestart,

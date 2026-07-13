@@ -20,8 +20,16 @@
 # call in their function instead.
 # ------------------------------------------------------------------------------
 
-# Create the journal file inside the snapshot dir. No-op under dry-run.
+# Quote a string so it can be safely embedded in a shell command. Used when
+# building revert journal lines that later get eval'd by the rollback script.
+shell_quote() {
+    printf '%q' "$1"
+}
+
+# Create the journal file inside the snapshot dir. No-op under dry-run or when
+# the GUI has requested a skip-snapshot run.
 init_revert_journal() {
+    [[ "${OSSEC_GUI_SKIP_BACKUP:-}" == "1" ]] && return 0
     [[ "$DRY_RUN" == true ]] && return 0
     [[ -z "${REVERT_JOURNAL:-}" ]] && return 0
     {
@@ -69,9 +77,9 @@ _record_defaults_revert() {
             esac
         fi
         if [[ -n "$type" ]]; then
-            record_revert "defaults write $domain '$key' -$type '$cur'"
+            record_revert "defaults write $domain '$key' -$type $(shell_quote "$cur")"
         else
-            record_revert "defaults write $domain '$key' '$cur'"
+            record_revert "defaults write $domain '$key' $(shell_quote "$cur")"
         fi
     else
         record_revert "defaults delete $domain '$key' 2>/dev/null || true"
@@ -86,6 +94,7 @@ _record_defaults_revert() {
 snapshot_system_state() {
     local profile="${1:-recommended}"
 
+    [[ "${OSSEC_GUI_SKIP_BACKUP:-}" == "1" ]] && return 0
     [[ "$DRY_RUN" == true ]] && return 0
     [[ -z "${REVERT_JOURNAL:-}" ]] && return 0
 
@@ -199,6 +208,7 @@ snapshot_system_state() {
         # Remaining daemons from disable_unnecessary_daemons not covered above.
         _record_launchd_revert "com.apple.dhcp6d" "/System/Library/LaunchDaemons/com.apple.dhcp6d.plist"
         _record_launchd_revert "com.apple.alf.useragent" "/System/Library/LaunchDaemons/com.apple.alf.useragent.plist"
+        _record_launchd_revert "com.openssh.sshd" "/System/Library/LaunchDaemons/ssh.plist"
 
         # Bluetooth service daemons/agents (disable_all_bluetooth_services). Power
         # state itself reverts via the Bluetooth plists; these reload the helper
@@ -265,7 +275,7 @@ snapshot_system_state() {
         local bt_nvram
         bt_nvram="$(nvram bluetoothHostControllerSwitchBehavior 2>/dev/null | awk '{print $2}' || true)"
         if [[ -n "$bt_nvram" ]]; then
-            record_revert "nvram bluetoothHostControllerSwitchBehavior='$bt_nvram'"
+            record_revert "nvram bluetoothHostControllerSwitchBehavior=$(shell_quote "$bt_nvram")"
         else
             record_revert "nvram -d bluetoothHostControllerSwitchBehavior"
         fi
@@ -276,10 +286,27 @@ snapshot_system_state() {
         local bootargs
         bootargs="$(nvram boot-args 2>/dev/null | sed -e 's/^boot-args[[:space:]]*//' || true)"
         if [[ -n "$bootargs" ]]; then
-            record_revert "nvram boot-args='$bootargs'"
+            record_revert "nvram boot-args=$(shell_quote "$bootargs")"
         else
             record_revert "nvram -d boot-args"
         fi
+    fi
+
+    # Password policies (configure_password_policy). Capture both account-level
+    # policies and the global policy so restore can put them back instead of
+    # clearing every rule.
+    local pwpolicy_dir="$CURRENT_BACKUP/var/db/pwpolicy"
+    if [[ "$DRY_RUN" == false ]]; then
+        mkdir -p "$pwpolicy_dir"
+        pwpolicy -getaccountpolicies > "$pwpolicy_dir/account_policies.plist" 2>/dev/null || true
+        if [[ -s "$pwpolicy_dir/account_policies.plist" ]]; then
+            chmod 600 "$pwpolicy_dir/account_policies.plist"
+        fi
+    fi
+    local global_policy
+    global_policy="$(pwpolicy -n /Local/Default -getglobalpolicy 2>/dev/null || true)"
+    if [[ -n "$global_policy" ]]; then
+        record_revert "pwpolicy -n /Local/Default -setglobalpolicy $(shell_quote "$global_policy")"
     fi
 
     debug "Revert journal capture complete"
@@ -292,7 +319,9 @@ snapshot_system_state() {
 generate_rollback_script() {
     local backup_dir="$1"
     local timestamp="$2"
-    
+
+    [[ "${OSSEC_GUI_SKIP_BACKUP:-}" == "1" ]] && return 0
+
     if [[ -z "$backup_dir" || -z "$timestamp" ]]; then
         error "Backup directory and timestamp are required"
         return 1
@@ -368,13 +397,23 @@ if [[ -f "$BACKUP_DIR/etc/sudoers" ]]; then
 fi
 
 # Remove timeout sudoers file if it exists
-rm -f /etc/sudoers.d/timeout 2>/dev/null || true
+if [[ -f "$BACKUP_DIR/etc/sudoers.d/timeout" ]]; then
+    cp -p "$BACKUP_DIR/etc/sudoers.d/timeout" "/etc/sudoers.d/timeout"
+    chmod 440 /etc/sudoers.d/timeout
+    echo "Restored /etc/sudoers.d/timeout"
+else
+    rm -f /etc/sudoers.d/timeout 2>/dev/null || true
+fi
 
-# Clear any password policy applied by the hardening (configure_password_policy).
-# Safe no-op when none was set. Prevents a restored system from keeping content
-# rules the user no longer wants.
-pwpolicy -clearaccountpolicies 2>/dev/null || true
-pwpolicy -n /Local/Default -setglobalpolicy "" 2>/dev/null || true
+# Restore captured password policies when available, otherwise clear the
+# account-level rules. The global policy is replayed from the revert journal
+# after this block.
+if [[ -f "$BACKUP_DIR/var/db/pwpolicy/account_policies.plist" ]]; then
+    echo "Restoring account password policies from snapshot"
+    pwpolicy -setaccountpolicies "$BACKUP_DIR/var/db/pwpolicy/account_policies.plist" 2>/dev/null || true
+else
+    pwpolicy -clearaccountpolicies 2>/dev/null || true
+fi
 
 # Replay the revert journal: re-apply each captured toggle to its pre-Apply
 # value. Best effort; some reverts (a service that was not present, an nvram
@@ -447,6 +486,8 @@ ROLL
 write_snapshot_metadata() {
     local backup_dir="$1"
     local timestamp="$2"
+
+    [[ "${OSSEC_GUI_SKIP_BACKUP:-}" == "1" ]] && return 0
 
     if [[ -z "$backup_dir" || -z "$timestamp" ]]; then
         return 0

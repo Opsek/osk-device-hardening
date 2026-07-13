@@ -53,9 +53,6 @@ sudo ./main.sh --checks-only
 
 # Maximum restrictions (may affect usability)
 sudo ./main.sh --paranoid
-
-# Enable Lockdown-compatible restrictions (macOS 13+)
-sudo ./main.sh --lockdown
 ```
 
 ![Demo](assets/macos_howto.gif)
@@ -67,7 +64,6 @@ sudo ./main.sh --lockdown
 | --------------- | ---------- | ----------------------------------------------------------- |
 | **recommended** | Traditional| Balanced security for most users                            |
 | **paranoid**    | Traditional| Maximum hardening for high-risk environments                |
-| **lockdown**    | Traditional| Activates Lockdown Mode compatible restrictions (macOS 13+) |
 
 
 ---
@@ -130,23 +126,12 @@ sudo ./main.sh --lockdown
 
 #### 🧩 Lockdown Mode Protection (macOS 13+)
 
-Specialized configuration for environments facing highly targeted attacks.
+Lockdown Mode is a system-level Apple protection. It cannot be toggled from the
+command line or by this script. To enable it, open **System Settings → Privacy &
+Security → Lockdown Mode**, turn it on, and restart your Mac.
 
-| Command                | What we do                                  | What it protects                                    |
-| ---------------------- | ------------------------------------------- | --------------------------------------------------- |
-| `enable_lockdown_mode` | Apply Lockdown Mode compatible restrictions | Reduces zero-click and spyware exploitation surface |
-
-This includes:
-
-✔ Harden Safari & WebKit
-✔ Disable JIT & advanced web rendering (WebGL, plugins)
-✔ Block external/remote content loading
-✔ FaceTime protections
-✔ Messages safety enhancements
-✔ OS-level Lockdown preference flags
-
-> ⚠️ When using `--lockdown`, **complete Lockdown Mode still must be manually activated**:
-> **System Settings → Privacy & Security → Lockdown Mode → Turn On…**
+The OPSEK GUI lists Lockdown Mode under **Manual protections** with a link to
+Apple's documentation.
 
 ---
 
@@ -239,14 +224,13 @@ original controls:
   defaults keys that System Settings no longer uses.
 - Administrator password required for system-wide settings
 - Show all filename extensions
-- Lockdown Mode (always evaluated, not only when `--lockdown` was requested)
 - AirDrop, Handoff and the AirPlay receiver, graded from the live OS state
   (`com.apple.sharingd DiscoverableMode` for AirDrop, `useractivityd` for Handoff,
   `com.apple.controlcenter` for the AirPlay receiver), so toggling the real setting
   in System Settings is reflected on the next scan.
 
 All compliance checks run on every audit. A failing CIS check no longer aborts the
-run before the OPSEK checks (Bluetooth, Wi-Fi, Lockdown Mode, AirDrop, keyboard), so
+run before the OPSEK checks (Bluetooth, Wi-Fi, AirDrop, keyboard), so
 those always appear. Failed critical controls (FileVault, firewall, Gatekeeper) are
 reported as failures rather than warnings, so they weigh fully in the GUI security
 score instead of being half-credited.
@@ -264,10 +248,9 @@ command-line interface:
 - **FileVault** cannot be enabled non-interactively (it needs a login password and a
   recovery key). Turn it on in System Settings, Privacy & Security, FileVault. The
   audit flags it as a failure until it is on.
-- **Lockdown Mode** has no command-line toggle. The script applies the related,
-  compatible hardening; the real toggle must be turned on in System Settings,
-  Privacy & Security, Lockdown Mode, after which a restart is required. The audit
-  flags it until enabled.
+- **Lockdown Mode** has no command-line toggle and is not applied by this script.
+  Enable it manually in System Settings, Privacy and Security, Lockdown Mode, then
+  restart. The GUI lists it under Manual protections.
 - **Advanced Data Protection** for iCloud is an account-side setting with no local
   API, so it cannot be enabled or reliably detected by the tool.
 - **Screen lock password (CIS 5.9)** cannot be set non-interactively on macOS 13+:
@@ -275,7 +258,7 @@ command-line interface:
   `com.apple.screensaver` defaults keys are inert. The script detects the current
   state and guides the user to set Require password to Immediately in System Settings,
   Lock Screen; the MDM profile can enforce it as a managed preference.
-- Some controls (Lockdown Mode, kernel boot-args under SIP) only take effect after a
+- Some controls (kernel boot-args under SIP) only take effect after a
   **logout or restart**. The GUI remediation details note this.
 
 ### Snapshots and the GUI
@@ -322,7 +305,6 @@ macos-hardening/
 │   ├── internals/
 │   │   ├── bluetooth.sh
 │   │   ├── wifi.sh
-│   │   ├── lockdown.sh
 │   │   ├── privacy.sh
 │   │   └── kernel.sh
 │   └── mdm/

@@ -58,9 +58,7 @@ configure_password_policy() {
     # an expiration: maxMinutesUntilChangePassword locked users out whose current
     # password was already older than the limit, and forced rotation is
     # discouraged by NIST 800-63B. Content rules never reject the current password.
-    execute "pwpolicy -n /Local/Default -setglobalpolicy 'minChars=14'"
-    execute "pwpolicy -n /Local/Default -setglobalpolicy 'requiresAlpha=1'"
-    execute "pwpolicy -n /Local/Default -setglobalpolicy 'requiresNumeric=1'"
+    execute "pwpolicy -n /Local/Default -setglobalpolicy 'minChars=14 requiresAlpha=1 requiresNumeric=1'"
 
 }
 
@@ -69,6 +67,7 @@ configure_sudo_timeout() {
     info "CIS 5.3 - Configuring sudo timeout"
     
     backup_file "/etc/sudoers"
+    backup_file "/etc/sudoers.d/timeout"
     
     # Write secure sudoers.d drop-in and validate with visudo
     execute "printf 'Defaults timestamp_timeout=0\n' | tee /etc/sudoers.d/timeout >/dev/null"
@@ -177,7 +176,7 @@ require_admin_system_prefs() {
 disable_fast_user_switching() {
     info "CIS 5.12 - Disabling fast user switching"
     
-    backup_file "/Library/Preferences/com.apple.loginwindow.plist"
+    backup_file "/Library/Preferences/.GlobalPreferences.plist"
     
     execute "defaults write /Library/Preferences/.GlobalPreferences MultipleSessionEnabled -bool false"
     

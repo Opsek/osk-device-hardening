@@ -61,23 +61,6 @@ opsek_check_wifi() {
     fi
 }
 
-# OPSEK compliance check for Lockdown Mode.
-# Always evaluated now (the feedback noted Lockdown Mode being off was never
-# flagged). Apple exposes no reliable read-only API for the real Lockdown Mode
-# state, so we use the per-user Safari proxy key the hardening sets. Read it
-# from the login user, not root.
-opsek_check_lockdown_mode() {
-    info "Checking OPSEK Lockdown Mode compliance"
-
-    if user_defaults_read com.apple.Safari LockdownModeEnabled 2>/dev/null | grep -q "1"; then
-        success "✓ OPSEK - Lockdown Mode settings are enabled"
-        return 0
-    else
-        warn "✗ OPSEK - Lockdown Mode is not enabled (turn it on in System Settings > Privacy & Security, then restart)"
-        return 1
-    fi
-}
-
 # OPSEK compliance check for AirDrop, Handoff and the AirPlay receiver (per user).
 # Reads the live OS state (sharingd DiscoverableMode, useractivityd, controlcenter)
 # rather than OPSEK's own markers, so a change in System Settings shows on the scan.
@@ -130,7 +113,7 @@ opsek_check_airdrop_handoff() {
 
     # AirPlay receiver
     local airplay
-    airplay="$(user_defaults_read_currenthost com.apple.controlcenter AirplayRecieverEnabled 2>/dev/null)"
+    airplay="$(user_defaults_read_currenthost com.apple.controlcenter AirPlayReceiverEnabled 2>/dev/null)"
     if [[ "$airplay" == "0" ]]; then
         success "✓ OPSEK - AirPlay receiver is off"
     else

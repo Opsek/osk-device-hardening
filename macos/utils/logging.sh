@@ -96,7 +96,6 @@ Usage: sudo $0 [OPTIONS]
 
 HARDENING OPTIONS:
     --paranoid           Enable the 'paranoid' profile (default: recommended)
-    --lockdown          Enable Lockdown Mode compatible settings (macOS 13+ only)
     --checks            Run compliance checks after hardening
     --checks-only       Run compliance checks only, applying nothing (read-only audit)
     --dry-run           Show changes that would be made without applying them
@@ -105,7 +104,7 @@ HARDENING OPTIONS:
 
 MDM PROFILE GENERATION:
     --generate-mdm      Generate an MDM profile for installation via System Settings
-    --mdm-profile PROF  Specify MDM profile: basic, recommended (default), paranoid
+    --mdm-profile PROF  Specify MDM profile: recommended (default), paranoid
 
 GENERAL:
     --help, -h          Show this help
@@ -113,8 +112,7 @@ GENERAL:
 HARDENING EXAMPLES:
     sudo $0 --verbose
     sudo $0 --dry-run
-    sudo $0 --yes --paranoid --lockdown
-    sudo $0 --lockdown
+    sudo $0 --yes --paranoid
     sudo $0 --checks
 
 MDM EXAMPLES:
@@ -123,8 +121,6 @@ MDM EXAMPLES:
 
 NOTES:
     - Hardening script requires root/sudo privileges
-    - Lockdown Mode requires macOS 13 (Ventura) or later
-    - Lockdown Mode settings may significantly impact web browsing experience
     - MDM profiles do NOT require sudo and are installed via System Settings
     - MDM is the RECOMMENDED approach for macOS hardening on macOS 26+
     - MDM profiles are maintainable by Apple and persist through upgrades

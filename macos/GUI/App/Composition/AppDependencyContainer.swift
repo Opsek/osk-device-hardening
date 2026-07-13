@@ -35,13 +35,16 @@ public final class AppDependencyContainer {
 
     public init() {
         let shell = DefaultShellExecutionService()
-        let backup = DefaultBackupService(shell: shell)
         let permissions = DefaultPermissionService()
         let settings = UserDefaultsSettingsStore()
         let audit = DefaultSecurityAuditService(shell: shell)
         let hardening = DefaultHardeningService(shell: shell)
         let mdm = DefaultMDMGenerationService(shell: shell)
         let updates = GitHubReleaseUpdateService()
+
+        // Honor the user's custom backup root if one has been persisted.
+        let backupRoot = Self.readBackupRootOverride(from: settings)
+        let backup = DefaultBackupService(backupRoot: backupRoot, shell: shell)
 
         self.shellService = shell
         self.backupService = backup
@@ -69,6 +72,19 @@ public final class AppDependencyContainer {
             updater: updates,
             installedVersionProvider: { installed }
         )
+    }
+
+    /// Reads any persisted `backupRootOverride` synchronously so the backup
+    /// service can be configured at composition time. Falls back to the default
+    /// root when no override is stored or decoding fails.
+    private static func readBackupRootOverride(from store: UserDefaultsSettingsStore) -> URL? {
+        guard let data = UserDefaults.standard.data(forKey: UserDefaultsSettingsStore.storageKey) else {
+            return nil
+        }
+        guard let settings = try? JSONDecoder().decode(AppSettings.self, from: data) else {
+            return nil
+        }
+        return settings.backupRootOverride
     }
 
     /// Convenience accessor for the value baked into the Info.plist at build

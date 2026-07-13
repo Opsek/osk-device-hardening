@@ -62,6 +62,7 @@ public final class SettingsViewModel: ObservableObject {
         update { current in
             current.backupAskBeforeApply = AppSettings.default.backupAskBeforeApply
             current.backupDefaultBehavior = AppSettings.default.backupDefaultBehavior
+            current.backupRootOverride = AppSettings.default.backupRootOverride
         }
     }
 
@@ -118,6 +119,13 @@ public final class SettingsViewModel: ObservableObject {
         Binding(
             get: { self.settings.backupDefaultBehavior },
             set: { newValue in self.update { $0.backupDefaultBehavior = newValue } }
+        )
+    }
+
+    public var backupRootOverride: Binding<URL?> {
+        Binding(
+            get: { self.settings.backupRootOverride },
+            set: { newValue in self.update { $0.backupRootOverride = newValue } }
         )
     }
 

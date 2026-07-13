@@ -1,0 +1,19 @@
+.claude/
+.impeccable*
+CLAUDE.md
+.DS_STORE
+*.txt
+*.jpg
+
+# Superpowers planning/spec artifacts (auto-generated working docs)
+docs/superpowers/
+
+# Xcode / SPM (macOS GUI)
+macos/GUI/**/xcuserdata/
+macos/GUI/**/*.xcuserstate
+macos/GUI/**/.swiftpm/
+macos/GUI/**/.build/
+macos/GUI/**/DerivedData/
+# package-dmg.sh intermediates and final artefact
+macos/GUI/build/
+macos/GUI/dist/

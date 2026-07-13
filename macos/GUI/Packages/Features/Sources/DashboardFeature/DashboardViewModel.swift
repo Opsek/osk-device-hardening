@@ -5,7 +5,7 @@ import Domain
 import SharedFeatureUI
 
 /// Drives the Security Dashboard. Owns the audit state, the user-selected
-/// apply options (lockdown, dry-run), the in-flight apply, and the pre-apply
+/// apply options (dry-run), the in-flight apply, and the pre-apply
 /// backup confirmation modal.
 @MainActor
 public final class DashboardViewModel: ObservableObject {
@@ -52,8 +52,6 @@ public final class DashboardViewModel: ObservableObject {
     }
 
     private let logBuffer = LogBuffer()
-
-    @Published public var lockdownEnabled: Bool = false
 
     @Published public private(set) var pendingApply: PendingApply?
 
@@ -175,7 +173,6 @@ public final class DashboardViewModel: ObservableObject {
     public func buildRequest(profile: ScriptProfile, backup: BackupBehavior) -> HardeningRequest {
         HardeningRequest(
             profile: profile,
-            lockdown: lockdownEnabled,
             dryRun: settings.defaultToDryRun,
             backup: backup
         )

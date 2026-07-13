@@ -159,7 +159,7 @@ final class DashboardViewModelTests: XCTestCase {
         XCTAssertNil(hardener.receivedRequest)
     }
 
-    func testBuildRequestHonorsLockdownToggleAndSettings() async {
+    func testBuildRequestHonorsDryRunAndBackupSettings() async {
         let store = InMemorySettingsStore()
         var s = AppSettings.default
         s.defaultToDryRun = true
@@ -167,11 +167,9 @@ final class DashboardViewModelTests: XCTestCase {
 
         let vm = makeViewModel(settingsStore: store)
         try? await Task.sleep(nanoseconds: 50_000_000)
-        vm.lockdownEnabled = true
 
         let req = vm.buildRequest(profile: .paranoid, backup: .skipSnapshot)
         XCTAssertEqual(req.profile, .paranoid)
-        XCTAssertTrue(req.lockdown)
         XCTAssertTrue(req.dryRun)
         XCTAssertEqual(req.backup, .skipSnapshot)
     }

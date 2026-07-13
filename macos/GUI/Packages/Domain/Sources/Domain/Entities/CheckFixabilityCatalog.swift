@@ -43,7 +43,6 @@ public enum CheckFixabilityCatalog {
         Rule("filevault", .manual),
         Rule("cis 5.9",   .manual),            // password on wake: not settable by script
         Rule("screen lock", .manual),
-        Rule("lockdown",  .manual),            // Lockdown Mode: System Settings + restart
         Rule("cis 1.1",   .manual),            // software updates: informational, not scored
         Rule("software update", .manual),
 

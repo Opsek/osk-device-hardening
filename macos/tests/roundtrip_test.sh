@@ -5,7 +5,7 @@
 # Proves the restore promise without touching the real machine: it sources the
 # REAL snapshot_system_state and the REAL generated rollback from utils/backup.sh,
 # with every system command replaced by a shell-function stub backed by an
-# in-memory STATE array. The test asserts that capture -> harden -> rollback
+# in-memory STATE store. The test asserts that capture -> harden -> rollback
 # returns every toggle to its exact pre-Apply value.
 #
 # This is the gate that stops restore fidelity from eroding silently: when you
@@ -21,33 +21,99 @@ PASS=0; FAIL=0
 ok(){ echo "  PASS: $1"; PASS=$((PASS+1)); }
 no(){ echo "  FAIL: $1"; FAIL=$((FAIL+1)); }
 
-# ---- Simulated system state -------------------------------------------------
-declare -A STATE
-declare -A INIT
+# ---- Simple key-value store (bash 3.2 / macOS compatible) --------------------
+# Associative arrays (`declare -A`) require bash 4+. macOS still ships bash 3.2,
+# so we keep two parallel indexed arrays per store: KEYS[i] maps to VALS[i].
+STATE_KEYS=(); STATE_VALS=()
+INIT_KEYS=();  INIT_VALS=()
+
+_kv_index() {
+  local store="$1" key="$2"
+  local keys_name="${store}_KEYS"
+  local len i k
+  eval "len=\${#$keys_name[@]}"
+  for ((i=0; i<len; i++)); do
+    eval "k=\"\${$keys_name[$i]}\""
+    [[ "$k" == "$key" ]] && { echo "$i"; return 0; }
+  done
+  echo "-1"
+  return 1
+}
+
+kv_set() {
+  local store="$1" key="$2" value="$3"
+  local keys_name="${store}_KEYS" vals_name="${store}_VALS"
+  local idx
+  idx="$(_kv_index "$store" "$key")"
+  if [[ "$idx" -ge 0 ]]; then
+    eval "$vals_name[$idx]=\$value"
+  else
+    eval "$keys_name+=(\"\$key\"); $vals_name+=(\"\$value\")"
+  fi
+}
+
+kv_get() {
+  local store="$1" key="$2"
+  local vals_name="${store}_VALS"
+  local idx v
+  idx="$(_kv_index "$store" "$key")"
+  if [[ "$idx" -ge 0 ]]; then
+    eval "v=\"\${$vals_name[$idx]}\""
+    printf '%s' "$v"
+  fi
+}
+
+kv_has() {
+  local store="$1" key="$2"
+  local idx
+  idx="$(_kv_index "$store" "$key")"
+  [[ "$idx" -ge 0 ]]
+}
+
+kv_unset() {
+  local store="$1" key="$2"
+  local keys_name="${store}_KEYS" vals_name="${store}_VALS"
+  local idx
+  idx="$(_kv_index "$store" "$key")"
+  if [[ "$idx" -ge 0 ]]; then
+    eval "$keys_name[$idx]=__DELETED__; $vals_name[$idx]=__DELETED__"
+  fi
+}
+
+kv_keys() {
+  local store="$1"
+  local keys_name="${store}_KEYS"
+  local len i k
+  eval "len=\${#$keys_name[@]}"
+  for ((i=0; i<len; i++)); do
+    eval "k=\"\${$keys_name[$i]}\""
+    [[ "$k" != "__DELETED__" ]] && printf '%s\n' "$k"
+  done
+}
 
 # ---- Command stubs (getters read STATE, setters mutate STATE) ----------------
 spctl(){ case "$1" in
-  --status) [[ "${STATE[gatekeeper]}" == enabled ]] && echo "assessments enabled" || echo "assessments disabled";;
-  --master-enable) STATE[gatekeeper]=enabled;; --master-disable) STATE[gatekeeper]=disabled;; esac; return 0; }
+  --status) [[ "$(kv_get STATE gatekeeper)" == enabled ]] && echo "assessments enabled" || echo "assessments disabled";;
+  --master-enable) kv_set STATE gatekeeper enabled;; --master-disable) kv_set STATE gatekeeper disabled;; esac; return 0; }
 
 # Application firewall stub. globalstate is 0/1/2; stealth/blockall are
 # enabled/disabled, matching socketfilterfw's real output shapes.
 socketfilterfw(){ case "$1" in
-  --getglobalstate) echo "Firewall is set. (State = ${STATE[fw_global]})";;
-  --getstealthmode) echo "Stealth mode ${STATE[fw_stealth]}";;
-  --getblockall)    echo "Block all ${STATE[fw_block]}";;
-  --setglobalstate) case "$2" in on|On) STATE[fw_global]=1;; off|Off) STATE[fw_global]=0;; esac;;
-  --setstealthmode) case "$2" in on|On) STATE[fw_stealth]=enabled;; off|Off) STATE[fw_stealth]=disabled;; esac;;
-  --setblockall)    case "$2" in on|On) STATE[fw_block]=enabled;; off|Off) STATE[fw_block]=disabled;; esac;;
+  --getglobalstate) echo "Firewall is set. (State = $(kv_get STATE fw_global))";;
+  --getstealthmode) echo "Stealth mode $(kv_get STATE fw_stealth)";;
+  --getblockall)    echo "Block all $(kv_get STATE fw_block)";;
+  --setglobalstate) case "$2" in on|On) kv_set STATE fw_global 1;; off|Off) kv_set STATE fw_global 0;; esac;;
+  --setstealthmode) case "$2" in on|On) kv_set STATE fw_stealth enabled;; off|Off) kv_set STATE fw_stealth disabled;; esac;;
+  --setblockall)    case "$2" in on|On) kv_set STATE fw_block enabled;; off|Off) kv_set STATE fw_block disabled;; esac;;
   esac; return 0; }
 
 systemsetup(){ case "$1" in
-  -getremoteappleevents) echo "Remote Apple Events: ${STATE[rae]}";;
-  -setremoteappleevents) case "$2" in on|On) STATE[rae]=On;; off|Off) STATE[rae]=Off;; esac;;
-  -getusingnetworktime) echo "Network Time: ${STATE[nettime]}";;
-  -setusingnetworktime) case "$2" in on|On) STATE[nettime]=On;; off|Off) STATE[nettime]=Off;; esac;;
-  -getnetworktimeserver) echo "Network Time Server: ${STATE[nettimeserver]}";;
-  -setnetworktimeserver) STATE[nettimeserver]="$2";; esac; return 0; }
+  -getremoteappleevents) echo "Remote Apple Events: $(kv_get STATE rae)";;
+  -setremoteappleevents) case "$2" in on|On) kv_set STATE rae On;; off|Off) kv_set STATE rae Off;; esac;;
+  -getusingnetworktime) echo "Network Time: $(kv_get STATE nettime)";;
+  -setusingnetworktime) case "$2" in on|On) kv_set STATE nettime On;; off|Off) kv_set STATE nettime Off;; esac;;
+  -getnetworktimeserver) echo "Network Time Server: $(kv_get STATE nettimeserver)";;
+  -setnetworktimeserver) kv_set STATE nettimeserver "$2";; esac; return 0; }
 
 # defaults stub for the configd-owned / SystemConfiguration plists the journal
 # owns (a raw cp cannot restore them). Keyed by domain+key so per-key reverts
@@ -62,8 +128,8 @@ defaults(){ local op="$1" domain="$2" key="$3"; local last="${@: -1}" id=""
     *) return 0;;
   esac
   case "$op" in
-    read)  if [[ -n "${STATE[$id]+x}" ]]; then
-             if [[ "$id" == nat ]]; then echo "{ NAT = { Enabled = ${STATE[$id]}; }; }"; else echo "${STATE[$id]}"; fi; return 0
+    read)  if kv_has STATE "$id"; then
+             if [[ "$id" == nat ]]; then echo "{ NAT = { Enabled = $(kv_get STATE "$id"); }; }"; else echo "$(kv_get STATE "$id")"; fi; return 0
            else return 1; fi;;
     write)
       # Mirror real defaults: -bool only accepts true|false|yes|no. A bare 0/1
@@ -74,8 +140,8 @@ defaults(){ local op="$1" domain="$2" key="$3"; local last="${@: -1}" id=""
           *) echo "defaults: -bool requires true|false" >&2; return 255;;
         esac
       fi
-      case "$last" in true|YES|yes) STATE[$id]=1;; false|NO|no) STATE[$id]=0;; *) STATE[$id]="$last";; esac; return 0;;
-    delete) unset "STATE[$id]"; return 0;;
+      case "$last" in true|YES|yes) kv_set STATE "$id" 1;; false|NO|no) kv_set STATE "$id" 0;; *) kv_set STATE "$id" "$last";; esac; return 0;;
+    delete) kv_unset STATE "$id"; return 0;;
   esac; return 0; }
 
 # Not exercised in the round-trip (paranoid authorizationdb revert); stubbed so
@@ -84,31 +150,31 @@ security(){ return 1; }
 plutil(){ return 1; }
 
 pmset(){ if [[ "$1" == -g ]]; then
-    printf ' womp                 %s\n' "${STATE[womp]}"
-    printf ' hibernatemode        %s\n' "${STATE[hibernatemode]}"
-    printf ' standby              %s\n' "${STATE[standby]}"
-  elif [[ "$1" == -a ]]; then STATE[$2]="$3"; fi; return 0; }
+    printf ' womp                 %s\n' "$(kv_get STATE womp)"
+    printf ' hibernatemode        %s\n' "$(kv_get STATE hibernatemode)"
+    printf ' standby              %s\n' "$(kv_get STATE standby)"
+  elif [[ "$1" == -a ]]; then kv_set STATE "$2" "$3"; fi; return 0; }
 
 networksetup(){ case "$1" in
   -listallhardwareports) printf 'Hardware Port: Wi-Fi\nDevice: en0\n';;
-  -getairportpower) echo "Wi-Fi Power ($2): ${STATE[wifi_$2]}";;
-  -setairportpower) case "$3" in on|On) STATE[wifi_$2]=On;; off|Off) STATE[wifi_$2]=Off;; esac;;
+  -getairportpower) echo "Wi-Fi Power ($2): $(kv_get STATE "wifi_$2")";;
+  -setairportpower) case "$3" in on|On) kv_set STATE "wifi_$2" On;; off|Off) kv_set STATE "wifi_$2" Off;; esac;;
   -listallnetworkservices) printf 'An asterisk denotes...\nWi-Fi\n';;
-  -getinfo) echo "IPv6: ${STATE[ipv6_$2]}";;
-  -setv6automatic) STATE[ipv6_$2]=Automatic;; -setv6off) STATE[ipv6_$2]=Off;; esac; return 0; }
+  -getinfo) echo "IPv6: $(kv_get STATE "ipv6_$2")";;
+  -setv6automatic) kv_set STATE "ipv6_$2" Automatic;; -setv6off) kv_set STATE "ipv6_$2" Off;; esac; return 0; }
 
-nvram(){ if [[ "$1" == -d ]]; then unset "STATE[nvram_$2]"; return 0; fi
-  local a="$1"; if [[ "$a" == *=* ]]; then STATE[nvram_${a%%=*}]="${a#*=}"; return 0; fi
-  if [[ -n "${STATE[nvram_$a]+x}" ]]; then printf '%s\t%s\n' "$a" "${STATE[nvram_$a]}"; return 0; fi; return 1; }
+nvram(){ if [[ "$1" == -d ]]; then kv_unset STATE "nvram_$2"; return 0; fi
+  local a="$1"; if [[ "$a" == *=* ]]; then kv_set STATE "nvram_${a%%=*}" "${a#*=}"; return 0; fi
+  if kv_has STATE "nvram_$a"; then printf '%s\t%s\n' "$a" "$(kv_get STATE "nvram_$a")"; return 0; fi; return 1; }
 
 cupsctl(){ case "$1" in
-  --share-printers) STATE[cups_share]=1;; --no-share-printers) STATE[cups_share]=0;;
-  *) echo "_share_printers=${STATE[cups_share]}";; esac; return 0; }
+  --share-printers) kv_set STATE cups_share 1;; --no-share-printers) kv_set STATE cups_share 0;;
+  *) echo "_share_printers=$(kv_get STATE cups_share)";; esac; return 0; }
 
 launchctl(){ case "$1" in
-  list) local k; for k in "${!STATE[@]}"; do [[ "$k" == launchd_* && "${STATE[$k]}" == loaded ]] && echo "${k#launchd_}"; done;;
-  load) local l; l="$(basename "$3" .plist)"; STATE[launchd_$l]=loaded;;
-  unload) local l; l="$(basename "$3" .plist)"; STATE[launchd_$l]=unloaded;;
+  list) local k; for k in $(kv_keys STATE); do [[ "$k" == launchd_* && "$(kv_get STATE "$k")" == loaded ]] && echo "${k#launchd_}"; done;;
+  load) local l; l="$(basename "$3" .plist)"; case "$l" in ssh) l="com.openssh.sshd" ;; esac; kv_set STATE "launchd_$l" loaded;;
+  unload) local l; l="$(basename "$3" .plist)"; case "$l" in ssh) l="com.openssh.sshd" ;; esac; kv_set STATE "launchd_$l" unloaded;;
   print) return 1;;          # no AEServer/sshd job known -> RAE not journaled
   enable|disable) return 0;; # FDA-independent RAE revert is a no-op in the stub
   esac; return 0; }
@@ -118,7 +184,40 @@ pgrep(){ return 1; }   # ARDAgent not running -> ARD revert not recorded (best-e
 # Neutralise the destructive / file-restore parts of the rollback (not under test here)
 find(){ return 0; }            # restore loop iterates over nothing
 killall(){ :; }                # MUST NOT kill the real Finder/cfprefsd
-pwpolicy(){ :; }
+pwpolicy(){
+  local args="$*"
+  case "$args" in
+    *-getaccountpolicies*)
+      if kv_has STATE pwpolicy_account; then
+        kv_get STATE pwpolicy_account
+      else
+        return 1
+      fi
+      ;;
+    *-setaccountpolicies*)
+      # Last argument is the file path; read its content into state.
+      local file="${@: -1}"
+      if [[ -f "$file" ]]; then
+        kv_set STATE pwpolicy_account "$(cat "$file")"
+      fi
+      ;;
+    *-clearaccountpolicies*)
+      kv_unset STATE pwpolicy_account
+      ;;
+    *-setglobalpolicy*)
+      # Last argument is the policy string.
+      kv_set STATE pwpolicy_global "${@: -1}"
+      ;;
+    *-getglobalpolicy*)
+      if kv_has STATE pwpolicy_global; then
+        kv_get STATE pwpolicy_global
+      else
+        return 1
+      fi
+      ;;
+  esac
+  return 0
+}
 visudo(){ return 0; }
 
 # Logging stubs used by the sourced backup.sh helpers
@@ -134,31 +233,35 @@ source "$REPO/utils/backup.sh"
 # =============================================================================
 echo "=== TEST A: full capture -> harden -> rollback round-trip (REAL code) ==="
 SNAP="$(mktemp -d)/backup_20260101_010101"; mkdir -p "$SNAP"
+CURRENT_BACKUP="$SNAP"
 REVERT_JOURNAL="$SNAP/revert_state.sh"
 TIMESTAMP=20260101_010101
 
 # 1) Initial (unhardened) machine
-STATE=();
-STATE[gatekeeper]=disabled
-STATE[fw_global]=0; STATE[fw_stealth]=disabled; STATE[fw_block]=disabled
-STATE[smb_guest]=1; STATE[nat]=1   # afp_guest is file-restored, not journaled
-STATE[womp]=1; STATE[hibernatemode]=3; STATE[standby]=1
-STATE[wifi_en0]=On
-STATE[ipv6_Wi-Fi]=Automatic
-STATE[cups_share]=1
-STATE[launchd_com.apple.screensharing]=loaded
-STATE[launchd_com.apple.smbd]=loaded
-STATE[launchd_org.cups.cupsd]=loaded
-STATE[launchd_com.apple.blued]=loaded
-STATE[launchd_com.apple.dhcp6d]=loaded
-STATE[launchd_com.apple.bluetoothaudiod]=loaded
-STATE[nvram_boot-args]="oldargs"
+STATE_KEYS=(); STATE_VALS=()
+kv_set STATE gatekeeper disabled
+kv_set STATE fw_global 0; kv_set STATE fw_stealth disabled; kv_set STATE fw_block disabled
+kv_set STATE smb_guest 1; kv_set STATE nat 1   # afp_guest is file-restored, not journaled
+kv_set STATE womp 1; kv_set STATE hibernatemode 3; kv_set STATE standby 1
+kv_set STATE wifi_en0 On
+kv_set STATE ipv6_Wi-Fi Automatic
+kv_set STATE cups_share 1
+kv_set STATE launchd_com.apple.screensharing loaded
+kv_set STATE launchd_com.apple.smbd loaded
+kv_set STATE launchd_org.cups.cupsd loaded
+kv_set STATE launchd_com.apple.blued loaded
+kv_set STATE launchd_com.apple.dhcp6d loaded
+kv_set STATE launchd_com.apple.bluetoothaudiod loaded
+kv_set STATE launchd_com.openssh.sshd loaded
+kv_set STATE pwpolicy_global "minChars=4"
+kv_set STATE nvram_boot-args "old'args with space"
 # airport association flags + system MultipleSessionEnabled are absent before
 # Apply (the common real case): capture must journal a DELETE, and Restore must
 # remove them again. They are deliberately NOT seeded into STATE here.
 # (nvram bluetoothHostControllerSwitchBehavior intentionally unset)
 
-INIT=(); for k in "${!STATE[@]}"; do INIT[$k]="${STATE[$k]}"; done
+INIT_KEYS=(); INIT_VALS=()
+for k in $(kv_keys STATE); do kv_set INIT "$k" "$(kv_get STATE "$k")"; done
 
 # 2) REAL capture
 init_revert_journal
@@ -166,25 +269,27 @@ snapshot_system_state paranoid
 echo "  journal entries captured: $(grep -cvE '^[[:space:]]*(#|$)' "$REVERT_JOURNAL")"
 
 # 3) Simulate what the hardening functions do to the system
-STATE[gatekeeper]=enabled
-STATE[fw_global]=1; STATE[fw_stealth]=enabled; STATE[fw_block]=enabled
-STATE[smb_guest]=0; STATE[nat]=0
-STATE[womp]=0; STATE[hibernatemode]=25
-STATE[wifi_en0]=Off
-STATE[ipv6_Wi-Fi]=Off
-STATE[cups_share]=0
-STATE[launchd_com.apple.screensharing]=unloaded
-STATE[launchd_com.apple.smbd]=unloaded
-STATE[launchd_org.cups.cupsd]=unloaded
-STATE[launchd_com.apple.blued]=unloaded
-STATE[launchd_com.apple.dhcp6d]=unloaded
-STATE[launchd_com.apple.bluetoothaudiod]=unloaded
-STATE[nvram_boot-args]="slide=0 -v"
-STATE[nvram_bluetoothHostControllerSwitchBehavior]="never"
+kv_set STATE gatekeeper enabled
+kv_set STATE fw_global 1; kv_set STATE fw_stealth enabled; kv_set STATE fw_block enabled
+kv_set STATE smb_guest 0; kv_set STATE nat 0
+kv_set STATE womp 0; kv_set STATE hibernatemode 25
+kv_set STATE wifi_en0 Off
+kv_set STATE ipv6_Wi-Fi Off
+kv_set STATE cups_share 0
+kv_set STATE launchd_com.apple.screensharing unloaded
+kv_set STATE launchd_com.apple.smbd unloaded
+kv_set STATE launchd_org.cups.cupsd unloaded
+kv_set STATE launchd_com.apple.blued unloaded
+kv_set STATE launchd_com.apple.dhcp6d unloaded
+kv_set STATE launchd_com.apple.bluetoothaudiod unloaded
+kv_set STATE launchd_com.openssh.sshd unloaded
+kv_set STATE pwpolicy_global "minChars=12"
+kv_set STATE nvram_boot-args "-v 'special value'"
+kv_set STATE nvram_bluetoothHostControllerSwitchBehavior "never"
 # hardening sets the association flags + MultipleSessionEnabled
-STATE[airport_DisableAssociation]=1
-STATE[airport_AllowEnable]=0
-STATE[gp_MultipleSessionEnabled]=0
+kv_set STATE airport_DisableAssociation 1
+kv_set STATE airport_AllowEnable 0
+kv_set STATE gp_MultipleSessionEnabled 0
 
 # 4) REAL rollback generation + execution (file/destructive parts stubbed out).
 # Source in the CURRENT shell (not $(...) which is a subshell) so the stubs'
@@ -196,25 +301,33 @@ set +euo pipefail 2>/dev/null || true
 OUT="$(cat /tmp/opsek_rb_out.txt)"
 
 # 5) Assert the system returned to its exact pre-Apply state
-for k in "${!INIT[@]}"; do
-  if [[ "${STATE[$k]:-__MISSING__}" == "${INIT[$k]}" ]]; then ok "$k restored to '${INIT[$k]}'"; else no "$k = '${STATE[$k]:-__MISSING__}', expected '${INIT[$k]}'"; fi
+for k in $(kv_keys INIT); do
+  actual=""
+  expected="$(kv_get INIT "$k")"
+  if kv_has STATE "$k"; then
+    actual="$(kv_get STATE "$k")"
+  else
+    actual="__MISSING__"
+  fi
+  if [[ "$actual" == "$expected" ]]; then ok "$k restored to '$expected'"; else no "$k = '$actual', expected '$expected'"; fi
 done
 # the nvram bluetooth var must be gone again (was unset initially)
-[[ -z "${STATE[nvram_bluetoothHostControllerSwitchBehavior]+x}" ]] && ok "nvram bluetooth override removed (back to unset)" || no "nvram bluetooth override still set: ${STATE[nvram_bluetoothHostControllerSwitchBehavior]}"
+kv_has STATE nvram_bluetoothHostControllerSwitchBehavior && no "nvram bluetooth override still set: $(kv_get STATE nvram_bluetoothHostControllerSwitchBehavior)" || ok "nvram bluetooth override removed (back to unset)"
 # keys absent before Apply must be DELETED again by the revert (not left set)
 for absent_key in airport_DisableAssociation airport_AllowEnable gp_MultipleSessionEnabled; do
-  [[ -z "${STATE[$absent_key]+x}" ]] && ok "$absent_key removed (back to absent)" || no "$absent_key still set: ${STATE[$absent_key]}"
+  if kv_has STATE "$absent_key"; then no "$absent_key still set: $(kv_get STATE "$absent_key")"; else ok "$absent_key removed (back to absent)"; fi
 done
 # the rollback must declare clean success (no file restore failures here)
-echo "$OUT" | grep -q "OPSEK_ROLLBACK_OK" && ok "rollback printed OPSEK_ROLLBACK_OK" || no "missing OPSEK_ROLLBACK_OK sentinel"
+echo "$OUT" | grep -q "OPSEK_ROLLBACK_OK" && ok "rollback printed OPSEK_ROLLBACK_OK sentinel" || no "missing OPSEK_ROLLBACK_OK sentinel"
 
 # =============================================================================
 echo
 echo "=== TEST B: systemsetup without Full Disk Access records no failing revert ==="
 # When systemsetup cannot read state (FDA denied), capture must skip RAE/NTP so
 # the journal never carries a line guaranteed to warn at replay.
-SNAP2="$(mktemp -d)/backup_b"; mkdir -p "$SNAP2"; REVERT_JOURNAL="$SNAP2/revert_state.sh"
-STATE=(); STATE[gatekeeper]=enabled; STATE[fw_global]=1; STATE[fw_stealth]=enabled; STATE[fw_block]=disabled
+SNAP2="$(mktemp -d)/backup_b"; mkdir -p "$SNAP2"; CURRENT_BACKUP="$SNAP2"; REVERT_JOURNAL="$SNAP2/revert_state.sh"
+STATE_KEYS=(); STATE_VALS=()
+kv_set STATE gatekeeper enabled; kv_set STATE fw_global 1; kv_set STATE fw_stealth enabled; kv_set STATE fw_block disabled
 systemsetup(){ echo "setremoteappleevents: requires Full Disk Access" >&2; return 1; }
 init_revert_journal
 snapshot_system_state recommended
@@ -222,19 +335,30 @@ if grep -q "systemsetup" "$REVERT_JOURNAL"; then no "FDA-blocked systemsetup sti
 # Firewall must still be captured (to its dedicated file) even when systemsetup is blind.
 grep -q -- "--setglobalstate" "$SNAP2/firewall_restore.sh" 2>/dev/null && ok "firewall captured to firewall_restore.sh under no-FDA" || no "firewall capture lost under no-FDA"
 # restore the working systemsetup stub for any later use
-systemsetup(){ case "$1" in -getremoteappleevents) echo "Remote Apple Events: ${STATE[rae]}";; esac; return 0; }
+systemsetup(){ case "$1" in -getremoteappleevents) echo "Remote Apple Events: $(kv_get STATE rae)";; esac; return 0; }
 
 # =============================================================================
 echo
 echo "=== TEST C: static lint of the rollback contract ==="
 BK="$REPO/utils/backup.sh"
 grep -q "! -name 'revert_state.sh'" "$BK" && ok "restore loop excludes revert_state.sh" || no "restore loop does NOT exclude revert_state.sh (would copy journal to /)"
-grep -q "! -name '\*.meta'" "$BK" && ok "restore loop excludes *.meta" || no "restore loop does NOT exclude *.meta"
+grep -q "! -name '\\*.meta'" "$BK" && ok "restore loop excludes *.meta" || no "restore loop does NOT exclude *.meta"
 grep -q "OPSEK_ROLLBACK_PARTIAL" "$BK" && ok "rollback can report PARTIAL on file failures" || no "rollback has no PARTIAL sentinel"
-grep -q "SystemConfiguration/\*) continue" "$BK" && ok "restore loop skips configd-owned SystemConfiguration plists" || no "restore loop still cp's SystemConfiguration plists"
+grep -q "SystemConfiguration/\\*) continue" "$BK" && ok "restore loop skips configd-owned SystemConfiguration plists" || no "restore loop still cp's SystemConfiguration plists"
 grep -q "com.apple.alf.plist) continue" "$BK" && ok "restore loop skips daemon-owned com.apple.alf.plist" || no "restore loop still cp's alf.plist (would clobber firewall)"
 grep -q "firewall_restore.sh" "$BK" && ok "firewall applied via dedicated last-pass file" || no "no dedicated firewall restore pass"
 grep -q "OPSEK_APPLY_OK" "$REPO/utils/common.sh" && ok "apply emits OPSEK_APPLY_OK sentinel" || no "apply has no success sentinel"
+
+# =============================================================================
+echo
+echo "=== TEST D: /etc/sudoers.d/timeout is backed up and rollback restores it ==="
+# The hardening writes a sudo timeout drop-in. The rollback must restore the
+# original file when it was backed up, not unconditionally delete it.
+PERMS="$REPO/modules/cis/permissions.sh"
+BK="$REPO/utils/backup.sh"
+grep -q 'backup_file "/etc/sudoers.d/timeout"' "$PERMS" && ok "configure_sudo_timeout backs up timeout drop-in" || no "missing backup_file /etc/sudoers.d/timeout"
+grep -q 'cp -p "$BACKUP_DIR/etc/sudoers.d/timeout" "/etc/sudoers.d/timeout"' "$BK" && ok "rollback restores backed-up timeout drop-in" || no "rollback does not restore /etc/sudoers.d/timeout"
+grep -q 'rm -f /etc/sudoers.d/timeout' "$BK" && ok "rollback still removes timeout drop-in when no backup exists" || no "rollback no longer removes timeout drop-in"
 
 # =============================================================================
 echo

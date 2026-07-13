@@ -32,7 +32,6 @@ PROFILE="recommended"
 DRY_RUN=false
 FORCE_YES=false
 VERBOSE=false
-ENABLE_LOCKDOWN=false
 ENABLE_CHECKS=false
 CHECKS_ONLY=false
 SNAPSHOT_ONLY=false
@@ -115,10 +114,6 @@ run_opsek_checks() {
         opsek_check_wifi || total_issues=$((total_issues+1))
     fi
     
-    if function_exists "opsek_check_lockdown_mode"; then
-        opsek_check_lockdown_mode || total_issues=$((total_issues+1))
-    fi
-    
     if function_exists "opsek_check_keyboard_security"; then
         opsek_check_keyboard_security || total_issues=$((total_issues+1))
     fi
@@ -147,7 +142,6 @@ run_opsek_checks() {
 while [[ ${#} -gt 0 ]]; do
     case "$1" in
         --paranoid) PROFILE="paranoid"; shift ;;
-        --lockdown) ENABLE_LOCKDOWN=true; shift ;;
         --checks) ENABLE_CHECKS=true; shift ;;
         --checks-only) CHECKS_ONLY=true; ENABLE_CHECKS=true; shift ;;
         --snapshot-only) SNAPSHOT_ONLY=true; FORCE_YES=true; shift ;;
@@ -185,7 +179,6 @@ main() {
     info "macOS Version: $(sw_vers -productVersion)"
     info "Dry Run: $DRY_RUN"
     info "Force Yes: $FORCE_YES"
-    info "Lockdown Mode: $ENABLE_LOCKDOWN"
     echo
     
     # Handle MDM profile generation
@@ -199,18 +192,17 @@ main() {
             *) error "Invalid MDM profile: $MDM_PROFILE (use: recommended, paranoid)"; exit 1 ;;
         esac
         
-        generate_mdm_profile "$MDM_PROFILE"
+        generate_mdm_profile "$MDM_PROFILE" "$MDM_OUTPUT_DIR"
         
-        exit 1
+        exit 0
     fi
     
 
     # List of EOL macOS versions
-    # macOS Ventura (13) is no longer supported
-    EOL_VERSIONS=("13")
+    local EOL_VERSIONS=()
 
-    # Check if current version is EOL
-    if [[ " ${EOL_VERSIONS[@]} " =~ " ${OS_MAJOR} " ]]; then
+    # Check if current version is EOL (empty list means nothing is flagged)
+    if [[ ${#EOL_VERSIONS[@]} -gt 0 ]] && [[ " ${EOL_VERSIONS[*]} " =~ " ${OS_MAJOR} " ]]; then
         echo "⚠️ WARNING: Your macOS version ($OS_VERSION) is no longer receiving security updates from Apple."
         echo "⚠️ Consider upgrading to a supported version (macOS 14 or newer) for continued security."
     fi
@@ -253,9 +245,6 @@ main() {
             echo
             warn "WARNING: This script will modify system security settings."
             warn "Profile: $PROFILE"
-            if [[ "$ENABLE_LOCKDOWN" == true ]]; then
-                warn "Lockdown Mode: ENABLED (may impact web browsing)"
-            fi
             warn "A backup will be created at: $CURRENT_BACKUP"
             echo
             read -p "Continue with hardening? (y/N): " -n 1 -r
@@ -314,6 +303,11 @@ main() {
         fi
     fi
 
+    # Propagate the compliance issue count in read-only audit mode so callers
+    # (e.g., CI or wrapper scripts) can distinguish pass from fail.
+    if [[ "$CHECKS_ONLY" == true ]]; then
+        exit ${compliance_issues:-0}
+    fi
 }
 
 # Run main script

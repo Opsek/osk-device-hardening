@@ -19,25 +19,11 @@ final class HardeningInvocationBuilderTests: XCTestCase {
         XCTAssertEqual(args, ["--yes", "--checks", "--paranoid"])
     }
 
-    func testLockdownToggleAdded() {
-        let args = HardeningInvocationBuilder.arguments(
-            for: HardeningRequest(profile: .recommended, lockdown: true)
-        )
-        XCTAssertEqual(args, ["--yes", "--checks", "--lockdown"])
-    }
-
     func testDryRunAdded() {
         let args = HardeningInvocationBuilder.arguments(
             for: HardeningRequest(profile: .paranoid, dryRun: true)
         )
         XCTAssertEqual(args, ["--yes", "--checks", "--paranoid", "--dry-run"])
-    }
-
-    func testFullCombo() {
-        let args = HardeningInvocationBuilder.arguments(
-            for: HardeningRequest(profile: .paranoid, lockdown: true, dryRun: true)
-        )
-        XCTAssertEqual(args, ["--yes", "--checks", "--paranoid", "--lockdown", "--dry-run"])
     }
 
     // MARK: - wrapper rendering
@@ -82,6 +68,48 @@ final class HardeningInvocationBuilderTests: XCTestCase {
         XCTAssertTrue(wrapper.contains("__opsec_run_one enable_gatekeeper"))
         // Snapshot enabled => the no-op block must not appear.
         XCTAssertFalse(wrapper.contains("backup_file() { :; }"))
+    }
+
+    func testSkipBackupWrapperOverridesAllSnapshotHelpers() {
+        let wrapper = HardeningInvocationBuilder.renderSkipBackupWrapper(
+            scriptTreeRoot: URL(fileURLWithPath: "/opt/ossec/macos"),
+            arguments: ["--yes", "--paranoid"]
+        )
+        XCTAssertTrue(wrapper.contains("backup_file() { :; }"))
+        XCTAssertTrue(wrapper.contains("user_backup_file() { :; }"))
+        XCTAssertTrue(wrapper.contains("snapshot_system_state() { :; }"))
+        XCTAssertTrue(wrapper.contains("generate_rollback_script() { :; }"))
+        XCTAssertTrue(wrapper.contains("write_snapshot_metadata() { :; }"))
+        XCTAssertTrue(wrapper.contains("OSSEC_GUI_SKIP_BACKUP=1"))
+    }
+
+    func testCustomWrapperEmitsApplySentinel() {
+        let wrapper = HardeningInvocationBuilder.renderCustomModulesWrapper(
+            scriptTreeRoot: URL(fileURLWithPath: "/opt/ossec/macos"),
+            request: CustomHardeningRequest(
+                selectedFunctionIDs: ["enable_firewall"],
+                backup: .createSnapshot,
+                dryRun: false
+            )
+        )
+        XCTAssertTrue(wrapper.contains("apply_failures=0"))
+        XCTAssertTrue(wrapper.contains("OPSEK_APPLY_OK"))
+        XCTAssertTrue(wrapper.contains("OPSEK_APPLY_FAILED"))
+    }
+
+    func testCustomWrapperRunsChecksAfterApply() {
+        let wrapper = HardeningInvocationBuilder.renderCustomModulesWrapper(
+            scriptTreeRoot: URL(fileURLWithPath: "/opt/ossec/macos"),
+            request: CustomHardeningRequest(
+                selectedFunctionIDs: ["enable_firewall"],
+                backup: .createSnapshot,
+                dryRun: false
+            )
+        )
+        XCTAssertTrue(wrapper.contains("OPSEK_CHECKS_BEGIN"))
+        XCTAssertTrue(wrapper.contains("OPSEK_CHECKS_END"))
+        XCTAssertTrue(wrapper.contains("run_cis_checks"))
+        XCTAssertTrue(wrapper.contains("run_opsek_checks"))
     }
 
     func testCustomWrapperWithSkipBackupOverridesBackupFile() {
