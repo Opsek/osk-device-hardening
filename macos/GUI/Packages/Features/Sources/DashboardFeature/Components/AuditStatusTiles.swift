@@ -114,6 +114,7 @@ private struct SegmentButton: View {
     }
 }
 
+#if canImport(PreviewsMacros)
 #Preview {
     AuditStatusTiles(
         summary: SecurityAuditSummary(results: [
@@ -127,3 +128,4 @@ private struct SegmentButton: View {
     .padding(OpsekSpacing.xl)
     .background(OpsekColors.background)
 }
+#endif

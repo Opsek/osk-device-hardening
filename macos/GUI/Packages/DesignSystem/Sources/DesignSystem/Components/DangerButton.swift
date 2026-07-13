@@ -62,6 +62,7 @@ public struct DangerButton: View {
     }
 }
 
+#if canImport(PreviewsMacros)
 #Preview("DangerButton") {
     VStack(spacing: OpsekSpacing.md) {
         DangerButton(
@@ -78,3 +79,4 @@ public struct DangerButton: View {
     .frame(width: 480)
     .background(OpsekColors.background)
 }
+#endif

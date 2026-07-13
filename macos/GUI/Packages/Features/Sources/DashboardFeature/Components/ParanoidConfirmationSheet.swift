@@ -75,6 +75,8 @@ public struct ParanoidConfirmationSheet: View {
     }
 }
 
+#if canImport(PreviewsMacros)
 #Preview {
     ParanoidConfirmationSheet(onCancel: {}, onConfirm: {})
 }
+#endif

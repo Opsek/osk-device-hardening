@@ -15,12 +15,20 @@ set -uo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 rc=0
 
+run_suite() {
+    local name="$1" script="$2"
+    echo ">>> $name"
+    if bash "$script"; then
+        echo
+    else
+        rc=1
+    fi
+}
+
 echo "### OPSEK shell test suite"
 echo
 
-echo ">>> roundtrip_test.sh"
-bash "$DIR/roundtrip_test.sh" || rc=1
-echo
+run_suite "roundtrip_test.sh" "$DIR/roundtrip_test.sh"
 
 if [[ "$rc" -eq 0 ]]; then
     echo "### ALL SUITES GREEN"

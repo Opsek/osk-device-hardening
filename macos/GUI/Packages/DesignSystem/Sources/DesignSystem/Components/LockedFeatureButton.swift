@@ -148,6 +148,7 @@ public struct LockedFeatureDefaultLabel: View {
     }
 }
 
+#if canImport(PreviewsMacros)
 #Preview("LockedFeatureButton - granted") {
     LockedFeatureButton(
         title: "Apply hardening",
@@ -184,3 +185,4 @@ public struct LockedFeatureDefaultLabel: View {
     .padding(OpsekSpacing.xl)
     .background(OpsekColors.background)
 }
+#endif

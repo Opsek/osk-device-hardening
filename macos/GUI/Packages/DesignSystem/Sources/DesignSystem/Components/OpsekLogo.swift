@@ -58,6 +58,7 @@ public struct OpsekMark: View {
     }
 }
 
+#if canImport(PreviewsMacros)
 #Preview {
     VStack(alignment: .leading, spacing: OpsekSpacing.xl) {
         OpsekLogo(height: 28)
@@ -68,3 +69,4 @@ public struct OpsekMark: View {
     .padding(OpsekSpacing.xl)
     .background(OpsekColors.background)
 }
+#endif

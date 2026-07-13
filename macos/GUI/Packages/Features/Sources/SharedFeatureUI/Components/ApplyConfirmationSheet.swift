@@ -99,6 +99,7 @@ public struct ApplyConfirmationSheet: View {
     }
 }
 
+#if canImport(PreviewsMacros)
 #Preview {
     ApplyConfirmationSheet(
         context: .init(
@@ -109,3 +110,4 @@ public struct ApplyConfirmationSheet: View {
         onCancel: {}
     )
 }
+#endif

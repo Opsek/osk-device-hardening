@@ -77,6 +77,7 @@ struct SecurityScoreGauge: View {
     }
 }
 
+#if canImport(PreviewsMacros)
 #Preview("Strong") {
     SecurityScoreGauge(score: 87, band: .strong)
         .padding()
@@ -94,3 +95,4 @@ struct SecurityScoreGauge: View {
         .padding()
         .background(OpsekColors.background)
 }
+#endif

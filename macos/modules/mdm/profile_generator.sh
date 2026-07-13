@@ -173,7 +173,7 @@ generate_mdm_profile() {
     profile_type=$(echo "$profile_type" | tr '[:upper:]' '[:lower:]')
     
     # Create output directory if it doesn't exist
-    local output_dir="mdm_profiles"
+    local output_dir="${2:-${SCRIPT_DIR}/mdm_profiles}"
     mkdir -p "$output_dir"
     
     # Set output filename

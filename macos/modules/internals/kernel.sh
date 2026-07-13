@@ -43,8 +43,8 @@ secure_keyboard_settings() {
 harden_kernel() {
     info "OPSEK - Hardening kernel parameters"
     
-    # Enable kernel address space layout randomization
-    execute "nvram boot-args='slide=0 -v'" || warn "Could not set boot arguments"
+    # Keep boot arguments minimal (verbose only); do not disable KASLR
+    execute "nvram boot-args='-v'" || warn "Could not set boot arguments"
     
     # Configure hibernation for security
     execute "pmset -a hibernatemode 25"

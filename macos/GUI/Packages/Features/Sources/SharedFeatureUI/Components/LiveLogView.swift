@@ -65,6 +65,7 @@ public struct LiveLogView: View {
     }
 }
 
+#if canImport(PreviewsMacros)
 #Preview {
     LiveLogView(
         lines: [
@@ -79,3 +80,4 @@ public struct LiveLogView: View {
     .padding(OpsekSpacing.xl)
     .background(OpsekColors.background)
 }
+#endif

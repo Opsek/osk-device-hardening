@@ -59,6 +59,7 @@ public struct StatusBadge: View {
     }
 }
 
+#if canImport(PreviewsMacros)
 #Preview("StatusBadge") {
     VStack(spacing: OpsekSpacing.md) {
         StatusBadge("OK", level: .success)
@@ -69,3 +70,4 @@ public struct StatusBadge: View {
     .padding(OpsekSpacing.xl)
     .background(OpsekColors.background)
 }
+#endif

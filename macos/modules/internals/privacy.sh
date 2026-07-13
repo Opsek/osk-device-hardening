@@ -145,7 +145,7 @@ configure_privacy_settings() {
             [[ -f "$_cc" ]] && backup_file "$_cc"
         done
     fi
-    user_execute "defaults -currentHost write com.apple.controlcenter AirplayRecieverEnabled -bool false"
+    user_execute "defaults -currentHost write com.apple.controlcenter AirPlayReceiverEnabled -bool false"
     user_execute "killall ControlCenter 2>/dev/null || true"
 
 }

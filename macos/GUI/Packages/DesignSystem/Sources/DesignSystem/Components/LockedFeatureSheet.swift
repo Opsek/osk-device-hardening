@@ -102,6 +102,7 @@ public struct LockedFeatureSheet: View {
     }
 }
 
+#if canImport(PreviewsMacros)
 #Preview("LockedFeatureSheet") {
     LockedFeatureSheet(
         title: "Administrator privileges required",
@@ -124,3 +125,4 @@ public struct LockedFeatureSheet: View {
         onOpenSettings: { _ in }
     )
 }
+#endif

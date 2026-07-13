@@ -35,8 +35,5 @@ disable_all_bluetooth_services() {
         execute "launchctl unload -w /System/Library/LaunchAgents/$service.plist 2>/dev/null || true"
     done
     
-    # Disable Bluetooth kernel extension
-    execute "kextunload /System/Library/Extensions/IOBluetoothFamily.kext 2>/dev/null || true"
-    
 }
 

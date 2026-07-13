@@ -117,6 +117,7 @@ private extension View {
     }
 }
 
+#if canImport(PreviewsMacros)
 #Preview("Primary + Secondary") {
     VStack(spacing: OpsekSpacing.md) {
         PrimaryButton("Apply protections", systemImage: "checkmark.shield") {}
@@ -130,3 +131,4 @@ private extension View {
     .padding(OpsekSpacing.xl)
     .background(OpsekColors.background)
 }
+#endif

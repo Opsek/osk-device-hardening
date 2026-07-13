@@ -123,7 +123,7 @@ user_execute() {
         return 1
     fi
 
-    if launchctl asuser "$TARGET_UID" sudo -u "$TARGET_USER" /bin/bash -c "$cmd" 2>&1 | tee -a "$LOGFILE" > /dev/null; then
+    if launchctl asuser "$TARGET_UID" sudo -u "$TARGET_USER" /bin/bash -c 'eval "$1"' bash "$cmd" 2>&1 | tee -a "$LOGFILE" > /dev/null; then
         success "Command succeeded (user $TARGET_USER): $cmd"
         return 0
     else
@@ -171,6 +171,12 @@ user_backup_file() {
 backup_file() {
     local file="$1"
 
+    # GUI skip-snapshot mode: no on-disk backups for this run.
+    if [[ "${OSSEC_GUI_SKIP_BACKUP:-}" == "1" ]]; then
+        debug "Skip-backup mode active, skipping backup of: $file"
+        return 0
+    fi
+
     if [[ ! -f "$file" ]]; then
         debug "File does not exist, skipping backup: $file"
         return 0
@@ -202,6 +208,16 @@ backup_file() {
 function_exists() {
     local func_name="$1"
     declare -f "$func_name" > /dev/null 2>&1
+}
+
+# Trim leading/trailing whitespace from a string
+_trim() {
+    local var="$1"
+    # remove leading whitespace
+    var="${var#${var%%[![:space:]]*}}"
+    # remove trailing whitespace
+    var="${var%${var##*[![:space:]]}}"
+    printf '%s' "$var"
 }
 
 # Load a module
@@ -241,9 +257,6 @@ validate_profile() {
     
     # Load profile functions
     case "$profile" in
-        basic) profile_functions="$PROFILE_BASIC" ;;
-        moderate) profile_functions="$PROFILE_MODERATE" ;;
-        strict) profile_functions="$PROFILE_STRICT" ;;
         paranoid) profile_functions="$PROFILE_PARANOID" ;;
         recommended) profile_functions="$PROFILE_RECOMMENDED" ;;
         *) error "Unknown profile: $profile"; return 1 ;;
@@ -254,16 +267,6 @@ validate_profile() {
     while IFS= read -r line; do
         profile_array+=("$line")
     done <<< "$profile_functions"
-
-    # helper to trim whitespace
-    _trim() {
-        local var="$1"
-        # remove leading whitespace
-        var="${var#${var%%[![:space:]]*}}"
-        # remove trailing whitespace
-        var="${var%${var##*[![:space:]]}}"
-        printf '%s' "$var"
-    }
 
     # Check which functions exist (treat missing ones as warnings)
     local missing_count=0
@@ -299,9 +302,6 @@ apply_profile() {
     
     # Load profile functions
     case "$profile" in
-        basic) profile_functions="$PROFILE_BASIC" ;;
-        moderate) profile_functions="$PROFILE_MODERATE" ;;
-        strict) profile_functions="$PROFILE_STRICT" ;;
         paranoid) profile_functions="$PROFILE_PARANOID" ;;
         recommended) profile_functions="$PROFILE_RECOMMENDED" ;;
         *) error "Unknown profile: $profile"; return 1 ;;
@@ -312,6 +312,7 @@ apply_profile() {
     snapshot_system_state "$profile"
 
     # Execute each function from normalized array
+    local -a profile_array=()
     while IFS= read -r line; do
         profile_array+=("$line")
     done <<< "$profile_functions"
@@ -371,23 +372,31 @@ init_environment() {
     readonly REVERT_JOURNAL="$CURRENT_BACKUP/revert_state.sh"
     readonly LOGFILE="$LOG_ROOT/macos_hardening_$TIMESTAMP.log"
     
-    # Create necessary directories
+    # Create necessary directories. Skip the backup tree entirely when the GUI
+    # has requested a snapshot-less run; nothing below writes there in that mode.
+    # The log file is still created so the streamed output is captured.
     if [[ "$DRY_RUN" == false ]]; then
-        execute "mkdir -p '$CURRENT_BACKUP'"
         execute "mkdir -p '$(dirname "$LOGFILE")'"
 
-        # Let the non-root GUI list the snapshot tree: /var/backups ships 700
-        # root:wheel. 711 on the parent is traverse-only, 755 on our root lists
-        # the snapshot names; each backup_<ts> dir stays 700 (contents private).
-        execute "chmod 711 '$(dirname "$BACKUP_ROOT")'"
-        execute "chmod 755 '$BACKUP_ROOT'"
+        if [[ "${OSSEC_GUI_SKIP_BACKUP:-}" == "1" ]]; then
+            info "Skip-backup mode: no snapshot directory will be created"
+        else
+            execute "mkdir -p '$CURRENT_BACKUP'"
 
-        execute "chmod 700 '$CURRENT_BACKUP'"
+            # Let the non-root GUI list the snapshot tree: /var/backups ships 700
+            # root:wheel. 711 on the parent is traverse-only, 755 on our root lists
+            # the snapshot names; each backup_<ts> dir stays 700 (contents private).
+            execute "chmod 711 '$(dirname "$BACKUP_ROOT")'"
+            execute "chmod 755 '$BACKUP_ROOT'"
+
+            execute "chmod 700 '$CURRENT_BACKUP'"
+
+            # Start the revert journal inside the snapshot dir so toggle captures
+            # have somewhere to record (see snapshot_system_state in utils/backup.sh).
+            init_revert_journal
+        fi
+
         execute "chmod 600 '$LOGFILE'"
-
-        # Start the revert journal inside the snapshot dir so toggle captures
-        # have somewhere to record (see snapshot_system_state in utils/backup.sh).
-        init_revert_journal
     fi
     
     # Load modules

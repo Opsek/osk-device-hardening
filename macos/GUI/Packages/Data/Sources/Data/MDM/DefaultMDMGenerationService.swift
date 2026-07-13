@@ -4,9 +4,8 @@ import Domain
 
 /// Production implementation of `MDMGenerating`. Calls `main.sh --generate-mdm`
 /// without elevation (the MDM path doesn't require root, it just writes a
-/// plist into `mdm_profiles/`), handles the documented exit-code-1 quirk
-/// where the script returns 1 after a successful generation, then scans the
-/// output directory for the freshly produced `.mobileconfig`.
+/// plist into `mdm_profiles/`), verifies the script exits successfully, then
+/// scans the output directory for the freshly produced `.mobileconfig`.
 public final class DefaultMDMGenerationService: MDMGenerating {
     private let shell: ShellExecuting
     private let scriptLocator: ScriptLocator
@@ -68,27 +67,27 @@ public final class DefaultMDMGenerationService: MDMGenerating {
             throw MDMGenerationError.generationFailed(message: error.localizedDescription)
         }
 
-        // Documented quirk: main.sh exits with code 1 after a successful
-        // generation (macos/main.sh:178). Treat the run as successful when
-        // a fresh .mobileconfig is present, regardless of exit code.
+        // main.sh now returns 0 on a successful generation; treat any non-zero
+        // exit as a real failure.
+        guard result.exitCode == 0 else {
+            let trimmed = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
+            let message = trimmed.isEmpty
+                ? "main.sh exited with code \(result.exitCode)"
+                : ANSIStripper.strip(trimmed)
+            throw MDMGenerationError.generationFailed(message: message)
+        }
+
         let after = listMobileconfigs(in: outputDir)
-        let produced = newestFile(among: after, excluding: before, profile: profile)
-
-        if let produced {
-            logger.info("MDM profile generated at \(produced.path)")
-            return MDMGenerationResult(
-                profile: profile,
-                mobileconfigURL: produced,
-                generatedAt: startedAt
-            )
+        guard let produced = newestFile(among: after, excluding: before, profile: profile) else {
+            throw MDMGenerationError.outputMissing(expectedDirectory: outputDir)
         }
 
-        // No file appeared: surface a real error with the stderr.
-        let trimmed = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmed.isEmpty {
-            throw MDMGenerationError.generationFailed(message: ANSIStripper.strip(trimmed))
-        }
-        throw MDMGenerationError.outputMissing(expectedDirectory: outputDir)
+        logger.info("MDM profile generated at \(produced.path)")
+        return MDMGenerationResult(
+            profile: profile,
+            mobileconfigURL: produced,
+            generatedAt: startedAt
+        )
     }
 
     // MARK: - Writable script tree
