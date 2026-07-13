@@ -54,10 +54,8 @@ fix_library_permissions() {
 configure_password_policy() {
     info "CIS 5.2 - Configuring password policy"
 
-    # Content rules only, applied when a password is next changed. We do NOT set
-    # an expiration: maxMinutesUntilChangePassword locked users out whose current
-    # password was already older than the limit, and forced rotation is
-    # discouraged by NIST 800-63B. Content rules never reject the current password.
+    # Apply content rules only; skip expiration to avoid locking out users with
+    # existing passwords. Content rules do not reject the current password.
     execute "pwpolicy -n /Local/Default -setglobalpolicy 'minChars=14 requiresAlpha=1 requiresNumeric=1'"
 
 }
@@ -91,10 +89,7 @@ configure_sudo_timeout() {
 configure_keychain_lock() {
     info "CIS 5.4 - Configuring keychain auto-lock"
 
-    # Run as the login user with no explicit path so `security` operates on
-    # that user's default (login) keychain. Run as root, `~` was /var/root and
-    # the bare `login.keychain` name was not in root's search list, so this
-    # always failed.
+    # Run as the login user so security targets the correct default keychain.
     user_execute "security set-keychain-settings -t 21600 -l"
 
 }
@@ -140,8 +135,8 @@ disable_automatic_login() {
 require_password_wake() {
     info "CIS 5.9 - Requiring password on wake"
 
-    # Cannot be set from a script on macOS 13+ (sysadminctl needs the password,
-    # the defaults keys are inert), so detect the state and guide the user.
+    # Not scriptable on macOS 13+; sysadminctl requires a password and the
+    # defaults keys are ignored. Detect state and warn.
     local status
     status="$(user_screenlock_status 2>/dev/null)"
 

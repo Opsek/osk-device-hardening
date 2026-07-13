@@ -2,10 +2,8 @@ import Foundation
 import Core
 import Domain
 
-/// Production implementation of `MDMGenerating`. Calls `main.sh --generate-mdm`
-/// without elevation (the MDM path doesn't require root, it just writes a
-/// plist into `mdm_profiles/`), verifies the script exits successfully, then
-/// scans the output directory for the freshly produced `.mobileconfig`.
+/// Calls `main.sh --generate-mdm` without elevation, verifies success, then
+/// returns the produced `.mobileconfig` from `mdm_profiles/`.
 public final class DefaultMDMGenerationService: MDMGenerating {
     private let shell: ShellExecuting
     private let scriptLocator: ScriptLocator
@@ -22,12 +20,9 @@ public final class DefaultMDMGenerationService: MDMGenerating {
         }
         let bundleScriptRoot = bundleMainScript.deletingLastPathComponent()
 
-        // The shipped .app bundle is read-only and code-signed: writing to
-        // Contents/Resources/macos/mdm_profiles/ would either fail or
-        // invalidate the signature. When the script tree lives inside the
-        // bundle we mirror it to a user-writable scratch directory under
-        // Application Support and invoke the copy. Dev runs from the repo
-        // are unaffected and keep writing next to main.sh.
+        // The shipped .app bundle is read-only and code-signed. Mirror the script
+        // tree to a user-writable scratch directory under Application Support when
+        // running from the bundle; dev runs keep writing next to main.sh.
         let scriptRoot: URL
         let mainScript: URL
         if Self.isBundleEmbedded(bundleScriptRoot) {
@@ -45,9 +40,8 @@ public final class DefaultMDMGenerationService: MDMGenerating {
         let outputDir = scriptRoot.appendingPathComponent("mdm_profiles", isDirectory: true)
         try? FileManager.default.createDirectory(at: outputDir, withIntermediateDirectories: true)
 
-        // Snapshot directory contents BEFORE the run so we can identify the
-        // file the script just produced even if the timestamp pattern is
-        // ever changed in profile_generator.sh.
+        // Snapshot directory contents before the run so we can identify the new
+        // file even if the timestamp naming in profile_generator.sh changes.
         let before = listMobileconfigs(in: outputDir)
         let startedAt = Date()
 
@@ -67,8 +61,7 @@ public final class DefaultMDMGenerationService: MDMGenerating {
             throw MDMGenerationError.generationFailed(message: error.localizedDescription)
         }
 
-        // main.sh now returns 0 on a successful generation; treat any non-zero
-        // exit as a real failure.
+        // main.sh returns 0 on success; any non-zero exit is a failure.
         guard result.exitCode == 0 else {
             let trimmed = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
             let message = trimmed.isEmpty
@@ -92,20 +85,16 @@ public final class DefaultMDMGenerationService: MDMGenerating {
 
     // MARK: - Writable script tree
 
-    /// Detects whether a script root is embedded inside an app bundle. Used
-    /// to decide whether to mirror the tree to a writable scratch directory.
+    /// True when the script root is inside a signed .app bundle.
     private static func isBundleEmbedded(_ url: URL) -> Bool {
         let p = url.path
         return p.contains(".app/Contents/Resources/") || p.contains(".app/Contents/")
     }
 
-    /// Mirrors the read-only script tree from the .app bundle into a
-    /// user-writable scratch directory under Application Support, so the
-    /// MDM generator (which writes a .mobileconfig next to main.sh) can
-    /// land its output without touching the signed bundle.
+    /// Mirrors the read-only script tree into a writable Application Support
+    /// scratch directory so MDM output can land next to main.sh.
     ///
-    /// Re-copies on every call, which is fast (a handful of small files) and
-    /// keeps the scratch tree in sync with the currently installed version.
+    /// Re-copies on every call to stay in sync with the installed version.
     private func syncWritableScriptTree(from bundleRoot: URL) throws -> URL {
         let fm = FileManager.default
         let support = try fm.url(
@@ -118,9 +107,7 @@ public final class DefaultMDMGenerationService: MDMGenerating {
             .appendingPathComponent("OPSEK", isDirectory: true)
             .appendingPathComponent("scripts", isDirectory: true)
 
-        // Remove and recreate the scratch tree, but preserve the
-        // mdm_profiles/ subdirectory so previously generated profiles
-        // stay reachable across runs.
+        // Remove and recreate the scratch tree, preserving mdm_profiles/ across runs.
         let preservedProfiles = scratch.appendingPathComponent("mdm_profiles", isDirectory: true)
         let backupProfiles: URL?
         if fm.fileExists(atPath: preservedProfiles.path) {
@@ -173,9 +160,8 @@ public final class DefaultMDMGenerationService: MDMGenerating {
         }
         if let any = candidates.first { return any }
 
-        // Fallback: if the script overwrote an existing file in place (so the
-        // set didn't grow), pick the most recently modified file matching the
-        // profile name.
+        // Fallback: the script may have overwritten an existing file in place.
+        // Pick the most recently modified file matching the profile name.
         let pool = after.filter { $0.lastPathComponent.lowercased().contains(profile.rawValue.lowercased()) }
         return pool
             .compactMap { url -> (URL, Date)? in

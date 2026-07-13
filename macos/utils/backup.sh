@@ -4,30 +4,22 @@
 # Backup system for macOS hardening script
 # ==============================================================================
 
-# ------------------------------------------------------------------------------
+# -----------------------------------------------------------------------------
 # Revert journal
 #
-# Hardening applies two kinds of change: file edits (handled by backup_file and
-# restored by the rollback script) and live system toggles (socketfilterfw,
-# spctl, systemsetup, launchctl, pmset, nvram, networksetup) that no file
-# captures. The revert journal records, before any toggle is changed, the
-# command that puts each toggle back to its pre-Apply value. The rollback runs
-# the journal so Restore actually undoes the hardening, not just the files.
+# Records the commands needed to return live system toggles to their pre-Apply
+# values. File edits are handled by backup_file / restore_from_backup.
 #
-# DISCIPLINE: when you add a toggle-based hardening function, add its capture to
-# snapshot_system_state below (mirrors the "define function AND add to profile"
-# rule). Settings backed by a plist do not belong here; give them a backup_file
-# call in their function instead.
-# ------------------------------------------------------------------------------
+# DISCIPLINE: add a capture in snapshot_system_state for every toggle-based
+# hardening function. Plist-backed settings belong in backup_file, not here.
+# -----------------------------------------------------------------------------
 
-# Quote a string so it can be safely embedded in a shell command. Used when
-# building revert journal lines that later get eval'd by the rollback script.
+# Shell-quote a value for eval'd revert journal lines.
 shell_quote() {
     printf '%q' "$1"
 }
 
-# Create the journal file inside the snapshot dir. No-op under dry-run or when
-# the GUI has requested a skip-snapshot run.
+# Create the revert journal. No-op under dry-run or GUI skip-snapshot.
 init_revert_journal() {
     [[ "${OSSEC_GUI_SKIP_BACKUP:-}" == "1" ]] && return 0
     [[ "$DRY_RUN" == true ]] && return 0
@@ -39,9 +31,7 @@ init_revert_journal() {
     chmod 600 "$REVERT_JOURNAL" 2>/dev/null || true
 }
 
-# Append one restore command to the journal. The command is eval'd verbatim by
-# the rollback (as root), so it must already be fully expanded. No-op under
-# dry-run or before the journal exists.
+# Append a fully-expanded restore command to the journal. No-op under dry-run.
 record_revert() {
     local cmd="$1"
     [[ "$DRY_RUN" == true ]] && return 0
@@ -49,8 +39,7 @@ record_revert() {
     printf '%s\n' "$cmd" >> "$REVERT_JOURNAL" 2>/dev/null || true
 }
 
-# If a launchd job is currently loaded, record the command that loads it again,
-# so a later `launchctl unload -w` during hardening can be reversed.
+# Record launchctl load -w for currently-loaded jobs.
 _record_launchd_revert() {
     local label="$1" plist="$2"
     if launchctl list 2>/dev/null | grep -q "$label"; then
@@ -58,11 +47,8 @@ _record_launchd_revert() {
     fi
 }
 
-# Journal the inverse of a `defaults write <domain> <key>`: restore the prior
-# value, or delete the key if it was absent before Apply. FDA-independent and
-# configd-safe (it replays through defaults, not a raw cp), so it is the right
-# tool for configd-owned SystemConfiguration plists and for keys that did not
-# exist before hardening. <domain> may be a bare domain or a full plist path.
+# Journal the inverse of a defaults write. Use for configd-owned plists where
+# a raw cp would fail or be overwritten. Domain may be a bare domain or path.
 _record_defaults_revert() {
     local domain="$1" key="$2" type="${3:-}"
     local cur
@@ -86,11 +72,8 @@ _record_defaults_revert() {
     fi
 }
 
-# Capture the pre-Apply state of every live toggle the profiles change, recording
-# the inverse into the journal. Reads run as root (Apply context); each read is
-# guarded so a missing tool or `set -e` never aborts the run. Captures common to
-# both profiles always run; paranoid-only toggles are gated on the profile so the
-# recommended snapshot does not list reverts for things it never touched.
+# Capture pre-Apply state of live toggles into the revert journal.
+# Common toggles always run; paranoid toggles are gated on the profile.
 snapshot_system_state() {
     local profile="${1:-recommended}"
 
@@ -109,15 +92,9 @@ snapshot_system_state() {
         record_revert "spctl --master-disable"
     fi
 
-    # Application firewall (enable_firewall, enable_firewall_block_all). Captured
-    # to a DEDICATED file, NOT the journal, because the rollback must apply the
-    # firewall LAST, after cfprefsd and the firewall daemon have restarted.
-    # com.apple.alf.plist is owned by com.apple.alf.agent; restoring it by cp and
-    # then killing cfprefsd makes the daemon re-sync and overwrite an earlier
-    # toggle, which is why a journal-time `setglobalstate off` ran yet did not
-    # stick. Applying the firewall once at the very end avoids that race.
-    # OPSEK_SOCKETFILTERFW lets the round-trip harness point this at a function
-    # stub; command -v matches both an absolute path and a function name.
+    # Firewall is captured to a dedicated file and applied last. cfprefsd and the
+    # firewall daemon must restart first, otherwise a live toggle would be overwritten.
+    # OPSEK_SOCKETFILTERFW lets tests substitute the socketfilterfw binary/function.
     local fw="${OPSEK_SOCKETFILTERFW:-/usr/libexec/ApplicationFirewall/socketfilterfw}"
     local fw_target="$(dirname "$REVERT_JOURNAL")/firewall_restore.sh"
     if command -v "$fw" >/dev/null 2>&1; then
@@ -139,12 +116,8 @@ snapshot_system_state() {
         chmod 600 "$fw_target" 2>/dev/null || true
     fi
 
-    # Remote Apple Events (disable_remote_apple_events). systemsetup
-    # -setremoteappleevents needs Full Disk Access (it warns under the GUI's
-    # root-without-FDA context) and the feature is absent on most modern Macs.
-    # Revert through the launchd job instead, which is FDA-independent: only
-    # record a revert when the AEServer job actually exists and is currently
-    # loaded (RAE on), so a Mac without RAE journals nothing to fail.
+    # Remote Apple Events: revert via launchd because systemsetup needs FDA.
+    # Only record if AEServer is currently loaded.
     if launchctl print system/com.apple.AEServer >/dev/null 2>&1; then
         record_revert "launchctl enable system/com.apple.AEServer"
     fi
@@ -164,11 +137,8 @@ snapshot_system_state() {
         record_revert "defaults write /Library/Preferences/SystemConfiguration/com.apple.nat NAT -dict Enabled -int 0"
     fi
 
-    # Guest access to shared folders (disable_guest_shared_folders). Only the SMB
-    # plist lives under SystemConfiguration (configd-owned, skipped by the cp
-    # loop) so it needs the journal. AppleFileServer.plist is a normal
-    # /Library/Preferences file and is restored by the cp loop, so journaling it
-    # too would be redundant (and was the source of a spurious revert warning).
+    # Guest SMB access: journal only the configd-owned plist. AppleFileServer.plist
+    # is restored by the cp loop.
     _record_defaults_revert "/Library/Preferences/SystemConfiguration/com.apple.smb.server" "AllowGuestAccess" "bool"
 
     # Printer sharing (disable_printer_sharing).
@@ -191,9 +161,8 @@ snapshot_system_state() {
     done
 
     # --- Aggressive toggles (paranoid, and custom per-module runs) ------------
-    # Anything that is not the recommended profile may touch these, so capture
-    # the full set. Recording a revert for a toggle that was not actually changed
-    # is safe: on Restore it is set back to the value it already has (a no-op).
+    # Capture all aggressive toggles for non-recommended profiles. Recording an
+    # unchanged toggle is harmless.
     if [[ "$profile" != "recommended" ]]; then
         # Sharing / remote-access daemons (disable_screen_sharing,
         # disable_file_sharing, disable_http_server, disable_nfs_server,
@@ -292,9 +261,7 @@ snapshot_system_state() {
         fi
     fi
 
-    # Password policies (configure_password_policy). Capture both account-level
-    # policies and the global policy so restore can put them back instead of
-    # clearing every rule.
+    # Snapshot account and global password policies for restore.
     local pwpolicy_dir="$CURRENT_BACKUP/var/db/pwpolicy"
     if [[ "$DRY_RUN" == false ]]; then
         mkdir -p "$pwpolicy_dir"
@@ -338,12 +305,8 @@ BACKUP_DIR="$(dirname "${BASH_SOURCE[0]}")"
 
 echo "Starting rollback from $BACKUP_DIR"
 
-# Restore every backed-up file to its original absolute path. backup_file stored
-# each file mirroring its full path under the snapshot dir, so stripping that
-# prefix recovers the destination. This handles per-user files (under
-# /Users/<name>/...) and system files alike. /etc/sudoers is left to the
-# validated block below; the rollback script, the revert journal and the .meta
-# sidecar are bookkeeping, not system files, so they are skipped.
+# Restore backed-up files to their original absolute paths. Skip bookkeeping
+# files and /etc/sudoers (handled separately).
 restore_failures=0
 # Read from a process substitution, not a pipe, so the loop runs in this shell
 # and restore_failures survives (a `find | while` body runs in a subshell).
@@ -405,9 +368,7 @@ else
     rm -f /etc/sudoers.d/timeout 2>/dev/null || true
 fi
 
-# Restore captured password policies when available, otherwise clear the
-# account-level rules. The global policy is replayed from the revert journal
-# after this block.
+# Restore saved account policies, or clear them. Global policy is handled by the revert journal.
 if [[ -f "$BACKUP_DIR/var/db/pwpolicy/account_policies.plist" ]]; then
     echo "Restoring account password policies from snapshot"
     pwpolicy -setaccountpolicies "$BACKUP_DIR/var/db/pwpolicy/account_policies.plist" 2>/dev/null || true
@@ -415,9 +376,8 @@ else
     pwpolicy -clearaccountpolicies 2>/dev/null || true
 fi
 
-# Replay the revert journal: re-apply each captured toggle to its pre-Apply
-# value. Best effort; some reverts (a service that was not present, an nvram
-# variable that was already unset) can warn without being a real failure.
+# Replay the revert journal. Best-effort: missing services or unset nvram
+# variables are expected and logged as warnings.
 reverted=0
 revert_warnings=0
 if [[ -f "$BACKUP_DIR/revert_state.sh" ]]; then
@@ -445,10 +405,7 @@ killall cfprefsd 2>/dev/null || true
 killall SystemUIServer 2>/dev/null || true
 killall Finder 2>/dev/null || true
 
-# Re-apply the firewall LAST, once the daemons above have settled. Done earlier,
-# restoring com.apple.alf.plist and killing cfprefsd makes the firewall daemon
-# re-sync and overwrite the toggle, so the firewall is applied here at the very
-# end (and the alf.plist file is deliberately not restored, see the cp loop).
+# Apply firewall state last, after cfprefsd has settled.
 if [[ -f "$BACKUP_DIR/firewall_restore.sh" ]]; then
     echo "Re-applying firewall state (final pass)"
     while IFS= read -r fwline; do
@@ -466,9 +423,7 @@ echo "Note: a few steps are intentionally not reverted because undoing them woul
 echo "weaken the Mac or cannot be undone safely. The root account stays disabled,"
 echo "tightened file permissions are left in place, and a removed Guest home is not"
 echo "recreated."
-# File restores are the hard guarantee, so they decide OK vs PARTIAL. Toggle
-# revert warnings are best-effort (a service that was not loaded, an nvram
-# variable already unset) and are reported above without failing the restore.
+# File restore failures determine OK vs PARTIAL. Toggle warnings are best-effort.
 if [[ "$restore_failures" -eq 0 ]]; then
     echo "OPSEK_ROLLBACK_OK"
 else
@@ -497,11 +452,8 @@ write_snapshot_metadata() {
     fi
     [[ -d "$backup_dir" ]] || return 0
 
-    # `|| true` so a non-zero find/du under pipefail does not trip set -e.
-    # The displayed count is "restorable changes": backed-up config files (not the
-    # rollback helper or the journal itself) plus the number of toggle reverts
-    # captured in the journal. This keeps the count meaningful and never shows 0
-    # for a real Apply that only changed system toggles.
+    # Count restorable changes: backed-up files plus non-empty journal lines.
+    # `|| true` guards against pipefail from find/du.
     local file_count revert_count change_count size_kb size_bytes meta_file
     file_count="$(find "$backup_dir" -type f ! -name 'rollback_hardening_*.sh' ! -name 'revert_state.sh' 2>/dev/null | wc -l | tr -d ' ' || true)"
     revert_count=0

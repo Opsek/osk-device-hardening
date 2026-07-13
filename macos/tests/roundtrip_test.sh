@@ -2,15 +2,11 @@
 # ==============================================================================
 # OPSEK restore round-trip test
 #
-# Proves the restore promise without touching the real machine: it sources the
-# REAL snapshot_system_state and the REAL generated rollback from utils/backup.sh,
-# with every system command replaced by a shell-function stub backed by an
-# in-memory STATE store. The test asserts that capture -> harden -> rollback
-# returns every toggle to its exact pre-Apply value.
+# Restore round-trip test using real snapshot/rollback helpers from utils/backup.sh.
+# Commands are stubbed against an in-memory STATE store.
+# Asserts that capture -> harden -> rollback restores every toggle.
 #
-# This is the gate that stops restore fidelity from eroding silently: when you
-# add a toggle to snapshot_system_state, add it to the INIT/harden/assert lists
-# here so a missing revert fails the test instead of shipping.
+# Keep INIT/harden/assert lists in sync with snapshot_system_state toggles.
 #
 # Run: bash macos/tests/roundtrip_test.sh   (or via macos/tests/run.sh)
 # ==============================================================================
@@ -22,8 +18,7 @@ ok(){ echo "  PASS: $1"; PASS=$((PASS+1)); }
 no(){ echo "  FAIL: $1"; FAIL=$((FAIL+1)); }
 
 # ---- Simple key-value store (bash 3.2 / macOS compatible) --------------------
-# Associative arrays (`declare -A`) require bash 4+. macOS still ships bash 3.2,
-# so we keep two parallel indexed arrays per store: KEYS[i] maps to VALS[i].
+# bash 3.2 lacks associative arrays; use parallel KEYS/VALS arrays.
 STATE_KEYS=(); STATE_VALS=()
 INIT_KEYS=();  INIT_VALS=()
 
@@ -115,9 +110,7 @@ systemsetup(){ case "$1" in
   -getnetworktimeserver) echo "Network Time Server: $(kv_get STATE nettimeserver)";;
   -setnetworktimeserver) kv_set STATE nettimeserver "$2";; esac; return 0; }
 
-# defaults stub for the configd-owned / SystemConfiguration plists the journal
-# owns (a raw cp cannot restore them). Keyed by domain+key so per-key reverts
-# (airport association flags, .GlobalPreferences) work. Value is the LAST arg.
+# defaults stub for configd-owned plists that need per-key reverts.
 defaults(){ local op="$1" domain="$2" key="$3"; local last="${@: -1}" id=""
   case "$domain" in
     *AppleFileServer*) id=afp_guest;;
@@ -132,8 +125,7 @@ defaults(){ local op="$1" domain="$2" key="$3"; local last="${@: -1}" id=""
              if [[ "$id" == nat ]]; then echo "{ NAT = { Enabled = $(kv_get STATE "$id"); }; }"; else echo "$(kv_get STATE "$id")"; fi; return 0
            else return 1; fi;;
     write)
-      # Mirror real defaults: -bool only accepts true|false|yes|no. A bare 0/1
-      # after -bool is an error (this is exactly the bug the helper must avoid).
+      # defaults -bool rejects 0/1; keep helper callers honest.
       if [[ "$*" == *"-bool"* ]]; then
         case "$last" in
           true|false|yes|no|YES|NO) ;;
@@ -195,7 +187,6 @@ pwpolicy(){
       fi
       ;;
     *-setaccountpolicies*)
-      # Last argument is the file path; read its content into state.
       local file="${@: -1}"
       if [[ -f "$file" ]]; then
         kv_set STATE pwpolicy_account "$(cat "$file")"
@@ -205,7 +196,6 @@ pwpolicy(){
       kv_unset STATE pwpolicy_account
       ;;
     *-setglobalpolicy*)
-      # Last argument is the policy string.
       kv_set STATE pwpolicy_global "${@: -1}"
       ;;
     *-getglobalpolicy*)
@@ -255,10 +245,8 @@ kv_set STATE launchd_com.apple.bluetoothaudiod loaded
 kv_set STATE launchd_com.openssh.sshd loaded
 kv_set STATE pwpolicy_global "minChars=4"
 kv_set STATE nvram_boot-args "old'args with space"
-# airport association flags + system MultipleSessionEnabled are absent before
-# Apply (the common real case): capture must journal a DELETE, and Restore must
-# remove them again. They are deliberately NOT seeded into STATE here.
-# (nvram bluetoothHostControllerSwitchBehavior intentionally unset)
+# airport association flags + MultipleSessionEnabled are absent pre-Apply;
+# capture/restore must delete them. Bluetooth nvram override is also initially absent.
 
 INIT_KEYS=(); INIT_VALS=()
 for k in $(kv_keys STATE); do kv_set INIT "$k" "$(kv_get STATE "$k")"; done
@@ -292,9 +280,7 @@ kv_set STATE airport_AllowEnable 0
 kv_set STATE gp_MultipleSessionEnabled 0
 
 # 4) REAL rollback generation + execution (file/destructive parts stubbed out).
-# Source in the CURRENT shell (not $(...) which is a subshell) so the stubs'
-# STATE mutations are observable. Reset set-flags afterward (the rollback runs
-# `set -euo pipefail` which would otherwise leak into the assertions).
+# Source in current shell so STATE mutations are visible; reset set flags after.
 generate_rollback_script "$SNAP" "$TIMESTAMP"
 source "$SNAP/rollback_hardening_$TIMESTAMP.sh" > /tmp/opsek_rb_out.txt 2>&1 || true
 set +euo pipefail 2>/dev/null || true
@@ -323,8 +309,7 @@ echo "$OUT" | grep -q "OPSEK_ROLLBACK_OK" && ok "rollback printed OPSEK_ROLLBACK
 # =============================================================================
 echo
 echo "=== TEST B: systemsetup without Full Disk Access records no failing revert ==="
-# When systemsetup cannot read state (FDA denied), capture must skip RAE/NTP so
-# the journal never carries a line guaranteed to warn at replay.
+# Skip RAE/NTP reverts when FDA denies systemsetup to avoid replay warnings.
 SNAP2="$(mktemp -d)/backup_b"; mkdir -p "$SNAP2"; CURRENT_BACKUP="$SNAP2"; REVERT_JOURNAL="$SNAP2/revert_state.sh"
 STATE_KEYS=(); STATE_VALS=()
 kv_set STATE gatekeeper enabled; kv_set STATE fw_global 1; kv_set STATE fw_stealth enabled; kv_set STATE fw_block disabled
@@ -352,8 +337,7 @@ grep -q "OPSEK_APPLY_OK" "$REPO/utils/common.sh" && ok "apply emits OPSEK_APPLY_
 # =============================================================================
 echo
 echo "=== TEST D: /etc/sudoers.d/timeout is backed up and rollback restores it ==="
-# The hardening writes a sudo timeout drop-in. The rollback must restore the
-# original file when it was backed up, not unconditionally delete it.
+# /etc/sudoers.d/timeout backup/restore contract.
 PERMS="$REPO/modules/cis/permissions.sh"
 BK="$REPO/utils/backup.sh"
 grep -q 'backup_file "/etc/sudoers.d/timeout"' "$PERMS" && ok "configure_sudo_timeout backs up timeout drop-in" || no "missing backup_file /etc/sudoers.d/timeout"

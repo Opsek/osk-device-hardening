@@ -1,17 +1,9 @@
 import Foundation
 
-/// Maps a parsed check message to whether the Recommended and/or Paranoid
-/// profile can actually auto-apply a fix for it. Lets the Dashboard disable an
-/// Apply button once a profile has nothing left to fix, so the user can't
-/// pointlessly re-apply a profile that is already fully in place.
-///
-/// Built as an ordered list of substring rules, mirroring `CheckCriticalityCatalog`.
-/// Match is case-insensitive and uses the first rule that fires.
-///
-/// Maintenance contract: a check that no profile can fix (a manual System
-/// Settings step) MUST be listed as `.manual`, otherwise it would keep an Apply
-/// button enabled forever. Anything genuinely auto-applicable can be left to the
-/// default. When `profiles.conf` / `ModuleCatalog` change, revisit this.
+/// Maps a parsed check message to whether Recommended and/or Paranoid can
+/// auto-apply it. Used by the Dashboard to disable Apply when a profile has no
+/// remaining fixes. Mirrors `CheckCriticalityCatalog`: ordered rules,
+/// case-insensitive, first match wins. Manual-only controls must be `.manual`.
 public enum CheckFixabilityCatalog {
     public struct Fixability: Sendable, Equatable {
         public let recommended: Bool
@@ -46,7 +38,7 @@ public enum CheckFixabilityCatalog {
         Rule("cis 1.1",   .manual),            // software updates: informational, not scored
         Rule("software update", .manual),
 
-        // Paranoid profile only (not part of the balanced Recommended profile).
+        // Paranoid profile only.
         Rule("cis 2.4.5", .paranoidOnly),      // SSH / Remote Login
         Rule("ssh",       .paranoidOnly),
         Rule("cis 2.4.3", .paranoidOnly),      // Screen Sharing
@@ -71,9 +63,8 @@ public enum CheckFixabilityCatalog {
         for rule in rules where lower.contains(rule.fragment) {
             return rule.fixability
         }
-        // Unknown checks: assume a profile can address them. Re-applying is
-        // idempotent, so the safe failure mode is to leave Apply enabled rather
-        // than to wrongly disable it. Every manual-only control is listed above.
+        // Default to applicable: re-applying is idempotent, so enabling Apply is safer
+        // than incorrectly disabling it.
         return .both
     }
 }

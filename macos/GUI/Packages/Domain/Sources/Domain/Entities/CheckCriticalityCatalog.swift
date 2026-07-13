@@ -1,16 +1,10 @@
 import Foundation
 
-/// Single source of truth that maps a check message (as parsed from the
-/// shell output) to its `CheckCriticality`. Built as an ordered list of
-/// substring rules so adding a new check is a one-line append.
-///
-/// Match is case-insensitive and uses the first rule that fires.
-/// Unmatched checks resolve to `.unknown` (weight 1.0), so any check the
-/// catalog does not cover falls back to flat-weight scoring.
+/// Maps a parsed check message to its criticality. Rules are evaluated in
+/// order; the first substring match wins. Unmatched checks return `.unknown`.
 public enum CheckCriticalityCatalog {
-    /// Each rule is a substring fragment that should appear in the parsed
-    /// message (after the level / glyph have been stripped). Order matters:
-    /// more specific rules first, then catch-alls.
+    /// Substring to match in the parsed message (level/glyph stripped).
+    /// Order matters: specific rules before catch-alls.
     public struct Rule: Sendable {
         public let fragment: String
         public let criticality: CheckCriticality
@@ -21,7 +15,7 @@ public enum CheckCriticalityCatalog {
     }
 
     public static let rules: [Rule] = [
-        // Critical: defenses whose absence is a real, immediate risk.
+        // Critical: immediate security risk when disabled.
         Rule("cis 2.6.1",  .critical),  // FileVault
         Rule("filevault",  .critical),
         Rule("cis 2.7.1",  .critical),  // Application Firewall
@@ -32,7 +26,7 @@ public enum CheckCriticalityCatalog {
         Rule("cis 2.4.5",  .critical),  // SSH
         Rule("ssh is",     .critical),
 
-        // Important: meaningful posture controls.
+        // Important: security posture controls.
         Rule("cis 2.4",            .important), // remote services family
         Rule("remote login",       .important),
         Rule("screen sharing",     .important),
@@ -52,7 +46,7 @@ public enum CheckCriticalityCatalog {
         Rule("wifi",               .important),
         Rule("wi-fi",              .important),
 
-        // Cosmetic: hygiene defaults that do not change the threat model.
+        // Cosmetic: UI/behavior defaults.
         Rule("spotlight",     .cosmetic),
         Rule("telemetry",     .cosmetic),
         Rule("siri",          .cosmetic),

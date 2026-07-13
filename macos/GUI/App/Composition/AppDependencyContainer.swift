@@ -3,10 +3,7 @@ import Core
 import Domain
 import Data
 
-/// Composition root. Instantiates concrete `Data` services and exposes Use
-/// Cases (`Domain`) ready for consumption by feature ViewModels. One
-/// instance lives for the app's lifetime; feature views borrow what they
-/// need through this container.
+/// Composition root for Data services and Domain use cases.
 @MainActor
 public final class AppDependencyContainer {
     // Services (Data layer)
@@ -42,7 +39,7 @@ public final class AppDependencyContainer {
         let mdm = DefaultMDMGenerationService(shell: shell)
         let updates = GitHubReleaseUpdateService()
 
-        // Honor the user's custom backup root if one has been persisted.
+        // Apply the persisted backup root override, if any.
         let backupRoot = Self.readBackupRootOverride(from: settings)
         let backup = DefaultBackupService(backupRoot: backupRoot, shell: shell)
 
@@ -74,9 +71,7 @@ public final class AppDependencyContainer {
         )
     }
 
-    /// Reads any persisted `backupRootOverride` synchronously so the backup
-    /// service can be configured at composition time. Falls back to the default
-    /// root when no override is stored or decoding fails.
+    /// Returns the persisted backup root override, or nil if absent/invalid.
     private static func readBackupRootOverride(from store: UserDefaultsSettingsStore) -> URL? {
         guard let data = UserDefaults.standard.data(forKey: UserDefaultsSettingsStore.storageKey) else {
             return nil
@@ -87,9 +82,7 @@ public final class AppDependencyContainer {
         return settings.backupRootOverride
     }
 
-    /// Convenience accessor for the value baked into the Info.plist at build
-    /// time. Surfaced through the container so feature view models don't
-    /// reach into Bundle.main directly.
+    /// App version from Info.plist (exposed here to keep Bundle.main out of view models).
     public var installedVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.0"
     }

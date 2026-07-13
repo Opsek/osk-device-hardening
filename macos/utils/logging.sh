@@ -17,14 +17,14 @@ readonly NC='\033[0m'
 LOG_LEVEL="INFO"
 VERBOSE=false
 
-# Generic logging function
+# Log a message with level, timestamp, and optional file output.
 log_message() {
     local level="$1"
     local message="$2"
     local timestamp="$(date '+%Y-%m-%d %H:%M:%S')"
     local log_entry="[$timestamp] [$level] $message"
     
-    # Display according to level
+    # Colorize output by level.
     case "$level" in
         DEBUG)
             if [[ "$VERBOSE" == true ]]; then
@@ -51,7 +51,7 @@ log_message() {
     fi
 }
 
-# Specialized logging functions
+# Level-specific log helpers.
 info() {
     log_message "INFO" "$*"
 }
@@ -160,7 +160,7 @@ show_summary() {
     fi
 }
 
-# Function to configure logging
+# Configure logging target and verbosity.
 setup_logging() {
     local log_file="$1"
     local verbose="$2"
@@ -168,7 +168,7 @@ setup_logging() {
     LOGFILE="$log_file"
     VERBOSE="$verbose"
     
-    # Create log directory if necessary
+    # Ensure log directory exists.
     if [[ -n "$log_file" ]]; then
         local log_dir="$(dirname "$log_file")"
         mkdir -p "$log_dir" 2>/dev/null || true

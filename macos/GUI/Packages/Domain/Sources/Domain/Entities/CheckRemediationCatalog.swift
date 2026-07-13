@@ -1,17 +1,12 @@
 import Foundation
 
-/// What to show under a failed or warning check so the single result row can
-/// carry its fix without spawning extra rows. Attaching the remediation here
-/// keeps one warning with its details inline, rather than several
-/// near-duplicate rows (for example the three FileVault hints).
+/// Remediation shown inline with a check result to avoid duplicate hint rows.
 public struct CheckRemediation: Sendable, Equatable {
     /// One or two plain sentences telling the user how to fix it.
     public let detail: String
     /// Optional Apple support / documentation link.
     public let url: String?
-    /// True when the control only takes effect, or is only re-detected by a
-    /// re-run, after a logout or restart. Surfaced so a user is not confused
-    /// when a just-changed setting still reads as a warning.
+    /// True when applying or re-detecting the control requires a logout or restart.
     public let requiresRestart: Bool
 
     public init(detail: String, url: String? = nil, requiresRestart: Bool = false) {
@@ -21,10 +16,8 @@ public struct CheckRemediation: Sendable, Equatable {
     }
 }
 
-/// Maps a parsed check message to its remediation, using the same ordered
-/// substring-rule approach as `CheckCriticalityCatalog`. Match is
-/// case-insensitive and the first rule that fires wins, so put the most
-/// specific fragments first.
+/// Maps a parsed check message to its remediation. Rules are ordered,
+/// case-insensitive; first match wins.
 public enum CheckRemediationCatalog {
     public struct Rule: Sendable {
         public let fragment: String

@@ -1,13 +1,9 @@
 import Foundation
 
-/// Canonical catalog of every hardening function exposed by the macOS
-/// scripts. The catalog hardcodes the bash function names found in
-/// macos/config/profiles.conf so the Modules tab can render rich metadata
-/// (group, label, summary, profile membership) without parsing the conf
-/// file at runtime.
+/// Hardcoded mapping of `macos/config/profiles.conf` bash function names
+/// to module metadata rendered in the Modules tab.
 ///
-/// Maintenance contract: when profiles.conf gains or removes a function,
-/// update the matching `HardeningModule` entry here.
+/// Keep in sync with `profiles.conf`.
 public enum ModuleCatalog {
     public static let all: [HardeningModule] = [
         // MARK: - System

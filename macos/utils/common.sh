@@ -70,16 +70,12 @@ execute() {
 # --------------------------------------------------------------------------
 # Per-user context
 #
-# The script runs as root (sudo). Under sudo, $HOME, `~`, and a bare
-# `defaults`/`security` call resolve to root, so any per-user setting would be
-# written to /var/root instead of the person actually logged in. That is why
-# screen lock, Finder, Safari, AirDrop and similar settings appeared to "not
-# change". Resolve the real console user once and route per-user changes
-# through user_execute / user_defaults so they land in the right account.
+# Under sudo $HOME, ~ and bare defaults/security resolve to /var/root.
+# Resolve the real console user and route per-user writes through
+# user_execute / user_defaults so they land in the right account.
 # --------------------------------------------------------------------------
 
-# Populated by detect_target_user. Declared here so `set -u` never trips on
-# them before detection runs.
+# Globals populated by detect_target_user. Declared early for `set -u`.
 TARGET_USER="${TARGET_USER:-}"
 TARGET_UID="${TARGET_UID:-}"
 TARGET_HOME="${TARGET_HOME:-}"
@@ -105,10 +101,8 @@ detect_target_user() {
     info "Applying per-user settings as: $TARGET_USER (uid $TARGET_UID, home $TARGET_HOME)"
 }
 
-# Run a command as the target login user, inside their per-user launchd
-# context, so `defaults`/`security` write to that account and cfprefsd picks
-# the change up. Honors DRY_RUN. Returns non-zero (but never aborts) on
-# failure so an unsupported per-user tweak does not sink the whole run.
+# Run a command as the target user inside their launchd context.
+# DRY_RUN-aware; returns non-zero on failure without aborting the run.
 user_execute() {
     local cmd="$1"
     debug "User execute ($TARGET_USER): $cmd"
@@ -137,9 +131,7 @@ user_defaults() {
     user_execute "defaults $*"
 }
 
-# Read a value from the target user's defaults domain (for the audit/checks).
-# Prints the value on stdout and returns the underlying status. Returns 1 with
-# no output when no login user was resolved.
+# Read a target-user defaults value. Returns 1 silently when no user resolved.
 user_defaults_read() {
     [[ -z "$TARGET_USER" ]] && return 1
     sudo -u "$TARGET_USER" defaults read "$@" 2>/dev/null
@@ -151,16 +143,14 @@ user_defaults_read_currenthost() {
     sudo -u "$TARGET_USER" defaults -currentHost read "$@" 2>/dev/null
 }
 
-# Read the login user's real screen-lock state via sysadminctl (the inert
-# com.apple.screensaver keys do not reflect it on macOS 13+). Runs in the
-# user's launchd context; sysadminctl prints to stderr, hence the 2>&1.
+# Screen-lock state via sysadminctl (com.apple.screensaver keys are inert on macOS 13+).
+# sysadminctl writes to stderr, so capture 2>&1.
 user_screenlock_status() {
     [[ -z "$TARGET_USER" || -z "$TARGET_UID" ]] && return 1
     launchctl asuser "$TARGET_UID" sudo -u "$TARGET_USER" sysadminctl -screenLock status 2>&1
 }
 
-# Backup a file that lives in the target user's home, reading it from the real
-# account rather than /var/root. No-op when no login user was resolved.
+# Backup a file under the target user's home. No-op if no user resolved.
 user_backup_file() {
     local rel="$1"   # path relative to the user home, e.g. Library/Preferences/x.plist
     [[ -z "$TARGET_HOME" ]] && return 0
@@ -307,8 +297,7 @@ apply_profile() {
         *) error "Unknown profile: $profile"; return 1 ;;
     esac
     
-    # Capture the pre-Apply state of system toggles into the revert journal
-    # before any hardening runs, so Restore can put them back. No-op in dry-run.
+    # Snapshot toggle state before hardening so Restore can revert. No-op in dry-run.
     snapshot_system_state "$profile"
 
     # Execute each function from normalized array
@@ -337,10 +326,7 @@ apply_profile() {
 
     success "Profile applied: $profile"
 
-    # Machine-checkable outcome the GUI gates on, so a half-applied run is never
-    # reported as a clean success. Per-function failures are warnings above (a
-    # control unsupported on this macOS build is expected), but the count is
-    # surfaced here so the Swift side can tell clean from partial.
+    # Machine-checkable result for the GUI. OK only when nothing failed.
     if [[ "$apply_failures" -eq 0 ]]; then
         echo "OPSEK_APPLY_OK"
     else
@@ -361,8 +347,7 @@ init_environment() {
     # Load configuration
     load_config
 
-    # Resolve the real login user so per-user settings are applied to them and
-    # not to root. Safe to call before the log file exists (uses warn/info).
+    # Resolve the real login user before per-user writes begin.
     detect_target_user
 
     # Initialize global variables
@@ -372,9 +357,7 @@ init_environment() {
     readonly REVERT_JOURNAL="$CURRENT_BACKUP/revert_state.sh"
     readonly LOGFILE="$LOG_ROOT/macos_hardening_$TIMESTAMP.log"
     
-    # Create necessary directories. Skip the backup tree entirely when the GUI
-    # has requested a snapshot-less run; nothing below writes there in that mode.
-    # The log file is still created so the streamed output is captured.
+    # Create log directory and backup tree unless snapshot-less mode is active.
     if [[ "$DRY_RUN" == false ]]; then
         execute "mkdir -p '$(dirname "$LOGFILE")'"
 
@@ -383,16 +366,14 @@ init_environment() {
         else
             execute "mkdir -p '$CURRENT_BACKUP'"
 
-            # Let the non-root GUI list the snapshot tree: /var/backups ships 700
-            # root:wheel. 711 on the parent is traverse-only, 755 on our root lists
-            # the snapshot names; each backup_<ts> dir stays 700 (contents private).
+            # /var/backups defaults to 700. Set parent 711 (traverse), root 755 (list),
+            # backup_<ts> 700 (private) so the non-root GUI can list snapshots.
             execute "chmod 711 '$(dirname "$BACKUP_ROOT")'"
             execute "chmod 755 '$BACKUP_ROOT'"
 
             execute "chmod 700 '$CURRENT_BACKUP'"
 
-            # Start the revert journal inside the snapshot dir so toggle captures
-            # have somewhere to record (see snapshot_system_state in utils/backup.sh).
+            # Initialize the revert journal in the snapshot directory.
             init_revert_journal
         fi
 
@@ -408,10 +389,7 @@ init_environment() {
     # Load profiles
     if [[ -f "$script_dir/../config/profiles.conf" ]]; then
         source "$script_dir/../config/profiles.conf"
-        # Backwards compatibility and safety:
-        # Some configs use PROFILE_RECOMMENDED; map it to the 'moderate' profile
-        # if specific PROFILE_MODERATE is not defined. Use parameter expansion
-        # to avoid unbound variable errors when 'set -u' is enabled.
+        # Legacy profile aliases. `:=` keeps `set -u` from complaining.
         : "${PROFILE_MODERATE:=${PROFILE_RECOMMENDED:-}}"
         : "${PROFILE_BASIC:=${PROFILE_MODERATE:-}}"
         : "${PROFILE_STRICT:=${PROFILE_PARANOID:-}}"

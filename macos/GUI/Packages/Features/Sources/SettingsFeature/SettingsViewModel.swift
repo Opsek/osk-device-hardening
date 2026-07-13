@@ -3,15 +3,11 @@ import SwiftUI
 import Core
 import Domain
 
-/// Drives the Settings screen. Owns the in-flight `AppSettings` value,
-/// debounces persistence, and exposes per-field bindings so SwiftUI controls
-/// can wire to it without each tab knowing about `SettingsStoring`.
+/// Settings screen view model. Manages the editable `AppSettings` value and persists changes via `store`.
 @MainActor
 public final class SettingsViewModel: ObservableObject {
     @Published public private(set) var settings: AppSettings
-    /// Last persistence error surfaced to the UI. Cleared on the next
-    /// successful save. Used by the Settings screen to flash a banner so
-    /// the user does not silently lose preferences.
+    /// Last persistence error surfaced to the UI. Cleared after a successful save.
     @Published public private(set) var lastPersistError: String?
 
     private let store: SettingsStoring
@@ -39,8 +35,7 @@ public final class SettingsViewModel: ObservableObject {
         observationTask = Task { [weak self] in
             guard let self else { return }
             for await update in self.store.observe() {
-                // Avoid feedback loops: only assign if it's a genuine
-                // external mutation that differs from our current state.
+                // Ignore updates that match the current value to avoid feedback loops.
                 if update != self.settings {
                     self.settings = update
                 }
@@ -66,9 +61,7 @@ public final class SettingsViewModel: ObservableObject {
         }
     }
 
-    /// Clears the onboarding-completed flag so the permission gate is shown
-    /// again. Persisted via UserDefaults, which survives reinstall, so this is
-    /// the only reliable way for a user to replay onboarding.
+    /// Clears `hasCompletedOnboarding` so the onboarding flow can be replayed.
     public func replayOnboarding() {
         update { $0.hasCompletedOnboarding = false }
     }

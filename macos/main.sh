@@ -69,8 +69,7 @@ run_cis_checks() {
     cis_check_admin_required || total_issues=$((total_issues+1))
     cis_check_file_extensions || total_issues=$((total_issues+1))
 
-    # Capture multi-issue counts with `|| var=$?` so a non-zero return (issues
-    # found) does not trip `set -e` and abort the audit mid-run.
+    # Collect issue counts without tripping set -e.
     local fw_issues=0
     cis_check_firewall_hardening || fw_issues=$?
     total_issues=$((total_issues + fw_issues))
@@ -87,9 +86,7 @@ run_cis_checks() {
     cis_check_user_settings || user_issues=$?
     total_issues=$((total_issues + user_issues))
     
-    # Aggregate summary line. Emitted as info, not success/warn, so the GUI
-    # parser does not count it as an extra passed/failed check on top of the
-    # individual cis_check_* results above.
+    # Emit as info so the GUI does not count the summary as a check result.
     if [[ $total_issues -eq 0 ]]; then
         info "All CIS compliance checks passed"
     else
@@ -124,8 +121,7 @@ run_opsek_checks() {
         total_issues=$((total_issues + airdrop_issues))
     fi
 
-    # Aggregate summary line, emitted as info for the same reason as the CIS
-    # summary above (avoid double-counting in the GUI score).
+    # Same as CIS: emit as info to avoid GUI double-counting.
     if [[ $total_issues -eq 0 ]]; then
         info "All OPSEK compliance checks passed"
     else
@@ -201,7 +197,7 @@ main() {
     # List of EOL macOS versions
     local EOL_VERSIONS=()
 
-    # Check if current version is EOL (empty list means nothing is flagged)
+    # EOL version check.
     if [[ ${#EOL_VERSIONS[@]} -gt 0 ]] && [[ " ${EOL_VERSIONS[*]} " =~ " ${OS_MAJOR} " ]]; then
         echo "⚠️ WARNING: Your macOS version ($OS_VERSION) is no longer receiving security updates from Apple."
         echo "⚠️ Consider upgrading to a supported version (macOS 14 or newer) for continued security."
@@ -220,9 +216,7 @@ main() {
         info "Backup directory: $CURRENT_BACKUP"
     fi
 
-    # Standalone restore point: capture the current system state (so it can be
-    # rolled back to) without applying any hardening, then exit. Used by the GUI
-    # "Create snapshot" button so users can save a checkpoint on demand.
+    # Snapshot-only path: save system state and exit without hardening.
     if [[ "$SNAPSHOT_ONLY" == true ]]; then
         if [[ "$DRY_RUN" == false ]]; then
             snapshot_system_state paranoid
@@ -235,10 +229,7 @@ main() {
         exit 0
     fi
 
-    # Apply the hardening profile, unless we were asked to only run the
-    # read-only compliance checks. --checks-only is used by the GUI audit so
-    # the score reflects the real system state and is not mixed with a profile
-    # dry-run that would otherwise be applied here first.
+    # Skip hardening in checks-only mode so the audit reflects the live system.
     if [[ "$CHECKS_ONLY" != true ]]; then
         # Display warning and get confirmation if interactive
         if [[ "$FORCE_YES" != true ]] && [[ "$DRY_RUN" != true ]]; then
@@ -280,11 +271,8 @@ main() {
 
     if [[ "$ENABLE_CHECKS" == true ]]; then
         echo
-        # Capture each with `|| var=$?`: the functions return the issue count,
-        # and a bare non-zero return would trip set -e and abort main() before
-        # run_opsek_checks ran.
-        # Markers so a combined apply+checks run (GUI Apply uses --checks) can
-        # isolate the check rows from the apply log noise when parsing the score.
+        # Avoid set -e abort when checks report issues.
+        # Markers for GUI log parsing.
         echo "OPSEK_CHECKS_BEGIN"
         local cis_issues=0
         run_cis_checks || cis_issues=$?
@@ -296,15 +284,13 @@ main() {
 
         compliance_issues=$((cis_issues + opsek_issues))
 
-        # The hardening summary banner only makes sense when a profile was
-        # actually applied. In checks-only mode the checks are the output.
+        # Show summary only after an actual hardening run.
         if [[ "$CHECKS_ONLY" != true ]]; then
             show_summary "$PROFILE" "$compliance_issues"
         fi
     fi
 
-    # Propagate the compliance issue count in read-only audit mode so callers
-    # (e.g., CI or wrapper scripts) can distinguish pass from fail.
+    # Exit with issue count in checks-only mode.
     if [[ "$CHECKS_ONLY" == true ]]; then
         exit ${compliance_issues:-0}
     fi

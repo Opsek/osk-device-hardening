@@ -1,8 +1,6 @@
 import Foundation
 
-/// What the user asked the GUI to apply. The dashboard builds this from
-/// the button clicked (Recommended / Paranoid), the dry-run preference,
-/// and the backup decision (snapshot or skip).
+/// Parameters selected in the dashboard for a hardening run.
 public struct HardeningRequest: Sendable, Equatable {
     public let profile: ScriptProfile
     public let dryRun: Bool
