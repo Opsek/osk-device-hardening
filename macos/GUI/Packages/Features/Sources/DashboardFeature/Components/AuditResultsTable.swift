@@ -137,7 +137,7 @@ struct AuditResultsTable: View {
                 .opsekFont(.monoSmall)
                 .foregroundStyle(OpsekColors.textMuted)
             Spacer()
-            StatusBadge(tagText, level: tagLevel)
+            StatusBadge(tagText, level: tagLevel, compact: true)
         }
         .padding(.horizontal, OpsekSpacing.lg)
         .padding(.vertical, OpsekSpacing.sm)
@@ -188,7 +188,7 @@ private struct FindingRow: View {
                         .opsekFont(.monoSmall)
                         .foregroundStyle(OpsekColors.textMuted)
                         .frame(width: 150, alignment: .leading)
-                    StatusBadge(severityText, level: severityBadge)
+                    StatusBadge(severityText, level: severityBadge, compact: true)
                         .frame(width: 110, alignment: .center)
                 }
                 .padding(.horizontal, OpsekSpacing.lg)

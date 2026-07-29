@@ -63,8 +63,10 @@ struct SecurityScoreCard: View {
 
     private var idleState: some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.md) {
+            // titleSmall matches the other card headings ("Hardening
+            // actions"); titleMedium made this card shout over the page.
             Text("Awaiting first scan.")
-                .opsekFont(.titleMedium)
+                .opsekFont(.titleSmall)
                 .foregroundStyle(OpsekColors.textPrimary)
             Text("Read-only checks across System, Security & Access, Network and Privacy. Nothing is modified.")
                 .opsekFont(.caption)
@@ -180,7 +182,9 @@ struct SecurityScoreCard: View {
 
     private var tickCaption: String {
         guard let summary = output?.summary, !summary.isEmpty else {
-            return "Read-only · about 15 s"
+            // The CTA row already carries the duration; repeating it here
+            // read as noise.
+            return "Read-only"
         }
         return "\(summary.successCount) / \(summary.scoredCount) passed · read-only"
     }

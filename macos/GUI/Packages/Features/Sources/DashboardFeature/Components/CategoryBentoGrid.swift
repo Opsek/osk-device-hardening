@@ -58,13 +58,22 @@ private struct CategoryCell: View {
             }
 
             HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.xs) {
-                Text(valueText)
-                    .opsekFont(.titleMedium)
-                    .monospacedDigit()
-                    .foregroundStyle(OpsekColors.textPrimary)
-                Text("passed")
-                    .opsekFont(.monoSmall)
-                    .foregroundStyle(OpsekColors.textMuted)
+                if let breakdown, breakdown.total > 0 {
+                    Text("\(breakdown.passed) / \(breakdown.total)")
+                        .opsekFont(.titleMedium)
+                        .monospacedDigit()
+                        .foregroundStyle(OpsekColors.textPrimary)
+                    Text("passed")
+                        .opsekFont(.monoSmall)
+                        .foregroundStyle(OpsekColors.textMuted)
+                } else {
+                    // Idle placeholder: quiet, no "passed" suffix so the cell
+                    // never claims a result before the first scan.
+                    Text("no results yet")
+                        .opsekFont(.monoSmall)
+                        .foregroundStyle(OpsekColors.textMuted)
+                        .padding(.vertical, OpsekSpacing.xs)
+                }
             }
             .padding(.top, OpsekSpacing.sm)
 
@@ -73,7 +82,7 @@ private struct CategoryCell: View {
 
             Spacer(minLength: OpsekSpacing.sm)
 
-            StatusBadge(chipText, level: chipLevel)
+            StatusBadge(chipText, level: chipLevel, compact: true)
         }
         .padding(OpsekSpacing.lg)
         .frame(maxWidth: .infinity, minHeight: 128, alignment: .leading)
@@ -87,11 +96,6 @@ private struct CategoryCell: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(accessibilityText))
-    }
-
-    private var valueText: String {
-        guard let breakdown, breakdown.total > 0 else { return "·" }
-        return "\(breakdown.passed) / \(breakdown.total)"
     }
 
     private var chipText: String {

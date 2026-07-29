@@ -3,6 +3,12 @@ import SwiftUI
 /// Visual tag indicating a binary or tri-state status (granted/denied/unknown
 /// or ok/warning/error). Uses both color *and* shape so colorblind users
 /// can still distinguish states.
+///
+/// Two sizes:
+///   - regular (default): standalone rows and interactive chips.
+///   - compact: dense surfaces (stat cells, table rows, footers) where the
+///     badge must sit below kickers and values in the hierarchy. Rendered
+///     as small uppercase mono, mirroring table headers.
 public struct StatusBadge: View {
     public enum Level {
         case success, warning, danger, neutral
@@ -10,22 +16,32 @@ public struct StatusBadge: View {
 
     private let text: String
     private let level: Level
+    private let compact: Bool
 
-    public init(_ text: String, level: Level) {
+    public init(_ text: String, level: Level, compact: Bool = false) {
         self.text = text
         self.level = level
+        self.compact = compact
     }
 
     public var body: some View {
-        HStack(spacing: OpsekSpacing.xs) {
+        HStack(spacing: compact ? OpsekSpacing.xxs : OpsekSpacing.xs) {
             Image(systemName: iconName)
-                .font(.caption2)
-            Text(text)
-                .opsekFont(.labelSmall)
+                .font(compact ? .system(size: 8, weight: .semibold) : .caption2)
+            if compact {
+                Text(text)
+                    .opsekFont(.monoSmall)
+                    .textCase(.uppercase)
+                    .tracking(0.8)
+                    .lineLimit(1)
+            } else {
+                Text(text)
+                    .opsekFont(.labelSmall)
+            }
         }
         .foregroundStyle(foreground)
-        .padding(.horizontal, OpsekSpacing.sm)
-        .padding(.vertical, OpsekSpacing.xxs)
+        .padding(.horizontal, compact ? OpsekSpacing.sm : OpsekSpacing.sm)
+        .padding(.vertical, compact ? 3 : OpsekSpacing.xxs)
         .background(
             Capsule().fill(background)
         )
@@ -49,12 +65,14 @@ public struct StatusBadge: View {
         }
     }
 
+    // Neutral uses the overlay tint rather than the elevated surface so the
+    // pill stays visible when the badge sits ON an elevated card.
     private var background: Color {
         switch level {
         case .success: return OpsekColors.success.opacity(0.12)
         case .warning: return OpsekColors.warning.opacity(0.12)
         case .danger: return OpsekColors.danger.opacity(0.14)
-        case .neutral: return OpsekColors.surfaceElevated
+        case .neutral: return OpsekColors.surfaceOverlay
         }
     }
 }
@@ -66,6 +84,12 @@ public struct StatusBadge: View {
         StatusBadge("Warning", level: .warning)
         StatusBadge("Fail", level: .danger)
         StatusBadge("Unknown", level: .neutral)
+        HStack(spacing: OpsekSpacing.sm) {
+            StatusBadge("OK", level: .success, compact: true)
+            StatusBadge("3 issues", level: .warning, compact: true)
+            StatusBadge("Critical", level: .danger, compact: true)
+            StatusBadge("Awaiting scan", level: .neutral, compact: true)
+        }
     }
     .padding(OpsekSpacing.xl)
     .background(OpsekColors.background)
