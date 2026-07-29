@@ -29,7 +29,8 @@ final class AppState: ObservableObject {
         runAudit: container.runSecurityAudit,
         applyHardening: container.applyHardening,
         backupService: container.backupService,
-        settingsStore: container.settingsStore
+        settingsStore: container.settingsStore,
+        deviceInfo: container.deviceInfoService
     )
     private(set) lazy var modulesViewModel = ModulesViewModel(
         applyCustom: container.applyCustomModules,

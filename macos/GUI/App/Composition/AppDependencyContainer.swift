@@ -15,6 +15,7 @@ public final class AppDependencyContainer {
     public let hardeningService: HardeningApplying
     public let mdmService: MDMGenerating
     public let updateService: UpdateChecking
+    public let deviceInfoService: DeviceInfoProviding
 
     // Use cases (Domain layer)
     public let listSnapshots: ListSnapshotsUseCase
@@ -51,6 +52,7 @@ public final class AppDependencyContainer {
         self.hardeningService = hardening
         self.mdmService = mdm
         self.updateService = updates
+        self.deviceInfoService = DefaultDeviceInfoService()
 
         self.listSnapshots = ListSnapshotsUseCase(backupService: backup)
         self.checkPermissions = CheckPermissionsUseCase(permissionService: permissions)

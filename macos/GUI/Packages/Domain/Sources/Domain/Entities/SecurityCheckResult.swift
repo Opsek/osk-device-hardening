@@ -15,19 +15,26 @@ public struct SecurityCheckResult: Sendable, Equatable, Identifiable {
     /// Defaults to `.unknown` (weight 1.0) so call sites that don't set it
     /// fall back to flat weighting.
     public let criticality: CheckCriticality
+    /// Dashboard category inferred from the message (see
+    /// `CheckCategoryCatalog`). Nil when no rule matches; such rows still
+    /// count toward the overall score but are absent from the per-category
+    /// breakdown.
+    public let category: ModuleGroup?
 
     public init(
         id: UUID = UUID(),
         level: SecurityCheckLevel,
         message: String,
         timestamp: Date? = nil,
-        criticality: CheckCriticality = .unknown
+        criticality: CheckCriticality = .unknown,
+        category: ModuleGroup? = nil
     ) {
         self.id = id
         self.level = level
         self.message = message
         self.timestamp = timestamp
         self.criticality = criticality
+        self.category = category
     }
 }
 
@@ -39,5 +46,6 @@ public extension SecurityCheckResult {
             && lhs.message == rhs.message
             && lhs.timestamp == rhs.timestamp
             && lhs.criticality == rhs.criticality
+            && lhs.category == rhs.category
     }
 }

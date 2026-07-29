@@ -63,18 +63,24 @@ public final class DashboardViewModel: ObservableObject {
     private let settingsStore: SettingsStoring
     private let logger = AppLogger(category: .settings)
 
+    /// Static device facts for the header chips. Resolved once at init;
+    /// nil when no provider is injected (tests).
+    public let deviceInfo: DeviceInfo?
+
     private var settingsTask: Task<Void, Never>?
 
     public init(
         runAudit: RunSecurityAuditUseCase,
         applyHardening: ApplyHardeningUseCase,
         backupService: BackupServicing,
-        settingsStore: SettingsStoring
+        settingsStore: SettingsStoring,
+        deviceInfo: DeviceInfoProviding? = nil
     ) {
         self.runAudit = runAudit
         self.applyHardening = applyHardening
         self.backupService = backupService
         self.settingsStore = settingsStore
+        self.deviceInfo = deviceInfo?.deviceInfo()
         startObservingSettings()
     }
 

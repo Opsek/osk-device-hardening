@@ -91,7 +91,8 @@ public enum ChecksOutputParser {
             level: level,
             message: message,
             timestamp: timestampFormatter.date(from: timestampString),
-            criticality: CheckCriticalityCatalog.criticality(for: message)
+            criticality: CheckCriticalityCatalog.criticality(for: message),
+            category: CheckCategoryCatalog.category(for: message)
         )
     }
 

@@ -18,10 +18,11 @@ public struct DashboardView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: OpsekSpacing.xl) {
                     header
-                    stateSection
-                    if let summary = viewModel.summary {
-                        tilesSection(summary: summary)
-                    }
+                    boardSection
+                    AuditResultsTable(
+                        summary: viewModel.summary,
+                        isAuditing: viewModel.isAuditing
+                    )
                     actionsSection
                     if viewModel.auditOutput != nil {
                         manualProtectionsCard
@@ -144,10 +145,10 @@ public struct DashboardView: View {
 
     // MARK: - Sections
 
-    /// Header copy is intentionally jargon-light: "audit" and "hardening"
-    /// stay in the actions card where they have context. The Run button only
-    /// appears once the user has audited at least once, so the empty-state CTA
-    /// in the score area is the starting point on first open.
+    /// Board header: title on the left, the machine's identity chips and the
+    /// re-run affordance on the right. The Run button only appears once the
+    /// user has audited at least once, so the empty-state CTA in the score
+    /// card is the starting point on first open.
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
@@ -160,138 +161,51 @@ public struct DashboardView: View {
                     .foregroundStyle(OpsekColors.textSecondary)
             }
             Spacer()
-            if viewModel.auditOutput != nil {
-                PrimaryButton(
-                    "Re-run check",
-                    systemImage: "arrow.clockwise"
-                ) {
-                    Task { await viewModel.refreshAudit() }
+            HStack(spacing: OpsekSpacing.md) {
+                if let info = viewModel.deviceInfo {
+                    DeviceChipsRow(info: info)
                 }
-                .disabled(viewModel.isAuditing || viewModel.isApplying)
-            }
-        }
-    }
-
-    /// Center stage. Behaves as a three-way:
-    ///   - empty: invite the user to run their first check (hero CTA)
-    ///   - auditing: reassure with what's happening and how long it takes
-    ///   - results present: show the score gauge and the band copy
-    @ViewBuilder
-    private var stateSection: some View {
-        if viewModel.isAuditing {
-            inProgressCard
-        } else if viewModel.auditOutput == nil {
-            emptyStateCard
-        } else {
-            scoreCard
-        }
-    }
-
-    private var emptyStateCard: some View {
-        VStack(spacing: OpsekSpacing.lg) {
-            OpsekMark(size: 64)
-                .padding(.top, OpsekSpacing.md)
-
-            VStack(spacing: OpsekSpacing.sm) {
-                Text("Get started: run a security check")
-                    .opsekFont(.titleMedium)
-                    .foregroundStyle(OpsekColors.textPrimary)
-                    .multilineTextAlignment(.center)
-                Text("Read-only. Takes about 15 seconds. We'll show you what's strong, what's missing, and what to fix.")
-                    .opsekFont(.bodyMedium)
-                    .foregroundStyle(OpsekColors.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 520)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            PrimaryButton(
-                "Run security check",
-                systemImage: "shield.lefthalf.filled"
-            ) {
-                Task { await viewModel.refreshAudit() }
-            }
-            .disabled(viewModel.isAuditing || viewModel.isApplying)
-            .padding(.bottom, OpsekSpacing.md)
-
-            if let error = viewModel.auditError {
-                Text(error)
-                    .opsekFont(.caption)
-                    .foregroundStyle(OpsekColors.danger)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(OpsekSpacing.xxl)
-        .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
-                .fill(OpsekColors.accentWash)
-        )
-    }
-
-    private var inProgressCard: some View {
-        VStack(spacing: OpsekSpacing.md) {
-            ProgressView()
-                .controlSize(.large)
-                .padding(.top, OpsekSpacing.sm)
-            Text("Running security checks…")
-                .opsekFont(.titleSmall)
-                .foregroundStyle(OpsekColors.textPrimary)
-            Text("Checking firewall, SSH, file permissions, system updates, and more. This is read-only and usually takes about 15 seconds.")
-                .opsekFont(.bodyMedium)
-                .foregroundStyle(OpsekColors.textSecondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 520)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(OpsekSpacing.xxl)
-        .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
-                .fill(OpsekColors.surface)
-        )
-    }
-
-    private var scoreCard: some View {
-        HStack(spacing: OpsekSpacing.xxl) {
-            SecurityScoreGauge(score: viewModel.score, band: viewModel.scoreBand)
-            VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
-                Text(scoreHeadline)
-                    .opsekFont(.titleMedium)
-                    .foregroundStyle(OpsekColors.textPrimary)
-                Text(scoreSubhead)
-                    .opsekFont(.bodyMedium)
-                    .foregroundStyle(OpsekColors.textSecondary)
-                if let lastChecked = viewModel.lastAuditedAt {
-                    VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
-                        Text("Last checked \(lastChecked, format: .relative(presentation: .named)).")
-                            .opsekFont(.caption)
-                            .foregroundStyle(OpsekColors.textMuted)
-                        Text("Changed a setting since then? Re-run the check to update your score.")
-                            .opsekFont(.caption)
-                            .foregroundStyle(OpsekColors.textMuted)
-                            .fixedSize(horizontal: false, vertical: true)
+                if viewModel.auditOutput != nil {
+                    PrimaryButton(
+                        "Re-run check",
+                        systemImage: "arrow.clockwise"
+                    ) {
+                        Task { await viewModel.refreshAudit() }
                     }
-                    .padding(.top, OpsekSpacing.xxs)
-                }
-                if let error = viewModel.auditError {
-                    Text(error)
-                        .opsekFont(.caption)
-                        .foregroundStyle(OpsekColors.danger)
+                    .disabled(viewModel.isAuditing || viewModel.isApplying)
                 }
             }
-            Spacer()
         }
-        .padding(OpsekSpacing.xl)
-        .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
-                .fill(OpsekColors.surface)
-        )
     }
 
-    private func tilesSection(summary: SecurityAuditSummary) -> some View {
-        AuditStatusTiles(summary: summary) { level in
-            detailLevel = level
+    /// The status board: score card on the left, category bento on the
+    /// right. The score card owns the idle / auditing / done states; the
+    /// bento mirrors them passively so the board never jumps between
+    /// different layouts.
+    private var boardSection: some View {
+        HStack(alignment: .top, spacing: OpsekSpacing.md) {
+            SecurityScoreCard(
+                output: viewModel.auditOutput,
+                isAuditing: viewModel.isAuditing,
+                isApplying: viewModel.isApplying,
+                auditError: viewModel.auditError,
+                lastAuditedAt: viewModel.lastAuditedAt,
+                onRunAudit: {
+                    Task { await viewModel.refreshAudit() }
+                },
+                onSelectLevel: { level in
+                    detailLevel = level
+                }
+            )
+            .frame(width: 340)
+            .frame(maxHeight: .infinity)
+
+            CategoryBentoGrid(
+                summary: viewModel.summary,
+                isAuditing: viewModel.isAuditing
+            )
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     /// The hardening actions stay visible at all times so users see what
@@ -532,25 +446,6 @@ public struct DashboardView: View {
         }
     }
 
-    // MARK: - Score copy
-
-    private var scoreHeadline: String {
-        switch viewModel.scoreBand {
-        case .strong: return "Strong posture"
-        case .fair:   return "Room for improvement"
-        case .weak:   return "Action needed"
-        case .unknown: return "No audit yet"
-        }
-    }
-
-    private var scoreSubhead: String {
-        switch viewModel.scoreBand {
-        case .strong: return "Most controls are in place. Keep an eye on remaining warnings."
-        case .fair:   return "Several controls are missing. Apply Recommended to fix the easy ones."
-        case .weak:   return "Critical controls are off. Run the recommended profile or consider Paranoid Mode."
-        case .unknown: return "Click Run security check above to see how your Mac is configured. The check is read-only. Nothing on your system will change."
-        }
-    }
 }
 
 /// Wraps a PendingApply value so it can drive `.sheet(item:)`. Identity is

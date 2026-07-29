@@ -40,6 +40,10 @@ public extension OpsekFontStyle {
     static let labelSmall     = OpsekFontStyle(size: 14, weight: .medium,   relativeTo: .callout)
     static let caption        = OpsekFontStyle(size: 13, weight: .regular,  relativeTo: .caption)
     static let mono           = OpsekFontStyle(size: 13, weight: .regular, design: .monospaced, relativeTo: .caption)
+    /// Small mono for machine values: device chips, table meta, tick captions.
+    static let monoSmall      = OpsekFontStyle(size: 11, weight: .regular, design: .monospaced, relativeTo: .caption2)
+    /// Uppercase card eyebrows ("SECURITY SCORE"). Pair with `.kicker()`.
+    static let kicker         = OpsekFontStyle(size: 11, weight: .semibold, design: .monospaced, relativeTo: .caption2)
     static let iconXSmall     = OpsekFontStyle(size: 11, weight: .semibold, relativeTo: .caption2)
     static let iconCaption    = OpsekFontStyle(size: 12, weight: .semibold, relativeTo: .caption2)
     static let iconSmall      = OpsekFontStyle(size: 13, weight: .medium,   relativeTo: .caption)
@@ -66,5 +70,14 @@ public extension View {
     /// Apply an OPSEK type token that scales with the system text-size setting.
     func opsekFont(_ style: OpsekFontStyle) -> some View {
         modifier(OpsekScaledFont(style))
+    }
+
+    /// Card eyebrow treatment: small mono caps with wide tracking. Color is
+    /// left to the call site (usually `textMuted`).
+    func kicker() -> some View {
+        self
+            .opsekFont(.kicker)
+            .textCase(.uppercase)
+            .tracking(1.4)
     }
 }
