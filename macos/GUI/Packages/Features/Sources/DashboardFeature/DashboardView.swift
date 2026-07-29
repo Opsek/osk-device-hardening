@@ -19,11 +19,14 @@ public struct DashboardView: View {
                 VStack(alignment: .leading, spacing: OpsekSpacing.xl) {
                     header
                     boardSection
+                    // Actions sit between the board and the findings so the
+                    // "what do I do about it" affordance never falls below
+                    // the fold behind a long results table.
+                    actionsSection
                     AuditResultsTable(
                         summary: viewModel.summary,
                         isAuditing: viewModel.isAuditing
                     )
-                    actionsSection
                     if viewModel.auditOutput != nil {
                         manualProtectionsCard
                     }
