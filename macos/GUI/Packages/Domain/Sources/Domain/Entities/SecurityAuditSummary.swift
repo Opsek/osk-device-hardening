@@ -20,6 +20,13 @@ public struct SecurityAuditSummary: Sendable, Equatable {
     /// Number of results that contribute to the security score (success + warning + error).
     public var scoredCount: Int { successCount + warningCount + errorCount }
 
+    /// Results that contribute to the score. The raw `results` array also
+    /// carries `.info` narration lines ("Checking FileVault compliance"),
+    /// which visualizations must not render as ticks or rows.
+    public var scoredResults: [SecurityCheckResult] {
+        results.filter { $0.level != .info }
+    }
+
     public var isEmpty: Bool { results.isEmpty }
 
     // MARK: - Per-category breakdown

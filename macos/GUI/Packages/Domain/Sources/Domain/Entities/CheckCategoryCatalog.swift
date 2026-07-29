@@ -69,7 +69,9 @@ public enum CheckCategoryCatalog {
         Rule("administrator password", .security),
         Rule("system-wide settings",   .security),
 
-        // Privacy: assistants, browser, telemetry, suggestions.
+        // Privacy: assistants, browser, telemetry, suggestions, typing
+        // layer. Keyboard input rules follow ModuleCatalog, which groups
+        // secure_keyboard_settings under privacy.
         Rule("siri",                .privacy),
         Rule("dictation",           .privacy),
         Rule("safari",              .privacy),
@@ -82,6 +84,12 @@ public enum CheckCategoryCatalog {
         Rule("location",            .privacy),
         Rule("filename extension",  .privacy),
         Rule("file extension",      .privacy),
+        Rule("capitalization",      .privacy),
+        Rule("spelling",            .privacy),
+        Rule("spell",               .privacy),
+        Rule("smart quotes",        .privacy),
+        Rule("smart dashes",        .privacy),
+        Rule("keyboard",            .privacy),
 
         // System: updates, time, power, kernel, auditing, policy.
         Rule("software update",     .system),

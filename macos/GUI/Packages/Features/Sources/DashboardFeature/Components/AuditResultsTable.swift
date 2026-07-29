@@ -192,7 +192,7 @@ private struct FindingRow: View {
                         .frame(width: 110, alignment: .center)
                 }
                 .padding(.horizontal, OpsekSpacing.lg)
-                .padding(.vertical, OpsekSpacing.md)
+                .padding(.vertical, OpsekSpacing.sm)
                 .background(isHovering ? OpsekColors.surface : Color.clear)
                 .contentShape(Rectangle())
             }

@@ -52,6 +52,13 @@ final class CheckCategoryCatalogTests: XCTestCase {
         XCTAssertEqual(CheckCategoryCatalog.category(for: "Telemetry reporting is disabled"), .privacy)
     }
 
+    /// Typing-layer checks follow ModuleCatalog, which groups
+    /// secure_keyboard_settings under privacy.
+    func testKeyboardChecksArePrivacy() {
+        XCTAssertEqual(CheckCategoryCatalog.category(for: "OPSEK - Automatic capitalization enabled"), .privacy)
+        XCTAssertEqual(CheckCategoryCatalog.category(for: "OPSEK - Automatic spelling correction enabled"), .privacy)
+    }
+
     // MARK: - System
 
     func testSoftwareUpdateIsSystem() {

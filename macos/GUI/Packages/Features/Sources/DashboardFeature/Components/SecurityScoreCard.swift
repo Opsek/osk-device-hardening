@@ -41,7 +41,7 @@ struct SecurityScoreCard: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
 
             VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
-                TickStrip(results: output?.summary.results ?? [])
+                TickStrip(results: output?.summary.scoredResults ?? [])
                 Text(tickCaption)
                     .opsekFont(.monoSmall)
                     .foregroundStyle(OpsekColors.textMuted)

@@ -6,30 +6,33 @@ import DesignSystem
 /// category, each showing passed / total, a per-category tick strip, and a
 /// status chip. Purely informational; drill-down lives in the level chips
 /// and the results table.
+///
+/// Built from explicit stacks rather than LazyVGrid: four fixed cells gain
+/// nothing from laziness, and the eager layout reliably fills the width the
+/// board hands it.
 struct CategoryBentoGrid: View {
     let summary: SecurityAuditSummary?
     let isAuditing: Bool
 
-    private let columns = [
-        GridItem(.flexible(), spacing: OpsekSpacing.md),
-        GridItem(.flexible(), spacing: OpsekSpacing.md)
-    ]
-
     var body: some View {
-        LazyVGrid(columns: columns, spacing: OpsekSpacing.md) {
-            ForEach(orderedGroups, id: \.self) { group in
+        VStack(spacing: OpsekSpacing.md) {
+            row([.system, .security])
+            row([.network, .privacy])
+        }
+    }
+
+    private func row(_ groups: [ModuleGroup]) -> some View {
+        HStack(spacing: OpsekSpacing.md) {
+            ForEach(groups, id: \.self) { group in
                 CategoryCell(
                     group: group,
                     breakdown: breakdown(for: group),
                     results: summary?.results(in: group) ?? [],
+                    hasAudit: !(summary?.isEmpty ?? true),
                     isAuditing: isAuditing
                 )
             }
         }
-    }
-
-    private var orderedGroups: [ModuleGroup] {
-        ModuleGroup.allCases.sorted { $0.ordinal < $1.ordinal }
     }
 
     private func breakdown(for group: ModuleGroup) -> SecurityAuditSummary.CategoryBreakdown? {
@@ -41,6 +44,7 @@ private struct CategoryCell: View {
     let group: ModuleGroup
     let breakdown: SecurityAuditSummary.CategoryBreakdown?
     let results: [SecurityCheckResult]
+    let hasAudit: Bool
     let isAuditing: Bool
 
     var body: some View {
@@ -67,9 +71,9 @@ private struct CategoryCell: View {
                         .opsekFont(.monoSmall)
                         .foregroundStyle(OpsekColors.textMuted)
                 } else {
-                    // Idle placeholder: quiet, no "passed" suffix so the cell
-                    // never claims a result before the first scan.
-                    Text("no results yet")
+                    // Quiet placeholder; never claims a result. Before the
+                    // first scan and for a scanned-but-empty category alike.
+                    Text(hasAudit ? "no scored checks in this scan" : "no results yet")
                         .opsekFont(.monoSmall)
                         .foregroundStyle(OpsekColors.textMuted)
                         .padding(.vertical, OpsekSpacing.xs)
@@ -100,7 +104,9 @@ private struct CategoryCell: View {
 
     private var chipText: String {
         if isAuditing { return "Checking" }
-        guard let breakdown, breakdown.total > 0 else { return "Awaiting scan" }
+        guard let breakdown, breakdown.total > 0 else {
+            return hasAudit ? "No checks" : "Awaiting scan"
+        }
         if breakdown.issues == 0 { return "OK" }
         return breakdown.issues == 1 ? "1 issue" : "\(breakdown.issues) issues"
     }
@@ -113,7 +119,7 @@ private struct CategoryCell: View {
 
     private var accessibilityText: String {
         guard let breakdown, breakdown.total > 0 else {
-            return "\(group.displayName): no results yet"
+            return "\(group.displayName): \(hasAudit ? "no scored checks in this scan" : "no results yet")"
         }
         return "\(group.displayName): \(breakdown.passed) of \(breakdown.total) passed, \(chipText)"
     }
@@ -123,8 +129,6 @@ private struct CategoryCell: View {
 #Preview("Bento") {
     CategoryBentoGrid(
         summary: SecurityAuditSummary(results: [
-            .init(level: .success, message: "Software update on", category: .system),
-            .init(level: .success, message: "Hibernate secure", category: .system),
             .init(level: .success, message: "FileVault enabled", category: .security),
             .init(level: .error, message: "Firewall disabled", category: .network),
             .init(level: .warning, message: "Bluetooth on", category: .network),
