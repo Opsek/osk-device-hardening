@@ -40,8 +40,10 @@ public final class AppDependencyContainer {
         let mdm = DefaultMDMGenerationService(shell: shell)
         let updates = GitHubReleaseUpdateService()
 
-        // Apply the persisted backup root override, if any.
+        // Apply the persisted backup root override, if any; nil falls back
+        // to the service's standard /var/backups root.
         let backupRoot = Self.readBackupRootOverride(from: settings)
+            ?? DefaultBackupService.defaultBackupRoot
         let backup = DefaultBackupService(backupRoot: backupRoot, shell: shell)
 
         self.shellService = shell
