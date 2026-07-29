@@ -200,7 +200,7 @@ public struct DashboardView: View {
                     detailLevel = level
                 }
             )
-            .frame(width: 340)
+            .frame(width: 360)
             .frame(maxHeight: .infinity)
 
             CategoryBentoGrid(

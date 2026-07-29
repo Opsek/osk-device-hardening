@@ -15,7 +15,7 @@ struct OSsSecurityApp: App {
                 // Minimum only. An ideal/max here pins the content size and,
                 // together with .windowResizability below, fights AppKit's
                 // window zoom so double-click on the title bar does nothing.
-                .frame(minWidth: 940, minHeight: 600)
+                .frame(minWidth: 1000, minHeight: 640)
                 .task {
                     await appState.bootstrap()
                     applyAppearance(for: appState.settings.theme)
@@ -29,8 +29,10 @@ struct OSsSecurityApp: App {
         }
         .windowStyle(.titleBar)
         .windowToolbarStyle(.unifiedCompact)
-        // Launches at the calm clinical canvas (1100x720).
-        .defaultSize(width: 1100, height: 720)
+        // Launches at the calm clinical canvas. Sized so the status board
+        // breathes: score card, bento and findings table all readable
+        // without feeling cramped.
+        .defaultSize(width: 1240, height: 820)
         // Free resize and standard double-click-to-zoom. `.automatic` lets AppKit
         // own the window geometry; the content's minWidth/minHeight still pins a
         // sensible floor (useful when the user scales up the system text size).

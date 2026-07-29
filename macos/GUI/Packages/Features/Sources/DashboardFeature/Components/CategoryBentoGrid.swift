@@ -89,7 +89,7 @@ private struct CategoryCell: View {
             StatusBadge(chipText, level: chipLevel, compact: true)
         }
         .padding(OpsekSpacing.lg)
-        .frame(maxWidth: .infinity, minHeight: 128, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 148, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
                 .fill(OpsekColors.surfaceElevated)

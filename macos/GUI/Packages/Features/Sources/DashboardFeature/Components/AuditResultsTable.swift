@@ -63,8 +63,8 @@ struct AuditResultsTable: View {
     private var headerRow: some View {
         HStack(spacing: OpsekSpacing.md) {
             Text("Check").frame(maxWidth: .infinity, alignment: .leading)
-            Text("Category").frame(width: 150, alignment: .leading)
-            Text("Result").frame(width: 110, alignment: .center)
+            Text("Category").frame(width: 160, alignment: .leading)
+            Text("Result").frame(width: 130, alignment: .center)
         }
         .kicker()
         .foregroundStyle(OpsekColors.textMuted)
@@ -180,19 +180,19 @@ private struct FindingRow: View {
             Button(action: onToggle) {
                 HStack(spacing: OpsekSpacing.md) {
                     Text(result.message)
-                        .opsekFont(.labelSmall)
+                        .opsekFont(.labelMedium)
                         .foregroundStyle(OpsekColors.textPrimary)
                         .lineLimit(isExpanded ? nil : 1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(categoryText)
                         .opsekFont(.monoSmall)
                         .foregroundStyle(OpsekColors.textMuted)
-                        .frame(width: 150, alignment: .leading)
+                        .frame(width: 160, alignment: .leading)
                     StatusBadge(severityText, level: severityBadge, compact: true)
-                        .frame(width: 110, alignment: .center)
+                        .frame(width: 130, alignment: .center)
                 }
                 .padding(.horizontal, OpsekSpacing.lg)
-                .padding(.vertical, OpsekSpacing.sm)
+                .padding(.vertical, OpsekSpacing.md - 2)
                 .background(isHovering ? OpsekColors.surface : Color.clear)
                 .contentShape(Rectangle())
             }

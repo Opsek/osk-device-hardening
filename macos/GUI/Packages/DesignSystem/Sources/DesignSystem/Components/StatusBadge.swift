@@ -25,9 +25,9 @@ public struct StatusBadge: View {
     }
 
     public var body: some View {
-        HStack(spacing: compact ? OpsekSpacing.xxs : OpsekSpacing.xs) {
+        HStack(spacing: compact ? OpsekSpacing.xs : OpsekSpacing.xs) {
             Image(systemName: iconName)
-                .font(compact ? .system(size: 8, weight: .semibold) : .caption2)
+                .font(compact ? .system(size: 10, weight: .semibold) : .caption2)
             if compact {
                 Text(text)
                     .opsekFont(.monoSmall)
@@ -40,8 +40,8 @@ public struct StatusBadge: View {
             }
         }
         .foregroundStyle(foreground)
-        .padding(.horizontal, compact ? OpsekSpacing.sm : OpsekSpacing.sm)
-        .padding(.vertical, compact ? 3 : OpsekSpacing.xxs)
+        .padding(.horizontal, compact ? OpsekSpacing.md : OpsekSpacing.sm)
+        .padding(.vertical, compact ? OpsekSpacing.xs + 1 : OpsekSpacing.xxs)
         .background(
             Capsule().fill(background)
         )

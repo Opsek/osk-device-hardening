@@ -41,9 +41,9 @@ public extension OpsekFontStyle {
     static let caption        = OpsekFontStyle(size: 13, weight: .regular,  relativeTo: .caption)
     static let mono           = OpsekFontStyle(size: 13, weight: .regular, design: .monospaced, relativeTo: .caption)
     /// Small mono for machine values: device chips, table meta, tick captions.
-    static let monoSmall      = OpsekFontStyle(size: 11, weight: .regular, design: .monospaced, relativeTo: .caption2)
+    static let monoSmall      = OpsekFontStyle(size: 12, weight: .regular, design: .monospaced, relativeTo: .caption2)
     /// Uppercase card eyebrows ("SECURITY SCORE"). Pair with `.kicker()`.
-    static let kicker         = OpsekFontStyle(size: 11, weight: .semibold, design: .monospaced, relativeTo: .caption2)
+    static let kicker         = OpsekFontStyle(size: 12, weight: .semibold, design: .monospaced, relativeTo: .caption2)
     static let iconXSmall     = OpsekFontStyle(size: 11, weight: .semibold, relativeTo: .caption2)
     static let iconCaption    = OpsekFontStyle(size: 12, weight: .semibold, relativeTo: .caption2)
     static let iconSmall      = OpsekFontStyle(size: 13, weight: .medium,   relativeTo: .caption)
