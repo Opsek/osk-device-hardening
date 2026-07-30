@@ -3,6 +3,11 @@ import Domain
 import DesignSystem
 import SharedFeatureUI
 
+/// Restore points screen, prototype layout: a stats card (last saved,
+/// count, disk usage) with the Create CTA and Purge all, then a timeline
+/// card whose head is the current system state and whose rows are the
+/// saved points, ending with the on-disk location. Restore confirmation
+/// renders as an in-window modal over the blurred page.
 public struct SnapshotsView: View {
     @StateObject private var viewModel: SnapshotsViewModel
     @State private var pendingRestore: Snapshot?
@@ -15,39 +20,17 @@ public struct SnapshotsView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: OpsekSpacing.xl) {
-                header
-                autoSnapshotExplainer
-                if viewModel.snapshots.isEmpty {
-                    emptyState
-                } else {
-                    snapshotList
+            VStack(alignment: .leading, spacing: OpsekSpacing.lg) {
+                statsCard
+
+                if let msg = viewModel.actionMessage ?? viewModel.purgeMessage {
+                    noticeBanner(msg)
                 }
-                if viewModel.isRestoring {
-                    restoreProgressRow
+                if let err = viewModel.loadError ?? viewModel.restoreError {
+                    errorBanner(err)
                 }
-                if let msg = viewModel.purgeMessage {
-                    Text(msg)
-                        .opsekFont(.caption)
-                        .foregroundStyle(OpsekColors.textSecondary)
-                        .padding(OpsekSpacing.sm)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(
-                            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                                .fill(OpsekColors.surface)
-                        )
-                }
-                if let msg = viewModel.actionMessage {
-                    Text(msg)
-                        .opsekFont(.caption)
-                        .foregroundStyle(OpsekColors.textSecondary)
-                        .padding(OpsekSpacing.sm)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(
-                            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                                .fill(OpsekColors.surface)
-                        )
-                }
+
+                timelineCard
             }
             .padding(OpsekSpacing.xl)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -57,12 +40,11 @@ public struct SnapshotsView: View {
         .announcesError(viewModel.restoreError)
         .announcesError(viewModel.loadError)
         .task {
-            // Refresh on every appearance, not only when empty, so a snapshot
-            // created by an Apply on another tab shows up on return and a stale
-            // load error clears once permissions are repaired.
+            // Refresh on every appearance so a snapshot created by an Apply
+            // on another tab shows up on return.
             await viewModel.refresh()
         }
-        .sheet(item: $pendingRestore) { snapshot in
+        .opsekModal(item: $pendingRestore) { snapshot in
             RestoreConfirmationSheet(
                 snapshot: snapshot,
                 onCancel: { pendingRestore = nil },
@@ -72,13 +54,13 @@ public struct SnapshotsView: View {
                 }
             )
         }
-        .sheet(item: $viewModel.restoreResult) { result in
+        .opsekModal(item: $viewModel.restoreResult) { result in
             OperationResultSheet(result: result) {
                 viewModel.dismissRestoreResult()
             }
         }
         .confirmationDialog(
-            "Delete all snapshots?",
+            "Delete all restore points?",
             isPresented: $showingPurgeConfirm,
             titleVisibility: .visible
         ) {
@@ -87,10 +69,10 @@ public struct SnapshotsView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This permanently deletes all \(viewModel.snapshots.count) snapshot\(viewModel.snapshots.count == 1 ? "" : "s") and their rollback scripts. This cannot be undone.")
+            Text("This permanently deletes all \(viewModel.snapshots.count) restore point\(viewModel.snapshots.count == 1 ? "" : "s") and their rollback scripts. This cannot be undone.")
         }
         .confirmationDialog(
-            "Delete this snapshot?",
+            "Delete this restore point?",
             isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
             titleVisibility: .visible,
             presenting: pendingDelete
@@ -101,148 +83,318 @@ public struct SnapshotsView: View {
             }
             Button("Cancel", role: .cancel) { pendingDelete = nil }
         } message: { snap in
-            Text("This permanently deletes the snapshot \(snap.id.lastPathComponent). This cannot be undone.")
+            Text("This permanently deletes \(snap.id.lastPathComponent). This cannot be undone.")
         }
     }
 
-    private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
-                Text("Snapshots")
-                    .opsekFont(.titleLarge)
-                    .foregroundStyle(OpsekColors.textPrimary)
-                Text("\(viewModel.snapshots.count) snapshot\(viewModel.snapshots.count == 1 ? "" : "s") at /var/backups/macos_hardening/")
-                    .opsekFont(.bodyMedium)
-                    .foregroundStyle(OpsekColors.textSecondary)
-            }
-            Spacer()
-            HStack(spacing: OpsekSpacing.sm) {
-                Button {
-                    Task { await viewModel.createSnapshotNow() }
-                } label: {
-                    Label(viewModel.isCreatingSnapshot ? "Creating…" : "Create", systemImage: "plus.circle")
-                        .opsekFont(.labelMedium)
-                        .lineLimit(1)
-                        .fixedSize()
+    // MARK: - Stats card
+
+    private var statsCard: some View {
+        HStack(spacing: 0) {
+            stat(value: lastSavedValue.value, unit: lastSavedValue.unit, label: "Last saved")
+            statDivider
+            stat(value: "\(viewModel.snapshots.count)", unit: nil, label: "Restore points")
+            statDivider
+            stat(value: diskUsage.value, unit: diskUsage.unit, label: "On disk usage")
+
+            Spacer(minLength: OpsekSpacing.lg)
+
+            HStack(spacing: OpsekSpacing.md) {
+                if !viewModel.snapshots.isEmpty {
+                    Button("Purge all") { showingPurgeConfirm = true }
+                        .buttonStyle(.plain)
+                        .opsekFont(.labelSmall)
+                        .foregroundStyle(OpsekColors.danger)
+                        .disabled(viewModel.isPurging || viewModel.isRestoring)
+                        .help("Permanently deletes every restore point and its rollback script.")
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(OpsekColors.textOnAccent)
-                .padding(.horizontal, OpsekSpacing.md)
-                .padding(.vertical, OpsekSpacing.sm)
-                .background(
-                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                        .fill(OpsekColors.accent)
-                )
+                PrimaryButton(
+                    viewModel.isCreatingSnapshot ? "Creating" : "Create a point",
+                    systemImage: "plus"
+                ) {
+                    Task { await viewModel.createSnapshotNow() }
+                }
                 .disabled(viewModel.isCreatingSnapshot || viewModel.isRestoring)
                 .help("Saves a restore point of your current settings without applying any hardening.")
-
-                Button {
-                    showingPurgeConfirm = true
-                } label: {
-                    Label("Purge all", systemImage: "trash")
-                        .opsekFont(.labelMedium)
-                        .lineLimit(1)
-                        .fixedSize()
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(OpsekColors.danger)
-                .padding(.horizontal, OpsekSpacing.md)
-                .padding(.vertical, OpsekSpacing.sm)
-                .background(
-                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                        .fill(OpsekColors.danger.opacity(0.10))
-                )
-                .disabled(viewModel.isPurging || viewModel.snapshots.isEmpty || viewModel.isRestoring)
-                .help("Permanently deletes every snapshot and its rollback script.")
-                .accessibilityHint(Text("Permanently deletes all snapshots. Asks for confirmation first."))
             }
+            .padding(.trailing, OpsekSpacing.lg)
         }
+        .background(
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                .fill(OpsekColors.surfaceElevated)
+                .overlay(
+                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                        .stroke(OpsekColors.border, lineWidth: 1)
+                )
+        )
     }
 
-    /// Explainer banner that sits above the snapshot list. Tells the user how
-    /// snapshots come into existence: automatically before every Apply, or on
-    /// demand via the Create snapshot button.
-    private var autoSnapshotExplainer: some View {
-        HStack(alignment: .top, spacing: OpsekSpacing.md) {
-            Image(systemName: "info.circle.fill")
-                .font(.title3)
-                .foregroundStyle(OpsekColors.accent)
-            VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
-                Text("How snapshots work")
-                    .opsekFont(.labelMedium)
-                    .foregroundStyle(OpsekColors.textPrimary)
-                Text("A snapshot is taken automatically just before every Apply, unless you skip the backup in the modal. You can also use Create snapshot to save a restore point of your current settings without applying anything. Each snapshot includes a one-click rollback script, and you can restore or delete any snapshot from this view at any time.")
-                    .opsekFont(.bodyMedium)
-                    .foregroundStyle(OpsekColors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+    private var statDivider: some View {
+        Rectangle()
+            .fill(OpsekColors.border)
+            .frame(width: 1)
+            .padding(.vertical, OpsekSpacing.lg)
+    }
+
+    private func stat(value: String, unit: String?, label: String) -> some View {
+        VStack(alignment: .leading, spacing: OpsekSpacing.xs) {
+            HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.xs) {
+                Text(value)
+                    .font(.system(size: 30, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(OpsekColors.accent)
+                if let unit {
+                    Text(unit)
+                        .opsekFont(.monoSmall)
+                        .foregroundStyle(OpsekColors.textMuted)
+                }
             }
+            Text(label)
+                .kicker()
+                .foregroundStyle(OpsekColors.textMuted)
+        }
+        .padding(.horizontal, OpsekSpacing.xl)
+        .padding(.vertical, OpsekSpacing.lg)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("\(label): \(value) \(unit ?? "")"))
+    }
+
+    private var lastSavedValue: (value: String, unit: String?) {
+        guard let latest = viewModel.snapshots.map(\.timestamp).max() else {
+            return ("-", nil)
+        }
+        let days = Calendar.current.dateComponents([.day], from: latest, to: Date()).day ?? 0
+        if days == 0 { return ("today", nil) }
+        return ("\(days)", days == 1 ? "day ago" : "days ago")
+    }
+
+    private var diskUsage: (value: String, unit: String?) {
+        let bytes = viewModel.snapshots.map(\.totalSizeBytes).reduce(0, +)
+        guard bytes > 0 else { return ("0", "MB") }
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        let parts = formatter.string(fromByteCount: bytes).split(separator: " ")
+        guard parts.count == 2 else { return (formatter.string(fromByteCount: bytes), nil) }
+        return (String(parts[0]), String(parts[1]))
+    }
+
+    // MARK: - Timeline
+
+    private var timelineCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            currentStateRow
+            ForEach(viewModel.snapshots) { snapshot in
+                TimelineSnapshotRow(
+                    snapshot: snapshot,
+                    isLast: snapshot.id == viewModel.snapshots.last?.id,
+                    isBusy: viewModel.isRestoring,
+                    onRestore: { pendingRestore = snapshot },
+                    onReveal: { NSWorkspace.shared.activateFileViewerSelecting([snapshot.id]) },
+                    onDelete: { pendingDelete = snapshot }
+                )
+            }
+            if viewModel.snapshots.isEmpty {
+                Text("No restore points yet. The next Apply saves one automatically, or use Create a point.")
+                    .opsekFont(.caption)
+                    .foregroundStyle(OpsekColors.textSecondary)
+                    .padding(.leading, 27)
+                    .padding(.bottom, OpsekSpacing.lg)
+            }
+            locationFooter
+        }
+        .padding(.horizontal, OpsekSpacing.xl)
+        .padding(.top, OpsekSpacing.sm)
+        .background(
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                .fill(OpsekColors.surfaceElevated)
+                .overlay(
+                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                        .stroke(OpsekColors.border, lineWidth: 1)
+                )
+        )
+    }
+
+    /// Timeline head: the live system, with a spinner while a restore
+    /// writes settings back.
+    private var currentStateRow: some View {
+        HStack(spacing: OpsekSpacing.lg) {
+            ZStack {
+                Circle()
+                    .stroke(OpsekColors.accent.opacity(0.2), lineWidth: 3)
+                    .frame(width: 19, height: 19)
+                Circle()
+                    .fill(OpsekColors.accent)
+                    .frame(width: 13, height: 13)
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Current system state")
+                    .opsekFont(.labelSmall)
+                    .foregroundStyle(OpsekColors.textPrimary)
+                Text(Date.now, format: .dateTime.month(.abbreviated).day().year().hour().minute())
+                    .opsekFont(.monoSmall)
+                    .foregroundStyle(OpsekColors.textMuted)
+            }
+            Spacer()
+            if viewModel.isRestoring {
+                HStack(spacing: OpsekSpacing.sm) {
+                    ProgressView().controlSize(.small).tint(OpsekColors.accent)
+                    Text("Restoring")
+                        .opsekFont(.monoSmall)
+                        .foregroundStyle(OpsekColors.textSecondary)
+                }
+            }
+        }
+        .padding(.vertical, OpsekSpacing.md)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var locationFooter: some View {
+        HStack(spacing: OpsekSpacing.sm) {
+            Image(systemName: "folder")
+                .opsekFont(.iconCaption)
+                .foregroundStyle(OpsekColors.textMuted)
+                .accessibilityHidden(true)
+            Text("/var/backups/macos_hardening/")
+                .opsekFont(.monoSmall)
+                .foregroundStyle(OpsekColors.textMuted)
+                .textSelection(.enabled)
+        }
+        .padding(.vertical, OpsekSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(Rectangle().fill(OpsekColors.divider).frame(height: 1), alignment: .top)
+    }
+
+    // MARK: - Banners
+
+    private func noticeBanner(_ message: String) -> some View {
+        HStack(spacing: OpsekSpacing.sm) {
+            Image(systemName: "checkmark.circle")
+                .opsekFont(.iconSmall)
+                .foregroundStyle(OpsekColors.success)
+                .accessibilityHidden(true)
+            Text(message)
+                .opsekFont(.caption)
+                .foregroundStyle(OpsekColors.textSecondary)
             Spacer(minLength: 0)
         }
-        .padding(OpsekSpacing.lg)
+        .padding(OpsekSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
-                .fill(OpsekColors.accentWash)
+                .fill(OpsekColors.success.opacity(0.09))
         )
     }
 
-    private var emptyState: some View {
-        VStack(spacing: OpsekSpacing.md) {
-            Image(systemName: "tray")
-                .font(.title)
-                .foregroundStyle(OpsekColors.textMuted)
-            Text("No snapshots yet")
-                .opsekFont(.titleSmall)
-                .foregroundStyle(OpsekColors.textPrimary)
-            Text("Apply a profile from the Dashboard, or pick individual modules from the Modules tab, to create your first snapshot.")
-                .opsekFont(.bodyMedium)
-                .foregroundStyle(OpsekColors.textSecondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 480)
-            if let err = viewModel.loadError {
-                Text(err)
-                    .opsekFont(.caption)
-                    .foregroundStyle(OpsekColors.danger)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(OpsekSpacing.xxl)
-        .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
-                .fill(OpsekColors.surface)
-        )
-    }
-
-    private var snapshotList: some View {
-        VStack(spacing: OpsekSpacing.sm) {
-            ForEach(viewModel.snapshots) { snapshot in
-                SnapshotRow(snapshot: snapshot) {
-                    pendingRestore = snapshot
-                } onDelete: {
-                    pendingDelete = snapshot
-                }
-                .disabled(viewModel.isRestoring)
-            }
-        }
-    }
-
-    /// Calm progress card shown while a rollback runs. The full transcript lands
-    /// in the result popup's "Show technical log" disclosure once the restore
-    /// finishes, not on the page.
-    private var restoreProgressRow: some View {
-        HStack(spacing: OpsekSpacing.md) {
-            ProgressView().controlSize(.small)
-            Text("Restoring snapshot. This can take a moment.")
-                .opsekFont(.bodyMedium)
-                .foregroundStyle(OpsekColors.textSecondary)
+    private func errorBanner(_ message: String) -> some View {
+        HStack(alignment: .top, spacing: OpsekSpacing.sm) {
+            Image(systemName: "exclamationmark.circle")
+                .foregroundStyle(OpsekColors.danger)
+                .accessibilityHidden(true)
+            Text(message)
+                .opsekFont(.caption)
+                .foregroundStyle(OpsekColors.danger)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .padding(OpsekSpacing.lg)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(OpsekSpacing.md)
         .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
-                .fill(OpsekColors.surface)
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
+                .fill(OpsekColors.danger.opacity(0.08))
         )
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text("Restoring snapshot, please wait"))
+    }
+}
+
+/// One saved point on the timeline: node + connector line, date title,
+/// meta line (folder name, file count, size), then Restore / reveal /
+/// delete actions. Non-restorable points carry the amber "No rollback"
+/// chip and a disabled Restore.
+private struct TimelineSnapshotRow: View {
+    let snapshot: Snapshot
+    let isLast: Bool
+    let isBusy: Bool
+    let onRestore: () -> Void
+    let onReveal: () -> Void
+    let onDelete: () -> Void
+
+    var body: some View {
+        HStack(spacing: OpsekSpacing.lg) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(snapshot.timestamp, format: .dateTime.month(.abbreviated).day().year().hour().minute())
+                    .opsekFont(.labelSmall)
+                    .foregroundStyle(OpsekColors.textPrimary)
+                Text(metaLine)
+                    .opsekFont(.monoSmall)
+                    .foregroundStyle(OpsekColors.textMuted)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            .padding(.leading, 27)
+            .overlay(alignment: .leading) { timelineDecoration }
+
+            Spacer()
+
+            HStack(spacing: OpsekSpacing.sm) {
+                if !snapshot.isRestorable {
+                    StatusBadge("No rollback", level: .warning, compact: true)
+                        .help("This point has no rollback script (usually a dry-run). It cannot be restored.")
+                }
+                SecondaryButton("Restore", action: onRestore)
+                    .disabled(!snapshot.isRestorable || isBusy)
+                iconButton("folder", help: "Show in Finder", action: onReveal)
+                iconButton("trash", help: "Delete this restore point", tint: OpsekColors.danger, action: onDelete)
+                    .disabled(isBusy)
+            }
+        }
+        .padding(.vertical, OpsekSpacing.md)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var metaLine: String {
+        var parts = [snapshot.id.lastPathComponent]
+        if snapshot.fileCount > 0 {
+            parts.append("\(snapshot.fileCount) file\(snapshot.fileCount == 1 ? "" : "s")")
+        }
+        if snapshot.totalSizeBytes > 0 {
+            parts.append(ByteCountFormatter.string(fromByteCount: snapshot.totalSizeBytes, countStyle: .file))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private var timelineDecoration: some View {
+        VStack(spacing: 0) {
+            Rectangle()
+                .fill(OpsekColors.border)
+                .frame(width: 1.5)
+            Circle()
+                .fill(OpsekColors.surfaceElevated)
+                .overlay(Circle().strokeBorder(nodeColor, lineWidth: 1.5))
+                .frame(width: 9, height: 9)
+            Rectangle()
+                .fill(isLast ? Color.clear : OpsekColors.border)
+                .frame(width: 1.5)
+        }
+        .padding(.leading, 5)
+        .accessibilityHidden(true)
+    }
+
+    private var nodeColor: Color {
+        snapshot.isRestorable ? OpsekColors.accentMuted : OpsekColors.border
+    }
+
+    private func iconButton(
+        _ systemName: String,
+        help: String,
+        tint: Color = OpsekColors.textMuted,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .opsekFont(.iconSmall)
+                .foregroundStyle(tint)
+                .frame(width: 30, height: 30)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
+        .accessibilityLabel(Text(help))
     }
 }
