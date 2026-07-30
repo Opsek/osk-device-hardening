@@ -3,6 +3,11 @@ import Domain
 import DesignSystem
 import SharedFeatureUI
 
+/// Modules screen, prototype layout: preset selector card up top (with the
+/// live selection counter and Apply/Clear), an ink progress banner while an
+/// apply runs, then one card per category with the module checklists.
+/// Confirmation and completion render as in-window modals over a blurred
+/// page rather than title-bar sheets.
 public struct ModulesView: View {
     @StateObject private var viewModel: ModulesViewModel
 
@@ -12,10 +17,38 @@ public struct ModulesView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: OpsekSpacing.xl) {
-                header
-                presetsBar
-                    .disabled(viewModel.isApplying)
+            VStack(alignment: .leading, spacing: OpsekSpacing.lg) {
+                ProfileSelectorCard(
+                    activePreset: activePreset,
+                    customCount: viewModel.selectionCount,
+                    selectionCount: viewModel.selectionCount,
+                    applyTitle: viewModel.applyButtonTitle,
+                    canApply: viewModel.hasSelection && !viewModel.isApplying,
+                    onPickRecommended: { viewModel.selectRecommendedPreset() },
+                    onPickStrict: { viewModel.selectParanoidPreset() },
+                    onApply: { Task { await viewModel.requestApply() } },
+                    onClear: { viewModel.resetSelection() }
+                )
+                .disabled(viewModel.isApplying)
+
+                if viewModel.isApplying {
+                    ApplyProgressBanner(
+                        title: "Applying selected modules",
+                        label: viewModel.applyProgressLabel,
+                        progress: viewModel.applyProgress
+                    )
+                }
+
+                if !viewModel.isApplying, let err = viewModel.applyError {
+                    applyErrorBanner(err)
+                }
+
+                if !viewModel.isApplying,
+                   let appliedAt = viewModel.appliedAt,
+                   !viewModel.appliedIDs.isEmpty {
+                    appliedBanner(count: viewModel.appliedIDs.count, at: appliedAt)
+                }
+
                 ForEach(sortedGroups, id: \.self) { group in
                     ModuleGroupSection(
                         group: group,
@@ -29,18 +62,6 @@ public struct ModulesView: View {
                 // Don't let the selection change mid-run; the apply already
                 // captured its module list.
                 .disabled(viewModel.isApplying)
-                if viewModel.isApplying {
-                    applyProgressSection
-                }
-                if !viewModel.isApplying, let err = viewModel.applyError {
-                    applyErrorBanner(err)
-                }
-                if !viewModel.isApplying, let path = viewModel.lastSnapshotPath {
-                    snapshotReassurance(path: path)
-                }
-                if !viewModel.isApplying, let appliedAt = viewModel.appliedAt, !viewModel.appliedIDs.isEmpty {
-                    appliedSummary(count: viewModel.appliedIDs.count, at: appliedAt)
-                }
             }
             .padding(OpsekSpacing.xl)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -48,7 +69,7 @@ public struct ModulesView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpsekColors.background)
         .announcesError(viewModel.applyError)
-        .sheet(item: pendingApplyBinding) { pending in
+        .opsekModal(item: pendingApplyBinding) { pending in
             ApplyConfirmationSheet(
                 context: .init(
                     title: "Apply \(pending.count) selected module\(pending.count == 1 ? "" : "s")",
@@ -60,7 +81,7 @@ public struct ModulesView: View {
                 onCancel: viewModel.cancelPendingApply
             )
         }
-        .sheet(item: $viewModel.completionResult) { result in
+        .opsekModal(item: $viewModel.completionResult) { result in
             OperationResultSheet(result: result) {
                 viewModel.dismissCompletion()
             }
@@ -69,154 +90,28 @@ public struct ModulesView: View {
 
     // MARK: - Derived state
 
-    /// Module groups in their fixed display order. Computed once per render
-    /// instead of sorting inline inside the ForEach on every body evaluation.
+    /// Module groups in their fixed display order.
     private var sortedGroups: [ModuleGroup] {
         ModuleGroup.allCases.sorted(by: { $0.ordinal < $1.ordinal })
     }
 
-    // MARK: - Sections
-
-    private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
-                Text("Modules")
-                    .opsekFont(.titleLarge)
-                    .foregroundStyle(OpsekColors.textPrimary)
-                Text("Pick exactly which hardening functions to apply. \(viewModel.selectionCount) selected.")
-                    .opsekFont(.bodyMedium)
-                    .foregroundStyle(OpsekColors.textSecondary)
-            }
-            Spacer()
-            PrimaryButton(viewModel.applyButtonTitle, systemImage: "play.fill") {
-                Task { await viewModel.requestApply() }
-            }
-            .disabled(!viewModel.hasSelection || viewModel.isApplying)
+    /// Which preset row lights up: exact match against the preset unions,
+    /// anything else reads as Custom.
+    private var activePreset: ProfileSelectorCard.Preset {
+        let selection = viewModel.selectedIDs.union(viewModel.appliedIDs)
+        if selection == ModuleCatalog.recommendedSelection.union(viewModel.appliedIDs) {
+            return .recommended
         }
+        if selection == ModuleCatalog.paranoidSelection.union(viewModel.appliedIDs) {
+            return .strict
+        }
+        return .custom
     }
 
-    private var presetsBar: some View {
-        HStack(spacing: OpsekSpacing.md) {
-            presetButton(title: "Recommended", systemImage: "checkmark.shield") {
-                viewModel.selectRecommendedPreset()
-            }
-            presetButton(title: "Paranoid", systemImage: "exclamationmark.shield") {
-                viewModel.selectParanoidPreset()
-            }
-            presetButton(title: "Clear selection", systemImage: "xmark.circle") {
-                viewModel.resetSelection()
-            }
-        }
-    }
+    // MARK: - Banners
 
-    private func presetButton(title: String, systemImage: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: OpsekSpacing.sm) {
-                Image(systemName: systemImage)
-                Text(title)
-                    .opsekFont(.labelMedium)
-            }
-            .foregroundStyle(OpsekColors.textPrimary)
-            .padding(.horizontal, OpsekSpacing.md)
-            .padding(.vertical, OpsekSpacing.sm)
-            .background(
-                RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                    .fill(OpsekColors.surfaceElevated)
-            )
-        }
-        .buttonStyle(.plain)
-    }
-
-    /// Clarifies that picking modules is a plan, not a measurement. The
-    /// Dashboard score reflects real system state and only moves after an
-    /// apply followed by a re-run of the check.
-    private var scoreHint: some View {
-        HStack(alignment: .top, spacing: OpsekSpacing.sm) {
-            Image(systemName: "info.circle")
-                .foregroundStyle(OpsekColors.accent)
-                .padding(.top, 2)
-                .accessibilityHidden(true)
-            Text("Selecting modules plans what to apply. Your security score updates after you Apply, then re-run the check on the Dashboard.")
-                .opsekFont(.caption)
-                .foregroundStyle(OpsekColors.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-        }
-        .padding(OpsekSpacing.md)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                .fill(OpsekColors.accentWash)
-        )
-    }
-
-    /// Confirms a real apply took effect: how many modules ran and when. Shown
-    /// only after a non-dry-run apply (see ModulesViewModel.appliedIDs).
-    private func appliedSummary(count: Int, at date: Date) -> some View {
-        HStack(alignment: .top, spacing: OpsekSpacing.sm) {
-            Image(systemName: "checkmark.circle.fill")
-                .opsekFont(.iconSmall)
-                .foregroundStyle(OpsekColors.success)
-                .accessibilityHidden(true)
-            Text("\(count) module\(count == 1 ? "" : "s") applied at \(date.formatted(date: .omitted, time: .shortened)). Re-run the security check on the Dashboard to see your new score.")
-                .opsekFont(.caption)
-                .foregroundStyle(OpsekColors.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-        }
-        .padding(OpsekSpacing.md)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                .fill(OpsekColors.surfaceElevated)
-        )
-    }
-
-    /// Calm progress card while a custom apply runs. The raw transcript stays
-    /// out of this card: a successful run is confirmed by the completion popup
-    /// (with the full log behind its "Show technical log" disclosure).
-    private var applyProgressSection: some View {
-        VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
-            HStack(spacing: OpsekSpacing.sm) {
-                ProgressView().controlSize(.small)
-                Text("Applying selected modules. This can take up to a minute.")
-                    .opsekFont(.bodyMedium)
-                    .foregroundStyle(OpsekColors.textSecondary)
-                Spacer(minLength: 0)
-            }
-            if let progress = viewModel.applyProgress, progress > 0 {
-                VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
-                    ProgressView(value: progress)
-                        .tint(OpsekColors.accent)
-                    if let label = viewModel.applyProgressLabel {
-                        Text(label)
-                            .opsekFont(.caption)
-                            .foregroundStyle(OpsekColors.textSecondary)
-                            .monospacedDigit()
-                    }
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("Apply progress"))
-                .accessibilityValue(Text("\(Int(progress * 100)) percent"))
-            } else {
-                ProgressView()
-                    .progressViewStyle(.linear)
-                    .tint(OpsekColors.accent)
-            }
-        }
-        .padding(OpsekSpacing.xl)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
-                .fill(OpsekColors.surface)
-        )
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text("Applying selected modules, please wait"))
-    }
-
-    /// Compact, calm banner for an apply that did not complete (most often the
-    /// user cancelled the password prompt). Carries a short, plain message,
-    /// not a raw shell log.
+    /// Compact, calm banner for an apply that did not complete (most often
+    /// the user cancelled the password prompt).
     private func applyErrorBanner(_ message: String) -> some View {
         HStack(alignment: .top, spacing: OpsekSpacing.sm) {
             Image(systemName: "exclamationmark.circle")
@@ -236,25 +131,33 @@ public struct ModulesView: View {
         )
     }
 
-    /// Small reassurance shown after a successful apply so the snapshot
-    /// safety net is always visible: the user can see exactly where the
-    /// pre-change snapshot landed and that they can roll back any time.
-    private func snapshotReassurance(path: String) -> some View {
-        HStack(alignment: .top, spacing: OpsekSpacing.sm) {
-            Image(systemName: "checkmark.shield.fill")
+    /// Post-apply confirmation strip: what ran, when, and where the
+    /// snapshot safety net lives.
+    private func appliedBanner(count: Int, at date: Date) -> some View {
+        HStack(spacing: OpsekSpacing.sm) {
+            Image(systemName: "checkmark.circle")
                 .opsekFont(.iconSmall)
-                .foregroundStyle(OpsekColors.accent)
-            Text("Snapshot taken at \(path)")
+                .foregroundStyle(OpsekColors.success)
+                .accessibilityHidden(true)
+            Text("\(count) module\(count == 1 ? "" : "s") applied at \(date.formatted(date: .omitted, time: .shortened)). Re-run the security check to update your score.")
                 .opsekFont(.caption)
                 .foregroundStyle(OpsekColors.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
+            if let path = viewModel.lastSnapshotPath {
+                Text(path)
+                    .opsekFont(.monoSmall)
+                    .foregroundStyle(OpsekColors.textMuted)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .frame(maxWidth: 300, alignment: .trailing)
+                    .help("Snapshot taken before the apply. Restore anytime from Restore points.")
+            }
         }
         .padding(OpsekSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                .fill(OpsekColors.surfaceElevated)
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
+                .fill(OpsekColors.success.opacity(0.09))
         )
     }
 
@@ -265,6 +168,52 @@ public struct ModulesView: View {
                 if newValue == nil { viewModel.cancelPendingApply() }
             }
         )
+    }
+}
+
+/// Ink banner with a spinner, step label and a thin accent progress line
+/// hugging the bottom edge, straight from the prototype.
+struct ApplyProgressBanner: View {
+    let title: String
+    let label: String?
+    let progress: Double?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: OpsekSpacing.md) {
+                ProgressView()
+                    .controlSize(.small)
+                    .tint(OpsekColors.accent)
+                    .colorScheme(.dark)
+                Text(title)
+                    .opsekFont(.labelMedium)
+                    .foregroundStyle(OpsekColors.textOnChrome)
+                Spacer()
+                if let label {
+                    Text(label)
+                        .opsekFont(.monoSmall)
+                        .foregroundStyle(OpsekColors.textOnChromeSecondary)
+                        .monospacedDigit()
+                }
+            }
+            .padding(.horizontal, OpsekSpacing.lg)
+            .padding(.vertical, OpsekSpacing.lg)
+
+            GeometryReader { proxy in
+                Rectangle()
+                    .fill(OpsekColors.accent)
+                    .frame(width: proxy.size.width * (progress ?? 0))
+                    .animation(.linear(duration: 0.2), value: progress)
+            }
+            .frame(height: 2)
+        }
+        .background(
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                .fill(OpsekColors.chromeTop)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("\(title). \(label ?? "")"))
     }
 }
 

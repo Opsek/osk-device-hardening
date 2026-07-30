@@ -2,6 +2,8 @@ import SwiftUI
 import Domain
 import DesignSystem
 
+/// One category card: kicker header bar with icon and "x / y selected"
+/// counter, then the module rows on the card surface.
 struct ModuleGroupSection: View {
     let group: ModuleGroup
     let modules: [HardeningModule]
@@ -11,9 +13,10 @@ struct ModuleGroupSection: View {
     let selectedCount: Int
 
     var body: some View {
-        VStack(alignment: .leading, spacing: OpsekSpacing.md) {
+        VStack(spacing: 0) {
             header
-            VStack(spacing: 0) {
+            Divider().overlay(OpsekColors.divider)
+            VStack(spacing: 1) {
                 ForEach(modules) { module in
                     ModuleRow(
                         module: module,
@@ -21,30 +24,38 @@ struct ModuleGroupSection: View {
                         isApplied: isApplied(module.id),
                         onToggle: { onToggle(module.id) }
                     )
-                    if module.id != modules.last?.id {
-                        Divider().overlay(OpsekColors.divider)
-                    }
                 }
             }
-            .background(
-                RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
-                    .fill(OpsekColors.surface)
-            )
+            .padding(OpsekSpacing.sm)
         }
+        .background(
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                .fill(OpsekColors.surfaceElevated)
+                .overlay(
+                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                        .stroke(OpsekColors.border, lineWidth: 1)
+                )
+        )
+        .clipShape(RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous))
     }
 
     private var header: some View {
         HStack(spacing: OpsekSpacing.sm) {
             Image(systemName: group.systemImage)
-                .foregroundStyle(OpsekColors.accent)
+                .opsekFont(.iconSmall)
+                .foregroundStyle(OpsekColors.textMuted)
+                .accessibilityHidden(true)
             Text(group.displayName)
-                .opsekFont(.titleSmall)
-                .foregroundStyle(OpsekColors.textPrimary)
+                .kicker()
+                .foregroundStyle(OpsekColors.textMuted)
             Spacer()
             Text("\(selectedCount) / \(modules.count) selected")
-                .opsekFont(.caption)
+                .opsekFont(.monoSmall)
                 .foregroundStyle(OpsekColors.textMuted)
                 .monospacedDigit()
         }
+        .padding(.horizontal, OpsekSpacing.lg)
+        .padding(.vertical, OpsekSpacing.md)
+        .background(OpsekColors.surface)
     }
 }
