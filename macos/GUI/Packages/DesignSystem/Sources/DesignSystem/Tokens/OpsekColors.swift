@@ -149,6 +149,26 @@ public enum OpsekColors {
         dark:  hex(0x5E94D0)
     )
 
+    // MARK: - Chrome (sidebar rail)
+    //
+    // The navigation rail is deliberately dark in BOTH themes, tracing the
+    // opsek.io dark-surface scale. These are fixed values, not auto-themed:
+    // the rail is brand chrome, not content surface. Text on chrome uses
+    // dedicated tokens so no view hard-codes white.
+
+    /// Top of the rail's vertical gradient (elevated dark surface).
+    public static let chromeTop = Color(hex: 0x202728)
+    /// Bottom of the rail's vertical gradient (deep ink).
+    public static let chromeBottom = Color(hex: 0x15191A)
+    /// Primary text/icons on chrome.
+    public static let textOnChrome = Color(hex: 0xFFFFFF)
+    /// Secondary text/icons on chrome (inactive nav items).
+    public static let textOnChromeSecondary = Color(hex: 0xCDCDCD)
+    /// Muted labels on chrome (eyebrow, version footer).
+    public static let textOnChromeMuted = Color(hex: 0xFFFFFF, alpha: 0.38)
+    /// Hairlines and hover fills on chrome.
+    public static let chromeHairline = Color(hex: 0xFFFFFF, alpha: 0.08)
+
     // MARK: - Scrim
     //
     // Dimming layer behind blocking overlays. A brand-tinted near-black, not

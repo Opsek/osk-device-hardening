@@ -164,19 +164,16 @@ public struct DashboardView: View {
                     .foregroundStyle(OpsekColors.textSecondary)
             }
             Spacer()
-            HStack(spacing: OpsekSpacing.md) {
-                if let info = viewModel.deviceInfo {
-                    DeviceChipsRow(info: info)
+            // Device identity moved to the window title bar; the header keeps
+            // only the re-run affordance.
+            if viewModel.auditOutput != nil {
+                PrimaryButton(
+                    "Re-run check",
+                    systemImage: "arrow.clockwise"
+                ) {
+                    Task { await viewModel.refreshAudit() }
                 }
-                if viewModel.auditOutput != nil {
-                    PrimaryButton(
-                        "Re-run check",
-                        systemImage: "arrow.clockwise"
-                    ) {
-                        Task { await viewModel.refreshAudit() }
-                    }
-                    .disabled(viewModel.isAuditing || viewModel.isApplying)
-                }
+                .disabled(viewModel.isAuditing || viewModel.isApplying)
             }
         }
     }

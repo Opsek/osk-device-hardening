@@ -17,14 +17,30 @@ struct RootView: View {
         [(requirement: PermissionRequirement, remediation: PermissionRemediation)] = []
 
     var body: some View {
-        NavigationSplitView {
-            sidebar
-        } detail: {
+        HStack(spacing: 0) {
+            ChromeRail(
+                selection: $selection,
+                version: appState.container.installedVersion,
+                build: appState.container.buildNumber,
+                onOpenSite: { openURL(URL(string: "https://www.opsek.io/")!) }
+            )
+
             VStack(spacing: 0) {
                 permissionBanner
                 content
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(OpsekColors.background)
+        }
+        .toolbar {
+            // Device identity lives in the title bar, like the prototype.
+            ToolbarItem(placement: .primaryAction) {
+                if let info = appState.container.deviceInfoService.deviceInfo() as DeviceInfo? {
+                    Text(deviceLine(info))
+                        .opsekFont(.monoSmall)
+                        .foregroundStyle(OpsekColors.textMuted)
+                }
+            }
         }
         .sheet(isPresented: $showingPermissionSheet) {
             LockedFeatureSheet(
@@ -48,36 +64,6 @@ struct RootView: View {
         }
     }
 
-    // MARK: - Sidebar
-
-    private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SidebarLogoButton {
-                openURL(URL(string: "https://www.opsek.io/")!)
-            }
-            .padding(.horizontal, OpsekSpacing.md)
-            .padding(.top, OpsekSpacing.lg)
-            .padding(.bottom, OpsekSpacing.md)
-
-            List(selection: $selection) {
-                ForEach(SidebarSection.allCases, id: \.self) { section in
-                    Label {
-                        Text(section.localizedTitle)
-                            .font(OpsekTypography.labelMedium)
-                    } icon: {
-                        Image(systemName: section.systemImage)
-                    }
-                    .tag(section)
-                }
-            }
-            .listStyle(.sidebar)
-            .focusable(false)
-        }
-        .tint(OpsekColors.accent)
-        .navigationTitle("")
-        .frame(minWidth: 260)
-    }
-
     // MARK: - Detail content
 
     @ViewBuilder
@@ -97,28 +83,6 @@ struct RootView: View {
                 aboutViewModel: appState.aboutViewModel
             )
         }
-    }
-
-    private var placeholderContent: some View {
-        VStack(spacing: OpsekSpacing.md) {
-            Image(systemName: selection.systemImage)
-                .font(.system(size: 48))
-                .foregroundStyle(OpsekColors.accent.opacity(0.6))
-            Text(selection.localizedTitle)
-                .font(OpsekTypography.titleLarge)
-                .foregroundStyle(OpsekColors.textPrimary)
-            Text(String(localized: L.Root.Placeholder.title))
-                .font(OpsekTypography.titleSmall)
-                .foregroundStyle(OpsekColors.textSecondary)
-            Text(String(localized: L.Root.Placeholder.body))
-                .font(OpsekTypography.bodyMedium)
-                .foregroundStyle(OpsekColors.textMuted)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 480)
-                .padding(.top, OpsekSpacing.sm)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(OpsekSpacing.xxl)
     }
 
     // MARK: - Permission banner
@@ -175,6 +139,14 @@ struct RootView: View {
 
     // MARK: - Helpers
 
+    private func deviceLine(_ info: DeviceInfo) -> String {
+        var parts = [info.osVersion, info.modelName]
+        if let chip = info.chipName {
+            parts.append(chip)
+        }
+        return parts.joined(separator: " · ")
+    }
+
     private func titleKey(for requirement: PermissionRequirement) -> LocalizedStringResource {
         switch requirement {
         case .adminUser: return L.Permissions.adminRequired
@@ -188,41 +160,119 @@ struct RootView: View {
     }
 }
 
-/// Sidebar brand button. Renders the OPSEK lockup at a sidebar-prominent
-/// size and surfaces a subtle hover affordance (rounded fill + tiny
-/// external-link glyph) so users understand it's clickable without the
-/// chrome of a stock button.
-private struct SidebarLogoButton: View {
+// MARK: - Chrome rail
+
+/// The fixed dark navigation rail: brand lockup, "device hardening" eyebrow,
+/// one pill per section (accent fill when active), version footer. Dark in
+/// both themes; every color goes through the chrome tokens.
+private struct ChromeRail: View {
+    @Binding var selection: SidebarSection
+    let version: String
+    let build: String
+    let onOpenSite: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button(action: onOpenSite) {
+                Image("OpsekLogoOnDark")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 92)
+                    .accessibilityLabel(Text("OPSEK"))
+                    .accessibilityHint(Text("Open opsek.io"))
+            }
+            .buttonStyle(.plain)
+            .padding(.leading, OpsekSpacing.sm)
+            .help("Visit opsek.io")
+
+            Text("Device hardening")
+                .kicker()
+                .foregroundStyle(OpsekColors.textOnChromeMuted)
+                .padding(.top, OpsekSpacing.xs)
+                .padding(.leading, OpsekSpacing.sm)
+                .padding(.bottom, OpsekSpacing.lg)
+
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(SidebarSection.allCases, id: \.self) { section in
+                    RailButton(
+                        title: section.localizedTitle,
+                        systemImage: section.systemImage,
+                        isActive: selection == section
+                    ) {
+                        selection = section
+                    }
+                }
+            }
+
+            Spacer(minLength: 0)
+
+            VStack(alignment: .leading, spacing: 0) {
+                Rectangle()
+                    .fill(OpsekColors.chromeHairline)
+                    .frame(height: 1)
+                Text("v\(version) (\(build))")
+                    .opsekFont(.monoSmall)
+                    .foregroundStyle(OpsekColors.textOnChromeMuted)
+                    .padding(.top, OpsekSpacing.md)
+                    .padding(.leading, OpsekSpacing.sm)
+            }
+        }
+        .padding(.horizontal, OpsekSpacing.md)
+        .padding(.top, OpsekSpacing.xl)
+        .padding(.bottom, OpsekSpacing.lg)
+        .frame(width: 208)
+        .frame(maxHeight: .infinity)
+        .background(
+            LinearGradient(
+                colors: [OpsekColors.chromeTop, OpsekColors.chromeBottom],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        )
+    }
+}
+
+private struct RailButton: View {
+    let title: String
+    let systemImage: String
+    let isActive: Bool
     let action: () -> Void
+
     @State private var isHovering = false
 
     var body: some View {
         Button(action: action) {
-            HStack(alignment: .center, spacing: OpsekSpacing.xs) {
-                OpsekLogo(
-                    height: 96,
-                    accessibilityHint: "Open opsek.io"
-                )
-                Image(systemName: "arrow.up.right")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(OpsekColors.textMuted)
-                    .opacity(isHovering ? 1 : 0)
-                    .offset(y: -28)
+            HStack(spacing: OpsekSpacing.sm) {
+                Image(systemName: systemImage)
+                    .opsekFont(.iconMedium)
+                    .frame(width: 20)
+                Text(title)
+                    .opsekFont(.labelSmall)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, OpsekSpacing.sm)
-            .padding(.vertical, OpsekSpacing.xs)
-            .contentShape(Rectangle())
+            .foregroundStyle(foreground)
+            .padding(.horizontal, OpsekSpacing.md)
+            .frame(height: 36)
             .background(
                 RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
-                    .fill(OpsekColors.surface)
-                    .opacity(isHovering ? 1 : 0)
+                    .fill(background)
             )
-            .animation(.easeOut(duration: 0.15), value: isHovering)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
-        .help("Visit opsek.io")
+        .animation(.easeOut(duration: 0.15), value: isHovering)
+        .accessibilityAddTraits(isActive ? [.isSelected] : [])
+    }
+
+    private var foreground: Color {
+        isActive ? OpsekColors.textOnAccent : OpsekColors.textOnChromeSecondary
+    }
+
+    private var background: Color {
+        if isActive { return OpsekColors.accent }
+        if isHovering { return OpsekColors.chromeHairline }
+        return .clear
     }
 }
 
