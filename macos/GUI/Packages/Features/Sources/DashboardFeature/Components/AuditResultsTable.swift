@@ -23,7 +23,12 @@ struct AuditResultsTable: View {
 
             if let summary, !summary.isEmpty {
                 if findings.isEmpty {
-                    allClearState
+                    // Mid-scan an all-successes prefix is not a verdict yet.
+                    if isAuditing {
+                        pendingState(message: "Checks are running.")
+                    } else {
+                        allClearState
+                    }
                 } else {
                     rows
                 }

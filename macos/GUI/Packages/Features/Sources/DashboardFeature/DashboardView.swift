@@ -24,7 +24,7 @@ public struct DashboardView: View {
                     // the fold behind a long results table.
                     actionsSection
                     AuditResultsTable(
-                        summary: viewModel.summary,
+                        summary: boardSummary,
                         isAuditing: viewModel.isAuditing
                     )
                     if viewModel.auditOutput != nil {
@@ -193,6 +193,9 @@ public struct DashboardView: View {
                 isApplying: viewModel.isApplying,
                 auditError: viewModel.auditError,
                 lastAuditedAt: viewModel.lastAuditedAt,
+                liveResults: viewModel.liveResults,
+                currentCheckMessage: viewModel.currentCheckMessage,
+                expectedCheckCount: viewModel.expectedCheckCount,
                 onRunAudit: {
                     Task { await viewModel.refreshAudit() }
                 },
@@ -204,11 +207,17 @@ public struct DashboardView: View {
             .frame(maxHeight: .infinity)
 
             CategoryBentoGrid(
-                summary: viewModel.summary,
+                summary: boardSummary,
                 isAuditing: viewModel.isAuditing
             )
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// During a scan the board renders the partial live summary so cells and
+    /// findings fill in as rows arrive; otherwise the last full audit.
+    private var boardSummary: SecurityAuditSummary? {
+        viewModel.isAuditing ? viewModel.liveSummary : viewModel.summary
     }
 
     /// The hardening actions stay visible at all times so users see what

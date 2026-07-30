@@ -48,8 +48,9 @@ public enum ChecksOutputParser {
         return output
     }
 
-    /// Returns nil if `line` does not match the expected shape.
-    static func parseLine(_ line: String) -> SecurityCheckResult? {
+    /// Returns nil if `line` does not match the expected shape. Public so the
+    /// streaming audit can parse rows incrementally as the script prints them.
+    public static func parseLine(_ line: String) -> SecurityCheckResult? {
         var remainder = Substring(line).drop(while: { $0.isWhitespace })
         guard !remainder.isEmpty else { return nil }
 

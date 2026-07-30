@@ -68,6 +68,107 @@ public final class DefaultSecurityAuditService: SecurityAuditing {
         return summary
     }
 
+    /// Streaming audit with live rows.
+    ///
+    /// The elevation wrapper (`osascript do shell script`) buffers the
+    /// command's stdout and only returns it when the command exits, so
+    /// streaming the osascript process directly would deliver everything in
+    /// one final burst. To get genuinely live output the elevated command
+    /// redirects into a user-owned temp file, which this method tails while
+    /// the process runs. On completion the whole file is re-parsed into the
+    /// authoritative summary (same parse as `runAudit`), so live rows can
+    /// never disagree with the final state.
+    public func auditStream() -> AsyncThrowingStream<AuditStreamEvent, Error> {
+        guard let mainScript = scriptLocator.locateMainScript() else {
+            return AsyncThrowingStream { continuation in
+                continuation.finish(throwing: SecurityAuditError.scriptUnavailable)
+            }
+        }
+
+        let logFile = FileManager.default.temporaryDirectory
+            .appendingPathComponent("opsek-audit-\(UUID().uuidString).log")
+        let innerCommand = OsascriptEscaper.joinShellCommand(
+            executable: mainScript,
+            arguments: ["--checks-only", "--yes", "--dry-run"]
+        ) + " > " + OsascriptEscaper.posixQuote(logFile.path) + " 2>&1"
+
+        let invocation = ScriptInvocation(
+            executable: URL(fileURLWithPath: "/bin/sh"),
+            arguments: ["-c", innerCommand],
+            workingDirectory: mainScript.deletingLastPathComponent(),
+            elevated: true
+        )
+        let shell = shell
+        let logger = logger
+
+        return AsyncThrowingStream { continuation in
+            let task = Task {
+                logger.info("Streaming security audit via \(mainScript.path) --checks-only (tail \(logFile.lastPathComponent))")
+                defer { try? FileManager.default.removeItem(at: logFile) }
+
+                let tail = LogFileTailer(url: logFile)
+
+                // Child 1 runs the elevated process to completion and returns
+                // its outcome (`.some(nil)` = clean exit, `.some(error)` =
+                // failed); tick children return nil so the loop drains the
+                // tail file every 120 ms until the process child lands.
+                var scriptError: Error?
+                await withTaskGroup(of: Error??.self) { group in
+                    group.addTask {
+                        do {
+                            for try await _ in shell.stream(invocation) {}
+                            return .some(nil)
+                        } catch {
+                            return .some(error)
+                        }
+                    }
+                    group.addTask {
+                        try? await Task.sleep(nanoseconds: 120_000_000)
+                        return nil
+                    }
+
+                    while let outcome = await group.next() {
+                        for row in tail.drainNewRows() {
+                            continuation.yield(.row(row))
+                        }
+                        if let completion = outcome {
+                            scriptError = completion
+                            group.cancelAll()
+                            break
+                        }
+                        group.addTask {
+                            try? await Task.sleep(nanoseconds: 120_000_000)
+                            return nil
+                        }
+                    }
+                }
+
+                if let scriptError {
+                    if case ShellExecutionError.userCancelledAuthorization = scriptError {
+                        continuation.finish(throwing: SecurityAuditError.cancelled)
+                    } else {
+                        continuation.finish(throwing: scriptError)
+                    }
+                    return
+                }
+
+                let transcript = (try? String(contentsOf: logFile, encoding: .utf8)) ?? ""
+                let summary = self.parseSummary(from: transcript)
+                if summary.isEmpty {
+                    let cleaned = ANSIStripper.strip(transcript).trimmingCharacters(in: .whitespacesAndNewlines)
+                    continuation.finish(throwing: SecurityAuditError.scriptFailed(
+                        exitCode: -1,
+                        stderr: cleaned.isEmpty ? "no output" : cleaned
+                    ))
+                    return
+                }
+                continuation.yield(.finished(summary))
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
     /// Parses raw `main.sh` output into a summary. When the output contains the
     /// `OPSEK_CHECKS_BEGIN`/`OPSEK_CHECKS_END` markers (an Apply run with
     /// `--checks` interleaves apply-log lines with the check rows), only the text

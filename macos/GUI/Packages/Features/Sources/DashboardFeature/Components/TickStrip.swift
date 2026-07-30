@@ -13,10 +13,14 @@ struct TickStrip: View {
     var height: CGFloat = 6
     /// Placeholder bar count when no audit has run yet.
     var placeholderCount: Int = 20
+    /// When set (live scan), bars for checks that have not arrived yet render
+    /// as pending placeholders so the strip fills left to right as results
+    /// land. Ignored when fewer than `results.count`.
+    var expectedCount: Int?
 
     var body: some View {
         HStack(spacing: 3) {
-            if results.isEmpty {
+            if results.isEmpty && expectedCount == nil {
                 ForEach(0..<placeholderCount, id: \.self) { _ in
                     bar(OpsekColors.border)
                 }
@@ -24,8 +28,14 @@ struct TickStrip: View {
                 ForEach(results) { result in
                     bar(color(for: result.level))
                 }
+                if let expectedCount, expectedCount > results.count {
+                    ForEach(0..<(expectedCount - results.count), id: \.self) { _ in
+                        bar(OpsekColors.border)
+                    }
+                }
             }
         }
+        .animation(.easeOut(duration: 0.2), value: results.count)
         .accessibilityHidden(true) // Counts are announced by the labels next to the strip.
     }
 

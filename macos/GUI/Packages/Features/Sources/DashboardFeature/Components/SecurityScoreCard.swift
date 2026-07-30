@@ -16,6 +16,13 @@ struct SecurityScoreCard: View {
     let isApplying: Bool
     let auditError: String?
     let lastAuditedAt: Date?
+    /// Rows received so far by the in-flight scan (empty when idle/done).
+    let liveResults: [SecurityCheckResult]
+    /// Script narration for the check currently running.
+    let currentCheckMessage: String?
+    /// Estimated scored-check total for the running scan (drives the percent
+    /// label and the pending tick bars).
+    let expectedCheckCount: Int
     let onRunAudit: () -> Void
     let onSelectLevel: (SecurityCheckLevel) -> Void
 
@@ -41,10 +48,17 @@ struct SecurityScoreCard: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
 
             VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
-                TickStrip(results: output?.summary.scoredResults ?? [])
+                if isAuditing {
+                    TickStrip(results: liveResults, expectedCount: max(expectedCheckCount, liveResults.count))
+                } else {
+                    TickStrip(results: output?.summary.scoredResults ?? [])
+                }
                 Text(tickCaption)
                     .opsekFont(.monoSmall)
                     .foregroundStyle(OpsekColors.textMuted)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .animation(.easeOut(duration: 0.2), value: liveResults.count)
             }
         }
         .padding(OpsekSpacing.xl)
@@ -91,23 +105,43 @@ struct SecurityScoreCard: View {
         .padding(.vertical, OpsekSpacing.lg)
     }
 
+    /// Live scan: the percent counts up as rows land, with the script's
+    /// narration line underneath, mirroring the prototype's animation.
     private var auditingState: some View {
-        VStack(alignment: .leading, spacing: OpsekSpacing.md) {
-            HStack(spacing: OpsekSpacing.md) {
-                ProgressView()
-                    .controlSize(.regular)
-                    .tint(OpsekColors.accent)
-                Text("Running checks")
-                    .opsekFont(.titleSmall)
-                    .foregroundStyle(OpsekColors.textPrimary)
+        VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
+            HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.sm) {
+                Text("\(livePercent)")
+                    .font(.system(size: 56, weight: .bold, design: .default))
+                    .monospacedDigit()
+                    .foregroundStyle(OpsekColors.accent)
+                    .contentTransition(.numericText())
+                    .animation(.easeOut(duration: 0.25), value: livePercent)
+                Text("%")
+                    .opsekFont(.mono)
+                    .foregroundStyle(OpsekColors.textMuted)
+                Spacer()
+                Circle()
+                    .fill(OpsekColors.accent)
+                    .frame(width: 8, height: 8)
+                    .modifier(PulseEffect())
             }
-            Text("Firewall, SSH, permissions, updates and more. Read-only. Nothing is being changed.")
+            Text(currentCheckMessage ?? "Starting checks")
+                .opsekFont(.mono)
+                .foregroundStyle(OpsekColors.textPrimary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Text("Read-only. Nothing is being changed.")
                 .opsekFont(.caption)
-                .foregroundStyle(OpsekColors.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(OpsekColors.textMuted)
         }
         .padding(.vertical, OpsekSpacing.lg)
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("Running checks, \(livePercent) percent"))
+    }
+
+    private var livePercent: Int {
+        let expected = max(expectedCheckCount, liveResults.count, 1)
+        return min(Int((Double(liveResults.count) / Double(expected)) * 100), 99)
     }
 
     private func doneState(_ output: RunSecurityAuditUseCase.Output) -> some View {
@@ -181,6 +215,10 @@ struct SecurityScoreCard: View {
     // MARK: - Copy
 
     private var tickCaption: String {
+        if isAuditing {
+            let expected = max(expectedCheckCount, liveResults.count)
+            return String(format: "%02d / %d checks", liveResults.count, expected)
+        }
         guard let summary = output?.summary, !summary.isEmpty else {
             // The CTA row already carries the duration; repeating it here
             // read as noise.
@@ -208,6 +246,24 @@ struct SecurityScoreCard: View {
     }
 }
 
+/// Gentle repeating pulse for the live-scan indicator dot. Honors the
+/// system reduce-motion preference by staying static.
+private struct PulseEffect: ViewModifier {
+    @State private var pulsing = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(pulsing ? 1 : 0.4)
+            .scaleEffect(pulsing ? 1.2 : 1)
+            .animation(
+                reduceMotion ? nil : .easeInOut(duration: 0.9).repeatForever(autoreverses: true),
+                value: pulsing
+            )
+            .onAppear { pulsing = true }
+    }
+}
+
 #if canImport(PreviewsMacros)
 #Preview("Idle") {
     SecurityScoreCard(
@@ -216,10 +272,34 @@ struct SecurityScoreCard: View {
         isApplying: false,
         auditError: nil,
         lastAuditedAt: nil,
+        liveResults: [],
+        currentCheckMessage: nil,
+        expectedCheckCount: 20,
         onRunAudit: {},
         onSelectLevel: { _ in }
     )
     .frame(width: 360, height: 300)
+    .padding()
+    .background(OpsekColors.background)
+}
+
+#Preview("Scanning") {
+    SecurityScoreCard(
+        output: nil,
+        isAuditing: true,
+        isApplying: false,
+        auditError: nil,
+        lastAuditedAt: nil,
+        liveResults: [
+            .init(level: .success, message: "FileVault is enabled", category: .security),
+            .init(level: .error, message: "Firewall disabled", category: .network)
+        ],
+        currentCheckMessage: "Checking Gatekeeper compliance",
+        expectedCheckCount: 20,
+        onRunAudit: {},
+        onSelectLevel: { _ in }
+    )
+    .frame(width: 360, height: 320)
     .padding()
     .background(OpsekColors.background)
 }
@@ -238,6 +318,9 @@ struct SecurityScoreCard: View {
         isApplying: false,
         auditError: nil,
         lastAuditedAt: .now,
+        liveResults: [],
+        currentCheckMessage: nil,
+        expectedCheckCount: 20,
         onRunAudit: {},
         onSelectLevel: { _ in }
     )

@@ -19,6 +19,27 @@ public final class DashboardViewModel: ObservableObject {
     @Published public private(set) var isAuditing: Bool = false
     @Published public private(set) var auditError: String?
 
+    // MARK: Live scan state (streaming audit)
+
+    /// Scored rows received so far in the in-flight scan, in arrival order.
+    @Published public private(set) var liveResults: [SecurityCheckResult] = []
+    /// Latest narration line from the script ("Checking FileVault compliance").
+    @Published public private(set) var currentCheckMessage: String?
+
+    /// Best guess at the total scored checks of the running scan: last scan's
+    /// count when known, else the script's typical count. Display-only (drives
+    /// the percent label and pending tick bars), never stored.
+    public var expectedCheckCount: Int {
+        let last = auditOutput?.summary.scoredCount ?? 0
+        return last > 0 ? last : 20
+    }
+
+    /// Partial summary assembled from the live rows so the bento and table
+    /// can update while the scan runs.
+    public var liveSummary: SecurityAuditSummary {
+        SecurityAuditSummary(results: liveResults)
+    }
+
     @Published public private(set) var isApplying: Bool = false
     @Published public private(set) var applyLog: [LogLine] = []
     @Published public private(set) var applyError: String?
@@ -127,13 +148,34 @@ public final class DashboardViewModel: ObservableObject {
 
     // MARK: - Audit
 
+    /// Runs the audit through the streaming path so the board animates as
+    /// rows arrive. Scored rows feed the live ticks and category counts;
+    /// info narration feeds the "currently checking" caption. The final
+    /// summary always comes from the authoritative full-transcript parse.
     public func refreshAudit() async {
         isAuditing = true
         auditError = nil
-        defer { isAuditing = false }
+        liveResults = []
+        currentCheckMessage = nil
+        defer {
+            isAuditing = false
+            liveResults = []
+            currentCheckMessage = nil
+        }
         do {
-            let output = try await runAudit()
-            auditOutput = output
+            for try await event in runAudit.stream() {
+                switch event {
+                case .row(let result):
+                    if result.level == .info {
+                        currentCheckMessage = result.message
+                    } else {
+                        liveResults.append(result)
+                        currentCheckMessage = result.message
+                    }
+                case .finished(let output):
+                    auditOutput = output
+                }
+            }
         } catch {
             auditError = error.localizedDescription
         }

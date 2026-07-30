@@ -27,6 +27,38 @@ public struct RunSecurityAuditUseCase: Sendable {
         return Output(summary: summary, score: score)
     }
 
+    /// One live event from a streaming audit run, scored variant of
+    /// `AuditStreamEvent`: `finished` carries the computed Output.
+    public enum StreamEvent: Sendable, Equatable {
+        case row(SecurityCheckResult)
+        case finished(Output)
+    }
+
+    /// Streaming run: forwards each parsed row live, then `finished` with
+    /// the scored output. Backs the dashboard scan animation.
+    public func stream() -> AsyncThrowingStream<StreamEvent, Error> {
+        let auditor = auditor
+        let computeScore = computeScore
+        return AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    for try await event in auditor.auditStream() {
+                        switch event {
+                        case .row(let result):
+                            continuation.yield(.row(result))
+                        case .finished(let summary):
+                            continuation.yield(.finished(Output(summary: summary, score: computeScore(summary))))
+                        }
+                    }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
     /// Builds an Output from an already-captured `main.sh` output (e.g. an Apply
     /// run with `--checks`), without spawning a shell. Used to refresh the score
     /// after Apply without a second elevated call.

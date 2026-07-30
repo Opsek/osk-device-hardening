@@ -71,9 +71,9 @@ private struct CategoryCell: View {
                         .opsekFont(.monoSmall)
                         .foregroundStyle(OpsekColors.textMuted)
                 } else {
-                    // Quiet placeholder; never claims a result. Before the
-                    // first scan and for a scanned-but-empty category alike.
-                    Text(hasAudit ? "no scored checks in this scan" : "no results yet")
+                    // Quiet placeholder; never claims a result. Mid-scan the
+                    // cell waits, after a scan it reports the true absence.
+                    Text(placeholderText)
                         .opsekFont(.monoSmall)
                         .foregroundStyle(OpsekColors.textMuted)
                         .padding(.vertical, OpsekSpacing.xs)
@@ -100,6 +100,11 @@ private struct CategoryCell: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(accessibilityText))
+    }
+
+    private var placeholderText: String {
+        if isAuditing { return "waiting for results" }
+        return hasAudit ? "no scored checks in this scan" : "no results yet"
     }
 
     private var chipText: String {

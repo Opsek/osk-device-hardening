@@ -1,5 +1,14 @@
 import Foundation
 
+/// One live event from a streaming audit run. `row` fires for every parsed
+/// line as the script emits it (including `.info` narration, which the UI
+/// uses as the "currently checking" caption); `finished` carries the
+/// authoritative full-transcript summary.
+public enum AuditStreamEvent: Sendable, Equatable {
+    case row(SecurityCheckResult)
+    case finished(SecurityAuditSummary)
+}
+
 /// Runs `main.sh --checks` against the system and returns the parsed summary.
 /// Implementations live in the Data layer and orchestrate shell + parser.
 public protocol SecurityAuditing: Sendable {
@@ -8,11 +17,35 @@ public protocol SecurityAuditing: Sendable {
     /// what `main.sh --checks` exposes; the implementation decides.
     func runAudit() async throws -> SecurityAuditSummary
 
+    /// Streaming variant: emits each parsed check row as the script prints
+    /// it, then `finished` with the authoritative summary. Backs the live
+    /// scan animation on the dashboard. The default implementation wraps
+    /// `runAudit()` and emits only `finished`, so fakes and legacy
+    /// implementations keep working without live rows.
+    func auditStream() -> AsyncThrowingStream<AuditStreamEvent, Error>
+
     /// Parses an already-captured `main.sh` output (e.g. the combined apply +
     /// checks output produced by an Apply run with `--checks`) into a summary,
     /// without spawning a shell. Lets the GUI refresh the score from the Apply
     /// run instead of a second elevated audit.
     func parseSummary(from rawOutput: String) -> SecurityAuditSummary
+}
+
+public extension SecurityAuditing {
+    func auditStream() -> AsyncThrowingStream<AuditStreamEvent, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    let summary = try await runAudit()
+                    continuation.yield(.finished(summary))
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
 }
 
 public enum SecurityAuditError: Error, Sendable, LocalizedError {
