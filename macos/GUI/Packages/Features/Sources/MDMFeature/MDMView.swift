@@ -3,6 +3,10 @@ import AppKit
 import Domain
 import DesignSystem
 
+/// MDM screen, prototype layout: profile selector card with the payload
+/// counter and Generate, the "ready to install" result card, the payload
+/// grid documenting what the selected profile enforces, and the editorial
+/// three-step explainer.
 public struct MDMView: View {
     @StateObject private var viewModel: MDMViewModel
 
@@ -12,31 +16,18 @@ public struct MDMView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: OpsekSpacing.xl) {
-                header
-                profileCard
+            VStack(alignment: .leading, spacing: OpsekSpacing.lg) {
+                selectorCard
+
                 if let result = viewModel.lastResult {
                     resultCard(result: result)
                 }
                 if let error = viewModel.error {
-                    HStack(alignment: .top, spacing: OpsekSpacing.sm) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(OpsekColors.danger)
-                            .accessibilityHidden(true)
-                        Text(error)
-                            .opsekFont(.caption)
-                            .foregroundStyle(OpsekColors.textPrimary)
-                    }
-                    .padding(OpsekSpacing.md)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(
-                        RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                            .fill(OpsekColors.danger.opacity(0.08))
-                    )
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel(Text("Error: \(error)"))
+                    errorBanner(error)
                 }
-                whyMDMCard
+
+                payloadsCard
+                explainerCard
             }
             .padding(OpsekSpacing.xl)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -45,159 +36,349 @@ public struct MDMView: View {
         .background(OpsekColors.background)
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
-            Text("MDM profile generator")
-                .opsekFont(.titleLarge)
-                .foregroundStyle(OpsekColors.textPrimary)
-            Text("Build a .mobileconfig you can install through System Settings > Device Management. Apple keeps these policies in sync across macOS upgrades.")
-                .opsekFont(.bodyMedium)
-                .foregroundStyle(OpsekColors.textSecondary)
-        }
-    }
+    // MARK: - Selector
 
-    private var profileCard: some View {
-        VStack(alignment: .leading, spacing: OpsekSpacing.md) {
-            Text("Pick a profile flavor")
-                .opsekFont(.titleSmall)
-                .foregroundStyle(OpsekColors.textPrimary)
-            VStack(spacing: OpsekSpacing.sm) {
-                ForEach(MDMProfile.allCases, id: \.self) { profile in
-                    profileRow(profile)
-                }
+    private var selectorCard: some View {
+        HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                profileRow(.recommended, meta: "\(MDMPayloadCatalog.count(for: .recommended)) payloads")
+                Rectangle().fill(OpsekColors.divider).frame(height: 1)
+                    .padding(.horizontal, OpsekSpacing.xl)
+                profileRow(.paranoid, meta: "\(MDMPayloadCatalog.count(for: .paranoid)) payloads")
             }
-            HStack {
-                Spacer()
-                PrimaryButton("Generate .mobileconfig", systemImage: "doc.badge.plus") {
+            .padding(.vertical, OpsekSpacing.sm)
+            .frame(maxWidth: .infinity)
+
+            Rectangle().fill(OpsekColors.border).frame(width: 1)
+
+            VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
+                VStack(alignment: .leading, spacing: OpsekSpacing.xs) {
+                    HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.xs) {
+                        Text("\(MDMPayloadCatalog.count(for: viewModel.selectedProfile))")
+                            .font(.system(size: 30, weight: .bold))
+                            .monospacedDigit()
+                            .foregroundStyle(OpsekColors.accent)
+                            .contentTransition(.numericText())
+                            .animation(.easeOut(duration: 0.2), value: viewModel.selectedProfile)
+                        Text("/ \(MDMPayloadCatalog.all.count)")
+                            .opsekFont(.monoSmall)
+                            .foregroundStyle(OpsekColors.textMuted)
+                    }
+                    Text("Payloads selected")
+                        .kicker()
+                        .foregroundStyle(OpsekColors.textMuted)
+                }
+                PrimaryButton(viewModel.isGenerating ? "Generating" : "Generate") {
                     Task { await viewModel.generate() }
                 }
                 .disabled(viewModel.isGenerating)
+                .padding(.top, OpsekSpacing.xxs)
             }
-            if viewModel.isGenerating {
-                HStack(spacing: OpsekSpacing.sm) {
-                    ProgressView().controlSize(.small)
-                    Text("Generating…")
-                        .opsekFont(.caption)
-                        .foregroundStyle(OpsekColors.textSecondary)
-                }
-            }
+            .padding(.horizontal, OpsekSpacing.xl)
+            .padding(.vertical, OpsekSpacing.lg)
+            .frame(width: 230, alignment: .leading)
+            .frame(maxHeight: .infinity)
+            .background(OpsekColors.surface)
         }
-        .padding(OpsekSpacing.xl)
         .background(
             RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
-                .fill(OpsekColors.surface)
+                .fill(OpsekColors.surfaceElevated)
+                .overlay(
+                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                        .stroke(OpsekColors.border, lineWidth: 1)
+                )
         )
+        .clipShape(RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous))
     }
 
-    private func profileRow(_ profile: MDMProfile) -> some View {
-        let isSelected = viewModel.selectedProfile == profile
+    private func profileRow(_ profile: MDMProfile, meta: String) -> some View {
+        let isActive = viewModel.selectedProfile == profile
         return Button {
             viewModel.selectedProfile = profile
         } label: {
-            HStack(alignment: .top, spacing: OpsekSpacing.md) {
-                Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
-                    .foregroundStyle(isSelected ? OpsekColors.accent : OpsekColors.textMuted)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
-                    Text(profile.displayName)
-                        .opsekFont(.labelMedium)
-                        .foregroundStyle(OpsekColors.textPrimary)
-                    Text(profile.summary)
-                        .opsekFont(.caption)
-                        .foregroundStyle(OpsekColors.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: OpsekSpacing.md) {
+                ZStack {
+                    Circle().strokeBorder(
+                        isActive ? OpsekColors.accent : OpsekColors.border,
+                        lineWidth: 1.5
+                    )
+                    if isActive {
+                        Circle().fill(OpsekColors.accent).frame(width: 8, height: 8)
+                    }
                 }
+                .frame(width: 16, height: 16)
+                .accessibilityHidden(true)
+                Text(profile == .paranoid ? "Strict" : profile.displayName)
+                    .opsekFont(.labelMedium)
+                    .foregroundStyle(OpsekColors.textPrimary)
                 Spacer()
+                Text(meta)
+                    .opsekFont(.monoSmall)
+                    .foregroundStyle(OpsekColors.textMuted)
             }
-            .padding(OpsekSpacing.md)
-            .background(
-                RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                    .fill(isSelected ? OpsekColors.accent.opacity(0.06) : OpsekColors.surfaceElevated)
-            )
+            .padding(.horizontal, OpsekSpacing.xl)
+            .padding(.vertical, OpsekSpacing.md)
+            .background(isActive ? OpsekColors.accentWash : Color.clear)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(profile.displayName))
-        .accessibilityValue(Text(isSelected ? "Selected" : "Not selected"))
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(isActive ? [.isSelected] : [])
     }
+
+    // MARK: - Result
 
     private func resultCard(result: MDMGenerationResult) -> some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.md) {
             HStack(spacing: OpsekSpacing.sm) {
-                Image(systemName: "checkmark.seal.fill")
+                Image(systemName: "checkmark.shield")
+                    .opsekFont(.iconMedium)
                     .foregroundStyle(OpsekColors.success)
-                Text("Profile ready")
-                    .opsekFont(.titleSmall)
+                    .accessibilityHidden(true)
+                Text("Profile ready to install")
+                    .opsekFont(.labelMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
                 Spacer()
-                Text(formattedDate(result.generatedAt))
-                    .opsekFont(.caption)
+                Text(result.generatedAt.formatted(date: .abbreviated, time: .shortened))
+                    .opsekFont(.monoSmall)
                     .foregroundStyle(OpsekColors.textMuted)
             }
+
             Text(result.mobileconfigURL.path)
-                .opsekFont(.mono)
+                .opsekFont(.monoSmall)
                 .foregroundStyle(OpsekColors.textPrimary)
-                .padding(OpsekSpacing.sm)
+                .textSelection(.enabled)
+                .padding(OpsekSpacing.md)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(
-                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                        .fill(OpsekColors.background)
+                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
+                        .fill(OpsekColors.surface)
                 )
-                .textSelection(.enabled)
 
-            HStack(spacing: OpsekSpacing.md) {
-                PrimaryButton("Open in System Settings", systemImage: "arrow.up.right.square") {
+            HStack(spacing: OpsekSpacing.sm) {
+                PrimaryButton("Open in System Settings") {
                     NSWorkspace.shared.open(result.mobileconfigURL)
                 }
-                PrimaryButton("Show in Finder", systemImage: "folder") {
+                SecondaryButton("Show in Finder") {
                     NSWorkspace.shared.activateFileViewerSelecting([result.mobileconfigURL])
                 }
+                Spacer()
+                Text("Install in System Settings, General, Device Management")
+                    .opsekFont(.monoSmall)
+                    .foregroundStyle(OpsekColors.textMuted)
             }
-
-            Text("Opening the file launches System Settings > General > Device Management where you can review and install the profile. Apple will prompt for your account password.")
-                .opsekFont(.caption)
-                .foregroundStyle(OpsekColors.textSecondary)
         }
-        .padding(OpsekSpacing.xl)
+        .padding(OpsekSpacing.lg)
         .background(
             RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
-                .fill(OpsekColors.surface)
+                .fill(OpsekColors.surfaceElevated)
+                .overlay(
+                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                        .stroke(OpsekColors.border, lineWidth: 1)
+                )
         )
     }
 
-    private var whyMDMCard: some View {
-        VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
-            Text("Why MDM?")
-                .opsekFont(.titleSmall)
-                .foregroundStyle(OpsekColors.textPrimary)
-            bullet("Apple maintains these policies across OS upgrades; the shell hardening path can drift.")
-            bullet("Removing the profile reverses all enforced settings in one click.")
-            bullet("Installation never asks for sudo. Only the standard System Settings password.")
-            bullet("Not every control fits an MDM payload. Use the Modules tab for what MDM can't express.")
-        }
-        .padding(OpsekSpacing.xl)
-        .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
-                .fill(OpsekColors.surface)
-        )
-    }
-
-    private func bullet(_ text: String) -> some View {
+    private func errorBanner(_ message: String) -> some View {
         HStack(alignment: .top, spacing: OpsekSpacing.sm) {
-            Text("•")
+            Image(systemName: "exclamationmark.circle")
+                .foregroundStyle(OpsekColors.danger)
+                .accessibilityHidden(true)
+            Text(message)
+                .opsekFont(.caption)
+                .foregroundStyle(OpsekColors.danger)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(OpsekSpacing.md)
+        .background(
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
+                .fill(OpsekColors.danger.opacity(0.08))
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("Error: \(message)"))
+    }
+
+    // MARK: - Payloads
+
+    private var payloadsCard: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("What this profile enforces")
+                    .kicker()
+                    .foregroundStyle(OpsekColors.textMuted)
+                Spacer()
+                Text("com.opsek.\(viewModel.selectedProfile == .paranoid ? "strict" : "recommended").mobileconfig")
+                    .opsekFont(.monoSmall)
+                    .foregroundStyle(OpsekColors.textMuted)
+            }
+            .padding(.horizontal, OpsekSpacing.lg)
+            .padding(.vertical, OpsekSpacing.md)
+            .background(OpsekColors.surface)
+
+            Divider().overlay(OpsekColors.divider)
+
+            let columns = [
+                GridItem(.flexible(), spacing: OpsekSpacing.xl),
+                GridItem(.flexible(), spacing: OpsekSpacing.xl)
+            ]
+            LazyVGrid(columns: columns, alignment: .leading, spacing: OpsekSpacing.xs) {
+                ForEach(MDMPayloadCatalog.all) { payload in
+                    payloadRow(payload)
+                }
+            }
+            .padding(OpsekSpacing.lg)
+        }
+        .background(
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                .fill(OpsekColors.surfaceElevated)
+                .overlay(
+                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                        .stroke(OpsekColors.border, lineWidth: 1)
+                )
+        )
+        .clipShape(RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous))
+    }
+
+    private func payloadRow(_ payload: MDMPayloadCatalog.Payload) -> some View {
+        let included = payload.isIncluded(in: viewModel.selectedProfile)
+        return HStack(spacing: OpsekSpacing.md) {
+            ZStack {
+                Circle().fill(included ? OpsekColors.accent : Color.clear)
+                Circle().strokeBorder(included ? OpsekColors.accent : OpsekColors.border, lineWidth: 1.5)
+                if included {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(OpsekColors.textOnAccent)
+                }
+            }
+            .frame(width: 17, height: 17)
+            .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: OpsekSpacing.sm) {
+                    Text(payload.name)
+                        .opsekFont(.labelSmall)
+                        .foregroundStyle(included ? OpsekColors.textPrimary : OpsekColors.textSecondary)
+                    if payload.strictOnly {
+                        Text("Strict")
+                            .opsekFont(.monoSmall)
+                            .textCase(.uppercase)
+                            .tracking(0.8)
+                            .foregroundStyle(OpsekColors.warning)
+                            .padding(.horizontal, OpsekSpacing.sm)
+                            .padding(.vertical, 1)
+                            .background(Capsule().fill(OpsekColors.warning.opacity(0.12)))
+                    }
+                }
+                Text(payload.payloadType)
+                    .opsekFont(.monoSmall)
+                    .foregroundStyle(OpsekColors.textMuted)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, OpsekSpacing.sm)
+        .padding(.vertical, OpsekSpacing.xs)
+        .background(
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
+                .fill(included ? OpsekColors.accentWash : Color.clear)
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("\(payload.name), \(included ? "included" : "not included")\(payload.strictOnly ? ", strict profile only" : "")"))
+    }
+
+    // MARK: - Explainer
+
+    private var explainerCard: some View {
+        HStack(alignment: .top, spacing: 0) {
+            explainerColumn(
+                number: "01",
+                title: "Your Mac does the work",
+                copy: "MDM is Apple's built-in way to manage security settings. Your Mac keeps them on, even after updates."
+            )
+            explainerDivider
+            explainerColumn(
+                number: "02",
+                title: "One file turns it on",
+                copy: "OPSEK makes one file with the settings listed above. It stays on your Mac. Install it to turn them on. Remove it to turn them all off."
+            )
+            explainerDivider
+            explainerColumn(
+                number: "03",
+                title: "Modules covers the rest",
+                copy: "This file cannot reach every setting. Install it first. Then use the Modules tab to protect the rest."
+            )
+        }
+        .background(
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                .fill(OpsekColors.surfaceElevated)
+                .overlay(
+                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                        .stroke(OpsekColors.border, lineWidth: 1)
+                )
+        )
+    }
+
+    private var explainerDivider: some View {
+        Rectangle()
+            .fill(OpsekColors.border)
+            .frame(width: 1)
+            .padding(.vertical, OpsekSpacing.lg)
+    }
+
+    private func explainerColumn(number: String, title: String, copy: String) -> some View {
+        VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
+            Text(number)
+                .font(.system(size: 22, weight: .bold))
                 .foregroundStyle(OpsekColors.accent)
-            Text(text)
-                .opsekFont(.bodyMedium)
+            Text(title)
+                .opsekFont(.labelSmall)
+                .foregroundStyle(OpsekColors.textPrimary)
+            Text(copy)
+                .opsekFont(.caption)
                 .foregroundStyle(OpsekColors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(OpsekSpacing.xl)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Display catalog of the payloads the generated profiles carry, with the
+/// Apple payload type each one rides on. Mirrors modules/mdm/policies.sh;
+/// purely informational so the screen can document the profile contents
+/// without parsing the plist.
+enum MDMPayloadCatalog {
+    struct Payload: Identifiable {
+        let name: String
+        let payloadType: String
+        let strictOnly: Bool
+        var id: String { name }
+
+        func isIncluded(in profile: MDMProfile) -> Bool {
+            profile == .paranoid || !strictOnly
+        }
     }
 
-    private func formattedDate(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .short
-        return formatter.string(from: date)
+    static let all: [Payload] = [
+        .init(name: "Password policy", payloadType: "com.apple.mobiledevice.passwordpolicy", strictOnly: false),
+        .init(name: "Screen lock", payloadType: "com.apple.screensaver", strictOnly: false),
+        .init(name: "FileVault lock-in", payloadType: "com.apple.MCX", strictOnly: false),
+        .init(name: "Firewall + stealth mode", payloadType: "com.apple.security.firewall", strictOnly: false),
+        .init(name: "Gatekeeper, strict", payloadType: "com.apple.systempolicy.control", strictOnly: false),
+        .init(name: "Automatic security updates", payloadType: "com.apple.SoftwareUpdate", strictOnly: false),
+        .init(name: "Guest + auto-login off", payloadType: "com.apple.loginwindow", strictOnly: false),
+        .init(name: "Remote Login (SSH) off", payloadType: "com.apple.sshd", strictOnly: false),
+        .init(name: "DNS over HTTPS", payloadType: "com.apple.dnsSettings.managed", strictOnly: true),
+        .init(name: "AirDrop, Siri + Handoff off", payloadType: "com.apple.applicationaccess", strictOnly: true),
+        .init(name: "Diagnostics + Spotlight telemetry off", payloadType: "com.apple.applicationaccess", strictOnly: true),
+        .init(name: "Bluetooth modification lock", payloadType: "com.apple.applicationaccess", strictOnly: true),
+        .init(name: "Screen sharing + remote events off", payloadType: "com.apple.applicationaccess", strictOnly: true),
+        .init(name: "Safari hardening", payloadType: "com.apple.Safari", strictOnly: true)
+    ]
+
+    static func count(for profile: MDMProfile) -> Int {
+        all.filter { $0.isIncluded(in: profile) }.count
     }
 }
