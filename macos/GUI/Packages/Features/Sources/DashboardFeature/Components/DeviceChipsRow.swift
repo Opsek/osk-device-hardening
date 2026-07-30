@@ -21,11 +21,11 @@ struct DeviceChipsRow: View {
 
     private func chip(_ text: String) -> some View {
         Text(text)
-            .opsekFont(.monoSmall)
+            .opsekFont(.monoMedium)
             .foregroundStyle(OpsekColors.textSecondary)
             .lineLimit(1)
-            .padding(.horizontal, OpsekSpacing.md)
-            .padding(.vertical, OpsekSpacing.xs)
+            .padding(.horizontal, OpsekSpacing.lg)
+            .padding(.vertical, OpsekSpacing.sm)
             .background(
                 Capsule().fill(OpsekColors.surface)
                     .overlay(Capsule().stroke(OpsekColors.border, lineWidth: 1))
