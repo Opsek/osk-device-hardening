@@ -17,20 +17,26 @@ struct RootView: View {
         [(requirement: PermissionRequirement, remediation: PermissionRemediation)] = []
 
     var body: some View {
-        HStack(spacing: 0) {
-            ChromeRail(
-                selection: $selection,
-                version: appState.container.installedVersion,
-                build: appState.container.buildNumber,
-                onOpenSite: { openURL(URL(string: "https://www.opsek.io/")!) }
-            )
+        // The window size drives a live zoom factor: at the 1240x820 design
+        // size everything renders at the handoff's sizes, and the whole
+        // interface grows proportionally on larger windows.
+        GeometryReader { geo in
+            HStack(spacing: 0) {
+                ChromeRail(
+                    selection: $selection,
+                    version: appState.container.installedVersion,
+                    build: appState.container.buildNumber,
+                    onOpenSite: { openURL(URL(string: "https://www.opsek.io/")!) }
+                )
 
-            VStack(spacing: 0) {
-                permissionBanner
-                content
+                VStack(spacing: 0) {
+                    permissionBanner
+                    content
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(OpsekColors.background)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(OpsekColors.background)
+            .environment(\.opsekUIScale, OpsekUIScale.scale(for: geo.size))
         }
         .sheet(isPresented: $showingPermissionSheet) {
             LockedFeatureSheet(
@@ -159,6 +165,8 @@ private struct ChromeRail: View {
     let build: String
     let onOpenSite: () -> Void
 
+    @Environment(\.opsekUIScale) private var uiScale
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: onOpenSite) {
@@ -208,7 +216,7 @@ private struct ChromeRail: View {
         .padding(.horizontal, OpsekSpacing.md)
         .padding(.top, OpsekSpacing.xl)
         .padding(.bottom, OpsekSpacing.lg)
-        .frame(width: 208)
+        .frame(width: 208 * uiScale)
         .frame(maxHeight: .infinity)
         .background(
             LinearGradient(

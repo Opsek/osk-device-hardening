@@ -18,6 +18,7 @@ struct ProfileSelectorCard: View {
     let onPickStrict: () -> Void
     let onApply: () -> Void
     let onClear: () -> Void
+    @Environment(\.opsekUIScale) private var uiScale
 
     private var recommendedCount: Int { ModuleCatalog.recommendedSelection.count }
     private var strictCount: Int { ModuleCatalog.paranoidSelection.count }
@@ -121,7 +122,7 @@ struct ProfileSelectorCard: View {
         VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
             VStack(alignment: .leading, spacing: OpsekSpacing.xs) {
                 Text("\(selectionCount)")
-                    .font(.system(size: 30, weight: .bold))
+                    .opsekNumeral(30)
                     .monospacedDigit()
                     .foregroundStyle(OpsekColors.accent)
                     .contentTransition(.numericText())
@@ -144,7 +145,7 @@ struct ProfileSelectorCard: View {
         }
         .padding(.horizontal, OpsekSpacing.xl)
         .padding(.vertical, OpsekSpacing.lg)
-        .frame(width: 230, alignment: .leading)
+        .frame(width: 230 * uiScale, alignment: .leading)
         .frame(maxHeight: .infinity)
         .background(OpsekColors.surface)
     }

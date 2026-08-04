@@ -9,6 +9,7 @@ import DesignSystem
 /// editorial three-step explainer.
 public struct MDMView: View {
     @StateObject private var viewModel: MDMViewModel
+    @Environment(\.opsekUIScale) private var uiScale
 
     /// en_US result timestamp, e.g. "Jul 29, 2026 at 10:07 PM".
     private static let generatedAtFormatter: DateFormatter = {
@@ -156,7 +157,7 @@ public struct MDMView: View {
             VStack(alignment: .leading, spacing: OpsekSpacing.xs) {
                 HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.xs) {
                     Text("\(viewModel.selectedPayloadIDs.count)")
-                        .font(.system(size: 30, weight: .bold))
+                        .opsekNumeral(30)
                         .monospacedDigit()
                         .foregroundStyle(OpsekColors.accent)
                         .contentTransition(.numericText())
@@ -184,7 +185,7 @@ public struct MDMView: View {
         }
         .padding(.horizontal, OpsekSpacing.xl)
         .padding(.vertical, OpsekSpacing.lg)
-        .frame(width: 230, alignment: .leading)
+        .frame(width: 230 * uiScale, alignment: .leading)
         .frame(maxHeight: .infinity)
         .background(OpsekColors.surface)
     }
@@ -355,7 +356,7 @@ public struct MDMView: View {
     private func explainerColumn(number: String, title: String, copy: String) -> some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
             Text(number)
-                .font(.system(size: 22, weight: .bold))
+                .opsekNumeral(22)
                 .foregroundStyle(OpsekColors.accent)
             Text(title)
                 .opsekFont(.labelSmall)

@@ -61,6 +61,7 @@ public struct OperationResultSheet: View {
     public let onPrimaryAction: (() -> Void)?
 
     @State private var showLog = false
+    @Environment(\.opsekUIScale) private var uiScale
 
     public init(
         result: OperationResult,
@@ -78,7 +79,7 @@ public struct OperationResultSheet: View {
         VStack(alignment: .leading, spacing: OpsekSpacing.lg) {
             HStack(spacing: OpsekSpacing.sm) {
                 Image(systemName: symbol)
-                    .font(.system(size: 20, weight: .semibold))
+                    .opsekNumeral(20, weight: .semibold)
                     .foregroundStyle(tint)
                     .accessibilityHidden(true)
                 Text(result.title)
@@ -124,7 +125,7 @@ public struct OperationResultSheet: View {
             }
         }
         .padding(OpsekSpacing.xl)
-        .frame(minWidth: 520, maxWidth: 620)
+        .frame(minWidth: 520 * uiScale, maxWidth: 620 * uiScale)
         .background(OpsekColors.surface)
     }
 

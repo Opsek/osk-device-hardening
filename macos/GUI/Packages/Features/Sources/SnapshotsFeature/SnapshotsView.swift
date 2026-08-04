@@ -140,7 +140,7 @@ public struct SnapshotsView: View {
         VStack(alignment: .leading, spacing: OpsekSpacing.xs) {
             HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.xs) {
                 Text(value)
-                    .font(.system(size: 30, weight: .bold))
+                    .opsekNumeral(30)
                     .monospacedDigit()
                     .foregroundStyle(OpsekColors.accent)
                 if let unit {

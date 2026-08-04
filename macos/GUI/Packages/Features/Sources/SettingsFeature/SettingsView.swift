@@ -13,6 +13,7 @@ public struct SettingsView: View {
     @StateObject private var aboutViewModel: AboutSettingsViewModel
 
     private let hasAbout: Bool
+    @Environment(\.opsekUIScale) private var uiScale
 
     public init(viewModel: SettingsViewModel, aboutViewModel: AboutSettingsViewModel? = nil) {
         _viewModel = StateObject(wrappedValue: viewModel)
@@ -118,7 +119,7 @@ public struct SettingsView: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
-                .frame(width: 170)
+                .frame(width: 170 * uiScale)
             }
             rowDivider
             settingRow("Theme") {
@@ -129,7 +130,7 @@ public struct SettingsView: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
-                .frame(width: 170)
+                .frame(width: 170 * uiScale)
             }
             rowDivider
             settingRow(String(localized: L.Settings.General.showInMenuBar)) {

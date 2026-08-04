@@ -105,7 +105,7 @@ struct SecurityScoreCard: View {
         VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
             HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.sm) {
                 Text("\(livePercent)")
-                    .font(.system(size: 54, weight: .bold, design: .default))
+                    .opsekNumeral(54)
                     .monospacedDigit()
                     .foregroundStyle(OpsekColors.accent)
                     .contentTransition(.numericText())
@@ -139,7 +139,7 @@ struct SecurityScoreCard: View {
         VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
             HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.sm) {
                 Text(scoreText(output.score))
-                    .font(.system(size: 54, weight: .bold, design: .default))
+                    .opsekNumeral(54)
                     .monospacedDigit()
                     .foregroundStyle(OpsekColors.accent)
                 Text("/ 100")

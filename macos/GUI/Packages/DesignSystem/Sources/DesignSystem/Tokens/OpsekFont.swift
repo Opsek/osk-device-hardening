@@ -56,6 +56,7 @@ public extension OpsekFontStyle {
 }
 
 private struct OpsekScaledFont: ViewModifier {
+    @Environment(\.opsekUIScale) private var uiScale
     @ScaledMetric private var scaledSize: CGFloat
     private let weight: Font.Weight
     private let design: Font.Design
@@ -67,7 +68,9 @@ private struct OpsekScaledFont: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        content.font(.system(size: scaledSize, weight: weight, design: design))
+        // Two multipliers compose: the user's text-size preference
+        // (ScaledMetric) and the live window zoom (opsekUIScale).
+        content.font(.system(size: scaledSize * uiScale, weight: weight, design: design))
     }
 }
 

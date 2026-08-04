@@ -19,6 +19,7 @@ public struct DashboardView: View {
         _viewModel = StateObject(wrappedValue: viewModel)
         self.onFixFindings = onFixFindings
     }
+    @Environment(\.opsekUIScale) private var uiScale
 
     public var body: some View {
         ScrollView {
@@ -63,7 +64,7 @@ public struct DashboardView: View {
                     Task { await viewModel.refreshAudit() }
                 }
             )
-            .frame(width: 360)
+            .frame(width: 360 * uiScale)
             .frame(maxHeight: .infinity)
 
             CategoryBentoGrid(

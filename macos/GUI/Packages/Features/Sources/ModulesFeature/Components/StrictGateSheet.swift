@@ -10,6 +10,7 @@ struct StrictGateSheet: View {
     let onConfirm: () -> Void
 
     @State private var phrase = ""
+    @Environment(\.opsekUIScale) private var uiScale
 
     private var isUnlocked: Bool {
         phrase.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() == "STRICT"
@@ -73,7 +74,7 @@ struct StrictGateSheet: View {
             }
         }
         .padding(OpsekSpacing.xl)
-        .frame(minWidth: 500, maxWidth: 540)
+        .frame(minWidth: 500 * uiScale, maxWidth: 540 * uiScale)
         .background(OpsekColors.surface)
     }
 }

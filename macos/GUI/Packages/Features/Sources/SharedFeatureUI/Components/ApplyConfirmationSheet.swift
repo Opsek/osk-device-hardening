@@ -47,6 +47,7 @@ public struct ApplyConfirmationSheet: View {
     @State private var stepTwo: Bool
     @State private var behavior: BackupBehavior
     @State private var dontAskAgain = false
+    @Environment(\.opsekUIScale) private var uiScale
 
     public init(
         context: Context,
@@ -115,7 +116,7 @@ public struct ApplyConfirmationSheet: View {
             }
         }
         .padding(OpsekSpacing.xl)
-        .frame(minWidth: 520, maxWidth: 560)
+        .frame(minWidth: 520 * uiScale, maxWidth: 560 * uiScale)
         .background(OpsekColors.surface)
         .animation(.easeOut(duration: 0.18), value: stepTwo)
     }

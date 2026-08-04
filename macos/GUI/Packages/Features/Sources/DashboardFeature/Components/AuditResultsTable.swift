@@ -19,6 +19,7 @@ struct AuditResultsTable: View {
     let onFixFindings: () -> Void
 
     @State private var expandedRowID: UUID?
+    @Environment(\.opsekUIScale) private var uiScale
 
     /// How many trailing rows the live feed keeps on screen.
     private static let liveFeedLength = 7
@@ -63,10 +64,10 @@ struct AuditResultsTable: View {
 
     private var headerRow: some View {
         HStack(spacing: OpsekSpacing.md) {
-            Text("Check").frame(width: 218, alignment: .leading)
+            Text("Check").frame(width: 218 * uiScale, alignment: .leading)
             Text("Location").frame(maxWidth: .infinity, alignment: .leading)
-            Text("Category").frame(width: 150, alignment: .leading)
-            Text("Importance").frame(width: 96, alignment: .center)
+            Text("Category").frame(width: 150 * uiScale, alignment: .leading)
+            Text("Importance").frame(width: 96 * uiScale, alignment: .center)
         }
         .kicker()
         .foregroundStyle(OpsekColors.textMuted)
@@ -187,6 +188,7 @@ private struct CheckRow: View {
     let onToggle: () -> Void
 
     @State private var isHovering = false
+    @Environment(\.opsekUIScale) private var uiScale
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -196,7 +198,7 @@ private struct CheckRow: View {
                         .opsekFont(.labelMedium)
                         .foregroundStyle(OpsekColors.textPrimary)
                         .lineLimit(isExpanded ? nil : 1)
-                        .frame(width: 218, alignment: .leading)
+                        .frame(width: 218 * uiScale, alignment: .leading)
                     Text(locationText)
                         .opsekFont(.monoSmall)
                         .foregroundStyle(OpsekColors.textMuted)
@@ -208,9 +210,9 @@ private struct CheckRow: View {
                         .foregroundStyle(OpsekColors.textMuted)
                         .textCase(.uppercase)
                         .lineLimit(1)
-                        .frame(width: 150, alignment: .leading)
+                        .frame(width: 150 * uiScale, alignment: .leading)
                     StatusBadge(chipText, level: chipLevel, compact: true)
-                        .frame(width: 96, alignment: .center)
+                        .frame(width: 96 * uiScale, alignment: .center)
                 }
                 .padding(.horizontal, OpsekSpacing.lg)
                 .padding(.vertical, OpsekSpacing.md - 2)

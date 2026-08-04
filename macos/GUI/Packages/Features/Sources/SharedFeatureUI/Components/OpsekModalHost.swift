@@ -38,6 +38,7 @@ private struct OpsekModalModifier<Modal: View>: ViewModifier {
     @ViewBuilder let modal: () -> Modal
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.opsekUIScale) private var uiScale
 
     func body(content: Content) -> some View {
         ZStack {
@@ -52,7 +53,7 @@ private struct OpsekModalModifier<Modal: View>: ViewModifier {
                     .transition(.opacity)
 
                 modal()
-                    .frame(maxWidth: 560)
+                    .frame(maxWidth: 560 * uiScale)
                     .background(
                         RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
                             .fill(OpsekColors.surfaceElevated)
