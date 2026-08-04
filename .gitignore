@@ -8,6 +8,9 @@ CLAUDE.md
 # Superpowers planning/spec artifacts (auto-generated working docs)
 docs/superpowers/
 
+# Design handoff prototypes (local reference material, not shipped)
+proto/
+
 # Xcode / SPM (macOS GUI)
 macos/GUI/**/xcuserdata/
 macos/GUI/**/*.xcuserstate
