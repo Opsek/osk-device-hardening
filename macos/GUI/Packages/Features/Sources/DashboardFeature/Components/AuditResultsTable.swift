@@ -28,19 +28,7 @@ struct AuditResultsTable: View {
         VStack(alignment: .leading, spacing: 0) {
             headerRow
             Divider().overlay(OpsekColors.divider)
-
-            if isAuditing {
-                if liveResults.isEmpty {
-                    pendingState(message: "Checks are running.")
-                } else {
-                    liveRows
-                }
-            } else if let summary, !summary.isEmpty {
-                doneRows(summary)
-            } else {
-                pendingState(message: "Results appear after the scan.")
-            }
-
+            bodyViewport
             Divider().overlay(OpsekColors.divider)
             footerRow
         }
@@ -73,6 +61,33 @@ struct AuditResultsTable: View {
         .foregroundStyle(OpsekColors.textMuted)
         .padding(.horizontal, OpsekSpacing.lg)
         .padding(.vertical, OpsekSpacing.md)
+    }
+
+    /// Fixed-height results area, like the prototype's 245px viewport: the
+    /// card never grows or shrinks. Idle shows the dashed placeholder, the
+    /// scan feeds the newest rows, and the finished list scrolls inside.
+    private var bodyViewport: some View {
+        Group {
+            if isAuditing {
+                if liveResults.isEmpty {
+                    // The prototype leaves the viewport blank while the
+                    // first rows are still on their way.
+                    Color.clear
+                } else {
+                    liveRows
+                        .frame(maxHeight: .infinity, alignment: .top)
+                }
+            } else if let summary, !summary.isEmpty {
+                ScrollView(.vertical) {
+                    doneRows(summary)
+                }
+            } else {
+                pendingState(message: "Results appear after the scan.")
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 245 * uiScale)
+        .clipped()
     }
 
     /// Rolling feed while the scan runs: the newest rows, binary PASS / FAIL.
@@ -122,7 +137,8 @@ struct AuditResultsTable: View {
                 .padding(.top, OpsekSpacing.xs)
         }
         .padding(OpsekSpacing.lg)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // Vertically centered inside the fixed viewport, like the prototype.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 
     private func dashedLine(widthFraction: CGFloat) -> some View {
@@ -211,8 +227,7 @@ private struct CheckRow: View {
                         .textCase(.uppercase)
                         .lineLimit(1)
                         .frame(width: 150 * uiScale, alignment: .leading)
-                    StatusBadge(chipText, level: chipLevel, compact: true)
-                        .frame(width: 96 * uiScale, alignment: .center)
+                    importancePill
                 }
                 .padding(.horizontal, OpsekSpacing.lg)
                 .padding(.vertical, OpsekSpacing.md - 2)
@@ -265,6 +280,46 @@ private struct CheckRow: View {
         .padding(.bottom, OpsekSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(OpsekColors.surface)
+    }
+
+    /// The Importance column pill spans the full 96pt column, like the
+    /// prototype: every badge has the same width regardless of its text.
+    private var importancePill: some View {
+        Text(chipText)
+            .opsekFont(.monoSmall)
+            .textCase(.uppercase)
+            .tracking(0.8)
+            .lineLimit(1)
+            .padding(.vertical, OpsekSpacing.xxs + 1)
+            .frame(width: 96 * uiScale)
+            .background(Capsule().fill(pillBackground))
+            .foregroundStyle(pillForeground)
+    }
+
+    /// LOW severity is the calm blue info tint in the prototype, so it
+    /// gets its own branch instead of the neutral grey.
+    private var isLowSeverity: Bool {
+        useSeverity && result.level != .success && result.criticality == .cosmetic
+    }
+
+    private var pillForeground: Color {
+        if isLowSeverity { return OpsekColors.info }
+        switch chipLevel {
+        case .success: return OpsekColors.success
+        case .warning: return OpsekColors.warning
+        case .danger: return OpsekColors.danger
+        case .neutral: return OpsekColors.textSecondary
+        }
+    }
+
+    private var pillBackground: Color {
+        if isLowSeverity { return OpsekColors.info.opacity(0.12) }
+        switch chipLevel {
+        case .success: return OpsekColors.success.opacity(0.12)
+        case .warning: return OpsekColors.warning.opacity(0.12)
+        case .danger: return OpsekColors.danger.opacity(0.14)
+        case .neutral: return OpsekColors.surfaceOverlay
+        }
     }
 
     private var locationText: String {

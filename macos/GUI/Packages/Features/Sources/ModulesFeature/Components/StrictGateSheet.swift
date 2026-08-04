@@ -54,7 +54,10 @@ struct StrictGateSheet: View {
             }
 
             HStack {
-                SecondaryButton("Cancel", action: onCancel)
+                Button("Cancel", action: onCancel)
+                    .buttonStyle(.plain)
+                    .opsekFont(.labelMedium)
+                    .foregroundStyle(OpsekColors.textPrimary)
                     .keyboardShortcut(.cancelAction)
                 Spacer()
                 Button(action: onConfirm) {
@@ -74,8 +77,7 @@ struct StrictGateSheet: View {
             }
         }
         .padding(OpsekSpacing.xl)
-        .frame(minWidth: 500 * uiScale, maxWidth: 540 * uiScale)
-        .background(OpsekColors.surface)
+        .frame(width: 540 * uiScale)
     }
 }
 

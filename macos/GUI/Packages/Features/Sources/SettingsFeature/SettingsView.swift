@@ -119,7 +119,7 @@ public struct SettingsView: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
-                .frame(width: 170 * uiScale)
+                .frame(width: 170 * uiScale, alignment: .trailing)
             }
             rowDivider
             settingRow("Theme") {
@@ -130,7 +130,7 @@ public struct SettingsView: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
-                .frame(width: 170 * uiScale)
+                .frame(width: 170 * uiScale, alignment: .trailing)
             }
             rowDivider
             settingRow(String(localized: L.Settings.General.showInMenuBar)) {

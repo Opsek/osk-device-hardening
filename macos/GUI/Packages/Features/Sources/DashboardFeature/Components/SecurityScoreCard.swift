@@ -26,6 +26,8 @@ struct SecurityScoreCard: View {
     let expectedCheckCount: Int
     let onRunAudit: () -> Void
 
+    @Environment(\.opsekUIScale) private var uiScale
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
@@ -41,6 +43,9 @@ struct SecurityScoreCard: View {
             }
             .frame(minHeight: 32)
 
+            // Fixed middle zone, like the prototype's 136px band: the card
+            // never changes height when it moves between idle, scanning and
+            // done, so the board stays perfectly still.
             Group {
                 if isAuditing {
                     scanningState
@@ -50,11 +55,19 @@ struct SecurityScoreCard: View {
                     idleState
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: 136 * uiScale)
+            .clipped()
+
+            Spacer(minLength: OpsekSpacing.sm)
 
             VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
                 if isAuditing {
-                    TickStrip(results: liveResults, expectedCount: max(expectedCheckCount, liveResults.count))
+                    TickStrip(
+                        results: liveResults,
+                        expectedCount: max(expectedCheckCount, liveResults.count),
+                        activeTick: true
+                    )
                 } else {
                     TickStrip(results: output?.summary.scoredResults ?? [])
                 }

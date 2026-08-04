@@ -107,7 +107,7 @@ struct ProfileSelectorCard: View {
             Spacer()
             // The count only reads as meaningful while a custom set is
             // active; preset rows carry their own totals.
-            Text(activePreset == .custom ? "\(customCount)" : "")
+            Text(activePreset == .custom ? "\(customCount)" : "-")
                 .opsekFont(.monoSmall)
                 .foregroundStyle(OpsekColors.textMuted)
         }

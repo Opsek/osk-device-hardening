@@ -53,7 +53,6 @@ private struct OpsekModalModifier<Modal: View>: ViewModifier {
                     .transition(.opacity)
 
                 modal()
-                    .frame(maxWidth: 560 * uiScale)
                     .background(
                         RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
                             .fill(OpsekColors.surfaceElevated)
@@ -61,6 +60,10 @@ private struct OpsekModalModifier<Modal: View>: ViewModifier {
                     .clipShape(RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous))
                     .shadow(color: OpsekColors.scrim.opacity(0.45), radius: 40, y: 18)
                     .padding(OpsekSpacing.xl)
+                    // The host lives in the content pane, right of the rail;
+                    // shifting by half the rail centers the card on the
+                    // window itself, like the prototype's full-window overlay.
+                    .offset(x: -OpsekChrome.railWidth * uiScale / 2)
                     .transition(
                         reduceMotion
                             ? .opacity

@@ -60,6 +60,8 @@ private struct CategoryCell: View {
     let isAuditing: Bool
     let isActive: Bool
 
+    @Environment(\.opsekUIScale) private var uiScale
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: OpsekSpacing.sm) {
@@ -89,7 +91,8 @@ private struct CategoryCell: View {
                 results: results,
                 height: 4,
                 placeholderCount: expectedTotal ?? 5,
-                expectedCount: pendingTickCount
+                expectedCount: pendingTickCount,
+                activeTick: isActive
             )
             .padding(.top, OpsekSpacing.sm)
 
@@ -98,7 +101,7 @@ private struct CategoryCell: View {
             StatusBadge(chipText, level: chipLevel, compact: true)
         }
         .padding(OpsekSpacing.lg)
-        .frame(maxWidth: .infinity, minHeight: 148, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 148 * uiScale, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
                 .fill(OpsekColors.surfaceElevated)
@@ -138,6 +141,10 @@ private struct CategoryCell: View {
             if let expectedTotal, breakdown.total < expectedTotal {
                 return "\(breakdown.total) / \(expectedTotal)"
             }
+            if let expectedTotal, breakdown.total >= expectedTotal {
+                if breakdown.issues == 0 { return "OK" }
+                return breakdown.issues == 1 ? "1 issue" : "\(breakdown.issues) issues"
+            }
             return "\(breakdown.passed) / \(breakdown.total)"
         }
         guard let breakdown, breakdown.total > 0 else { return "Not run" }
@@ -146,7 +153,13 @@ private struct CategoryCell: View {
     }
 
     private var chipLevel: StatusBadge.Level {
-        if isAuditing { return isActive ? .warning : .neutral }
+        if isAuditing {
+            if isActive { return .warning }
+            if let breakdown, let expectedTotal, breakdown.total >= expectedTotal, expectedTotal > 0 {
+                return breakdown.issues == 0 ? .success : .warning
+            }
+            return .neutral
+        }
         guard let breakdown, breakdown.total > 0 else { return .neutral }
         return breakdown.issues == 0 ? .success : .warning
     }

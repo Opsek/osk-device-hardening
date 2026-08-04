@@ -64,7 +64,7 @@ public struct DashboardView: View {
                     Task { await viewModel.refreshAudit() }
                 }
             )
-            .frame(width: 360 * uiScale)
+            .frame(width: 372 * uiScale)
             .frame(maxHeight: .infinity)
 
             CategoryBentoGrid(

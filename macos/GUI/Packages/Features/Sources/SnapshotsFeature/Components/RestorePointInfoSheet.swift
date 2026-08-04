@@ -4,6 +4,7 @@ import DesignSystem
 /// Explains what a restore point is and is not. Opened from the "?" button
 /// on the stats strip; pure information, so the only action is Done.
 struct RestorePointInfoSheet: View {
+    @Environment(\.opsekUIScale) private var uiScale
     let onDone: () -> Void
 
     var body: some View {
@@ -44,8 +45,7 @@ struct RestorePointInfoSheet: View {
             }
         }
         .padding(OpsekSpacing.xl)
-        .frame(width: 540)
-        .background(OpsekColors.surface)
+        .frame(width: 540 * uiScale)
     }
 
     private func bullet(_ text: String) -> some View {

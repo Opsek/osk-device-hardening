@@ -89,8 +89,7 @@ public struct ApplyConfirmationSheet: View {
 
             if stepTwo {
                 HStack(spacing: OpsekSpacing.sm) {
-                    SecondaryButton("Cancel", action: onCancel)
-                        .keyboardShortcut(.cancelAction)
+                    ghostCancel
                     Spacer()
                     SecondaryButton("Preview (dry-run)") {
                         onConfirm(behavior, dontAskAgain, true)
@@ -102,8 +101,7 @@ public struct ApplyConfirmationSheet: View {
                 }
             } else {
                 HStack(spacing: OpsekSpacing.sm) {
-                    SecondaryButton("Cancel", action: onCancel)
-                        .keyboardShortcut(.cancelAction)
+                    ghostCancel
                     Spacer()
                     SecondaryButton("Skip") {
                         choose(.skipSnapshot)
@@ -116,14 +114,22 @@ public struct ApplyConfirmationSheet: View {
             }
         }
         .padding(OpsekSpacing.xl)
-        .frame(minWidth: 520 * uiScale, maxWidth: 560 * uiScale)
-        .background(OpsekColors.surface)
+        .frame(width: 560 * uiScale)
         .animation(.easeOut(duration: 0.18), value: stepTwo)
     }
 
     private func choose(_ chosen: BackupBehavior) {
         behavior = chosen
         stepTwo = true
+    }
+
+    /// Borderless text Cancel, like the prototype's modal footers.
+    private var ghostCancel: some View {
+        Button("Cancel", action: onCancel)
+            .buttonStyle(.plain)
+            .opsekFont(.labelMedium)
+            .foregroundStyle(OpsekColors.textPrimary)
+            .keyboardShortcut(.cancelAction)
     }
 
     // MARK: - Pieces

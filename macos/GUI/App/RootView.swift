@@ -173,11 +173,14 @@ private struct ChromeRail: View {
                 Image("OpsekLogoOnDark")
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 92)
+                    .frame(width: 92 * uiScale)
                     .accessibilityLabel(Text("OPSEK"))
                     .accessibilityHint(Text("Open opsek.io"))
             }
             .buttonStyle(.plain)
+            // First view in the focus order: without this macOS draws its
+            // accent focus ring around the logo on launch.
+            .focusable(false)
             .padding(.leading, OpsekSpacing.sm)
             .help("Visit opsek.io")
 
@@ -216,7 +219,7 @@ private struct ChromeRail: View {
         .padding(.horizontal, OpsekSpacing.md)
         .padding(.top, OpsekSpacing.xl)
         .padding(.bottom, OpsekSpacing.lg)
-        .frame(width: 208 * uiScale)
+        .frame(width: OpsekChrome.railWidth * uiScale)
         .frame(maxHeight: .infinity)
         .background(
             LinearGradient(

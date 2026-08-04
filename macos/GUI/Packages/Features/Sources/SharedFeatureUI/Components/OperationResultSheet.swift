@@ -125,8 +125,7 @@ public struct OperationResultSheet: View {
             }
         }
         .padding(OpsekSpacing.xl)
-        .frame(minWidth: 520 * uiScale, maxWidth: 620 * uiScale)
-        .background(OpsekColors.surface)
+        .frame(width: 600 * uiScale)
     }
 
     private var failedStepsSection: some View {

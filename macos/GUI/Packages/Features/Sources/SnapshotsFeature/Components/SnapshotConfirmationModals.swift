@@ -7,6 +7,7 @@ import DesignSystem
 /// a field background, then a ghost Cancel on the left and the action on the
 /// right. Presented through `opsekModal`, which supplies scrim and card.
 struct SnapshotConfirmationModal<Action: View>: View {
+    @Environment(\.opsekUIScale) private var uiScale
     let title: String
     let message: String
     let path: String
@@ -46,8 +47,7 @@ struct SnapshotConfirmationModal<Action: View>: View {
             }
         }
         .padding(OpsekSpacing.xl)
-        .frame(minWidth: 480, maxWidth: 540)
-        .background(OpsekColors.surface)
+        .frame(width: 500 * uiScale)
     }
 }
 

@@ -17,6 +17,9 @@ struct TickStrip: View {
     /// as pending placeholders so the strip fills left to right as results
     /// land. Ignored when fewer than `results.count`.
     var expectedCount: Int?
+    /// Live scan: the first pending bar renders in ink, marking the check
+    /// currently running, like the prototype's strip.
+    var activeTick: Bool = false
 
     var body: some View {
         HStack(spacing: 3) {
@@ -29,8 +32,8 @@ struct TickStrip: View {
                     bar(color(for: result.level))
                 }
                 if let expectedCount, expectedCount > results.count {
-                    ForEach(0..<(expectedCount - results.count), id: \.self) { _ in
-                        bar(OpsekColors.border)
+                    ForEach(0..<(expectedCount - results.count), id: \.self) { index in
+                        bar(activeTick && index == 0 ? OpsekColors.textPrimary : OpsekColors.border)
                     }
                 }
             }

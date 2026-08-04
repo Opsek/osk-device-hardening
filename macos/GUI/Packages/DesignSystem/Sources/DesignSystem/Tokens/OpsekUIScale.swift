@@ -33,6 +33,14 @@ public enum OpsekUIScale {
     }
 }
 
+/// Fixed chrome metrics shared between the shell and the components that
+/// must compensate for them (the modal host centers on the whole window,
+/// not just the content pane beside the rail).
+public enum OpsekChrome {
+    /// Navigation rail width at scale 1.
+    public static let railWidth: CGFloat = 208
+}
+
 private struct OpsekUIScaleKey: EnvironmentKey {
     // Surfaces that never receive the root injection (native sheets,
     // previews, the onboarding cover) still get the readable baseline.

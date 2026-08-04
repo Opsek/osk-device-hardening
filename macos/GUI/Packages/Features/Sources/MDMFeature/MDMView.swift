@@ -141,7 +141,7 @@ public struct MDMView: View {
                 .opsekFont(.labelMedium)
                 .foregroundStyle(isActive ? OpsekColors.textPrimary : OpsekColors.textSecondary)
             Spacer()
-            Text(isActive ? "\(viewModel.selectedPayloadIDs.count) payloads" : "")
+            Text(isActive ? "\(viewModel.selectedPayloadIDs.count) payloads" : "-")
                 .opsekFont(.monoSmall)
                 .foregroundStyle(OpsekColors.textMuted)
         }
