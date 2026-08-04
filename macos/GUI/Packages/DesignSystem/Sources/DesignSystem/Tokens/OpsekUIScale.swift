@@ -11,29 +11,37 @@ import SwiftUI
 public enum OpsekUIScale {
     /// The size the handoff was designed at (the app's default window).
     public static let baseWindowSize = CGSize(width: 1240, height: 820)
-    /// Upper bound so a fullscreen 5K window doesn't turn into a kiosk.
+    /// The handoff's raw pixel sizes (12.5px body, 9.5px mono) are browser
+    /// mockup values, too small as real macOS points. Everything renders at
+    /// least this much larger, preserving the mockup's proportions exactly,
+    /// like viewing it at 125% zoom.
+    public static let baselineBoost: CGFloat = 1.25
+    /// Window-growth ceiling (relative, before the boost): a fullscreen
+    /// 27 inch display tops out at 1.6 x 1.25 = 2x the mockup.
     public static let maxScale: CGFloat = 1.6
 
-    /// Scale for a live window size: 1 at the design size and below,
-    /// proportional above it, capped at `maxScale`. The smaller dimension
-    /// wins so content never outgrows the window's height.
+    /// Scale for a live window size: `baselineBoost` at the design size and
+    /// below, growing proportionally with the window above it. The smaller
+    /// dimension wins so content never outgrows the window's height.
     public static func scale(for size: CGSize) -> CGFloat {
-        guard size.width > 0, size.height > 0 else { return 1 }
+        guard size.width > 0, size.height > 0 else { return baselineBoost }
         let proportional = min(
             size.width / baseWindowSize.width,
             size.height / baseWindowSize.height
         )
-        return min(max(proportional, 1), maxScale)
+        return min(max(proportional, 1), maxScale) * baselineBoost
     }
 }
 
 private struct OpsekUIScaleKey: EnvironmentKey {
-    static let defaultValue: CGFloat = 1
+    // Surfaces that never receive the root injection (native sheets,
+    // previews, the onboarding cover) still get the readable baseline.
+    static let defaultValue: CGFloat = OpsekUIScale.baselineBoost
 }
 
 public extension EnvironmentValues {
-    /// Current window zoom factor. Injected at the root; defaults to 1 so
-    /// previews and sheets render at design size.
+    /// Current window zoom factor. Injected at the root; defaults to the
+    /// baseline boost so detached surfaces stay readable.
     var opsekUIScale: CGFloat {
         get { self[OpsekUIScaleKey.self] }
         set { self[OpsekUIScaleKey.self] = newValue }
