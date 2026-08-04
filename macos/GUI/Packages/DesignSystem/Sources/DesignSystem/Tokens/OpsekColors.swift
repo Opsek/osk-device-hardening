@@ -2,175 +2,237 @@ import SwiftUI
 
 /// OPSEK brand color tokens.
 ///
-/// Hex values come directly from https://www.opsek.io CSS and are the
-/// official OPSEK palette. To change a value, change it at opsek.io first
-/// and then mirror it here so the marketing site and the app stay in sync.
-///
-/// Tokens are auto-theme: every surface and text colour resolves at render
-/// time to a light or dark value via `Color(light:dark:)`. Both modes are
-/// tuned deliberately so neither reads as a fallback.
+/// Values mirror the design handoff (`proto/design_handoff_opsek_security_app`)
+/// 1:1 — both theme palettes are CSS custom properties there. Tokens are
+/// auto-theme: every surface and text colour resolves at render time to a
+/// light or dark value via `Color(light:dark:)`.
 ///
 /// Palette intent:
-///   - **Primary brand is orange `#F87414`**, not red. The OPSEK iris in
-///     the logo is orange; mirroring that in the app keeps brand identity
-///     consistent.
-///   - **Primary action is the same orange** so novice users associate
-///     "click here" with the brand. Hover deepens to `#FF5400` (the
-///     saturated CTA variant on the marketing site).
-///   - **Danger / destructive actions use coral red `#FD495C`**, the
-///     same red opsek.io uses for error states. Reserved for Restore,
-///     Purge, Reset, Paranoid Mode. No pulsing.
-///   - **Dark surfaces** trace `#15191A` to `#202728` (same scale as the
-///     marketing site). **Light surfaces** are a warm off-white tuned
-///     to make the orange sing without burning eyes.
+///   - **Primary brand is orange `#FF720E`**, constant across themes. Hover
+///     `#FF8530`, pressed `#E9620A`.
+///   - **Danger / destructive** foreground `#C2300B`, critical `#A52708`
+///     (constants). Danger *buttons* use the reserved red fill `#D23B2F`.
+///   - **Text and hairlines are alphas of the ink** (`#202728` light,
+///     `#E9E7E4` dark), exactly like the handoff's `--t65/--t55/--t45` and
+///     `--line07…--line28` variables.
 public enum OpsekColors {
     // MARK: - Surfaces
 
-    /// Page background. Warm off-white in light, deep ink in dark.
+    /// Window/page background (handoff `--win`).
     public static let background = Color(
-        light: hex(0xFAFAF7),       // warm off-white
-        dark:  hex(0x15191A)        // opsek.io main dark surface
+        light: hex(0xF3F1EE),
+        dark:  hex(0x181E1F)
     )
 
-    /// Card / panel background, one step elevated from `background`.
-    public static let surface = Color(
-        light: hex(0xF2F1ED),       // slightly warmer than background
-        dark:  hex(0x181D1D)        // opsek.io darker surface variant
+    /// Secondary surface: card section headers, row hover, preset hover
+    /// (handoff `--card2`).
+    public static let card2 = Color(
+        light: hex(0xFBFAF8),
+        dark:  hex(0x242B2C)
     )
 
-    /// Modal sheets, popovers, the highest surface elevation.
+    /// Alias of `card2` kept for existing call sites.
+    public static let surface = card2
+
+    /// Card / panel background, one step elevated from `background`
+    /// (handoff `--card`). Also used by modal sheets.
     public static let surfaceElevated = Color(
         light: hex(0xFFFFFF),
-        dark:  hex(0x202728)        // opsek.io elevated surface
+        dark:  hex(0x1F2627)
     )
 
-    /// Use for non-modal overlays (focus rings on inputs, sticky chips).
-    public static let surfaceOverlay = Color(
-        light: hex(0xE8E7E2),
-        dark:  hex(0x2A3133)
+    /// Translucent neutral fill for chips and hover washes on cards
+    /// (handoff `--fill09`).
+    public static let surfaceOverlay = fill09
+
+    /// Input field background (handoff `--field`).
+    public static let field = Color(
+        light: hex(0xF3F1EE),
+        dark:  hex(0x141A1B)
+    )
+
+    /// Warm orange-tinted surface: secondary-button hover, selected rows
+    /// (handoff `--cream`).
+    public static let cream = Color(
+        light: hex(0xFFF7F1),
+        dark:  hex(0x2B241E)
+    )
+
+    /// Ink-filled card for dark banner moments (running state, brand card),
+    /// dark in BOTH themes (handoff `--inkcard`).
+    public static let inkCard = Color(
+        light: hex(0x202728),
+        dark:  hex(0x242C2D)
     )
 
     // MARK: - Text
 
+    /// Primary ink (handoff `--ink`).
     public static let textPrimary = Color(
-        light: hex(0x15191A),       // same slate as the logo wordmark
-        dark:  hex(0xFFFFFF)        // opsek.io white text
+        light: hex(0x202728),
+        dark:  hex(0xE9E7E4)
     )
 
-    public static let textSecondary = Color(
-        light: hex(0x364153),       // opsek.io secondary slate
-        dark:  hex(0xCDCDCD)        // opsek.io muted light grey
+    /// Emphasized secondary text (handoff `--t65`).
+    public static let t65 = Color(
+        light: Color(hex: 0x202728, alpha: 0.65),
+        dark:  Color(hex: 0xE9E7E4, alpha: 0.72)
     )
 
-    // Tuned so even small caption text clears WCAG AA (>=4.5:1) on its surfaces.
-    public static let textMuted = Color(
-        light: hex(0x4F5765),
-        dark:  hex(0x9BA4A8)
+    /// Secondary text: descriptions, labels (handoff `--t55`).
+    public static let t55 = Color(
+        light: Color(hex: 0x202728, alpha: 0.55),
+        dark:  Color(hex: 0xE9E7E4, alpha: 0.58)
     )
 
-    // MARK: - Borders & dividers
-
-    public static let border = Color(
-        light: hex(0xDEDDD7),
-        dark:  hex(0x2A3133)
+    /// Muted text: eyebrows, mono meta, captions (handoff `--t45`).
+    public static let t45 = Color(
+        light: Color(hex: 0x202728, alpha: 0.45),
+        dark:  Color(hex: 0xE9E7E4, alpha: 0.44)
     )
 
-    public static let divider = Color(
-        light: hex(0xEAE9E3),
-        dark:  hex(0x1F2526)
-    )
+    /// Alias of `t55` kept for existing call sites.
+    public static let textSecondary = t55
+
+    /// Alias of `t45` kept for existing call sites.
+    public static let textMuted = t45
+
+    // MARK: - Hairlines, borders & fills
+    //
+    // Alphas of the ink in light, alphas of white in dark — the handoff's
+    // `--line07…--line28` and `--fill05/--fill06/--fill09` variables.
+
+    public static let line07 = Color(light: Color(hex: 0x202728, alpha: 0.07), dark: Color(hex: 0xFFFFFF, alpha: 0.06))
+    public static let line08 = Color(light: Color(hex: 0x202728, alpha: 0.08), dark: Color(hex: 0xFFFFFF, alpha: 0.08))
+    public static let line10 = Color(light: Color(hex: 0x202728, alpha: 0.10), dark: Color(hex: 0xFFFFFF, alpha: 0.10))
+    public static let line12 = Color(light: Color(hex: 0x202728, alpha: 0.12), dark: Color(hex: 0xFFFFFF, alpha: 0.12))
+    public static let line16 = Color(light: Color(hex: 0x202728, alpha: 0.16), dark: Color(hex: 0xFFFFFF, alpha: 0.16))
+    public static let line18 = Color(light: Color(hex: 0x202728, alpha: 0.18), dark: Color(hex: 0xFFFFFF, alpha: 0.20))
+    public static let line22 = Color(light: Color(hex: 0x202728, alpha: 0.22), dark: Color(hex: 0xFFFFFF, alpha: 0.24))
+    public static let line28 = Color(light: Color(hex: 0x202728, alpha: 0.28), dark: Color(hex: 0xFFFFFF, alpha: 0.30))
+
+    public static let fill05 = Color(light: Color(hex: 0x202728, alpha: 0.05), dark: Color(hex: 0xFFFFFF, alpha: 0.05))
+    public static let fill06 = Color(light: Color(hex: 0x202728, alpha: 0.06), dark: Color(hex: 0xFFFFFF, alpha: 0.06))
+    public static let fill09 = Color(light: Color(hex: 0x202728, alpha: 0.09), dark: Color(hex: 0xFFFFFF, alpha: 0.09))
+
+    /// Card/panel border (handoff cards use `line10`).
+    public static let border = line10
+
+    /// Row separators and in-card hairlines (handoff `line07`).
+    public static let divider = line07
 
     // MARK: - Brand & action colours
     //
-    // The OPSEK orange is the primary action color across the app. Same
-    // value in light and dark so the brand stays recognisable in both
-    // modes. Hover deepens to the saturated marketing-site orange.
+    // The OPSEK orange is the primary action color across the app. Constant
+    // across themes so the brand stays recognisable in both modes.
 
-    /// Primary brand orange. Used for the iris logo, primary CTAs and
-    /// any high-emphasis UI element. Hex matches opsek.io exactly.
-    public static let accent = Color(hex: 0xF87414)
+    /// Primary brand orange: iris logo, primary CTAs, active rail item.
+    public static let accent = Color(hex: 0xFF720E)
 
-    /// Hover / active state for `accent`. Matches opsek.io's CTA hover.
-    public static let accentHover = Color(hex: 0xFF5400)
+    /// Hover state for `accent`.
+    public static let accentHover = Color(hex: 0xFF8530)
+
+    /// Pressed state for `accent`.
+    public static let accentPressed = Color(hex: 0xE9620A)
 
     /// Lighter orange for tints (selected-row backgrounds, soft badges).
     public static let accentMuted = Color(hex: 0xFA9852)
 
-    /// Very light orange wash for backgrounds (info callouts in light
-    /// mode). In dark mode, an orange-tinted elevated surface keeps the
-    /// contrast in check.
-    public static let accentWash = Color(
-        light: hex(0xFEF0E6),
-        dark:  hex(0x2A2018)
-    )
+    /// Very light orange wash for backgrounds (info callouts, secondary
+    /// hover) — same values as `cream`.
+    public static let accentWash = cream
 
     /// `actionPrimary` alias, resolves to the brand orange.
     public static let actionPrimary = accent
     public static let actionPrimaryHover = accentHover
+    public static let actionPrimaryPressed = accentPressed
 
     // MARK: - On-fill text
     //
     // Text and icons that sit ON TOP of a saturated fill (accent orange or
-    // danger coral). White fails WCAG AA on both brand fills (white on
-    // `accent` is ~2.8:1, white on `danger` is ~3.3:1, below the 4.5:1
-    // needed for normal-weight label text). A deep ink reads cleanly on
-    // both (~6.4:1 on orange, ~4.8:1 on coral) and keeps the calm clinical
-    // tone. Same value in light and dark because the fill colour itself is
-    // mode-independent. Never hard-code `.white` on a coloured button; go
-    // through these tokens so the pairing stays auditable in one place.
+    // danger red). The handoff imposes white on both fills; we accept the
+    // contrast compromise (white on `#FF720E` is below WCAG AA for normal
+    // text — the handoff's labels are short and semibold). Never hard-code
+    // `.white` on a coloured button; go through these tokens.
 
     /// Foreground for text/icons sitting on the brand orange fill.
-    public static let textOnAccent = Color(hex: 0x15191A)
+    public static let textOnAccent = Color(hex: 0xFFFFFF)
 
-    /// Foreground for text/icons sitting on the danger coral fill.
-    public static let textOnDanger = Color(hex: 0x15191A)
+    /// Foreground for text/icons sitting on the danger red fill.
+    public static let textOnDanger = Color(hex: 0xFFFFFF)
 
-    // MARK: - Semantic state
+    // MARK: - Semantic state (severity foregrounds from the handoff)
 
     public static let success = Color(
-        light: hex(0x2E7D5B),
-        dark:  hex(0x4FB07B)
+        light: hex(0x2F6F43),
+        dark:  hex(0x7FBF94)
     )
 
-    /// Attention state. Burnt orange from the design handoff (warn-fg
-    /// #B04E04 light, #FF9A52 dark), in the brand orange family rather
-    /// than a yellow amber, so warning chips and ticks read like the
-    /// prototype's.
+    /// Attention state. Burnt orange from the design handoff (warn-fg),
+    /// in the brand orange family rather than a yellow amber.
     public static let warning = Color(
         light: hex(0xB04E04),
         dark:  hex(0xFF9A52)
     )
 
-    /// Destructive / failure state. Coral red matches opsek.io's error
-    /// colour. Reserved for Restore, Purge, Reset, Paranoid Mode and
-    /// anything actually irreversible.
-    public static let danger = Color(hex: 0xFD495C)
-
-    public static let dangerMuted = Color(hex: 0xFB2C36)
-
-    public static let info = Color(
-        light: hex(0x2960A8),
-        dark:  hex(0x5E94D0)
+    /// Medium severity, first amber rung (handoff `--amber1-fg`).
+    public static let amber1 = Color(
+        light: hex(0x9A5A08),
+        dark:  hex(0xF0B45C)
     )
+
+    /// Medium severity, second amber rung (handoff `--amber2-fg`).
+    public static let amber2 = Color(
+        light: hex(0x8A6108),
+        dark:  hex(0xF5C142)
+    )
+
+    /// Low severity, calm blue (handoff `--low-fg`).
+    public static let low = Color(
+        light: hex(0x1F5D80),
+        dark:  hex(0x6FB1D8)
+    )
+
+    /// Alias of `low` kept for existing call sites.
+    public static let info = low
+
+    /// Destructive / high-severity foreground (constant across themes).
+    /// Reserved for Restore, Purge, Reset, Paranoid Mode copy and HIGH chips.
+    public static let danger = Color(hex: 0xC2300B)
+
+    /// Critical severity foreground / fill (constant across themes).
+    public static let criticalFg = Color(hex: 0xA52708)
+
+    /// Hover shade paired with `danger` at legacy call sites
+    /// (`DestructiveModalButton`). Matches `dangerButtonHover`.
+    public static let dangerMuted = Color(hex: 0xC0342A)
+
+    // MARK: - Danger button fill
+    //
+    // The handoff's destructive *buttons* use a reserved red fill with white
+    // text — distinct from the `danger` foreground used for text and chips.
+
+    public static let dangerButtonBg = Color(hex: 0xD23B2F)
+    public static let dangerButtonHover = Color(hex: 0xC0342A)
+    public static let dangerButtonPressed = Color(hex: 0xA82C24)
 
     // MARK: - Chrome (sidebar rail)
     //
-    // The navigation rail is deliberately dark in BOTH themes, tracing the
-    // opsek.io dark-surface scale. These are fixed values, not auto-themed:
-    // the rail is brand chrome, not content surface. Text on chrome uses
-    // dedicated tokens so no view hard-codes white.
+    // The navigation rail is deliberately dark in BOTH themes. These are
+    // fixed values, not auto-themed: the rail is brand chrome, not content
+    // surface. Text on chrome uses dedicated tokens so no view hard-codes white.
 
-    /// Top of the rail's vertical gradient (elevated dark surface).
-    public static let chromeTop = Color(hex: 0x202728)
-    /// Bottom of the rail's vertical gradient (deep ink).
-    public static let chromeBottom = Color(hex: 0x15191A)
+    /// Top of the rail's vertical gradient.
+    public static let chromeTop = Color(hex: 0x242C2D)
+    /// Bottom of the rail's vertical gradient.
+    public static let chromeBottom = Color(hex: 0x181E1F)
     /// Primary text/icons on chrome.
     public static let textOnChrome = Color(hex: 0xFFFFFF)
-    /// Secondary text/icons on chrome (inactive nav items).
-    public static let textOnChromeSecondary = Color(hex: 0xCDCDCD)
-    /// Muted labels on chrome (eyebrow, version footer).
-    public static let textOnChromeMuted = Color(hex: 0xFFFFFF, alpha: 0.38)
-    /// Hairlines and hover fills on chrome.
+    /// Secondary text/icons on chrome (inactive nav items), white 62%.
+    public static let textOnChromeSecondary = Color(hex: 0xFFFFFF, alpha: 0.62)
+    /// Muted labels on chrome (eyebrow, version footer), white 35%.
+    public static let textOnChromeMuted = Color(hex: 0xFFFFFF, alpha: 0.35)
+    /// Hairlines and hover fills on chrome, white 8%.
     public static let chromeHairline = Color(hex: 0xFFFFFF, alpha: 0.08)
 
     // MARK: - Scrim

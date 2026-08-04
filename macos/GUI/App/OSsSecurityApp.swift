@@ -8,6 +8,12 @@ struct OSsSecurityApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var appState = AppState()
 
+    init() {
+        // Inter / JetBrains Mono must be live before the first view renders:
+        // every `.opsekFont` resolves to a bundled font via `Font.custom`.
+        OpsekFontLoader.registerBundledFonts()
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView(appState: appState)
@@ -15,7 +21,7 @@ struct OSsSecurityApp: App {
                 // Minimum only. An ideal/max here pins the content size and,
                 // together with .windowResizability below, fights AppKit's
                 // window zoom so double-click on the title bar does nothing.
-                .frame(minWidth: 1000, minHeight: 640)
+                .frame(minWidth: 1000, minHeight: 600)
                 .task {
                     await appState.bootstrap()
                     applyAppearance(for: appState.settings.theme)
@@ -29,10 +35,10 @@ struct OSsSecurityApp: App {
         }
         .windowStyle(.titleBar)
         .windowToolbarStyle(.unifiedCompact)
-        // Launches at the calm clinical canvas. Sized so the status board
-        // breathes: score card, bento and findings table all readable
-        // without feeling cramped.
-        .defaultSize(width: 1240, height: 820)
+        // Launches at the design handoff's canvas (1240x860): at this size
+        // every dimension renders at the handoff's exact values, and the
+        // live window zoom only kicks in above it.
+        .defaultSize(width: 1240, height: 860)
         // Free resize and standard double-click-to-zoom. `.automatic` lets AppKit
         // own the window geometry; the content's minWidth/minHeight still pins a
         // sensible floor (useful when the user scales up the system text size).

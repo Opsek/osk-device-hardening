@@ -28,6 +28,12 @@ struct SecurityScoreCard: View {
 
     @Environment(\.opsekUIScale) private var uiScale
 
+    /// JetBrains Mono 14 for the "%" and "/ 100" suffixes next to the 54pt
+    /// numeral (the handoff sizes them above the 11px mono token).
+    private static let scoreSuffixFont = OpsekFontStyle(
+        size: 14, weight: .regular, design: .monospaced, relativeTo: .body
+    )
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
@@ -36,7 +42,7 @@ struct SecurityScoreCard: View {
                     .foregroundStyle(OpsekColors.textMuted)
                 Spacer()
                 if output != nil && !isAuditing {
-                    SecondaryButton("Run scan again") {
+                    SecondaryButton("Run scan again", size: .sm) {
                         onRunAudit()
                     }
                 }
@@ -73,19 +79,21 @@ struct SecurityScoreCard: View {
                 }
                 Text(tickCaption)
                     .opsekFont(.monoSmall)
+                    .tracking(0.8)
                     .foregroundStyle(OpsekColors.textMuted)
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .animation(.easeOut(duration: 0.2), value: liveResults.count)
             }
         }
-        .padding(OpsekSpacing.xl)
+        .padding(.vertical, 18 * uiScale)
+        .padding(.horizontal, 20 * uiScale)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
                 .fill(OpsekColors.surfaceElevated)
                 .overlay(
-                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
                         .stroke(OpsekColors.border, lineWidth: 1)
                 )
         )
@@ -96,7 +104,7 @@ struct SecurityScoreCard: View {
     private var idleState: some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.md) {
             Text("Not scanned yet.")
-                .opsekFont(.titleSmall)
+                .opsekFont(.titleMedium)
                 .foregroundStyle(OpsekColors.textPrimary)
             PrimaryButton("Run security scan") {
                 onRunAudit()
@@ -124,17 +132,17 @@ struct SecurityScoreCard: View {
                     .contentTransition(.numericText())
                     .animation(.easeOut(duration: 0.25), value: livePercent)
                 Text("%")
-                    .opsekFont(.mono)
+                    .opsekFont(Self.scoreSuffixFont)
                     .foregroundStyle(OpsekColors.textMuted)
                 Spacer()
                 Circle()
                     .fill(OpsekColors.accent)
-                    .frame(width: 8, height: 8)
+                    .frame(width: 7, height: 7)
                     .modifier(PulseEffect())
             }
             Text(currentCheckMessage.map(CheckTitleCatalog.title(for:)) ?? "Starting checks")
                 .opsekFont(.mono)
-                .foregroundStyle(OpsekColors.textPrimary)
+                .foregroundStyle(OpsekColors.t65)
                 .lineLimit(1)
                 .truncationMode(.tail)
         }
@@ -156,7 +164,7 @@ struct SecurityScoreCard: View {
                     .monospacedDigit()
                     .foregroundStyle(OpsekColors.accent)
                 Text("/ 100")
-                    .opsekFont(.mono)
+                    .opsekFont(Self.scoreSuffixFont)
                     .foregroundStyle(OpsekColors.textMuted)
             }
             .accessibilityElement(children: .ignore)
@@ -182,15 +190,32 @@ struct SecurityScoreCard: View {
 
     /// Passed / to fix pills, plus the stale flag after an apply. "To fix"
     /// covers every finding (warnings and errors), matching the Fix button.
+    /// Tints follow the handoff: the warning foreground sits on an accent
+    /// wash, the stale chip on a 10% danger wash.
     private func levelChips(_ summary: SecurityAuditSummary) -> some View {
         let toFix = summary.warningCount + summary.errorCount
-        return HStack(spacing: OpsekSpacing.xs) {
-            StatusBadge("\(summary.successCount) passed", level: .success, compact: true)
+        return HStack(spacing: 6) {
+            DashChip(
+                "\(summary.successCount) passed",
+                foreground: OpsekColors.success,
+                background: OpsekColors.success.opacity(0.12),
+                fontSize: 9.5, tracking: 0.8
+            )
             if toFix > 0 {
-                StatusBadge("\(toFix) to fix", level: .warning, compact: true)
+                DashChip(
+                    "\(toFix) to fix",
+                    foreground: OpsekColors.warning,
+                    background: OpsekColors.accent.opacity(0.14),
+                    fontSize: 9.5, tracking: 0.8
+                )
             }
             if isStale {
-                StatusBadge("⚠ Out of date", level: .danger, compact: true)
+                DashChip(
+                    "⚠ Out of date",
+                    foreground: OpsekColors.danger,
+                    background: OpsekColors.danger.opacity(0.1),
+                    fontSize: 9.5, tracking: 0.8
+                )
             }
         }
         .accessibilityElement(children: .combine)
@@ -218,18 +243,19 @@ struct SecurityScoreCard: View {
     }
 }
 
-/// Gentle repeating pulse for the live-scan indicator dot. Honors the
-/// system reduce-motion preference by staying static.
+/// Gentle repeating pulse for the live-scan indicator dot (handoff
+/// `opkPulse`: 1.2s, opacity .45 → 1, scale 1 → 1.15). Honors the system
+/// reduce-motion preference by staying static.
 private struct PulseEffect: ViewModifier {
     @State private var pulsing = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
-            .opacity(pulsing ? 1 : 0.4)
-            .scaleEffect(pulsing ? 1.2 : 1)
+            .opacity(pulsing ? 1 : 0.45)
+            .scaleEffect(pulsing ? 1.15 : 1)
             .animation(
-                reduceMotion ? nil : .easeInOut(duration: 0.9).repeatForever(autoreverses: true),
+                reduceMotion ? nil : .easeInOut(duration: 1.2).repeatForever(autoreverses: true),
                 value: pulsing
             )
             .onAppear { pulsing = true }
@@ -249,7 +275,7 @@ private struct PulseEffect: ViewModifier {
         expectedCheckCount: 20,
         onRunAudit: {}
     )
-    .frame(width: 360, height: 300)
+    .frame(width: 372, height: 300)
     .padding()
     .background(OpsekColors.background)
 }
@@ -269,7 +295,7 @@ private struct PulseEffect: ViewModifier {
         expectedCheckCount: 20,
         onRunAudit: {}
     )
-    .frame(width: 360, height: 320)
+    .frame(width: 372, height: 320)
     .padding()
     .background(OpsekColors.background)
 }
@@ -293,7 +319,7 @@ private struct PulseEffect: ViewModifier {
         expectedCheckCount: 20,
         onRunAudit: {}
     )
-    .frame(width: 360, height: 320)
+    .frame(width: 372, height: 320)
     .padding()
     .background(OpsekColors.background)
 }

@@ -2,26 +2,24 @@ import SwiftUI
 
 /// Window-driven zoom for the whole interface.
 ///
-/// The design handoff is drawn at a 1240x820 window; its 12.5px body reads
-/// right at that size but turns microscopic when the window fills a 27 inch
-/// display. The root view measures the window and publishes a scale factor
-/// through the environment; every `.opsekFont` and `.opsekNumeral`, plus the
-/// structural widths that read it, grow with the window in real time.
+/// The design handoff is drawn at a 1240x860 window; at that size the app
+/// renders at the handoff's exact values (12.5px body, 9.5px mono). The root
+/// view measures the window and publishes a scale factor through the
+/// environment; every `.opsekFont` and `.opsekNumeral`, plus the structural
+/// widths that read it, grow with the window in real time.
 /// Fonts scale as real point sizes, so text stays crisp at any factor.
 public enum OpsekUIScale {
     /// The size the handoff was designed at (the app's default window).
-    public static let baseWindowSize = CGSize(width: 1240, height: 820)
-    /// The handoff's raw pixel sizes (12.5px body, 9.5px mono) are browser
-    /// mockup values, too small as real macOS points. Everything renders at
-    /// least this much larger, preserving the mockup's proportions exactly,
-    /// like viewing it at 125% zoom.
-    public static let baselineBoost: CGFloat = 1.25
-    /// Window-growth ceiling (relative, before the boost): a fullscreen
-    /// 27 inch display tops out at 1.6 x 1.25 = 2x the mockup.
+    public static let baseWindowSize = CGSize(width: 1240, height: 860)
+    /// No baseline boost: at the design size everything renders at the
+    /// handoff's exact pixel values.
+    public static let baselineBoost: CGFloat = 1.0
+    /// Window-growth ceiling: a fullscreen 27 inch display tops out at 1.6x
+    /// the handoff.
     public static let maxScale: CGFloat = 1.6
 
-    /// Scale for a live window size: `baselineBoost` at the design size and
-    /// below, growing proportionally with the window above it. The smaller
+    /// Scale for a live window size: 1.0 at the design size and below,
+    /// growing proportionally with the window above it. The smaller
     /// dimension wins so content never outgrows the window's height.
     public static func scale(for size: CGSize) -> CGFloat {
         guard size.width > 0, size.height > 0 else { return baselineBoost }
@@ -29,7 +27,7 @@ public enum OpsekUIScale {
             size.width / baseWindowSize.width,
             size.height / baseWindowSize.height
         )
-        return min(max(proportional, 1), maxScale) * baselineBoost
+        return min(max(proportional, 1), maxScale)
     }
 }
 
@@ -37,44 +35,45 @@ public enum OpsekUIScale {
 /// must compensate for them (the modal host centers on the whole window,
 /// not just the content pane beside the rail).
 public enum OpsekChrome {
-    /// Navigation rail width at scale 1.
-    public static let railWidth: CGFloat = 208
+    /// Navigation rail width at scale 1 (handoff: 198px).
+    public static let railWidth: CGFloat = 198
 }
 
 private struct OpsekUIScaleKey: EnvironmentKey {
     // Surfaces that never receive the root injection (native sheets,
-    // previews, the onboarding cover) still get the readable baseline.
+    // previews, the onboarding cover) render at the design size.
     static let defaultValue: CGFloat = OpsekUIScale.baselineBoost
 }
 
 public extension EnvironmentValues {
-    /// Current window zoom factor. Injected at the root; defaults to the
-    /// baseline boost so detached surfaces stay readable.
+    /// Current window zoom factor. Injected at the root; defaults to 1.0 so
+    /// detached surfaces render at the handoff's exact sizes.
     var opsekUIScale: CGFloat {
         get { self[OpsekUIScaleKey.self] }
         set { self[OpsekUIScaleKey.self] = newValue }
     }
 }
 
-/// Big standalone numerals (the 54pt score, the 30pt counters). Follows
-/// Dynamic Type and the window zoom, like `.opsekFont`.
+/// Big standalone numerals (the 54pt score, the 30pt counters) in Inter
+/// ExtraBold, per the handoff. Follows Dynamic Type and the window zoom,
+/// like `.opsekFont`.
 private struct OpsekNumeralFont: ViewModifier {
     @Environment(\.opsekUIScale) private var uiScale
     @ScaledMetric private var scaledSize: CGFloat
-    private let weight: Font.Weight
+    private let fontName: String
 
     init(size: CGFloat, weight: Font.Weight) {
         _scaledSize = ScaledMetric(wrappedValue: size, relativeTo: .largeTitle)
-        self.weight = weight
+        fontName = OpsekFontName.resolve(design: .default, weight: weight)
     }
 
     func body(content: Content) -> some View {
-        content.font(.system(size: scaledSize * uiScale, weight: weight))
+        content.font(.custom(fontName, size: scaledSize * uiScale))
     }
 }
 
 public extension View {
-    func opsekNumeral(_ size: CGFloat, weight: Font.Weight = .bold) -> some View {
+    func opsekNumeral(_ size: CGFloat, weight: Font.Weight = .heavy) -> some View {
         modifier(OpsekNumeralFont(size: size, weight: weight))
     }
 }

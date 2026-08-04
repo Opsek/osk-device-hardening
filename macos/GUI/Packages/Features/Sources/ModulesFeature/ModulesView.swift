@@ -3,7 +3,7 @@ import Domain
 import DesignSystem
 import SharedFeatureUI
 
-/// Modules screen, prototype layout: preset selector card up top (with the
+/// Modules screen, handoff layout: preset selector card up top (with the
 /// live selection counter and Apply/Clear), an ink progress banner while an
 /// apply runs, then one card per category with the module checklists.
 /// Confirmation and completion render as in-window modals over a blurred
@@ -17,7 +17,7 @@ public struct ModulesView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: OpsekSpacing.lg) {
+            VStack(alignment: .leading, spacing: 14) {
                 ProfileSelectorCard(
                     activePreset: activePreset,
                     customCount: viewModel.selectionCount,
@@ -156,7 +156,7 @@ public struct ModulesView: View {
         .padding(OpsekSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.banner, style: .continuous)
                 .fill(OpsekColors.danger.opacity(0.08))
         )
     }
@@ -164,27 +164,28 @@ public struct ModulesView: View {
     /// Post-apply confirmation strip: what ran, when, and where the
     /// restore point safety net lives.
     private func appliedBanner(count: Int, at date: Date) -> some View {
-        HStack(spacing: OpsekSpacing.sm) {
+        HStack(spacing: 9) {
             Image(systemName: "checkmark.circle")
-                .opsekFont(.iconSmall)
+                .opsekFont(.iconMedium)
                 .foregroundStyle(OpsekColors.success)
                 .accessibilityHidden(true)
             Text("\(count) module\(count == 1 ? "" : "s") applied at \(date.formatted(date: .omitted, time: .shortened)).")
-                .opsekFont(.caption)
-                .foregroundStyle(OpsekColors.textSecondary)
+                .opsekFont(.bodyMedium)
+                .foregroundStyle(OpsekColors.t65)
             Spacer(minLength: 0)
             Text(viewModel.lastSnapshotPath.map { "Restore point: \($0)" } ?? "No restore point")
                 .opsekFont(.monoSmall)
-                .foregroundStyle(OpsekColors.textMuted)
+                .foregroundStyle(OpsekColors.t45)
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .frame(maxWidth: 380, alignment: .trailing)
                 .help("Restore point taken before the apply. Restore anytime from Restore points.")
         }
-        .padding(OpsekSpacing.md)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.banner, style: .continuous)
                 .fill(OpsekColors.success.opacity(0.09))
         )
     }
@@ -200,7 +201,7 @@ public struct ModulesView: View {
 }
 
 /// Ink banner with a spinner, step label and a thin accent progress line
-/// hugging the bottom edge, straight from the prototype.
+/// hugging the bottom edge, straight from the handoff.
 struct ApplyProgressBanner: View {
     let title: String
     let label: String?
@@ -208,24 +209,21 @@ struct ApplyProgressBanner: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: OpsekSpacing.md) {
-                ProgressView()
-                    .controlSize(.small)
-                    .tint(OpsekColors.accent)
-                    .colorScheme(.dark)
+            HStack(spacing: 13) {
+                RingSpinner()
                 Text(title)
-                    .opsekFont(.labelMedium)
+                    .opsekFont(.titleSmall)
                     .foregroundStyle(OpsekColors.textOnChrome)
                 Spacer()
                 if let label {
                     Text(label)
-                        .opsekFont(.monoSmall)
-                        .foregroundStyle(OpsekColors.textOnChromeSecondary)
+                        .opsekFont(.mono)
+                        .foregroundStyle(OpsekColors.textOnChrome.opacity(0.5))
                         .monospacedDigit()
                 }
             }
-            .padding(.horizontal, OpsekSpacing.lg)
-            .padding(.vertical, OpsekSpacing.lg)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 18)
 
             GeometryReader { proxy in
                 Rectangle()
@@ -236,12 +234,40 @@ struct ApplyProgressBanner: View {
             .frame(height: 2)
         }
         .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
-                .fill(OpsekColors.chromeTop)
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
+                .fill(OpsekColors.inkCard)
         )
-        .clipShape(RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text("\(title). \(label ?? "")"))
+    }
+}
+
+/// 15pt ring spinner from the handoff: a white-20% ring with an accent
+/// quarter arc sweeping around (0.8s per turn).
+private struct RingSpinner: View {
+    @Environment(\.opsekUIScale) private var uiScale
+    @State private var spinning = false
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .stroke(OpsekColors.textOnChrome.opacity(0.2), lineWidth: 2)
+            Circle()
+                .trim(from: 0, to: 0.25)
+                .stroke(
+                    OpsekColors.accent,
+                    style: StrokeStyle(lineWidth: 2, lineCap: .round)
+                )
+                .rotationEffect(.degrees(spinning ? 360 : 0))
+                .animation(
+                    .linear(duration: 0.8).repeatForever(autoreverses: false),
+                    value: spinning
+                )
+        }
+        .frame(width: 15 * uiScale, height: 15 * uiScale)
+        .onAppear { spinning = true }
+        .accessibilityHidden(true)
     }
 }
 

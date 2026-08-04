@@ -3,10 +3,11 @@ import AppKit
 import Domain
 import DesignSystem
 
-/// MDM screen, prototype layout: preset selector card with the payload
+/// MDM screen, handoff layout 1:1: preset selector card with the payload
 /// counter and Generate, the "ready to install" result card, the payload
 /// manifest grid where rows toggle in and out of the selection, and the
-/// editorial three-step explainer.
+/// editorial three-step explainer. Raw point values below are handoff pixels
+/// with no DesignSystem token (the token scale jumps 12→16→24).
 public struct MDMView: View {
     @StateObject private var viewModel: MDMViewModel
     @Environment(\.opsekUIScale) private var uiScale
@@ -25,7 +26,7 @@ public struct MDMView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: OpsekSpacing.lg) {
+            VStack(alignment: .leading, spacing: 14) { // handoff: 14
                 selectorCard
 
                 if let result = viewModel.lastResult {
@@ -40,6 +41,12 @@ public struct MDMView: View {
             }
             .padding(OpsekSpacing.xl)
             .frame(maxWidth: .infinity, alignment: .leading)
+            // Handoff opkRise: the result card fades in 10px low over .4s on
+            // the prototype's easing curve; removal is a plain fade.
+            .animation(
+                .timingCurve(0.22, 0.9, 0.28, 1, duration: 0.4),
+                value: viewModel.lastResult != nil
+            )
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpsekColors.background)
@@ -50,7 +57,7 @@ public struct MDMView: View {
     private var selectorCard: some View {
         HStack(spacing: 0) {
             VStack(spacing: 0) {
-                presetRow(
+                PresetRadioRow(
                     title: "Recommended",
                     meta: "\(MDMPayloadCatalog.recommendedIDs.count) payloads",
                     isActive: viewModel.mode == .recommended
@@ -58,7 +65,7 @@ public struct MDMView: View {
                     viewModel.selectRecommended()
                 }
                 rowDivider
-                presetRow(
+                PresetRadioRow(
                     title: "Strict",
                     meta: "\(MDMPayloadCatalog.all.count) payloads",
                     isActive: viewModel.mode == .strict
@@ -68,86 +75,51 @@ public struct MDMView: View {
                 rowDivider
                 customRow
             }
-            .padding(.vertical, OpsekSpacing.sm)
+            .padding(.vertical, 6) // handoff: 6
             .frame(maxWidth: .infinity)
 
-            Rectangle().fill(OpsekColors.border).frame(width: 1)
+            Rectangle().fill(OpsekColors.line08).frame(width: 1)
 
             selectionPanel
         }
         .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
                 .fill(OpsekColors.surfaceElevated)
                 .overlay(
-                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
                         .stroke(OpsekColors.border, lineWidth: 1)
                 )
         )
-        .clipShape(RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous))
     }
 
     private var rowDivider: some View {
-        Rectangle().fill(OpsekColors.divider).frame(height: 1)
-            .padding(.horizontal, OpsekSpacing.xl)
-    }
-
-    private func presetRow(
-        title: String,
-        meta: String,
-        isActive: Bool,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            HStack(spacing: OpsekSpacing.md) {
-                ZStack {
-                    Circle().strokeBorder(
-                        isActive ? OpsekColors.accent : OpsekColors.border,
-                        lineWidth: 1.5
-                    )
-                    if isActive {
-                        Circle().fill(OpsekColors.accent).frame(width: 8, height: 8)
-                    }
-                }
-                .frame(width: 16, height: 16)
-                .accessibilityHidden(true)
-                Text(title)
-                    .opsekFont(.labelMedium)
-                    .foregroundStyle(OpsekColors.textPrimary)
-                Spacer()
-                Text(meta)
-                    .opsekFont(.monoSmall)
-                    .foregroundStyle(OpsekColors.textMuted)
-            }
-            .padding(.horizontal, OpsekSpacing.xl)
-            .padding(.vertical, OpsekSpacing.md)
-            .background(isActive ? OpsekColors.accentWash : Color.clear)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isActive ? [.isSelected] : [])
+        Rectangle().fill(OpsekColors.line07).frame(height: 1)
+            .padding(.horizontal, 22) // handoff: 0 22
     }
 
     /// Not clickable: the row lights up on its own once payload toggles
     /// below push the selection off both presets.
     private var customRow: some View {
         let isActive = viewModel.mode == .custom
-        return HStack(spacing: OpsekSpacing.md) {
+        return HStack(spacing: 13) { // handoff: 13
             Image(systemName: "slider.horizontal.3")
-                .opsekFont(.iconSmall)
-                .foregroundStyle(isActive ? OpsekColors.accent : OpsekColors.textMuted)
+                .opsekFont(.iconMedium) // handoff: 15px
+                .foregroundStyle(isActive ? OpsekColors.accent : OpsekColors.t45)
                 .frame(width: 16)
                 .accessibilityHidden(true)
             Text("Custom")
                 .opsekFont(.labelMedium)
-                .foregroundStyle(isActive ? OpsekColors.textPrimary : OpsekColors.textSecondary)
-            Spacer()
-            Text(isActive ? "\(viewModel.selectedPayloadIDs.count) payloads" : "-")
+                .foregroundStyle(isActive ? OpsekColors.textPrimary : OpsekColors.t45)
+                .frame(width: 118 * uiScale, alignment: .leading)
+            Spacer(minLength: 0)
+            Text(isActive ? "\(viewModel.selectedPayloadIDs.count) payloads" : "—")
                 .opsekFont(.monoSmall)
-                .foregroundStyle(OpsekColors.textMuted)
+                .foregroundStyle(OpsekColors.t45)
         }
-        .padding(.horizontal, OpsekSpacing.xl)
-        .padding(.vertical, OpsekSpacing.md)
-        .background(isActive ? OpsekColors.accentWash : Color.clear)
+        .padding(.horizontal, 22)
+        .padding(.vertical, 13)
+        .background(isActive ? OpsekColors.cream : Color.clear)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text("Custom\(isActive ? ", \(viewModel.selectedPayloadIDs.count) payloads" : ""). Toggle payloads below to build a custom set."))
     }
@@ -155,7 +127,7 @@ public struct MDMView: View {
     private var selectionPanel: some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
             VStack(alignment: .leading, spacing: OpsekSpacing.xs) {
-                HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.xs) {
+                HStack(alignment: .firstTextBaseline, spacing: 5) { // handoff: 5
                     Text("\(viewModel.selectedPayloadIDs.count)")
                         .opsekNumeral(30)
                         .monospacedDigit()
@@ -163,89 +135,102 @@ public struct MDMView: View {
                         .contentTransition(.numericText())
                         .animation(.easeOut(duration: 0.2), value: viewModel.selectedPayloadIDs.count)
                     Text("/ \(MDMPayloadCatalog.all.count)")
-                        .opsekFont(.monoSmall)
-                        .foregroundStyle(OpsekColors.textMuted)
+                        .opsekFont(.mono) // handoff: 11px mono
+                        .foregroundStyle(OpsekColors.t45)
                 }
                 Text("Payloads selected")
-                    .kicker()
-                    .foregroundStyle(OpsekColors.textMuted)
+                    .mdmEyebrow()
+                    .foregroundStyle(OpsekColors.t45)
             }
             PrimaryButton(viewModel.isGenerating ? "Generating…" : "Generate") {
                 Task { await viewModel.generate() }
             }
             .disabled(!viewModel.canGenerate)
-            .padding(.top, OpsekSpacing.xxs)
+            .padding(.top, 3) // handoff: 3
 
             if viewModel.mode == .custom {
+                // Real constraint, not copy decoration: the audited shell
+                // generator only speaks the two preset flavors, so a custom
+                // selection cannot produce a .mobileconfig yet.
                 Text("Pick Recommended or Strict to generate. Custom export comes later.")
-                    .opsekFont(.monoSmall)
-                    .foregroundStyle(OpsekColors.textMuted)
+                    .opsekFont(.caption) // handoff-aligned: 11.5
+                    .foregroundStyle(OpsekColors.t55)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, OpsekSpacing.xl)
-        .padding(.vertical, OpsekSpacing.lg)
-        .frame(width: 230 * uiScale, alignment: .leading)
+        .padding(.horizontal, 22) // handoff: 18 22
+        .padding(.vertical, 18)
+        .frame(width: 218 * uiScale, alignment: .leading) // handoff: 218
         .frame(maxHeight: .infinity)
-        .background(OpsekColors.surface)
+        .background(OpsekColors.card2)
     }
 
     // MARK: - Result
 
     private func resultCard(result: MDMGenerationResult) -> some View {
-        VStack(alignment: .leading, spacing: OpsekSpacing.md) {
-            HStack(spacing: OpsekSpacing.sm) {
+        VStack(alignment: .leading, spacing: OpsekSpacing.md) { // handoff: 12
+            HStack(spacing: 9) { // handoff: 9
                 Image(systemName: "checkmark.shield")
-                    .opsekFont(.iconMedium)
+                    .opsekFont(.iconResult) // handoff: 17px
                     .foregroundStyle(OpsekColors.success)
                     .accessibilityHidden(true)
                 Text("Profile ready to install")
-                    .opsekFont(.labelMedium)
+                    .opsekFont(.titleSmall) // handoff: 14/700
                     .foregroundStyle(OpsekColors.textPrimary)
                 Spacer()
                 Text(Self.generatedAtFormatter.string(from: result.generatedAt))
                     .opsekFont(.monoSmall)
-                    .foregroundStyle(OpsekColors.textMuted)
+                    .foregroundStyle(OpsekColors.t45)
             }
 
+            // Handoff `word-break:break-all`: SwiftUI Text has no per-character
+            // break mode, but multi-line Text wraps an over-long path mid-word
+            // to fill the box, which reads the same for a single long token.
             Text(result.mobileconfigURL.path)
-                .opsekFont(.monoSmall)
+                .opsekFont(.mono) // handoff: 11px JetBrains Mono
                 .foregroundStyle(OpsekColors.textPrimary)
                 .textSelection(.enabled)
-                .padding(OpsekSpacing.md)
+                .padding(.horizontal, 12) // handoff: 10 12
+                .padding(.vertical, 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(
-                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
-                        .fill(OpsekColors.surface)
+                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.row, style: .continuous)
+                        .fill(OpsekColors.field)
                 )
 
-            HStack(spacing: OpsekSpacing.sm) {
-                SmallPrimaryButton("Open in System Settings") {
+            HStack(spacing: 9) { // handoff: 9
+                PrimaryButton("Open in System Settings", size: .sm) {
                     NSWorkspace.shared.open(result.mobileconfigURL)
                 }
-                SmallSecondaryButton("Show in Finder") {
+                SecondaryButton("Show in Finder", size: .sm) {
                     NSWorkspace.shared.activateFileViewerSelecting([result.mobileconfigURL])
                 }
                 Spacer()
-                HStack(spacing: OpsekSpacing.xs) {
+                HStack(spacing: 7) { // handoff: 7
                     Image(systemName: "gearshape")
-                        .opsekFont(.iconCaption)
+                        .opsekFont(.iconGear) // handoff: 13px
                         .accessibilityHidden(true)
                     Text("Install in System Settings › General › Device Management")
                         .opsekFont(.monoSmall)
+                        .tracking(0.38) // handoff: .04em at 9.5pt
                 }
-                .foregroundStyle(OpsekColors.textMuted)
+                .foregroundStyle(OpsekColors.t45)
             }
         }
-        .padding(OpsekSpacing.lg)
+        .padding(.horizontal, 20) // handoff: 18 20
+        .padding(.vertical, 18)
         .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
                 .fill(OpsekColors.surfaceElevated)
                 .overlay(
-                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
                         .stroke(OpsekColors.border, lineWidth: 1)
                 )
         )
+        .transition(.asymmetric(
+            insertion: .opacity.combined(with: .offset(y: 10)),
+            removal: .opacity
+        ))
     }
 
     private func errorBanner(_ message: String) -> some View {
@@ -261,7 +246,7 @@ public struct MDMView: View {
         }
         .padding(OpsekSpacing.md)
         .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.banner, style: .continuous)
                 .fill(OpsekColors.danger.opacity(0.08))
         )
         .accessibilityElement(children: .combine)
@@ -274,24 +259,24 @@ public struct MDMView: View {
         VStack(spacing: 0) {
             HStack {
                 Text("What this profile enforces")
-                    .kicker()
-                    .foregroundStyle(OpsekColors.textMuted)
+                    .mdmEyebrow()
+                    .foregroundStyle(OpsekColors.t45)
                 Spacer()
                 Text("\(viewModel.bundleID).mobileconfig")
                     .opsekFont(.monoSmall)
-                    .foregroundStyle(OpsekColors.textMuted)
+                    .foregroundStyle(OpsekColors.t45)
             }
-            .padding(.horizontal, OpsekSpacing.lg)
-            .padding(.vertical, OpsekSpacing.md)
-            .background(OpsekColors.surface)
+            .padding(.horizontal, 20) // handoff: 12 20
+            .padding(.vertical, 12)
+            .background(OpsekColors.card2)
 
-            Divider().overlay(OpsekColors.divider)
+            Rectangle().fill(OpsekColors.line07).frame(height: 1)
 
             let columns = [
-                GridItem(.flexible(), spacing: OpsekSpacing.xl),
-                GridItem(.flexible(), spacing: OpsekSpacing.xl)
+                GridItem(.flexible(), spacing: 26), // handoff: 2 26
+                GridItem(.flexible(), spacing: 26)
             ]
-            LazyVGrid(columns: columns, alignment: .leading, spacing: OpsekSpacing.xs) {
+            LazyVGrid(columns: columns, alignment: .leading, spacing: 2) {
                 ForEach(MDMPayloadCatalog.all) { payload in
                     PayloadRow(
                         payload: payload,
@@ -301,17 +286,19 @@ public struct MDMView: View {
                     }
                 }
             }
-            .padding(OpsekSpacing.lg)
+            .padding(.top, 12) // handoff: 12 20 14
+            .padding(.horizontal, 20)
+            .padding(.bottom, 14)
         }
         .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
                 .fill(OpsekColors.surfaceElevated)
                 .overlay(
-                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
                         .stroke(OpsekColors.border, lineWidth: 1)
                 )
         )
-        .clipShape(RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous))
     }
 
     // MARK: - Explainer
@@ -337,10 +324,10 @@ public struct MDMView: View {
             )
         }
         .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
                 .fill(OpsekColors.surfaceElevated)
                 .overlay(
-                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
                         .stroke(OpsekColors.border, lineWidth: 1)
                 )
         )
@@ -348,26 +335,85 @@ public struct MDMView: View {
 
     private var explainerDivider: some View {
         Rectangle()
-            .fill(OpsekColors.border)
+            .fill(OpsekColors.line08)
             .frame(width: 1)
-            .padding(.vertical, OpsekSpacing.lg)
+            .padding(.vertical, OpsekSpacing.lg) // handoff: 16 0
     }
 
     private func explainerColumn(number: String, title: String, copy: String) -> some View {
-        VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
+        VStack(alignment: .leading, spacing: 6) { // handoff: 6
             Text(number)
                 .opsekNumeral(22)
                 .foregroundStyle(OpsekColors.accent)
             Text(title)
-                .opsekFont(.labelSmall)
+                .opsekFont(.explainerTitle) // handoff: 13/700
                 .foregroundStyle(OpsekColors.textPrimary)
+                .padding(.top, 3) // handoff: margin-top 3
             Text(copy)
-                .opsekFont(.caption)
-                .foregroundStyle(OpsekColors.textSecondary)
+                .opsekFont(.explainerBody) // handoff: 12 regular
+                .lineSpacing(4) // handoff line-height 1.55 (18.6pt) minus Inter's natural ~14.5pt at 12pt
+                .foregroundStyle(OpsekColors.t55)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(OpsekSpacing.xl)
+        .padding(.horizontal, 22) // handoff: 18 22
+        .padding(.vertical, 18)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+// MARK: - Preset radio row
+
+/// Clickable preset row: 16pt radio (accent ring + 8pt dot when on, `line28`
+/// ring when off), fixed-width 13/600 label, payload count on the right.
+/// The active row sits on `cream`; hovering an inactive row washes `card2`.
+private struct PresetRadioRow: View {
+    let title: String
+    let meta: String
+    let isActive: Bool
+    let action: () -> Void
+
+    @Environment(\.opsekUIScale) private var uiScale
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 13) { // handoff: 13
+                ZStack {
+                    Circle().strokeBorder(
+                        isActive ? OpsekColors.accent : OpsekColors.line28,
+                        lineWidth: 1.5
+                    )
+                    if isActive {
+                        Circle().fill(OpsekColors.accent).frame(width: 8, height: 8)
+                    }
+                }
+                .frame(width: 16, height: 16)
+                .accessibilityHidden(true)
+                Text(title)
+                    .opsekFont(.labelMedium)
+                    .foregroundStyle(OpsekColors.textPrimary)
+                    .frame(width: 118 * uiScale, alignment: .leading) // handoff: 118
+                Spacer(minLength: 0)
+                Text(meta)
+                    .opsekFont(.monoSmall)
+                    .foregroundStyle(OpsekColors.t45)
+            }
+            .padding(.horizontal, 22) // handoff: 13 22
+            .padding(.vertical, 13)
+            .background(background)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
+        .animation(.easeOut(duration: 0.15), value: isHovering)
+        .animation(.easeOut(duration: 0.15), value: isActive)
+        .accessibilityAddTraits(isActive ? [.isSelected] : [])
+    }
+
+    private var background: Color {
+        if isActive { return OpsekColors.cream }
+        if isHovering { return OpsekColors.card2 }
+        return .clear
     }
 }
 
@@ -384,10 +430,10 @@ private struct PayloadRow: View {
 
     var body: some View {
         Button(action: onToggle) {
-            HStack(spacing: OpsekSpacing.md) {
+            HStack(spacing: 11) { // handoff: 11
                 ZStack {
-                    Circle().fill(isSelected ? OpsekColors.accent : Color.clear)
-                    Circle().strokeBorder(isSelected ? OpsekColors.accent : OpsekColors.border, lineWidth: 1.5)
+                    Circle().fill(isSelected ? OpsekColors.accent : OpsekColors.surfaceElevated)
+                    Circle().strokeBorder(isSelected ? OpsekColors.accent : OpsekColors.line22, lineWidth: 1.5)
                     if isSelected {
                         Image(systemName: "checkmark")
                             .font(.system(size: 9, weight: .bold))
@@ -400,24 +446,26 @@ private struct PayloadRow: View {
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: OpsekSpacing.sm) {
                         Text(payload.name)
-                            .opsekFont(.labelSmall)
-                            .foregroundStyle(isSelected ? OpsekColors.textPrimary : OpsekColors.textSecondary)
+                            .opsekFont(.labelSmall) // handoff: 12.5/600
+                            .foregroundStyle(OpsekColors.textPrimary)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false) // handoff: nowrap
                         if payload.strictOnly {
-                            StatusBadge("Strict", level: .warning, compact: true)
+                            StrictChip()
                         }
                     }
                     Text(payload.payloadType)
                         .opsekFont(.monoSmall)
-                        .foregroundStyle(OpsekColors.textMuted)
+                        .foregroundStyle(OpsekColors.t45)
                         .lineLimit(1)
-                        .truncationMode(.middle)
+                        .truncationMode(.tail) // handoff: text-overflow ellipsis
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, OpsekSpacing.sm)
-            .padding(.vertical, OpsekSpacing.xs)
+            .padding(.horizontal, 10) // handoff: 7 10
+            .padding(.vertical, 7)
             .background(
-                RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
+                RoundedRectangle(cornerRadius: OpsekSpacing.Radius.row, style: .continuous)
                     .fill(rowBackground)
             )
             .contentShape(Rectangle())
@@ -425,82 +473,63 @@ private struct PayloadRow: View {
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.14), value: isHovering)
+        .animation(.easeOut(duration: 0.14), value: isSelected)
         .help(isSelected ? "Remove from selection" : "Add to selection")
         .accessibilityLabel(Text("\(payload.name)\(payload.strictOnly ? ", strict profile only" : "")"))
         .accessibilityValue(Text(isSelected ? "selected" : "not selected"))
     }
 
     private var rowBackground: Color {
-        if isSelected { return OpsekColors.accentWash }
-        if isHovering { return OpsekColors.surface }
+        if isSelected { return OpsekColors.cream }
+        if isHovering { return OpsekColors.card2 }
         return .clear
     }
 }
 
-// MARK: - Small buttons
+// MARK: - Strict chip
 
-/// Compact primary CTA for card footers. Mirrors the DesignSystem
-/// PrimaryButton palette at label-small scale; the shared component has no
-/// small size yet.
-private struct SmallPrimaryButton: View {
-    private let title: String
-    private let action: () -> Void
-
-    @State private var isHovering = false
-
-    init(_ title: String, action: @escaping () -> Void) {
-        self.title = title
-        self.action = action
-    }
-
+/// Handoff STRICT chip: 9px semibold mono with .1em tracking, amber1 text on
+/// a 28% accentMuted (#FA9852) wash. Stays local: the shared StatusBadge
+/// compact variant is 9.5px on a 12% warning wash.
+private struct StrictChip: View {
     var body: some View {
-        Button(action: action) {
-            Text(title)
-                .opsekFont(.labelSmall)
-                .foregroundStyle(OpsekColors.textOnAccent)
-                .padding(.horizontal, OpsekSpacing.md)
-                .padding(.vertical, OpsekSpacing.sm)
-                .background(
-                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                        .fill(isHovering ? OpsekColors.actionPrimaryHover : OpsekColors.actionPrimary)
-                )
-        }
-        .buttonStyle(.plain)
-        .onHover { isHovering = $0 }
-        .animation(.easeOut(duration: 0.15), value: isHovering)
+        Text("Strict")
+            .opsekFont(.strictChip)
+            .textCase(.uppercase)
+            .tracking(0.9) // handoff: .1em at 9pt
+            .foregroundStyle(OpsekColors.amber1)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 1)
+            .background(
+                Capsule(style: .continuous)
+                    .fill(OpsekColors.accentMuted.opacity(0.28))
+            )
+            .accessibilityHidden(true)
     }
 }
 
-/// Compact neutral companion to `SmallPrimaryButton`.
-private struct SmallSecondaryButton: View {
-    private let title: String
-    private let action: () -> Void
+// MARK: - Local handoff styles
 
-    @State private var isHovering = false
-
-    init(_ title: String, action: @escaping () -> Void) {
-        self.title = title
-        self.action = action
+private extension View {
+    /// MDM eyebrow: 9.5px mono caps tracked at the handoff's .16em (1.52pt).
+    /// The shared `.kicker()` tracks tighter (1.4pt), so the handoff value
+    /// stays local.
+    func mdmEyebrow() -> some View {
+        opsekFont(.monoSmall)
+            .textCase(.uppercase)
+            .tracking(1.52)
     }
+}
 
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .opsekFont(.labelSmall)
-                .foregroundStyle(OpsekColors.textPrimary)
-                .padding(.horizontal, OpsekSpacing.md)
-                .padding(.vertical, OpsekSpacing.sm)
-                .background(
-                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                        .fill(isHovering ? OpsekColors.surfaceOverlay : OpsekColors.surfaceElevated)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                                .stroke(OpsekColors.border, lineWidth: 1)
-                        )
-                )
-        }
-        .buttonStyle(.plain)
-        .onHover { isHovering = $0 }
-        .animation(.easeOut(duration: 0.15), value: isHovering)
-    }
+private extension OpsekFontStyle {
+    /// Handoff 17px shield-check on the result card.
+    static let iconResult = OpsekFontStyle(size: 17, weight: .medium, relativeTo: .body, usesSystemFont: true)
+    /// Handoff 13px gear on the result card hint.
+    static let iconGear = OpsekFontStyle(size: 13, weight: .medium, relativeTo: .caption, usesSystemFont: true)
+    /// Handoff STRICT chip: 9px semibold mono.
+    static let strictChip = OpsekFontStyle(size: 9, weight: .semibold, design: .monospaced, relativeTo: .caption2)
+    /// Handoff explainer title: 13px bold.
+    static let explainerTitle = OpsekFontStyle(size: 13, weight: .bold, relativeTo: .callout)
+    /// Handoff explainer body: 12px regular.
+    static let explainerBody = OpsekFontStyle(size: 12, weight: .regular, relativeTo: .body)
 }

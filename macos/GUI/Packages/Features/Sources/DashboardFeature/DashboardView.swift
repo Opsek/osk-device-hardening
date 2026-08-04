@@ -29,6 +29,7 @@ public struct DashboardView: View {
                     summary: viewModel.summary,
                     liveResults: viewModel.liveResults,
                     isAuditing: viewModel.isAuditing,
+                    expectedCheckCount: viewModel.expectedCheckCount,
                     onFixFindings: {
                         onFixFindings(viewModel.failingModuleIDs)
                     }

@@ -17,7 +17,7 @@ struct RootView: View {
         [(requirement: PermissionRequirement, remediation: PermissionRemediation)] = []
 
     var body: some View {
-        // The window size drives a live zoom factor: at the 1240x820 design
+        // The window size drives a live zoom factor: at the 1240x860 design
         // size everything renders at the handoff's sizes, and the whole
         // interface grows proportionally on larger windows.
         GeometryReader { geo in
@@ -173,7 +173,7 @@ private struct ChromeRail: View {
                 Image("OpsekLogoOnDark")
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 92 * uiScale)
+                    .frame(width: 88 * uiScale)
                     .accessibilityLabel(Text("OPSEK"))
                     .accessibilityHint(Text("Open opsek.io"))
             }
@@ -181,15 +181,18 @@ private struct ChromeRail: View {
             // First view in the focus order: without this macOS draws its
             // accent focus ring around the logo on launch.
             .focusable(false)
-            .padding(.leading, OpsekSpacing.sm)
+            .padding(.leading, 6)
             .help("Visit opsek.io")
 
+            // Handoff eyebrow: JetBrains Mono 9/500, .24em tracking, white 35%.
             Text("Device hardening")
-                .kicker()
+                .font(.custom("JetBrainsMono-Medium", size: 9 * uiScale))
+                .tracking(2.16 * uiScale)
+                .textCase(.uppercase)
                 .foregroundStyle(OpsekColors.textOnChromeMuted)
                 .padding(.top, OpsekSpacing.xs)
-                .padding(.leading, OpsekSpacing.sm)
-                .padding(.bottom, OpsekSpacing.lg)
+                .padding(.leading, 7)
+                .padding(.bottom, 18)
 
             VStack(alignment: .leading, spacing: 3) {
                 ForEach(SidebarSection.allCases, id: \.self) { section in
@@ -209,16 +212,18 @@ private struct ChromeRail: View {
                 Rectangle()
                     .fill(OpsekColors.chromeHairline)
                     .frame(height: 1)
+                // Handoff footer: JetBrains Mono 9/400, .1em tracking, white 35%.
                 Text("v\(version) (\(build))")
-                    .opsekFont(.monoSmall)
+                    .font(.custom("JetBrainsMono-Regular", size: 9 * uiScale))
+                    .tracking(0.9 * uiScale)
                     .foregroundStyle(OpsekColors.textOnChromeMuted)
-                    .padding(.top, OpsekSpacing.md)
-                    .padding(.leading, OpsekSpacing.sm)
+                    .padding(.top, 11)
+                    .padding(.leading, 11)
             }
         }
         .padding(.horizontal, OpsekSpacing.md)
-        .padding(.top, OpsekSpacing.xl)
-        .padding(.bottom, OpsekSpacing.lg)
+        .padding(.top, 20)
+        .padding(.bottom, 14)
         .frame(width: OpsekChrome.railWidth * uiScale)
         .frame(maxHeight: .infinity)
         .background(
@@ -241,19 +246,22 @@ private struct RailButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: OpsekSpacing.sm) {
+            HStack(spacing: 9) {
+                // Handoff: 16px line icon, 9px gap, 12.5/600 label, 35pt
+                // item, 9pt radius, active = accent fill + white text,
+                // hover = white 8% wash, .15s transition.
                 Image(systemName: systemImage)
-                    .opsekFont(.iconMedium)
+                    .opsekFont(OpsekFontStyle(size: 16, weight: .medium, relativeTo: .body, usesSystemFont: true))
                     .frame(width: 20)
                 Text(title)
                     .opsekFont(.labelSmall)
                 Spacer(minLength: 0)
             }
             .foregroundStyle(foreground)
-            .padding(.horizontal, OpsekSpacing.md)
-            .frame(height: 36)
+            .padding(.horizontal, 11)
+            .frame(height: 35)
             .background(
-                RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
                     .fill(background)
             )
             .contentShape(Rectangle())

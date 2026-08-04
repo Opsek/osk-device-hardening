@@ -76,10 +76,10 @@ public struct OperationResultSheet: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: OpsekSpacing.lg) {
-            HStack(spacing: OpsekSpacing.sm) {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 9) {
                 Image(systemName: symbol)
-                    .opsekNumeral(20, weight: .semibold)
+                    .font(.system(size: 21 * uiScale, weight: .medium))
                     .foregroundStyle(tint)
                     .accessibilityHidden(true)
                 Text(result.title)
@@ -90,7 +90,7 @@ public struct OperationResultSheet: View {
 
             Text(result.message)
                 .opsekFont(.bodyMedium)
-                .foregroundStyle(OpsekColors.textSecondary)
+                .foregroundStyle(OpsekColors.t65)
                 .fixedSize(horizontal: false, vertical: true)
 
             if !result.failedSteps.isEmpty {
@@ -126,6 +126,10 @@ public struct OperationResultSheet: View {
         }
         .padding(OpsekSpacing.xl)
         .frame(width: 600 * uiScale)
+        // Handoff mResult: max-height min(660px, window - 40px). The window
+        // side is the modal host's job; here the cap compresses the flexible
+        // log panel first, like the prototype's flex column.
+        .frame(maxHeight: 660 * uiScale)
     }
 
     private var failedStepsSection: some View {
@@ -159,15 +163,15 @@ public struct OperationResultSheet: View {
         )
     }
 
-    /// Mono fact rows: uppercase label on the left, value right-aligned,
-    /// like the prototype's APPLIES / RESTORE POINT rows.
+    /// Mono fact rows: card2 rows on a line07 container, the 1px gaps
+    /// between rows reading as hairlines (handoff fact table).
     private var factsCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 1) {
             ForEach(result.facts) { fact in
                 HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.md) {
                     Text(fact.label)
                         .kicker()
-                        .foregroundStyle(OpsekColors.textMuted)
+                        .foregroundStyle(OpsekColors.t45)
                         .fixedSize(horizontal: true, vertical: false)
                     Spacer(minLength: OpsekSpacing.md)
                     Text(fact.value)
@@ -177,34 +181,34 @@ public struct OperationResultSheet: View {
                         .multilineTextAlignment(.trailing)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(.horizontal, OpsekSpacing.md)
-                .padding(.vertical, OpsekSpacing.sm)
-                if fact.id != result.facts.last?.id {
-                    Divider().overlay(OpsekColors.divider)
-                }
+                .padding(.horizontal, 13)
+                .padding(.vertical, 9)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(OpsekColors.card2)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
-                .fill(OpsekColors.surfaceElevated)
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.banner, style: .continuous)
+                .fill(OpsekColors.line07)
         )
+        .clipShape(RoundedRectangle(cornerRadius: OpsekSpacing.Radius.banner, style: .continuous))
     }
 
     private func logSection(_ log: [LogLine]) -> some View {
-        VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
+        VStack(alignment: .leading, spacing: 14) {
             Button {
                 withAnimation(.easeOut(duration: 0.18)) {
                     showLog.toggle()
                 }
             } label: {
-                HStack(spacing: OpsekSpacing.xs) {
+                HStack(spacing: 7) {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.system(size: 13, weight: .bold))
                         .rotationEffect(.degrees(showLog ? 90 : 0))
                         .accessibilityHidden(true)
                     Text("Show technical log")
-                        .opsekFont(.labelMedium)
+                        .opsekFont(.labelSmall)
                 }
                 .foregroundStyle(OpsekColors.textPrimary)
                 .contentShape(Rectangle())

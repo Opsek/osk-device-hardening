@@ -5,18 +5,20 @@ import SwiftUI
 /// "Paranoid Mode" with non-trivial breakage risk, "Restore previous
 /// state" (overwrites the live system), "Delete all snapshots".
 ///
-/// Visually distinct from `PrimaryButton` (which is brand orange): this
-/// one carries the reserved OPSEK danger coral so "this is the dangerous
-/// one" reads instantly. No pulse, glow, or scale-on-hover; the colour
-/// itself is the warning and a subtle hover darken is enough. Text uses
-/// `textOnDanger` (a deep ink) so the label clears WCAG AA on coral.
+/// Visually distinct from `PrimaryButton` (which is brand orange): this one
+/// carries the handoff's reserved danger red (`dangerButtonBg`, hover
+/// `dangerButtonHover`, pressed `dangerButtonPressed`) so "this is the
+/// dangerous one" reads instantly. No pulse, glow, or scale-on-hover; the
+/// colour itself is the warning. White label per the handoff.
 public struct DangerButton: View {
     private let title: String
     private let subtitle: String?
     private let systemImage: String?
     private let action: () -> Void
 
+    @Environment(\.isEnabled) private var isEnabled
     @State private var isHovering = false
+    @State private var isPressed = false
 
     public init(
         _ title: String,
@@ -52,13 +54,25 @@ public struct DangerButton: View {
             .padding(.horizontal, OpsekSpacing.xl)
             .padding(.vertical, OpsekSpacing.lg)
             .background(
-                RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                    .fill(isHovering ? OpsekColors.dangerMuted : OpsekColors.danger)
+                Capsule(style: .continuous)
+                    .fill(fill)
             )
         }
         .buttonStyle(.plain)
+        .opacity(isEnabled ? 1.0 : 0.45)
         .onHover { isHovering = $0 }
+        .pressEvents(
+            onPress: { isPressed = true },
+            onRelease: { isPressed = false }
+        )
         .animation(.easeOut(duration: 0.15), value: isHovering)
+        .animation(.easeOut(duration: 0.15), value: isPressed)
+    }
+
+    private var fill: Color {
+        if isPressed { return OpsekColors.dangerButtonPressed }
+        if isHovering { return OpsekColors.dangerButtonHover }
+        return OpsekColors.dangerButtonBg
     }
 }
 

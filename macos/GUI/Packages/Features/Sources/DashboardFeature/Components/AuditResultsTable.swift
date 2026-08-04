@@ -2,20 +2,48 @@ import SwiftUI
 import Domain
 import DesignSystem
 
+// MARK: - Handoff type styles
+//
+// Too specific for the shared tokens (sizes 9/10/13 with mono designs).
+// File-scoped so both the table and its rows can use them.
+
+/// Table headers are the handoff's smallest mono: 9px medium, .14em tracking.
+private let resultsHeaderFont = OpsekFontStyle(
+    size: 9, weight: .medium, design: .monospaced, relativeTo: .caption2
+)
+/// Importance pills: mono 9 semibold.
+private let importancePillFont = OpsekFontStyle(
+    size: 9, weight: .semibold, design: .monospaced, relativeTo: .caption2
+)
+/// All-clear pill: mono 10 semibold.
+private let allPassFont = OpsekFontStyle(
+    size: 10, weight: .semibold, design: .monospaced, relativeTo: .caption2
+)
+/// Check icon inside the all-clear pill (13px, system glyphs).
+private let allPassIconFont = OpsekFontStyle(
+    size: 13, weight: .semibold, relativeTo: .caption, usesSystemFont: true
+)
+
 /// Bottom card of the status board, matching the prototype's table:
 /// Check | Location | Category | Importance. While a scan runs it shows a
 /// rolling feed of the last few rows with PASS / FAIL chips; once done it
 /// lists every scored check with its severity chip. Clicking a row still
 /// expands its remediation inline (catalog-driven).
 ///
-/// The footer carries the single "what next" affordance: the primary
-/// "Fix N findings" button that hands the failing modules to the Modules
-/// screen, or the green "All N checks passed" pill after a clean scan.
+/// The footer carries the single "what next" affordance, mutually exclusive
+/// like the handoff: while the scan runs a spinner + progress caption sits
+/// on the left with a 2px accent line growing along the card's bottom edge;
+/// afterwards the primary "Fix N findings" button hands the failing modules
+/// to the Modules screen, or the green "All N checks passed" pill appears
+/// after a clean scan.
 struct AuditResultsTable: View {
     let summary: SecurityAuditSummary?
     /// Rows received so far by the in-flight scan.
     let liveResults: [SecurityCheckResult]
     let isAuditing: Bool
+    /// Estimated scored-check total for the running scan; drives the footer
+    /// percent and the progress line.
+    let expectedCheckCount: Int
     let onFixFindings: () -> Void
 
     @State private var expandedRowID: UUID?
@@ -27,20 +55,20 @@ struct AuditResultsTable: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             headerRow
-            Divider().overlay(OpsekColors.divider)
             bodyViewport
-            Divider().overlay(OpsekColors.divider)
             footerRow
         }
         .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
                 .fill(OpsekColors.surfaceElevated)
                 .overlay(
-                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
                         .stroke(OpsekColors.border, lineWidth: 1)
                 )
         )
-        .clipShape(RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous))
+        .overlay(alignment: .bottomLeading) { scanProgressLine }
+        .animation(.linear(duration: 0.2), value: scanProgress)
     }
 
     private var findingsCount: Int {
@@ -50,17 +78,23 @@ struct AuditResultsTable: View {
 
     // MARK: - Sections
 
+    /// 30px header. The right padding is 25px against the rows' 16px, the
+    /// handoff's compensation for the scroll gutter so the Importance column
+    /// stays aligned over the scrollable rows.
     private var headerRow: some View {
         HStack(spacing: OpsekSpacing.md) {
             Text("Check").frame(width: 218 * uiScale, alignment: .leading)
             Text("Location").frame(maxWidth: .infinity, alignment: .leading)
-            Text("Category").frame(width: 150 * uiScale, alignment: .leading)
+            Text("Category").frame(maxWidth: .infinity, alignment: .leading)
             Text("Importance").frame(width: 96 * uiScale, alignment: .center)
         }
-        .kicker()
-        .foregroundStyle(OpsekColors.textMuted)
-        .padding(.horizontal, OpsekSpacing.lg)
-        .padding(.vertical, OpsekSpacing.md)
+        .opsekFont(resultsHeaderFont)
+        .textCase(.uppercase)
+        .tracking(1.26)
+        .foregroundStyle(OpsekColors.t45)
+        .padding(.leading, 16 * uiScale)
+        .padding(.trailing, 25 * uiScale)
+        .frame(height: 30 * uiScale)
     }
 
     /// Fixed-height results area, like the prototype's 245px viewport: the
@@ -82,7 +116,7 @@ struct AuditResultsTable: View {
                     doneRows(summary)
                 }
             } else {
-                pendingState(message: "Results appear after the scan.")
+                pendingState
             }
         }
         .frame(maxWidth: .infinity)
@@ -100,7 +134,6 @@ struct AuditResultsTable: View {
                     isExpanded: false,
                     onToggle: {}
                 )
-                Divider().overlay(OpsekColors.divider)
             }
         }
     }
@@ -119,24 +152,23 @@ struct AuditResultsTable: View {
                         }
                     }
                 )
-                if result.id != summary.scoredResults.last?.id {
-                    Divider().overlay(OpsekColors.divider)
-                }
             }
         }
     }
 
-    private func pendingState(message: String) -> some View {
-        VStack(alignment: .leading, spacing: OpsekSpacing.md) {
+    /// Handoff idle placeholder: three dashed rules at 92/78/86% width (each
+    /// 10px tall with a dashed 1px line16 underline), then the quiet caption.
+    private var pendingState: some View {
+        VStack(alignment: .leading, spacing: 13) {
             dashedLine(widthFraction: 0.92)
             dashedLine(widthFraction: 0.78)
             dashedLine(widthFraction: 0.86)
-            Text(message)
-                .opsekFont(.monoSmall)
-                .foregroundStyle(OpsekColors.textMuted)
+            Text("Results appear after the scan.")
+                .opsekFont(.mono)
+                .foregroundStyle(OpsekColors.t45)
                 .padding(.top, OpsekSpacing.xs)
         }
-        .padding(OpsekSpacing.lg)
+        .padding(.horizontal, 16 * uiScale)
         // Vertically centered inside the fixed viewport, like the prototype.
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
@@ -144,42 +176,97 @@ struct AuditResultsTable: View {
     private func dashedLine(widthFraction: CGFloat) -> some View {
         GeometryReader { proxy in
             Path { path in
-                path.move(to: .zero)
-                path.addLine(to: CGPoint(x: proxy.size.width * widthFraction, y: 0))
+                path.move(to: CGPoint(x: 0, y: 9.5))
+                path.addLine(to: CGPoint(x: proxy.size.width * widthFraction, y: 9.5))
             }
             .stroke(style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-            .foregroundStyle(OpsekColors.border)
+            .foregroundStyle(OpsekColors.line16)
         }
-        .frame(height: 1)
+        .frame(height: 10)
         .accessibilityHidden(true)
     }
 
-    /// Right-aligned action: Fix button before/after a scan with findings,
-    /// the green all-clear pill after a clean one.
+    /// Mutually exclusive footer states: the run cluster on the left during
+    /// the scan, else the right-aligned action — Fix button before/after a
+    /// scan with findings, the green all-clear pill after a clean one.
     private var footerRow: some View {
         HStack(spacing: OpsekSpacing.md) {
+            if isAuditing {
+                runGroup
+            }
             Spacer()
-            if let summary, !summary.isEmpty, !isAuditing, findingsCount == 0 {
-                HStack(spacing: OpsekSpacing.xs) {
-                    Image(systemName: "checkmark.circle")
-                        .opsekFont(.iconCaption)
-                        .accessibilityHidden(true)
-                    Text("All \(summary.scoredCount) checks passed")
-                        .opsekFont(.monoSmall)
+            if !isAuditing {
+                if let summary, !summary.isEmpty, findingsCount == 0 {
+                    allPassedChip(summary)
+                } else {
+                    PrimaryButton(fixButtonTitle) {
+                        onFixFindings()
+                    }
+                    .disabled(fixDisabled)
                 }
-                .foregroundStyle(OpsekColors.success)
-                .padding(.horizontal, OpsekSpacing.md)
-                .padding(.vertical, OpsekSpacing.xs)
-                .background(Capsule().fill(OpsekColors.success.opacity(0.1)))
-            } else {
-                PrimaryButton(fixButtonTitle) {
-                    onFixFindings()
-                }
-                .disabled(fixDisabled)
             }
         }
-        .padding(.horizontal, OpsekSpacing.lg)
-        .padding(.vertical, OpsekSpacing.md)
+        .padding(.horizontal, 16 * uiScale)
+        .padding(.vertical, 12 * uiScale)
+        .overlay(alignment: .top) {
+            Rectangle().fill(OpsekColors.line07).frame(height: 1)
+        }
+    }
+
+    /// Scan-in-progress cluster: 14px accent spinner, semibold title, and
+    /// the "pct%  (done of total checks)" mono caption.
+    private var runGroup: some View {
+        HStack(spacing: 9) {
+            ScanSpinner()
+            Text("Scan in progress")
+                .opsekFont(.labelSmall)
+                .foregroundStyle(OpsekColors.textPrimary)
+            Text("\(scanPercent)%  (\(liveResults.count) of \(max(expectedCheckCount, liveResults.count)) checks)")
+                .opsekFont(.mono)
+                .foregroundStyle(OpsekColors.t55)
+        }
+    }
+
+    /// Green all-clear pill after a clean scan (handoff: 13px check icon,
+    /// mono 10 semibold at .12em tracking, 6x13 padding, success tint 10%).
+    private func allPassedChip(_ summary: SecurityAuditSummary) -> some View {
+        HStack(spacing: OpsekSpacing.sm) {
+            Image(systemName: "checkmark.circle")
+                .opsekFont(allPassIconFont)
+                .accessibilityHidden(true)
+            Text("All \(summary.scoredCount) checks passed")
+                .opsekFont(allPassFont)
+                .tracking(1.2)
+                .textCase(.uppercase)
+        }
+        .foregroundStyle(OpsekColors.success)
+        .padding(.horizontal, 13)
+        .padding(.vertical, 6)
+        .background(Capsule().fill(OpsekColors.success.opacity(0.1)))
+    }
+
+    /// Handoff run line: a 2px accent bar pinned to the card's bottom edge,
+    /// its width growing with scan completion (.2s linear, animated on the
+    /// card above).
+    @ViewBuilder
+    private var scanProgressLine: some View {
+        if isAuditing {
+            GeometryReader { proxy in
+                Rectangle()
+                    .fill(OpsekColors.accent)
+                    .frame(width: proxy.size.width * scanProgress, height: 2 * uiScale)
+                    .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottomLeading)
+            }
+        }
+    }
+
+    private var scanProgress: Double {
+        let expected = max(expectedCheckCount, liveResults.count, 1)
+        return min(Double(liveResults.count) / Double(expected), 1)
+    }
+
+    private var scanPercent: Int {
+        min(Int(scanProgress * 100), 99)
     }
 
     // MARK: - Copy
@@ -211,26 +298,27 @@ private struct CheckRow: View {
             Button(action: onToggle) {
                 HStack(spacing: OpsekSpacing.md) {
                     Text(CheckTitleCatalog.title(for: result.message))
-                        .opsekFont(.labelMedium)
+                        .opsekFont(.labelSmall)
                         .foregroundStyle(OpsekColors.textPrimary)
                         .lineLimit(isExpanded ? nil : 1)
                         .frame(width: 218 * uiScale, alignment: .leading)
                     Text(locationText)
                         .opsekFont(.monoSmall)
-                        .foregroundStyle(OpsekColors.textMuted)
+                        .foregroundStyle(OpsekColors.t45)
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(categoryText)
                         .opsekFont(.monoSmall)
-                        .foregroundStyle(OpsekColors.textMuted)
+                        .foregroundStyle(OpsekColors.t45)
+                        .tracking(0.8)
                         .textCase(.uppercase)
                         .lineLimit(1)
-                        .frame(width: 150 * uiScale, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     importancePill
                 }
-                .padding(.horizontal, OpsekSpacing.lg)
-                .padding(.vertical, OpsekSpacing.md - 2)
+                .padding(.horizontal, 16 * uiScale)
+                .frame(height: 36 * uiScale)
                 .background(isHovering ? OpsekColors.surface : Color.clear)
                 .contentShape(Rectangle())
             }
@@ -243,6 +331,11 @@ private struct CheckRow: View {
             if isExpanded, let remediation {
                 remediationView(remediation)
             }
+        }
+        // Every row carries its own top hairline (handoff border-top), so
+        // the first row doubles as the separator under the header.
+        .overlay(alignment: .top) {
+            Rectangle().fill(OpsekColors.line07).frame(height: 1)
         }
         .animation(.easeOut(duration: 0.15), value: isHovering)
     }
@@ -282,43 +375,45 @@ private struct CheckRow: View {
         .background(OpsekColors.surface)
     }
 
-    /// The Importance column pill spans the full 96pt column, like the
-    /// prototype: every badge has the same width regardless of its text.
+    /// The Importance pill spans the full 96pt column, like the prototype:
+    /// every badge has the same width regardless of its text. Mono 9
+    /// semibold, .1em tracking, 3px vertical padding.
     private var importancePill: some View {
         Text(chipText)
-            .opsekFont(.monoSmall)
+            .opsekFont(importancePillFont)
             .textCase(.uppercase)
-            .tracking(0.8)
+            .tracking(0.9)
             .lineLimit(1)
-            .padding(.vertical, OpsekSpacing.xxs + 1)
+            .padding(.vertical, 3)
             .frame(width: 96 * uiScale)
             .background(Capsule().fill(pillBackground))
             .foregroundStyle(pillForeground)
     }
 
-    /// LOW severity is the calm blue info tint in the prototype, so it
-    /// gets its own branch instead of the neutral grey.
-    private var isLowSeverity: Bool {
-        useSeverity && result.level != .success && result.criticality == .cosmetic
-    }
-
+    /// Handoff severity ladder. Live rows are binary (PASS green, FAIL in
+    /// the accent-tinted warning tone); finished rows map criticality to
+    /// CRITICAL / HIGH / MEDIUM / LOW.
     private var pillForeground: Color {
-        if isLowSeverity { return OpsekColors.info }
-        switch chipLevel {
-        case .success: return OpsekColors.success
-        case .warning: return OpsekColors.warning
-        case .danger: return OpsekColors.danger
-        case .neutral: return OpsekColors.textSecondary
+        if result.level == .success { return OpsekColors.success }
+        guard useSeverity else { return OpsekColors.warning }
+        switch result.criticality {
+        case .critical: return OpsekColors.criticalFg
+        case .important: return OpsekColors.danger
+        case .cosmetic: return OpsekColors.low
+        case .unknown: return OpsekColors.amber2
         }
     }
 
     private var pillBackground: Color {
-        if isLowSeverity { return OpsekColors.info.opacity(0.12) }
-        switch chipLevel {
-        case .success: return OpsekColors.success.opacity(0.12)
-        case .warning: return OpsekColors.warning.opacity(0.12)
-        case .danger: return OpsekColors.danger.opacity(0.14)
-        case .neutral: return OpsekColors.surfaceOverlay
+        if result.level == .success { return OpsekColors.success.opacity(0.12) }
+        guard useSeverity else { return OpsekColors.accent.opacity(0.2) }
+        switch result.criticality {
+        case .critical: return OpsekColors.criticalFg.opacity(0.15)
+        case .important: return OpsekColors.danger.opacity(0.1)
+        case .cosmetic: return OpsekColors.low.opacity(0.12)
+        // The handoff's MEDIUM wash is the literal amber rgba(245,193,66,.26),
+        // constant across themes.
+        case .unknown: return Color(red: 245 / 255, green: 193 / 255, blue: 66 / 255).opacity(0.26)
         }
     }
 
@@ -342,16 +437,33 @@ private struct CheckRow: View {
         case .unknown: return "Medium"
         }
     }
+}
 
-    private var chipLevel: StatusBadge.Level {
-        if result.level == .success { return .success }
-        guard useSeverity else { return .warning }
-        switch result.criticality {
-        case .critical: return .danger
-        case .important: return .danger
-        case .cosmetic: return .neutral
-        case .unknown: return .warning
-        }
+/// 14px accent spinner (handoff `opkSpin`): a faint 2px ring with an accent
+/// arc rotating once per .8s. Stays static under reduce-motion.
+private struct ScanSpinner: View {
+    @State private var spinning = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.opsekUIScale) private var uiScale
+
+    var body: some View {
+        Circle()
+            .stroke(OpsekColors.accent.opacity(0.25), lineWidth: 2 * uiScale)
+            .overlay(
+                Circle()
+                    .trim(from: 0, to: 0.22)
+                    .stroke(
+                        OpsekColors.accent,
+                        style: StrokeStyle(lineWidth: 2 * uiScale, lineCap: .round)
+                    )
+                    .rotationEffect(.degrees(spinning ? 360 : 0))
+                    .animation(
+                        reduceMotion ? nil : .linear(duration: 0.8).repeatForever(autoreverses: false),
+                        value: spinning
+                    )
+            )
+            .frame(width: 14 * uiScale, height: 14 * uiScale)
+            .onAppear { spinning = true }
     }
 }
 
@@ -366,6 +478,24 @@ private struct CheckRow: View {
         ]),
         liveResults: [],
         isAuditing: false,
+        expectedCheckCount: 20,
+        onFixFindings: {}
+    )
+    .frame(width: 780)
+    .padding()
+    .background(OpsekColors.background)
+}
+
+#Preview("Scanning") {
+    AuditResultsTable(
+        summary: nil,
+        liveResults: [
+            .init(level: .success, message: "Gatekeeper enabled", category: .security),
+            .init(level: .error, message: "FileVault is disabled", category: .security),
+            .init(level: .success, message: "Firewall enabled", category: .network)
+        ],
+        isAuditing: true,
+        expectedCheckCount: 20,
         onFixFindings: {}
     )
     .frame(width: 780)
@@ -374,7 +504,7 @@ private struct CheckRow: View {
 }
 
 #Preview("Idle") {
-    AuditResultsTable(summary: nil, liveResults: [], isAuditing: false, onFixFindings: {})
+    AuditResultsTable(summary: nil, liveResults: [], isAuditing: false, expectedCheckCount: 20, onFixFindings: {})
         .frame(width: 780)
         .padding()
         .background(OpsekColors.background)

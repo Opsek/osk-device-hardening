@@ -3,7 +3,7 @@ import Domain
 import DesignSystem
 
 /// Top card of the Modules screen: preset radio rows on the left, the
-/// selection counter and Apply/Clear on the right, mirroring the prototype.
+/// selection counter and Apply/Clear on the right, mirroring the handoff.
 struct ProfileSelectorCard: View {
     enum Preset: Hashable {
         case recommended, strict, custom
@@ -19,6 +19,7 @@ struct ProfileSelectorCard: View {
     let onApply: () -> Void
     let onClear: () -> Void
     @Environment(\.opsekUIScale) private var uiScale
+    @State private var isClearHovering = false
 
     private var recommendedCount: Int { ModuleCatalog.recommendedSelection.count }
     private var strictCount: Int { ModuleCatalog.paranoidSelection.count }
@@ -26,14 +27,14 @@ struct ProfileSelectorCard: View {
     var body: some View {
         HStack(spacing: 0) {
             VStack(spacing: 0) {
-                presetRow(
+                PresetRow(
                     title: "Recommended",
                     count: "\(recommendedCount)",
                     isActive: activePreset == .recommended,
                     action: onPickRecommended
                 )
                 divider
-                presetRow(
+                PresetRow(
                     title: "Strict",
                     count: "\(strictCount)",
                     isActive: activePreset == .strict,
@@ -42,78 +43,56 @@ struct ProfileSelectorCard: View {
                 divider
                 customRow
             }
-            .padding(.vertical, OpsekSpacing.sm)
+            .padding(.vertical, 6)
             .frame(maxWidth: .infinity)
 
             Rectangle()
-                .fill(OpsekColors.border)
+                .fill(OpsekColors.line08)
                 .frame(width: 1)
 
             selectionPanel
         }
         .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
                 .fill(OpsekColors.surfaceElevated)
                 .overlay(
-                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
                         .stroke(OpsekColors.border, lineWidth: 1)
                 )
         )
-        .clipShape(RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous))
     }
 
     private var divider: some View {
         Rectangle()
             .fill(OpsekColors.divider)
             .frame(height: 1)
-            .padding(.horizontal, OpsekSpacing.xl)
+            .padding(.horizontal, 22)
     }
 
-    private func presetRow(
-        title: String,
-        count: String,
-        isActive: Bool,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            HStack(spacing: OpsekSpacing.md) {
-                RadioDot(isOn: isActive)
-                Text(title)
-                    .opsekFont(.labelMedium)
-                    .foregroundStyle(OpsekColors.textPrimary)
-                Spacer()
-                Text(count)
-                    .opsekFont(.monoSmall)
-                    .foregroundStyle(OpsekColors.textMuted)
-            }
-            .padding(.horizontal, OpsekSpacing.xl)
-            .padding(.vertical, OpsekSpacing.md)
-            .background(isActive ? OpsekColors.accentWash : Color.clear)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isActive ? [.isSelected] : [])
-    }
-
+    /// The Custom row is a status, not a button: it lights up when the
+    /// selection matches neither preset and reports how many modules the
+    /// custom set holds.
     private var customRow: some View {
-        HStack(spacing: OpsekSpacing.md) {
+        HStack(spacing: 13) {
             Image(systemName: "slider.horizontal.3")
-                .opsekFont(.iconSmall)
-                .foregroundStyle(activePreset == .custom ? OpsekColors.accent : OpsekColors.textMuted)
+                .opsekFont(.iconMedium)
+                .foregroundStyle(activePreset == .custom ? OpsekColors.accent : OpsekColors.t45)
                 .frame(width: 16)
             Text("Custom")
                 .opsekFont(.labelMedium)
-                .foregroundStyle(activePreset == .custom ? OpsekColors.textPrimary : OpsekColors.textSecondary)
-            Spacer()
+                .foregroundStyle(activePreset == .custom ? OpsekColors.textPrimary : OpsekColors.t45)
+                .frame(width: 118 * uiScale, alignment: .leading)
+            Spacer(minLength: 0)
             // The count only reads as meaningful while a custom set is
             // active; preset rows carry their own totals.
-            Text(activePreset == .custom ? "\(customCount)" : "-")
+            Text(activePreset == .custom ? "\(customCount)" : "—")
                 .opsekFont(.monoSmall)
-                .foregroundStyle(OpsekColors.textMuted)
+                .foregroundStyle(OpsekColors.t45)
         }
-        .padding(.horizontal, OpsekSpacing.xl)
-        .padding(.vertical, OpsekSpacing.md)
-        .background(activePreset == .custom ? OpsekColors.accentWash : Color.clear)
+        .padding(.horizontal, 22)
+        .padding(.vertical, 13)
+        .background(activePreset == .custom ? OpsekColors.cream : Color.clear)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text("Custom, \(customCount) modules. Toggle modules below to build a custom set."))
     }
@@ -129,7 +108,7 @@ struct ProfileSelectorCard: View {
                     .animation(.easeOut(duration: 0.2), value: selectionCount)
                 Text("Modules selected")
                     .kicker()
-                    .foregroundStyle(OpsekColors.textMuted)
+                    .foregroundStyle(OpsekColors.t45)
             }
             HStack(spacing: OpsekSpacing.md) {
                 PrimaryButton(applyTitle, action: onApply)
@@ -138,27 +117,71 @@ struct ProfileSelectorCard: View {
                     Button("Clear", action: onClear)
                         .buttonStyle(.plain)
                         .opsekFont(.labelSmall)
-                        .foregroundStyle(OpsekColors.textSecondary)
+                        .foregroundStyle(isClearHovering ? OpsekColors.textPrimary : OpsekColors.t55)
+                        .onHover { isClearHovering = $0 }
                 }
             }
-            .padding(.top, OpsekSpacing.xxs)
+            .padding(.top, 3)
         }
-        .padding(.horizontal, OpsekSpacing.xl)
-        .padding(.vertical, OpsekSpacing.lg)
-        .frame(width: 230 * uiScale, alignment: .leading)
+        .padding(.horizontal, 22)
+        .padding(.vertical, 18)
+        .frame(width: 218 * uiScale, alignment: .leading)
         .frame(maxHeight: .infinity)
-        .background(OpsekColors.surface)
+        .background(OpsekColors.card2)
     }
 }
 
-/// 16pt radio indicator: accent ring + dot when on, muted ring when off.
+/// One clickable preset row (Recommended / Strict): 16pt radio, fixed-width
+/// label, mono count. Warm `cream` when active, `card2` wash on hover.
+private struct PresetRow: View {
+    let title: String
+    let count: String
+    let isActive: Bool
+    let action: () -> Void
+
+    @Environment(\.opsekUIScale) private var uiScale
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 13) {
+                RadioDot(isOn: isActive)
+                Text(title)
+                    .opsekFont(.labelMedium)
+                    .foregroundStyle(OpsekColors.textPrimary)
+                    .frame(width: 118 * uiScale, alignment: .leading)
+                Spacer(minLength: 0)
+                Text(count)
+                    .opsekFont(.monoSmall)
+                    .foregroundStyle(OpsekColors.t45)
+            }
+            .padding(.horizontal, 22)
+            .padding(.vertical, 13)
+            .background(rowBackground)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
+        .animation(.easeOut(duration: 0.15), value: isHovering)
+        .animation(.easeOut(duration: 0.15), value: isActive)
+        .accessibilityAddTraits(isActive ? [.isSelected] : [])
+    }
+
+    private var rowBackground: Color {
+        if isActive { return OpsekColors.cream }
+        if isHovering { return OpsekColors.card2 }
+        return .clear
+    }
+}
+
+/// 16pt radio indicator: accent ring + dot when on, line28 ring when off.
 struct RadioDot: View {
     let isOn: Bool
 
     var body: some View {
         ZStack {
             Circle()
-                .strokeBorder(isOn ? OpsekColors.accent : OpsekColors.border, lineWidth: 1.5)
+                .strokeBorder(isOn ? OpsekColors.accent : OpsekColors.line28, lineWidth: 1.5)
             if isOn {
                 Circle()
                     .fill(OpsekColors.accent)

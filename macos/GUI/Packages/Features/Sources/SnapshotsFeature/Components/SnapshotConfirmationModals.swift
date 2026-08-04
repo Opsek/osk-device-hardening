@@ -2,10 +2,12 @@ import SwiftUI
 import Domain
 import DesignSystem
 
-/// Shared layout for the small decision modals on the Restore points screen:
-/// a short bold title, a secondary body, the affected path in a mono box on
-/// a field background, then a ghost Cancel on the left and the action on the
-/// right. Presented through `opsekModal`, which supplies scrim and card.
+/// Shared layout for the small decision modals on the Restore points
+/// screen, mirroring the handoff's mConfirm: 17/800 title, 12.5 body at
+/// 1.6 line-height in t65, the affected path in an 8-radius mono box on the
+/// field fill, then a ghost Cancel on the left and the action on the right.
+/// Presented through `opsekModal`, which supplies scrim, the radius-16
+/// elevated card and the shadow.
 struct SnapshotConfirmationModal<Action: View>: View {
     @Environment(\.opsekUIScale) private var uiScale
     let title: String
@@ -15,66 +17,51 @@ struct SnapshotConfirmationModal<Action: View>: View {
     @ViewBuilder let action: () -> Action
 
     var body: some View {
-        VStack(alignment: .leading, spacing: OpsekSpacing.lg) {
+        VStack(alignment: .leading, spacing: 14) {
             Text(title)
                 .opsekFont(.titleMedium)
+                .tracking(-0.25)
                 .foregroundStyle(OpsekColors.textPrimary)
                 .accessibilityAddTraits(.isHeader)
 
             Text(message)
                 .opsekFont(.bodyMedium)
-                .foregroundStyle(OpsekColors.textSecondary)
+                .lineSpacing(5)
+                .foregroundStyle(OpsekColors.t65)
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(path)
                 .opsekFont(.mono)
                 .foregroundStyle(OpsekColors.textPrimary)
                 .textSelection(.enabled)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .padding(OpsekSpacing.md)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(
-                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                        .fill(OpsekColors.surfaceElevated)
+                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.row, style: .continuous)
+                        .fill(OpsekColors.field)
                 )
                 .accessibilityLabel(Text("Affected path: \(path)"))
 
             HStack {
-                GhostCancelButton(action: onCancel)
+                GhostButton("Cancel", action: onCancel)
+                    .keyboardShortcut(.cancelAction)
                 Spacer()
                 action()
             }
+            .padding(.top, 2)
         }
         .padding(OpsekSpacing.xl)
         .frame(width: 500 * uiScale)
     }
 }
 
-/// Borderless low-emphasis Cancel used on the left edge of modal footers.
-struct GhostCancelButton: View {
-    let action: () -> Void
-    @State private var isHovering = false
-
-    var body: some View {
-        Button(action: action) {
-            Text("Cancel")
-                .opsekFont(.labelMedium)
-                .foregroundStyle(isHovering ? OpsekColors.textPrimary : OpsekColors.textSecondary)
-                .padding(.horizontal, OpsekSpacing.lg)
-                .padding(.vertical, OpsekSpacing.md)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { isHovering = $0 }
-        .animation(.easeOut(duration: 0.15), value: isHovering)
-        .keyboardShortcut(.cancelAction)
-    }
-}
-
-/// Compact destructive footer action, sized like `PrimaryButton` but filled
-/// with the reserved danger coral. `DangerButton` is a full-width hero CTA,
-/// too heavy for a modal footer.
+/// Compact destructive footer action: a capsule sized like `PrimaryButton`
+/// md (38pt, 16pt horizontal padding) filled with the handoff's reserved
+/// danger red (`dangerButtonBg`, hover `dangerButtonHover`) and a white
+/// label. `DangerButton` is a full-width hero CTA, too heavy for a modal
+/// footer.
 struct DestructiveModalButton: View {
     let title: String
     let action: () -> Void
@@ -86,10 +73,10 @@ struct DestructiveModalButton: View {
                 .opsekFont(.labelMedium)
                 .foregroundStyle(OpsekColors.textOnDanger)
                 .padding(.horizontal, OpsekSpacing.lg)
-                .padding(.vertical, OpsekSpacing.md)
+                .frame(height: 38)
                 .background(
-                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                        .fill(isHovering ? OpsekColors.dangerMuted : OpsekColors.danger)
+                    Capsule(style: .continuous)
+                        .fill(isHovering ? OpsekColors.dangerButtonHover : OpsekColors.dangerButtonBg)
                 )
         }
         .buttonStyle(.plain)
@@ -126,9 +113,7 @@ struct PurgeAllConfirmationSheet: View {
     var body: some View {
         SnapshotConfirmationModal(
             title: "Delete all restore points?",
-            message: count == 1
-                ? "This deletes all 1 restore point and its rollback script permanently. You cannot undo this."
-                : "This deletes all \(count) restore points and their rollback scripts permanently. You cannot undo this.",
+            message: "This deletes all \(count) restore point\(count == 1 ? "" : "s") and their rollback scripts permanently. You cannot undo this.",
             path: "/var/backups/macos_hardening/",
             onCancel: onCancel
         ) {

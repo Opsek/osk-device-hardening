@@ -26,36 +26,36 @@ struct ModuleGroupSection: View {
                     )
                 }
             }
-            .padding(OpsekSpacing.sm)
+            .padding(7)
         }
         .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
                 .fill(OpsekColors.surfaceElevated)
                 .overlay(
-                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
                         .stroke(OpsekColors.border, lineWidth: 1)
                 )
         )
-        .clipShape(RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous))
     }
 
     private var header: some View {
-        HStack(spacing: OpsekSpacing.sm) {
+        HStack(spacing: 9) {
             Image(systemName: group.systemImage)
-                .opsekFont(.iconSmall)
-                .foregroundStyle(OpsekColors.textMuted)
+                .opsekFont(.iconMedium)
+                .foregroundStyle(OpsekColors.t55)
                 .accessibilityHidden(true)
             Text(group.displayName)
                 .kicker()
-                .foregroundStyle(OpsekColors.textMuted)
+                .foregroundStyle(OpsekColors.t55)
             Spacer()
             Text("\(selectedCount) / \(modules.count) selected")
                 .opsekFont(.monoSmall)
-                .foregroundStyle(OpsekColors.textMuted)
+                .foregroundStyle(OpsekColors.t55)
                 .monospacedDigit()
         }
         .padding(.horizontal, OpsekSpacing.lg)
-        .padding(.vertical, OpsekSpacing.md)
-        .background(OpsekColors.surface)
+        .padding(.vertical, 11)
+        .background(OpsekColors.card2)
     }
 }

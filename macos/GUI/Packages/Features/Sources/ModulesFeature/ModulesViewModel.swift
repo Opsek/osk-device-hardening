@@ -38,10 +38,11 @@ public final class ModulesViewModel: ObservableObject {
         public let behavior: BackupBehavior
     }
 
+    /// Handoff format: two spaces between the percent and the step counts.
     public var applyProgressLabel: String? {
         guard applyTotal > 0 else { return nil }
         let percent = Int((applyProgress ?? 0) * 100)
-        return "\(percent)% (\(min(applyDone, applyTotal)) of \(applyTotal) steps)"
+        return "\(percent)%  (\(min(applyDone, applyTotal)) of \(applyTotal) steps)"
     }
 
     /// Path of the restore point taken by the most recent successful real

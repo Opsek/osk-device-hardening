@@ -36,6 +36,11 @@ targets:
       - path: App
         excludes:
           - "**/.DS_Store"
+          - "Resources/Fonts/**"
+      # Bundled Inter / JetBrains Mono TTFs. Copied into the app bundle and
+      # registered at launch by OpsekFontLoader (CTFontManager).
+      - path: App/Resources/Fonts
+        buildPhase: resources
     info:
       path: App/Resources/Info.plist
       properties:

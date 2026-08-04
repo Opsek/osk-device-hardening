@@ -1,4 +1,5 @@
 import SwiftUI
+import Domain
 import DesignSystem
 
 /// The prototype's danger gate in front of Strict Mode: the user must type
@@ -10,17 +11,28 @@ struct StrictGateSheet: View {
     let onConfirm: () -> Void
 
     @State private var phrase = ""
+    @FocusState private var phraseFocused: Bool
     @Environment(\.opsekUIScale) private var uiScale
 
     private var isUnlocked: Bool {
         phrase.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() == "STRICT"
     }
 
+    /// Display-side uppercase, like the handoff's `text-transform:uppercase`
+    /// input: whatever the user types shows and stores as caps. The unlock
+    /// check above stays case-insensitive on its own.
+    private var uppercasedPhrase: Binding<String> {
+        Binding(
+            get: { phrase },
+            set: { phrase = $0.uppercased() }
+        )
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: OpsekSpacing.lg) {
-            HStack(spacing: OpsekSpacing.md) {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 9) {
                 Image(systemName: "exclamationmark.shield")
-                    .font(.title2)
+                    .font(.system(size: 21 * uiScale, weight: .medium))
                     .foregroundStyle(OpsekColors.danger)
                     .accessibilityHidden(true)
                 Text("Apply Strict Mode")
@@ -30,26 +42,35 @@ struct StrictGateSheet: View {
 
             Text("Strict Mode applies all \(moduleCount) modules. It turns off AirDrop, Bluetooth and Wi-Fi. Some workflows will stop.")
                 .opsekFont(.bodyMedium)
-                .foregroundStyle(OpsekColors.textSecondary)
+                .foregroundStyle(OpsekColors.t65)
                 .fixedSize(horizontal: false, vertical: true)
 
-            VStack(alignment: .leading, spacing: OpsekSpacing.xs) {
+            VStack(alignment: .leading, spacing: 7) {
                 (Text("Type ") + Text("STRICT").bold() + Text(" to confirm:"))
                     .opsekFont(.bodyMedium)
-                    .foregroundStyle(OpsekColors.textSecondary)
-                TextField("STRICT", text: $phrase)
+                    .foregroundStyle(OpsekColors.t65)
+                TextField("STRICT", text: uppercasedPhrase)
                     .textFieldStyle(.plain)
                     .opsekFont(.mono)
+                    .tracking(1.32) // .12em at 11px, per the handoff
                     .foregroundStyle(OpsekColors.textPrimary)
-                    .padding(OpsekSpacing.sm)
+                    .padding(.horizontal, OpsekSpacing.md)
+                    .frame(height: 36)
                     .background(
-                        RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
+                        RoundedRectangle(cornerRadius: OpsekSpacing.Radius.input, style: .continuous)
                             .fill(OpsekColors.surfaceElevated)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                                    .stroke(isUnlocked ? OpsekColors.accent : OpsekColors.border, lineWidth: 1)
-                            )
                     )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: OpsekSpacing.Radius.input, style: .continuous)
+                            .stroke(phraseFocused ? OpsekColors.accent : OpsekColors.line18, lineWidth: 1)
+                    )
+                    .overlay(
+                        // Handoff focus ring: 3px accent at 16% around the border.
+                        RoundedRectangle(cornerRadius: OpsekSpacing.Radius.input + 1.5, style: .continuous)
+                            .stroke(OpsekColors.accent.opacity(0.16), lineWidth: 3)
+                            .opacity(phraseFocused ? 1 : 0)
+                    )
+                    .focused($phraseFocused)
                     .accessibilityLabel(Text("Type STRICT to confirm"))
             }
 
@@ -60,29 +81,60 @@ struct StrictGateSheet: View {
                     .foregroundStyle(OpsekColors.textPrimary)
                     .keyboardShortcut(.cancelAction)
                 Spacer()
-                Button(action: onConfirm) {
-                    Text("Apply Strict Mode")
-                        .opsekFont(.labelMedium)
-                        .foregroundStyle(OpsekColors.textOnAccent)
-                        .padding(.horizontal, OpsekSpacing.lg)
-                        .padding(.vertical, OpsekSpacing.sm)
-                        .background(Capsule().fill(OpsekColors.danger))
-                        .opacity(isUnlocked ? 1 : 0.5)
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .disabled(!isUnlocked)
-                .keyboardShortcut(.defaultAction)
-                .accessibilityHint(Text(isUnlocked ? "" : "Type STRICT first"))
+                DangerCapsuleButton(title: "Apply Strict Mode", isEnabled: isUnlocked, action: onConfirm)
+                    .keyboardShortcut(.defaultAction)
+                    .accessibilityHint(Text(isUnlocked ? "" : "Type STRICT first"))
             }
         }
         .padding(OpsekSpacing.xl)
         .frame(width: 540 * uiScale)
+        .onAppear { phraseFocused = true }
+    }
+}
+
+/// The handoff's md danger pill: capsule at `dangerButtonBg`, hover
+/// `dangerButtonHover`, pressed `dangerButtonPressed`, white label. Sized
+/// like `OpsekButtonSize.md` (38pt tall, 16pt horizontal padding).
+private struct DangerCapsuleButton: View {
+    let title: String
+    let isEnabled: Bool
+    let action: () -> Void
+
+    @State private var isHovering = false
+    @State private var isPressed = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .opsekFont(.labelMedium)
+                .foregroundStyle(OpsekColors.textOnDanger)
+                .padding(.horizontal, OpsekSpacing.lg)
+                .frame(height: 38)
+                .background(Capsule(style: .continuous).fill(fill))
+                .contentShape(Capsule(style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1.0 : 0.45)
+        .onHover { isHovering = $0 }
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in isPressed = true }
+                .onEnded { _ in isPressed = false }
+        )
+        .animation(.easeOut(duration: 0.15), value: isHovering)
+        .animation(.easeOut(duration: 0.15), value: isPressed)
+    }
+
+    private var fill: Color {
+        if isPressed { return OpsekColors.dangerButtonPressed }
+        if isHovering { return OpsekColors.dangerButtonHover }
+        return OpsekColors.dangerButtonBg
     }
 }
 
 #if canImport(PreviewsMacros)
 #Preview {
-    StrictGateSheet(moduleCount: 59, onCancel: {}, onConfirm: {})
+    StrictGateSheet(moduleCount: ModuleCatalog.paranoidSelection.count, onCancel: {}, onConfirm: {})
 }
 #endif

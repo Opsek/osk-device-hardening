@@ -2,9 +2,9 @@ import SwiftUI
 import Domain
 import DesignSystem
 
-/// Right side of the status board: a 2x2 grid, one cell per dashboard
-/// category, each showing passed / total, a per-category tick strip, and a
-/// status chip that walks the prototype's lifecycle:
+/// Right side of the status board: a 2x2 grid (13px gutters), one cell per
+/// dashboard category, each showing passed / total, a per-category tick
+/// strip, and a status chip that walks the prototype's lifecycle:
 /// Not run, then Queued / Scanning… / partial counts while the scan runs,
 /// then OK or "N issues" once it completes.
 struct CategoryBentoGrid: View {
@@ -19,7 +19,7 @@ struct CategoryBentoGrid: View {
     let activeGroup: ModuleGroup?
 
     var body: some View {
-        VStack(spacing: OpsekSpacing.md) {
+        VStack(spacing: 13) {
             row([.system, .security])
             row([.network, .privacy])
         }
@@ -27,7 +27,7 @@ struct CategoryBentoGrid: View {
     }
 
     private func row(_ groups: [ModuleGroup]) -> some View {
-        HStack(spacing: OpsekSpacing.md) {
+        HStack(spacing: 13) {
             ForEach(groups, id: \.self) { group in
                 CategoryCell(
                     group: group,
@@ -58,6 +58,10 @@ private struct CategoryCell: View {
         .system: 5, .security: 5, .network: 6, .privacy: 4,
     ]
 
+    /// Handoff value numerals: 21px Inter ExtraBold (between the 17 and 25
+    /// title tokens).
+    private static let valueFont = OpsekFontStyle(size: 21, weight: .heavy, relativeTo: .title2)
+
     let group: ModuleGroup
     let breakdown: SecurityAuditSummary.CategoryBreakdown?
     /// Total from the last completed audit, when known. Lets a mid-scan cell
@@ -72,21 +76,21 @@ private struct CategoryCell: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: OpsekSpacing.sm) {
+            HStack(spacing: 7) {
                 Image(systemName: group.systemImage)
-                    .opsekFont(.iconSmall)
-                    .foregroundStyle(OpsekColors.textMuted)
+                    .opsekFont(.iconMedium)
+                    .foregroundStyle(OpsekColors.t55)
                     .accessibilityHidden(true)
                 Text(group.displayName)
                     .kicker()
-                    .foregroundStyle(OpsekColors.textMuted)
+                    .foregroundStyle(OpsekColors.t55)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
 
-            HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.xs) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(valueText)
-                    .opsekFont(.titleMedium)
+                    .opsekFont(Self.valueFont)
                     .monospacedDigit()
                     .foregroundStyle(OpsekColors.textPrimary)
                 if !isEmptyAfterScan {
@@ -95,7 +99,7 @@ private struct CategoryCell: View {
                         .foregroundStyle(OpsekColors.textMuted)
                 }
             }
-            .padding(.top, OpsekSpacing.sm)
+            .padding(.top, 5)
 
             TickStrip(
                 results: results,
@@ -104,20 +108,21 @@ private struct CategoryCell: View {
                 expectedCount: pendingTickCount,
                 activeTick: isActive
             )
-            .padding(.top, OpsekSpacing.sm)
+            .padding(.top, 7)
+            .padding(.bottom, 8)
 
             Spacer(minLength: OpsekSpacing.sm)
 
-            StatusBadge(chipText, level: chipLevel, compact: true)
+            DashChip(chipText, foreground: chipForeground, background: chipBackground)
         }
-        .padding(.horizontal, OpsekSpacing.lg)
-        .padding(.vertical, OpsekSpacing.md)
+        .padding(.horizontal, 15)
+        .padding(.vertical, 11)
         .frame(maxWidth: .infinity, minHeight: 104 * uiScale, maxHeight: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
                 .fill(OpsekColors.surfaceElevated)
                 .overlay(
-                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
+                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
                         .stroke(OpsekColors.border, lineWidth: 1)
                 )
         )
@@ -180,16 +185,36 @@ private struct CategoryCell: View {
         return breakdown.issues == 1 ? "1 issue" : "\(breakdown.issues) issues"
     }
 
-    private var chipLevel: StatusBadge.Level {
+    /// Handoff chip foregrounds: accent while scanning, success/warning once
+    /// the category completes, quiet t55 for queued, partial and not-run.
+    private var chipForeground: Color {
         if isAuditing {
-            if isActive { return .warning }
+            if isActive { return OpsekColors.accent }
             if let breakdown, let expectedTotal, breakdown.total >= expectedTotal, expectedTotal > 0 {
-                return breakdown.issues == 0 ? .success : .warning
+                return breakdown.issues == 0 ? OpsekColors.success : OpsekColors.warning
             }
-            return .neutral
+            return OpsekColors.t55
         }
-        guard let breakdown, breakdown.total > 0 else { return .neutral }
-        return breakdown.issues == 0 ? .success : .warning
+        guard let breakdown, breakdown.total > 0 else { return OpsekColors.t55 }
+        return breakdown.issues == 0 ? OpsekColors.success : OpsekColors.warning
+    }
+
+    /// Handoff chip tints: accent washes (12% active, 14% issues), success
+    /// at 12%, neutral fill06.
+    private var chipBackground: Color {
+        if isAuditing {
+            if isActive { return OpsekColors.accent.opacity(0.12) }
+            if let breakdown, let expectedTotal, breakdown.total >= expectedTotal, expectedTotal > 0 {
+                return breakdown.issues == 0
+                    ? OpsekColors.success.opacity(0.12)
+                    : OpsekColors.accent.opacity(0.14)
+            }
+            return OpsekColors.fill06
+        }
+        guard let breakdown, breakdown.total > 0 else { return OpsekColors.fill06 }
+        return breakdown.issues == 0
+            ? OpsekColors.success.opacity(0.12)
+            : OpsekColors.accent.opacity(0.14)
     }
 
     private var accessibilityText: String {

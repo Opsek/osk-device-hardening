@@ -5,9 +5,11 @@ import DesignSystem
 /// One thin rounded bar per check, colored by outcome. Reads as a compact
 /// "shape of the audit" under the score card and inside each bento cell.
 ///
-/// Color mapping keeps the calm-clinical rule: passes are green, anything
-/// that needs attention is the amber warning tone. Red stays reserved for
-/// the single Critical badge in the results table, never repeated here.
+/// Color mapping follows the handoff's binary strip: passes are green,
+/// anything that needs attention ticks brand orange. Pending bars are
+/// `line12`; during a live scan the bar for the check currently running
+/// renders in ink. Red stays reserved for the severity chips in the
+/// results table, never repeated here.
 struct TickStrip: View {
     let results: [SecurityCheckResult]
     var height: CGFloat = 6
@@ -25,7 +27,7 @@ struct TickStrip: View {
         HStack(spacing: 3) {
             if results.isEmpty && expectedCount == nil {
                 ForEach(0..<placeholderCount, id: \.self) { _ in
-                    bar(OpsekColors.border)
+                    bar(OpsekColors.line12)
                 }
             } else {
                 ForEach(results) { result in
@@ -33,7 +35,7 @@ struct TickStrip: View {
                 }
                 if let expectedCount, expectedCount > results.count {
                     ForEach(0..<(expectedCount - results.count), id: \.self) { index in
-                        bar(activeTick && index == 0 ? OpsekColors.textPrimary : OpsekColors.border)
+                        bar(activeTick && index == 0 ? OpsekColors.textPrimary : OpsekColors.line12)
                     }
                 }
             }
@@ -43,7 +45,7 @@ struct TickStrip: View {
     }
 
     private func bar(_ fill: Color) -> some View {
-        RoundedRectangle(cornerRadius: 2, style: .continuous)
+        RoundedRectangle(cornerRadius: OpsekSpacing.Radius.tick, style: .continuous)
             .fill(fill)
             .frame(maxWidth: .infinity)
             .frame(height: height)
@@ -55,7 +57,7 @@ struct TickStrip: View {
         // The prototype's strip is binary: pass green, anything that
         // needs attention ticks brand orange.
         case .warning, .error: return OpsekColors.accent
-        case .info: return OpsekColors.border
+        case .info: return OpsekColors.line12
         }
     }
 }
