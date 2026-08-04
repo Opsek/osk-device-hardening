@@ -32,16 +32,6 @@ struct RootView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(OpsekColors.background)
         }
-        .toolbar {
-            // Device identity lives in the title bar, like the prototype.
-            ToolbarItem(placement: .primaryAction) {
-                if let info = appState.container.deviceInfoService.deviceInfo() as DeviceInfo? {
-                    Text(deviceLine(info))
-                        .opsekFont(.monoSmall)
-                        .foregroundStyle(OpsekColors.textMuted)
-                }
-            }
-        }
         .sheet(isPresented: $showingPermissionSheet) {
             LockedFeatureSheet(
                 title: String(localized: L.Permissions.adminRequired),
@@ -70,7 +60,13 @@ struct RootView: View {
     private var content: some View {
         switch selection {
         case .dashboard:
-            DashboardView(viewModel: appState.dashboardViewModel)
+            DashboardView(
+                viewModel: appState.dashboardViewModel,
+                onFixFindings: { failingModuleIDs in
+                    appState.modulesViewModel.setSelection(failingModuleIDs)
+                    selection = .modules
+                }
+            )
         case .modules:
             ModulesView(viewModel: appState.modulesViewModel)
         case .snapshots:
@@ -138,14 +134,6 @@ struct RootView: View {
     }
 
     // MARK: - Helpers
-
-    private func deviceLine(_ info: DeviceInfo) -> String {
-        var parts = [info.osVersion, info.modelName]
-        if let chip = info.chipName {
-            parts.append(chip)
-        }
-        return parts.joined(separator: " · ")
-    }
 
     private func titleKey(for requirement: PermissionRequirement) -> LocalizedStringResource {
         switch requirement {

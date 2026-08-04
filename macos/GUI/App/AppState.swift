@@ -26,15 +26,10 @@ final class AppState: ObservableObject {
     // pane swaps views with a `switch`, which would otherwise rebuild a fresh,
     // empty ViewModel every time a tab is revisited.
     private(set) lazy var dashboardViewModel = DashboardViewModel(
-        runAudit: container.runSecurityAudit,
-        applyHardening: container.applyHardening,
-        backupService: container.backupService,
-        settingsStore: container.settingsStore,
-        deviceInfo: container.deviceInfoService
+        runAudit: container.runSecurityAudit
     )
     private(set) lazy var modulesViewModel = ModulesViewModel(
         applyCustom: container.applyCustomModules,
-        runAudit: container.runSecurityAudit,
         backupService: container.backupService,
         settingsStore: container.settingsStore
     )
@@ -84,12 +79,19 @@ final class AppState: ObservableObject {
             }
             .store(in: &cancellables)
 
-        // When a custom module apply finishes, parse its audit output and feed it
-        // back to the Dashboard so the score updates without a second password prompt.
-        modulesViewModel.onAuditRefreshed = { [weak self] output in
+        // The score is a read-only snapshot of the system: an apply changes the
+        // system, so the board flags the last score as out of date instead of
+        // silently recomputing it. The user re-runs the scan to refresh.
+        modulesViewModel.onApplyCompleted = { [weak self] in
+            self?.dashboardViewModel.markStale()
+        }
+
+        // Same after a restore point rollback: the system changed under the
+        // last score, and the session's "applied" badges no longer hold.
+        snapshotsViewModel.onRestoreCompleted = { [weak self] in
             guard let self else { return }
-            self.dashboardViewModel.receiveApplyAuditOutput(output)
-            self.recordAudit(score: output.score, at: output.summary.timestamp)
+            self.dashboardViewModel.markStale()
+            self.modulesViewModel.clearAppliedState()
         }
 
         // Keep settings live: react to mutations from any feature ViewModel.

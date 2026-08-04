@@ -33,6 +33,19 @@ public protocol BackupServicing: Sendable {
     /// the UI can confirm the count. Same path-safety contract as the age-based
     /// purge: only ever removes paths that standardize to under the backup root.
     func deleteAllSnapshots() async throws -> [URL]
+
+    /// Records which flow created the snapshot whose directory was planned at
+    /// `plannedPath`. The real directory may differ by a few seconds of
+    /// timestamp, so implementations match the newest backup_* directory whose
+    /// creation time is within 5 minutes of the planned one. No-op on failure.
+    func recordKind(_ kind: SnapshotKind, near plannedPath: URL) async
+}
+
+public extension BackupServicing {
+    /// Kind recording is best-effort metadata. Conformers that do not persist
+    /// snapshot kinds (test stubs, previews) inherit this no-op so the marker
+    /// stays optional across the board.
+    func recordKind(_ kind: SnapshotKind, near plannedPath: URL) async {}
 }
 
 public enum BackupError: Error, Sendable, Equatable, LocalizedError {

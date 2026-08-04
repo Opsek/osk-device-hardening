@@ -65,7 +65,7 @@ public final class AppDependencyContainer {
         self.restoreSnapshot = RestoreSnapshotUseCase(backupService: backup)
         self.purgeAllSnapshots = PurgeAllSnapshotsUseCase(backupService: backup)
         self.deleteSnapshot = DeleteSnapshotUseCase(backupService: backup)
-        self.createSnapshot = CreateSnapshotUseCase(hardener: hardening)
+        self.createSnapshot = CreateSnapshotUseCase(hardener: hardening, backupService: backup)
         self.generateMDMProfile = GenerateMDMProfileUseCase(generator: mdm)
 
         let installed = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.0"

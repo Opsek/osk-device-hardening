@@ -27,166 +27,63 @@ final class DashboardViewModelTests: XCTestCase {
         XCTAssertNil(vm.score)
     }
 
-    func testApplyStreamsChunksIntoApplyLog() async {
-        let hardener = StubHardener()
-        hardener.stubbedChunks = [
-            .stdout("starting\n"),
-            .stdout("step 1\n"),
-            .stderr("warning: minor\n")
-        ]
+    func testMarkStaleIsNoOpBeforeFirstAudit() {
+        let vm = makeViewModel()
+        vm.markStale()
+        XCTAssertFalse(vm.isStale)
+    }
+
+    func testMarkStaleRaisesFlagAndNextScanClearsIt() async {
         let auditor = StubAuditor()
-        let vm = makeViewModel(auditor: auditor, hardener: hardener)
-        await vm.apply(HardeningRequest(profile: .recommended))
-        XCTAssertEqual(vm.applyLog.map(\.text), ["starting", "step 1", "warning: minor"])
-        XCTAssertEqual(hardener.receivedRequest?.profile, .recommended)
+        auditor.stubbedSummary = SecurityAuditSummary(results: [
+            .init(level: .success, message: "a")
+        ])
+        let vm = makeViewModel(auditor: auditor)
+        await vm.refreshAudit()
+        XCTAssertFalse(vm.isStale)
+
+        vm.markStale()
+        XCTAssertTrue(vm.isStale)
+
+        await vm.refreshAudit()
+        XCTAssertFalse(vm.isStale)
     }
 
-    func testApplyWithFailureSentinelReportsWarnings() async {
-        let hardener = StubHardener()
-        hardener.stubbedChunks = [
-            .stdout("[INFO] Executing: enable_firewall\n"),
-            .stdout("OPSEK_APPLY_FAILED failures=2\n")
-        ]
+    func testFindingsCountCountsWarningsAndErrors() async {
         let auditor = StubAuditor()
-        let vm = makeViewModel(auditor: auditor, hardener: hardener)
-        await vm.apply(HardeningRequest(profile: .recommended))
-        XCTAssertTrue(vm.showCompletion)
-        XCTAssertEqual(vm.completionTitle, "Hardening finished with warnings")
+        auditor.stubbedSummary = SecurityAuditSummary(results: [
+            .init(level: .success, message: "ok"),
+            .init(level: .warning, message: "warn"),
+            .init(level: .error, message: "fail")
+        ])
+        let vm = makeViewModel(auditor: auditor)
+        await vm.refreshAudit()
+        XCTAssertEqual(vm.findingsCount, 2)
     }
 
-    func testApplyWithSuccessSentinelReportsComplete() async {
-        let hardener = StubHardener()
-        hardener.stubbedChunks = [
-            .stdout("[INFO] Executing: enable_firewall\n"),
-            .stdout("OPSEK_APPLY_OK\n")
-        ]
+    func testFailingModuleIDsMapFindingsThroughTheCatalog() async {
         let auditor = StubAuditor()
-        let vm = makeViewModel(auditor: auditor, hardener: hardener)
-        await vm.apply(HardeningRequest(profile: .recommended))
-        XCTAssertTrue(vm.showCompletion)
-        XCTAssertEqual(vm.completionTitle, "Hardening complete")
-    }
-
-    func testRecommendedButtonTitleTracksDryRunPreference() async {
-        let store = InMemorySettingsStore()
-        var initial = AppSettings.default
-        initial.defaultToDryRun = false
-        try? await store.save(initial)
-
-        let vm = makeViewModel(settingsStore: store)
-        // bootstrap settings observation
-        try? await Task.sleep(nanoseconds: 50_000_000)
-        XCTAssertEqual(vm.recommendedButtonTitle, "Apply Recommended")
-
-        var preview = AppSettings.default
-        preview.defaultToDryRun = true
-        try? await store.save(preview)
-        try? await Task.sleep(nanoseconds: 50_000_000)
-        XCTAssertEqual(vm.recommendedButtonTitle, "Preview Recommended")
-    }
-
-    func testRequestApplyShowsModalWhenAskBeforeApplyIsTrue() async {
-        let store = InMemorySettingsStore()  // defaults: askBeforeApply = true
-        let backup = StubBackupService()
-        backup.stubbedPlannedPath = URL(fileURLWithPath: "/var/backups/macos_hardening/backup_20260101_120000")
-        let vm = makeViewModel(backupService: backup, settingsStore: store)
-        try? await Task.sleep(nanoseconds: 50_000_000)
-
-        await vm.requestApply(profile: .recommended)
-        XCTAssertNotNil(vm.pendingApply)
-        XCTAssertEqual(vm.pendingApply?.profile, .recommended)
-        XCTAssertEqual(vm.pendingApply?.plannedSnapshotPath.lastPathComponent, "backup_20260101_120000")
-    }
-
-    func testRequestApplySkipsModalAndRunsWhenAskingDisabled() async {
-        let store = InMemorySettingsStore()
-        var s = AppSettings.default
-        s.backupAskBeforeApply = false
-        s.backupDefaultBehavior = .skipSnapshot
-        try? await store.save(s)
-
-        let hardener = StubHardener()
-        let vm = makeViewModel(hardener: hardener, settingsStore: store)
-        try? await Task.sleep(nanoseconds: 50_000_000)
-
-        await vm.requestApply(profile: .recommended)
-        XCTAssertNil(vm.pendingApply)
-        XCTAssertEqual(hardener.receivedRequest?.profile, .recommended)
-        XCTAssertEqual(hardener.receivedRequest?.backup, .skipSnapshot)
-    }
-
-    func testConfirmPendingApplyPersistsDontAskAgainPreference() async {
-        let store = InMemorySettingsStore()
-        let vm = makeViewModel(settingsStore: store)
-        try? await Task.sleep(nanoseconds: 50_000_000)
-
-        await vm.requestApply(profile: .recommended)
-        XCTAssertNotNil(vm.pendingApply)
-
-        await vm.confirmPendingApply(behavior: .skipSnapshot, dontAskAgain: true)
-        try? await Task.sleep(nanoseconds: 50_000_000)
-
-        let persisted = await store.load()
-        XCTAssertFalse(persisted.backupAskBeforeApply)
-        XCTAssertEqual(persisted.backupDefaultBehavior, .skipSnapshot)
-    }
-
-    func testConfirmPendingApplyDoesNotPersistWhenCheckboxOff() async {
-        let store = InMemorySettingsStore()
-        let vm = makeViewModel(settingsStore: store)
-        try? await Task.sleep(nanoseconds: 50_000_000)
-
-        await vm.requestApply(profile: .recommended)
-        await vm.confirmPendingApply(behavior: .skipSnapshot, dontAskAgain: false)
-        try? await Task.sleep(nanoseconds: 50_000_000)
-
-        let persisted = await store.load()
-        XCTAssertTrue(persisted.backupAskBeforeApply)
-        XCTAssertEqual(persisted.backupDefaultBehavior, .createSnapshot)
-    }
-
-    func testCancelPendingApplyClearsRequestWithoutApplying() async {
-        let store = InMemorySettingsStore()
-        let hardener = StubHardener()
-        let vm = makeViewModel(hardener: hardener, settingsStore: store)
-        try? await Task.sleep(nanoseconds: 50_000_000)
-
-        await vm.requestApply(profile: .recommended)
-        XCTAssertNotNil(vm.pendingApply)
-
-        vm.cancelPendingApply()
-        XCTAssertNil(vm.pendingApply)
-        XCTAssertNil(hardener.receivedRequest)
-    }
-
-    func testBuildRequestHonorsDryRunAndBackupSettings() async {
-        let store = InMemorySettingsStore()
-        var s = AppSettings.default
-        s.defaultToDryRun = true
-        try? await store.save(s)
-
-        let vm = makeViewModel(settingsStore: store)
-        try? await Task.sleep(nanoseconds: 50_000_000)
-
-        let req = vm.buildRequest(profile: .paranoid, backup: .skipSnapshot)
-        XCTAssertEqual(req.profile, .paranoid)
-        XCTAssertTrue(req.dryRun)
-        XCTAssertEqual(req.backup, .skipSnapshot)
+        auditor.stubbedSummary = SecurityAuditSummary(results: [
+            .init(level: .error, message: "FileVault is disabled"),
+            .init(level: .error, message: "Application Firewall is off"),
+            .init(level: .warning, message: "Bluetooth advertising still on"),
+            .init(level: .success, message: "Gatekeeper enabled"),
+            .init(level: .error, message: "Completely unmappable finding xyz")
+        ])
+        let vm = makeViewModel(auditor: auditor)
+        await vm.refreshAudit()
+        XCTAssertEqual(vm.failingModuleIDs, [
+            "enable_filevault",
+            "enable_firewall",
+            "disable_bluetooth_completely"
+        ])
     }
 
     // MARK: - Helpers
 
     private func makeViewModel(
-        auditor: SecurityAuditing = StubAuditor(),
-        hardener: HardeningApplying = StubHardener(),
-        backupService: BackupServicing = StubBackupService(),
-        settingsStore: SettingsStoring = InMemorySettingsStore()
+        auditor: SecurityAuditing = StubAuditor()
     ) -> DashboardViewModel {
-        DashboardViewModel(
-            runAudit: RunSecurityAuditUseCase(auditor: auditor),
-            applyHardening: ApplyHardeningUseCase(hardener: hardener),
-            backupService: backupService,
-            settingsStore: settingsStore
-        )
+        DashboardViewModel(runAudit: RunSecurityAuditUseCase(auditor: auditor))
     }
 }

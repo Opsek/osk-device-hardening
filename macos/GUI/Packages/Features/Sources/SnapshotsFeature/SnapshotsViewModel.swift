@@ -4,9 +4,9 @@ import Core
 import Domain
 import SharedFeatureUI
 
-/// Drives the Snapshots tab: lists snapshots, surfaces the restore flow
-/// (with confirmation managed by the view) and exposes a one-click purge
-/// of snapshots older than the user's retention setting.
+/// Drives the Restore points tab: lists the saved points, surfaces the
+/// restore flow (with confirmation managed by the view), creates points on
+/// demand and backs the delete and purge all actions.
 @MainActor
 public final class SnapshotsViewModel: ObservableObject {
     @Published public private(set) var snapshots: [Snapshot] = []
@@ -22,6 +22,10 @@ public final class SnapshotsViewModel: ObservableObject {
     /// of leaving the raw rollback log on the page. Settable so the view can
     /// bind it to `.sheet(item:)` and clear it on dismiss.
     @Published public var restoreResult: OperationResult?
+
+    /// Invoked after a restore finishes successfully. The app shell wires
+    /// this so dependent surfaces (Dashboard score, module states) can react.
+    public var onRestoreCompleted: (() -> Void)?
 
     private let logBuffer = LogBuffer()
 
@@ -84,7 +88,7 @@ public final class SnapshotsViewModel: ObservableObject {
 
     public func restore(_ snapshot: Snapshot) async {
         guard snapshot.isRestorable else {
-            restoreError = "This snapshot has no rollback script and cannot be restored."
+            restoreError = "This restore point has no rollback script and cannot be restored."
             return
         }
         isRestoring = true
@@ -126,10 +130,14 @@ public final class SnapshotsViewModel: ObservableObject {
                 setRestoreResult(
                     .success,
                     snapshot: snapshot,
-                    message: "Your settings were rolled back to this snapshot. Re-run the security check on the Dashboard to see your updated score."
+                    message: "The system returned to the state in \(snapshot.id.lastPathComponent). Run the scan again to update your score."
                 )
             }
+            let succeeded = restoreError == nil
             await refresh()
+            if succeeded {
+                onRestoreCompleted?()
+            }
         } catch {
             if logBuffer.finalize() {
                 restoreLog = logBuffer.lines
@@ -140,22 +148,23 @@ public final class SnapshotsViewModel: ObservableObject {
     }
 
     /// Builds the popup shown after a restore. Keeps `restoreLog` available
-    /// behind the popup's "Show technical log" disclosure so nothing is hidden.
+    /// behind the popup's technical log disclosure so nothing is hidden.
     private func setRestoreResult(_ kind: OperationResult.Kind, snapshot: Snapshot, message: String) {
         let title: String
         switch kind {
-        case .success: title = "Snapshot restored"
+        case .success: title = "Restore complete"
         case .warning: title = "Restore finished with warnings"
         case .failure: title = "Restore didn't finish"
         }
+        let scriptPath = snapshot.rollbackScriptPath?.path
+            ?? snapshot.id.appendingPathComponent("rollback.sh").path
         restoreResult = OperationResult(
             kind: kind,
             title: title,
             message: message,
             facts: [
-                .init(id: 0, label: "Files", value: "\(snapshot.fileCount)"),
-                .init(id: 1, label: "Snapshot", value: snapshot.id.lastPathComponent),
-                .init(id: 2, label: "Captured", value: Self.shortTimestamp(snapshot.timestamp))
+                .init(id: 0, label: "Restore point", value: snapshot.id.lastPathComponent),
+                .init(id: 1, label: "Script", value: scriptPath)
             ],
             log: restoreLog
         )
@@ -163,13 +172,6 @@ public final class SnapshotsViewModel: ObservableObject {
 
     public func dismissRestoreResult() {
         restoreResult = nil
-    }
-
-    private static func shortTimestamp(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .short
-        return formatter.string(from: date)
     }
 
     // MARK: - Purge
@@ -181,9 +183,9 @@ public final class SnapshotsViewModel: ObservableObject {
         do {
             let removed = try await purgeAllSnapshotsUseCase()
             if removed.isEmpty {
-                setPurgeMessage("No snapshots to remove.")
+                setPurgeMessage("No restore points to remove.")
             } else {
-                setPurgeMessage("Removed all \(removed.count) snapshot\(removed.count == 1 ? "" : "s").")
+                setPurgeMessage("All restore points deleted.")
             }
             await refresh()
         } catch {
@@ -191,12 +193,13 @@ public final class SnapshotsViewModel: ObservableObject {
         }
     }
 
-    // MARK: - Delete a single snapshot
+    // MARK: - Delete a single restore point
 
     public func delete(_ snapshot: Snapshot) async {
         setActionMessage(nil)
         do {
             try await deleteSnapshotUseCase(snapshot)
+            setActionMessage("Restore point \(snapshot.id.lastPathComponent) deleted.")
             await refresh()
         } catch {
             setActionMessage(error.localizedDescription)
@@ -210,12 +213,13 @@ public final class SnapshotsViewModel: ObservableObject {
         setActionMessage(nil)
         defer { isCreatingSnapshot = false }
         do {
-            try await createSnapshotUseCase()
-            setActionMessage("Restore point created from your current settings.")
+            let outcome = try await createSnapshotUseCase()
+            let path = outcome.snapshot?.id.path ?? outcome.plannedPath.path
+            setActionMessage("Restore point saved at \(path).")
             await refresh()
         } catch let error as ShellExecutionError {
             if case .userCancelledAuthorization = error {
-                setActionMessage("Creating the snapshot was cancelled. No changes were made.")
+                setActionMessage("Creating the restore point was cancelled. No changes were made.")
             } else {
                 setActionMessage(error.localizedDescription)
             }

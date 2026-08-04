@@ -28,20 +28,6 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertFalse(persisted.backupAskBeforeApply)
     }
 
-    func testResetBackupPreferencesRestoresDefaults() async {
-        var preset = AppSettings.default
-        preset.backupAskBeforeApply = false
-        preset.backupDefaultBehavior = .skipSnapshot
-        let store = InMemorySettingsStore(initial: preset)
-        let viewModel = SettingsViewModel(store: store)
-        await viewModel.bootstrap()
-
-        viewModel.resetBackupPreferences()
-
-        XCTAssertTrue(viewModel.settings.backupAskBeforeApply)
-        XCTAssertEqual(viewModel.settings.backupDefaultBehavior, .createSnapshot)
-    }
-
     func testBindingsRoundTripValues() async {
         let store = InMemorySettingsStore()
         let viewModel = SettingsViewModel(store: store)
@@ -53,8 +39,8 @@ final class SettingsViewModelTests: XCTestCase {
         viewModel.theme.wrappedValue = .light
         XCTAssertEqual(viewModel.settings.theme, .light)
 
-        viewModel.defaultToDryRun.wrappedValue = true
-        XCTAssertEqual(viewModel.settings.defaultToDryRun, true)
+        viewModel.showInMenuBar.wrappedValue = true
+        XCTAssertEqual(viewModel.settings.showInMenuBar, true)
     }
 
     func testUpdateIsNoOpWhenValueUnchanged() async {

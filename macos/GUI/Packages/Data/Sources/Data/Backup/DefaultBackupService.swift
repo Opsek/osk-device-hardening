@@ -233,6 +233,35 @@ public final class DefaultBackupService: BackupServicing {
         return acceptable
     }
 
+    public func recordKind(_ kind: SnapshotKind, near plannedPath: URL) async {
+        // The planned directory name carries the planned creation time. If the
+        // path is not a backup_* directory there is nothing sane to match.
+        guard let (datePart, timePart) = Self.parseSnapshotName(plannedPath.lastPathComponent),
+              let plannedDate = Self.timestampFormatter.date(from: "\(datePart)_\(timePart)") else {
+            logger.warning("recordKind: not a backup_* path, skipping: \(plannedPath.path)")
+            return
+        }
+
+        // The script stamps the real directory with its own clock, so match
+        // the newest snapshot within 5 minutes of the planned one (the
+        // listing is newest-first). No-op when nothing plausible exists.
+        guard let snapshots = try? await listSnapshots(),
+              let target = snapshots.first(where: { abs($0.timestamp.timeIntervalSince(plannedDate)) <= 300 })
+        else {
+            logger.warning("recordKind: no snapshot near \(plannedPath.lastPathComponent), skipping")
+            return
+        }
+
+        let marker = target.id.appendingPathComponent(Self.kindMarkerName)
+        do {
+            try kind.rawValue.write(to: marker, atomically: true, encoding: .utf8)
+        } catch {
+            // Root-owned snapshot dirs are not writable from the GUI process.
+            // The kind is display metadata only, so failing silently is fine.
+            logger.warning("recordKind: could not write \(marker.path): \(error.localizedDescription)")
+        }
+    }
+
     public func deleteSnapshot(_ snapshot: Snapshot) async throws {
         // Same safety contract as the age-based purge: only ever rm a path that
         // standardizes to something strictly under the backup root.
@@ -291,6 +320,11 @@ public final class DefaultBackupService: BackupServicing {
 
     // MARK: - Internals
 
+    /// Marker file inside a snapshot directory naming the flow that created
+    /// it (`SnapshotKind.rawValue`). Hidden so recursive file counts and the
+    /// root listing never pick it up as content.
+    static let kindMarkerName = ".opsek_kind"
+
     private static let timestampFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
@@ -333,6 +367,7 @@ public final class DefaultBackupService: BackupServicing {
         }
 
         let rollback = url.appendingPathComponent("rollback_hardening_\(datePart)_\(timePart).sh")
+        let kind = readSnapshotKind(in: url)
 
         // Prefer the world-readable <dir>.meta sidecar: the snapshot dir is 700
         // root-owned, so the GUI cannot count files inside it. A present sidecar
@@ -346,7 +381,8 @@ public final class DefaultBackupService: BackupServicing {
                 timestamp: timestamp,
                 fileCount: meta.fileCount,
                 totalSizeBytes: meta.sizeBytes,
-                rollbackScriptPath: rollback
+                rollbackScriptPath: rollback,
+                kind: kind
             )
         }
 
@@ -369,8 +405,20 @@ public final class DefaultBackupService: BackupServicing {
             timestamp: timestamp,
             fileCount: fileCount,
             totalSizeBytes: sizeBytes,
-            rollbackScriptPath: rollbackExists ? rollback : nil
+            rollbackScriptPath: rollbackExists ? rollback : nil,
+            kind: kind
         )
+    }
+
+    /// Reads the optional `.opsek_kind` marker inside a snapshot directory.
+    /// Absent, unreadable (700 root-owned dirs) or unknown content maps to
+    /// nil so old snapshots keep listing exactly as before.
+    private func readSnapshotKind(in snapshotDir: URL) -> SnapshotKind? {
+        let marker = snapshotDir.appendingPathComponent(Self.kindMarkerName)
+        guard let raw = try? String(contentsOf: marker, encoding: .utf8) else {
+            return nil
+        }
+        return SnapshotKind(rawValue: raw.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     /// Parsed contents of a `<snapshot>.meta` sidecar written by the hardening

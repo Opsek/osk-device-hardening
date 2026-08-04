@@ -2,33 +2,62 @@ import SwiftUI
 import Domain
 import DesignSystem
 
-/// Pre-apply modal: "Create a snapshot before applying?" with three actions
-/// (Skip / Cancel / Create) and a "Don't ask again" checkbox. Shared by the
-/// Dashboard and Modules features, which differ only in the title.
+/// The prototype's two-step apply flow, in one sheet that switches in place:
+///
+///   Step 1, "Create a restore point?": mono location box, "Don't ask
+///   again", footer Cancel | Skip / Create restore point.
+///   Step 2, the apply confirmation: APPLIES / RESTORE POINT fact rows,
+///   footer Cancel | Preview (dry-run) / Apply.
+///
+/// When the settings say not to ask, callers start the sheet directly at
+/// step 2 with the stored behavior. The restore point itself is written by
+/// the hardening run right before it changes anything, so choosing Create
+/// here simply locks that behavior in for this run.
 public struct ApplyConfirmationSheet: View {
     public struct Context: Equatable {
-        public let title: String
+        /// Step 2 title, e.g. "Apply 56 selected modules".
+        public let applyTitle: String
+        /// APPLIES fact value, e.g. "Custom selection · 56 modules".
+        public let appliesSummary: String
         public let plannedSnapshotPath: URL
-        public init(title: String, plannedSnapshotPath: URL) {
-            self.title = title
+        /// Skip the restore point question (settings say don't ask).
+        public let startAtStepTwo: Bool
+        /// Behavior preloaded when starting at step 2.
+        public let initialBehavior: BackupBehavior
+
+        public init(
+            applyTitle: String,
+            appliesSummary: String,
+            plannedSnapshotPath: URL,
+            startAtStepTwo: Bool = false,
+            initialBehavior: BackupBehavior = .createSnapshot
+        ) {
+            self.applyTitle = applyTitle
+            self.appliesSummary = appliesSummary
             self.plannedSnapshotPath = plannedSnapshotPath
+            self.startAtStepTwo = startAtStepTwo
+            self.initialBehavior = initialBehavior
         }
     }
 
     public let context: Context
-    public let onChoice: (_ behavior: BackupBehavior, _ dontAskAgain: Bool) -> Void
+    public let onConfirm: (_ behavior: BackupBehavior, _ dontAskAgain: Bool, _ dryRun: Bool) -> Void
     public let onCancel: () -> Void
 
+    @State private var stepTwo: Bool
+    @State private var behavior: BackupBehavior
     @State private var dontAskAgain = false
 
     public init(
         context: Context,
-        onChoice: @escaping (_ behavior: BackupBehavior, _ dontAskAgain: Bool) -> Void,
+        onConfirm: @escaping (_ behavior: BackupBehavior, _ dontAskAgain: Bool, _ dryRun: Bool) -> Void,
         onCancel: @escaping () -> Void
     ) {
         self.context = context
-        self.onChoice = onChoice
+        self.onConfirm = onConfirm
         self.onCancel = onCancel
+        _stepTwo = State(initialValue: context.startAtStepTwo)
+        _behavior = State(initialValue: context.initialBehavior)
     }
 
     public var body: some View {
@@ -38,75 +67,145 @@ public struct ApplyConfirmationSheet: View {
                     .font(.title2)
                     .foregroundStyle(OpsekColors.accent)
                     .accessibilityHidden(true)
-                Text(context.title)
+                Text(stepTwo ? context.applyTitle : "Create a restore point?")
                     .opsekFont(.titleMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
             }
 
-            Text("Create a snapshot before applying? A snapshot lets you roll back to the current state from the Snapshots view if something breaks.")
+            Text(stepTwo
+                ? "Review the change, then apply it. Preview makes no changes and shows what would happen."
+                : "A restore point lets you undo the changes. The app saves it before it applies anything.")
                 .opsekFont(.bodyMedium)
                 .foregroundStyle(OpsekColors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            VStack(alignment: .leading, spacing: OpsekSpacing.xs) {
-                Text("Snapshot would be created at:")
-                    .opsekFont(.caption)
-                    .foregroundStyle(OpsekColors.textMuted)
-                Text(context.plannedSnapshotPath.path)
-                    .opsekFont(.mono)
-                    .foregroundStyle(OpsekColors.textPrimary)
-                    .padding(OpsekSpacing.sm)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(
-                        RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                            .fill(OpsekColors.surfaceElevated)
-                    )
-                    .accessibilityLabel(Text("Snapshot path"))
+            if stepTwo {
+                factRows
+            } else {
+                locationBox
+                dontAskRow
             }
 
-            Button(action: { dontAskAgain.toggle() }) {
+            if stepTwo {
                 HStack(spacing: OpsekSpacing.sm) {
-                    Image(systemName: dontAskAgain ? "checkmark.square.fill" : "square")
-                        .font(.title3)
-                        .foregroundStyle(dontAskAgain ? OpsekColors.accent : OpsekColors.textMuted)
-                    Text("Don't ask again")
-                        .opsekFont(.bodyMedium)
-                        .foregroundStyle(OpsekColors.textSecondary)
-                    Spacer(minLength: 0)
+                    SecondaryButton("Cancel", action: onCancel)
+                        .keyboardShortcut(.cancelAction)
+                    Spacer()
+                    SecondaryButton("Preview (dry-run)") {
+                        onConfirm(behavior, dontAskAgain, true)
+                    }
+                    PrimaryButton("Apply") {
+                        onConfirm(behavior, dontAskAgain, false)
+                    }
+                    .keyboardShortcut(.defaultAction)
                 }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("Don't ask again"))
-            .accessibilityValue(Text(dontAskAgain ? "Checked" : "Unchecked"))
-
-            HStack {
-                SecondaryButton("Cancel", action: onCancel)
-                    .keyboardShortcut(.cancelAction)
-                Spacer()
-                SecondaryButton("Skip snapshot") {
-                    onChoice(.skipSnapshot, dontAskAgain)
+            } else {
+                HStack(spacing: OpsekSpacing.sm) {
+                    SecondaryButton("Cancel", action: onCancel)
+                        .keyboardShortcut(.cancelAction)
+                    Spacer()
+                    SecondaryButton("Skip") {
+                        choose(.skipSnapshot)
+                    }
+                    PrimaryButton("Create restore point") {
+                        choose(.createSnapshot)
+                    }
+                    .keyboardShortcut(.defaultAction)
                 }
-                PrimaryButton("Create snapshot") {
-                    onChoice(.createSnapshot, dontAskAgain)
-                }
-                .keyboardShortcut(.defaultAction)
             }
         }
         .padding(OpsekSpacing.xl)
-        .frame(minWidth: 500, maxWidth: 640)
+        .frame(minWidth: 520, maxWidth: 560)
         .background(OpsekColors.surface)
+        .animation(.easeOut(duration: 0.18), value: stepTwo)
+    }
+
+    private func choose(_ chosen: BackupBehavior) {
+        behavior = chosen
+        stepTwo = true
+    }
+
+    // MARK: - Pieces
+
+    private var locationBox: some View {
+        VStack(alignment: .leading, spacing: OpsekSpacing.xs) {
+            Text("Restore point location")
+                .kicker()
+                .foregroundStyle(OpsekColors.textMuted)
+            Text(context.plannedSnapshotPath.path)
+                .opsekFont(.mono)
+                .foregroundStyle(OpsekColors.textPrimary)
+                .padding(OpsekSpacing.sm)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
+                        .fill(OpsekColors.surfaceElevated)
+                )
+                .accessibilityLabel(Text("Restore point location"))
+        }
+    }
+
+    private var dontAskRow: some View {
+        Button(action: { dontAskAgain.toggle() }) {
+            HStack(spacing: OpsekSpacing.sm) {
+                Image(systemName: dontAskAgain ? "checkmark.square.fill" : "square")
+                    .font(.title3)
+                    .foregroundStyle(dontAskAgain ? OpsekColors.accent : OpsekColors.textMuted)
+                Text("Don't ask again")
+                    .opsekFont(.bodyMedium)
+                    .foregroundStyle(OpsekColors.textSecondary)
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Don't ask again"))
+        .accessibilityValue(Text(dontAskAgain ? "Checked" : "Unchecked"))
+    }
+
+    /// APPLIES / RESTORE POINT rows, mono value right-aligned.
+    private var factRows: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            factRow(label: "Applies", value: context.appliesSummary)
+            Divider().overlay(OpsekColors.divider)
+            factRow(
+                label: "Restore point",
+                value: behavior == .createSnapshot ? "Saved before the changes" : "Skipped"
+            )
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
+                .fill(OpsekColors.surfaceElevated)
+        )
+    }
+
+    private func factRow(label: String, value: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.md) {
+            Text(label)
+                .kicker()
+                .foregroundStyle(OpsekColors.textMuted)
+                .fixedSize(horizontal: true, vertical: false)
+            Spacer(minLength: OpsekSpacing.md)
+            Text(value)
+                .opsekFont(.mono)
+                .foregroundStyle(OpsekColors.textPrimary)
+                .multilineTextAlignment(.trailing)
+        }
+        .padding(.horizontal, OpsekSpacing.md)
+        .padding(.vertical, OpsekSpacing.sm)
     }
 }
 
 #if canImport(PreviewsMacros)
-#Preview {
+#Preview("Step 1") {
     ApplyConfirmationSheet(
         context: .init(
-            title: "Apply Recommended",
-            plannedSnapshotPath: URL(fileURLWithPath: "/var/backups/macos_hardening/backup_20260524_103045")
+            applyTitle: "Apply 56 selected modules",
+            appliesSummary: "Custom selection · 56 modules",
+            plannedSnapshotPath: URL(fileURLWithPath: "/var/backups/macos_hardening/backup_20260729_220641")
         ),
-        onChoice: { _, _ in },
+        onConfirm: { _, _, _ in },
         onCancel: {}
     )
 }

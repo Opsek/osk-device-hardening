@@ -137,6 +137,60 @@ final class DefaultBackupServiceTests: XCTestCase {
         XCTAssertEqual(snapshots.count, 1)
     }
 
+    // MARK: - .opsek_kind marker
+
+    func testListSnapshotsReadsKindMarker() async throws {
+        let dir = try makeSnapshot(name: "backup_20260101_120000", withRollback: true)
+        try "recommended\n".write(
+            to: dir.appendingPathComponent(".opsek_kind"), atomically: true, encoding: .utf8)
+        try makeSnapshot(name: "backup_20260201_120000", withRollback: true)
+
+        let snapshots = try await service.listSnapshots()
+        XCTAssertEqual(snapshots.count, 2)
+        XCTAssertNil(snapshots[0].kind, "No marker means no kind")
+        XCTAssertEqual(snapshots[1].kind, .recommended)
+    }
+
+    func testListSnapshotsIgnoresUnknownKindMarker() async throws {
+        let dir = try makeSnapshot(name: "backup_20260101_120000", withRollback: true)
+        try "who-knows".write(
+            to: dir.appendingPathComponent(".opsek_kind"), atomically: true, encoding: .utf8)
+
+        let snapshots = try await service.listSnapshots()
+        XCTAssertEqual(snapshots.count, 1)
+        XCTAssertNil(snapshots[0].kind)
+    }
+
+    func testRecordKindWritesMarkerToNewestDirNearPlannedPath() async throws {
+        // The real directory landed 7 seconds after the planned timestamp;
+        // an old snapshot sits outside the 5 minute window and must not match.
+        try makeSnapshot(name: "backup_20260101_120007", withRollback: true)
+        try makeSnapshot(name: "backup_20250101_120000", withRollback: true)
+
+        let planned = fixtureRoot.appendingPathComponent("backup_20260101_120000")
+        await service.recordKind(.manual, near: planned)
+
+        let marker = fixtureRoot
+            .appendingPathComponent("backup_20260101_120007")
+            .appendingPathComponent(".opsek_kind")
+        XCTAssertEqual(try String(contentsOf: marker, encoding: .utf8), "manual")
+
+        let snapshots = try await service.listSnapshots()
+        XCTAssertEqual(snapshots.first?.kind, .manual)
+        XCTAssertNil(snapshots.last?.kind)
+    }
+
+    func testRecordKindNoOpsWhenNothingNearby() async throws {
+        try makeSnapshot(name: "backup_20200101_120000", withRollback: true)
+
+        let planned = fixtureRoot.appendingPathComponent("backup_20260101_120000")
+        await service.recordKind(.strict, near: planned)
+
+        let snapshots = try await service.listSnapshots()
+        XCTAssertEqual(snapshots.count, 1)
+        XCTAssertNil(snapshots[0].kind)
+    }
+
     func testListSnapshotsThrowsWhenRootUnreadable() async throws {
         try makeSnapshot(name: "backup_20260101_120000", withRollback: true)
         // Drop the root to 000 so the directory read fails with a permission

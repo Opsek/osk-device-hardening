@@ -2,17 +2,14 @@ import SwiftUI
 import Domain
 import DesignSystem
 
-/// Type-to-confirm sheet for snapshot restoration. Restore overwrites the
-/// current system state with the snapshot's contents, so we apply the same
-/// friction as Paranoid Mode: the Restore button stays disabled until the
-/// user types `RESTORE` exactly.
+/// Confirmation shown before running a rollback. A restore is reversible in
+/// spirit (it writes captured settings back), so it gets the calm primary
+/// treatment: plain title, one sentence of consequence, the rollback script
+/// path, then Cancel and Restore.
 public struct RestoreConfirmationSheet: View {
-    @State private var typed: String = ""
     public let snapshot: Snapshot
     public let onCancel: () -> Void
     public let onConfirm: () -> Void
-
-    private let requiredPhrase = "RESTORE"
 
     public init(snapshot: Snapshot, onCancel: @escaping () -> Void, onConfirm: @escaping () -> Void) {
         self.snapshot = snapshot
@@ -21,90 +18,23 @@ public struct RestoreConfirmationSheet: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: OpsekSpacing.lg) {
-            HStack(spacing: OpsekSpacing.md) {
-                Image(systemName: "clock.arrow.circlepath")
-                    .font(.title2)
-                    .foregroundStyle(OpsekColors.accent)
-                Text("Restore snapshot")
-                    .opsekFont(.titleMedium)
-                    .foregroundStyle(OpsekColors.textPrimary)
-            }
-            Text("This will run the rollback script for the snapshot below, overwriting any configuration changes made since it was created.")
-                .opsekFont(.bodyMedium)
-                .foregroundStyle(OpsekColors.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: OpsekSpacing.xs) {
-                detailRow(label: "Captured", value: formattedDate)
-                detailRow(label: "Source", value: snapshot.id.path)
-                detailRow(label: "Files", value: "\(snapshot.fileCount)")
-            }
-            .padding(OpsekSpacing.md)
-            .background(
-                RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
-                    .fill(OpsekColors.surfaceElevated)
-            )
-
-            VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
-                (Text("Type ") + Text(requiredPhrase).fontWeight(.semibold) + Text(" to confirm:"))
-                    .opsekFont(.bodyMedium)
-                    .foregroundStyle(OpsekColors.textPrimary)
-                TextField(requiredPhrase, text: $typed)
-                    .textFieldStyle(.roundedBorder)
-                    .opsekFont(.mono)
-                    .autocorrectionDisabled(true)
-                    .accessibilityLabel(Text("Confirmation phrase"))
-                    .accessibilityHint(Text("Type \(requiredPhrase) in capital letters to enable the button"))
-            }
-
-            HStack {
-                Spacer()
-                Button("Cancel", action: onCancel)
-                    .buttonStyle(.plain)
-                    .keyboardShortcut(.cancelAction)
-                    .foregroundStyle(OpsekColors.textSecondary)
-                let isReady = typed == requiredPhrase
-                Button(action: onConfirm) {
-                    Text("Restore now")
-                        .opsekFont(.labelMedium)
-                        .foregroundStyle(OpsekColors.textOnDanger)
-                        .padding(.horizontal, OpsekSpacing.lg)
-                        .padding(.vertical, OpsekSpacing.md)
-                        .background(
-                            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
-                                .fill(isReady ? OpsekColors.danger : OpsekColors.danger.opacity(0.35))
-                        )
-                }
-                .buttonStyle(.plain)
-                .disabled(!isReady)
-                .accessibilityLabel(Text("Restore now"))
-                .accessibilityHint(Text("Runs the rollback script and overwrites configuration changes made since this snapshot was captured."))
-            }
+        SnapshotConfirmationModal(
+            title: "Restore to this point?",
+            message: "This writes back all the settings in this restore point. It removes the changes made after this point.",
+            path: rollbackScriptPath,
+            onCancel: onCancel
+        ) {
+            PrimaryButton("Restore", action: onConfirm)
+                .keyboardShortcut(.defaultAction)
+                .accessibilityHint(Text("Runs the rollback script and writes back every setting captured in this restore point."))
         }
-        .padding(OpsekSpacing.xl)
-        .frame(minWidth: 480)
-        .background(OpsekColors.surface)
     }
 
-    private var formattedDate: String {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .short
-        return formatter.string(from: snapshot.timestamp)
-    }
-
-    private func detailRow(label: String, value: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(label)
-                .opsekFont(.caption)
-                .foregroundStyle(OpsekColors.textMuted)
-                .frame(minWidth: 80, alignment: .leading)
-                .fixedSize(horizontal: true, vertical: false)
-            Text(value)
-                .opsekFont(.mono)
-                .foregroundStyle(OpsekColors.textPrimary)
-                .textSelection(.enabled)
-            Spacer()
-        }
+    /// Real script path when the listing could resolve it; the conventional
+    /// name otherwise (restore is only offered for restorable points, so the
+    /// fallback is effectively a display safety net).
+    private var rollbackScriptPath: String {
+        snapshot.rollbackScriptPath?.path
+            ?? snapshot.id.appendingPathComponent("rollback.sh").path
     }
 }

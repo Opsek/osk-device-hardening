@@ -53,14 +53,6 @@ public final class SettingsViewModel: ObservableObject {
         persist(next)
     }
 
-    public func resetBackupPreferences() {
-        update { current in
-            current.backupAskBeforeApply = AppSettings.default.backupAskBeforeApply
-            current.backupDefaultBehavior = AppSettings.default.backupDefaultBehavior
-            current.backupRootOverride = AppSettings.default.backupRootOverride
-        }
-    }
-
     /// Clears `hasCompletedOnboarding` so the onboarding flow can be replayed.
     public func replayOnboarding() {
         update { $0.hasCompletedOnboarding = false }
@@ -98,41 +90,6 @@ public final class SettingsViewModel: ObservableObject {
         Binding(
             get: { self.settings.showInMenuBar },
             set: { newValue in self.update { $0.showInMenuBar = newValue } }
-        )
-    }
-
-    public var backupAskBeforeApply: Binding<Bool> {
-        Binding(
-            get: { self.settings.backupAskBeforeApply },
-            set: { newValue in self.update { $0.backupAskBeforeApply = newValue } }
-        )
-    }
-
-    public var backupDefaultBehavior: Binding<BackupBehavior> {
-        Binding(
-            get: { self.settings.backupDefaultBehavior },
-            set: { newValue in self.update { $0.backupDefaultBehavior = newValue } }
-        )
-    }
-
-    public var backupRootOverride: Binding<URL?> {
-        Binding(
-            get: { self.settings.backupRootOverride },
-            set: { newValue in self.update { $0.backupRootOverride = newValue } }
-        )
-    }
-
-    public var defaultToDryRun: Binding<Bool> {
-        Binding(
-            get: { self.settings.defaultToDryRun },
-            set: { newValue in self.update { $0.defaultToDryRun = newValue } }
-        )
-    }
-
-    public var confirmParanoidMode: Binding<Bool> {
-        Binding(
-            get: { self.settings.confirmParanoidMode },
-            set: { newValue in self.update { $0.confirmParanoidMode = newValue } }
         )
     }
 }

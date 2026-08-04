@@ -49,7 +49,9 @@ struct TickStrip: View {
     private func color(for level: SecurityCheckLevel) -> Color {
         switch level {
         case .success: return OpsekColors.success
-        case .warning, .error: return OpsekColors.warning
+        case .warning: return OpsekColors.warning
+        // Failures tick brand orange, like the prototype's strip.
+        case .error: return OpsekColors.accent
         case .info: return OpsekColors.border
         }
     }

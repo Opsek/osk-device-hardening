@@ -49,31 +49,48 @@ public struct OperationResult: Identifiable, Sendable {
     }
 }
 
-/// Presents an `OperationResult` as a calm, branded confirmation sheet: a
-/// status badge, a headline, a short message, the key facts, and the list of
-/// steps that could not be completed when the run finished with warnings.
+/// Presents an `OperationResult` the way the prototype does: an inline
+/// status icon and headline, a short message, mono fact rows, a collapsible
+/// "Show technical log" section fed by the streamed transcript, and the
+/// footer buttons. After a preview the caller can add a primary "Apply now"
+/// action; "Done" then steps back to the secondary role.
 public struct OperationResultSheet: View {
     public let result: OperationResult
     public let onDismiss: () -> Void
+    public let primaryActionTitle: String?
+    public let onPrimaryAction: (() -> Void)?
 
-    public init(result: OperationResult, onDismiss: @escaping () -> Void) {
+    @State private var showLog = false
+
+    public init(
+        result: OperationResult,
+        onDismiss: @escaping () -> Void,
+        primaryActionTitle: String? = nil,
+        onPrimaryAction: (() -> Void)? = nil
+    ) {
         self.result = result
         self.onDismiss = onDismiss
+        self.primaryActionTitle = primaryActionTitle
+        self.onPrimaryAction = onPrimaryAction
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.lg) {
-            badge
-            VStack(alignment: .leading, spacing: OpsekSpacing.xs) {
+            HStack(spacing: OpsekSpacing.sm) {
+                Image(systemName: symbol)
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(tint)
+                    .accessibilityHidden(true)
                 Text(result.title)
                     .opsekFont(.titleMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
                     .accessibilityAddTraits(.isHeader)
-                Text(result.message)
-                    .opsekFont(.bodyMedium)
-                    .foregroundStyle(OpsekColors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
+
+            Text(result.message)
+                .opsekFont(.bodyMedium)
+                .foregroundStyle(OpsekColors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
 
             if !result.failedSteps.isEmpty {
                 failedStepsSection
@@ -83,29 +100,32 @@ public struct OperationResultSheet: View {
                 factsCard
             }
 
+            if let log = result.log, !log.isEmpty {
+                logSection(log)
+            }
+
             HStack {
                 Spacer()
-                PrimaryButton("Done", systemImage: "checkmark") {
-                    onDismiss()
+                if let primaryActionTitle, let onPrimaryAction {
+                    SecondaryButton("Done") {
+                        onDismiss()
+                    }
+                    .keyboardShortcut(.cancelAction)
+                    PrimaryButton(primaryActionTitle) {
+                        onPrimaryAction()
+                    }
+                    .keyboardShortcut(.defaultAction)
+                } else {
+                    PrimaryButton("Done") {
+                        onDismiss()
+                    }
+                    .keyboardShortcut(.defaultAction)
                 }
-                .keyboardShortcut(.defaultAction)
             }
         }
         .padding(OpsekSpacing.xl)
-        .frame(minWidth: 480, maxWidth: 620)
+        .frame(minWidth: 520, maxWidth: 620)
         .background(OpsekColors.surface)
-    }
-
-    private var badge: some View {
-        ZStack {
-            Circle()
-                .fill(tint.opacity(0.15))
-                .frame(width: 56, height: 56)
-            Image(systemName: symbol)
-                .font(.system(size: 28, weight: .semibold))
-                .foregroundStyle(tint)
-        }
-        .accessibilityHidden(true)
     }
 
     private var failedStepsSection: some View {
@@ -139,30 +159,64 @@ public struct OperationResultSheet: View {
         )
     }
 
+    /// Mono fact rows: uppercase label on the left, value right-aligned,
+    /// like the prototype's APPLIES / RESTORE POINT rows.
     private var factsCard: some View {
-        VStack(alignment: .leading, spacing: OpsekSpacing.xs) {
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(result.facts) { fact in
-                HStack(alignment: .firstTextBaseline) {
+                HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.md) {
                     Text(fact.label)
-                        .opsekFont(.caption)
+                        .kicker()
                         .foregroundStyle(OpsekColors.textMuted)
-                        .frame(minWidth: 84, alignment: .leading)
                         .fixedSize(horizontal: true, vertical: false)
+                    Spacer(minLength: OpsekSpacing.md)
                     Text(fact.value)
                         .opsekFont(.mono)
                         .foregroundStyle(OpsekColors.textPrimary)
                         .textSelection(.enabled)
+                        .multilineTextAlignment(.trailing)
                         .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, OpsekSpacing.md)
+                .padding(.vertical, OpsekSpacing.sm)
+                if fact.id != result.facts.last?.id {
+                    Divider().overlay(OpsekColors.divider)
                 }
             }
         }
-        .padding(OpsekSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.small, style: .continuous)
+            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.medium, style: .continuous)
                 .fill(OpsekColors.surfaceElevated)
         )
+    }
+
+    private func logSection(_ log: [LogLine]) -> some View {
+        VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
+            Button {
+                withAnimation(.easeOut(duration: 0.18)) {
+                    showLog.toggle()
+                }
+            } label: {
+                HStack(spacing: OpsekSpacing.xs) {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .bold))
+                        .rotationEffect(.degrees(showLog ? 90 : 0))
+                        .accessibilityHidden(true)
+                    Text("Show technical log")
+                        .opsekFont(.labelMedium)
+                }
+                .foregroundStyle(OpsekColors.textPrimary)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Show technical log"))
+            .accessibilityValue(Text(showLog ? "Expanded" : "Collapsed"))
+
+            if showLog {
+                LiveLogView(lines: log, isStreaming: false, maxHeight: 220)
+            }
+        }
     }
 
     private var tint: Color {
@@ -175,7 +229,7 @@ public struct OperationResultSheet: View {
 
     private var symbol: String {
         switch result.kind {
-        case .success: return "checkmark.seal.fill"
+        case .success: return "checkmark.shield"
         case .warning: return "exclamationmark.triangle.fill"
         case .failure: return "xmark.octagon.fill"
         }

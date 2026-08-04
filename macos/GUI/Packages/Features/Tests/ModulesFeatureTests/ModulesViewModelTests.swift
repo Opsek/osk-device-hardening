@@ -45,11 +45,11 @@ final class ModulesViewModelTests: XCTestCase {
 
         XCTAssertNotNil(vm.pendingApply)
         XCTAssertEqual(vm.pendingApply?.plannedSnapshotPath.path, "/var/backups/macos_hardening/backup_99")
-        XCTAssertEqual(vm.pendingApply?.count, vm.selectionCount)
+        XCTAssertFalse(vm.pendingApply?.startAtStepTwo ?? true)
         XCTAssertNil(hardener.receivedCustomRequest, "Should not have applied yet")
     }
 
-    func testRequestApplyWithoutAskRunsImmediately() async {
+    func testRequestApplyWithoutAskStartsAtStepTwo() async {
         var initial = AppSettings.default
         initial.backupAskBeforeApply = false
         initial.backupDefaultBehavior = .skipSnapshot
@@ -60,8 +60,56 @@ final class ModulesViewModelTests: XCTestCase {
 
         await vm.requestApply()
 
-        XCTAssertNil(vm.pendingApply)
+        // The restore point question is skipped, but the apply confirmation
+        // (step 2, with Preview) still shows before anything runs.
+        XCTAssertNotNil(vm.pendingApply)
+        XCTAssertTrue(vm.pendingApply?.startAtStepTwo ?? false)
+        XCTAssertEqual(vm.pendingApply?.initialBehavior, .skipSnapshot)
+        XCTAssertNil(hardener.receivedCustomRequest)
+
+        await vm.confirmPendingApply(behavior: .skipSnapshot, dontAskAgain: false, dryRun: false)
         XCTAssertEqual(hardener.receivedCustomRequest?.backup, .skipSnapshot)
+    }
+
+    func testStrictSelectionPassesThroughTheTypedGate() async {
+        let hardener = StubHardener()
+        let vm = makeViewModel(hardener: hardener)
+        try? await Task.sleep(nanoseconds: 30_000_000)
+
+        vm.selectParanoidPreset()
+        await vm.requestApply()
+
+        XCTAssertTrue(vm.strictGateRequested)
+        XCTAssertNil(vm.pendingApply)
+
+        vm.confirmStrictGate()
+        XCTAssertFalse(vm.strictGateRequested)
+        XCTAssertEqual(vm.pendingApply?.applyTitle, "Apply Strict Mode")
+    }
+
+    func testPreviewChainsIntoApplyNow() async {
+        let hardener = StubHardener()
+        var initial = AppSettings.default
+        initial.backupAskBeforeApply = false
+        initial.backupDefaultBehavior = .skipSnapshot
+        let store = InMemorySettingsStore(initial: initial)
+        let vm = makeViewModel(hardener: hardener, store: store)
+        try? await Task.sleep(nanoseconds: 30_000_000)
+
+        vm.setSelection(["enable_firewall"])
+        await vm.requestApply()
+        await vm.confirmPendingApply(behavior: .skipSnapshot, dontAskAgain: false, dryRun: true)
+
+        XCTAssertEqual(hardener.receivedCustomRequest?.dryRun, true)
+        XCTAssertNotNil(vm.holdApply)
+        XCTAssertEqual(vm.completionResult?.title, "Preview complete")
+        XCTAssertTrue(vm.appliedIDs.isEmpty, "A preview never marks modules applied")
+
+        await vm.applyNow()
+
+        XCTAssertEqual(hardener.receivedCustomRequest?.dryRun, false)
+        XCTAssertNil(vm.holdApply)
+        XCTAssertTrue(vm.appliedIDs.contains("enable_firewall"))
     }
 
     func testConfirmPendingApplyWithDontAskAgainPersistsPreference() async {
@@ -72,7 +120,7 @@ final class ModulesViewModelTests: XCTestCase {
         try? await Task.sleep(nanoseconds: 30_000_000)
 
         await vm.requestApply()
-        await vm.confirmPendingApply(behavior: .createSnapshot, dontAskAgain: true)
+        await vm.confirmPendingApply(behavior: .createSnapshot, dontAskAgain: true, dryRun: false)
 
         try? await Task.sleep(nanoseconds: 50_000_000)
         let persisted = await store.load()
@@ -95,6 +143,7 @@ final class ModulesViewModelTests: XCTestCase {
 
         vm.setSelection(["enable_firewall"])
         await vm.requestApply()
+        await vm.confirmPendingApply(behavior: .skipSnapshot, dontAskAgain: false, dryRun: false)
 
         XCTAssertEqual(vm.applyLog.map(\.text), [
             "[INFO] starting custom apply",
@@ -118,6 +167,7 @@ final class ModulesViewModelTests: XCTestCase {
             ModuleCatalog.all.first!.id
         ])
         await vm.requestApply()
+        await vm.confirmPendingApply(behavior: .skipSnapshot, dontAskAgain: false, dryRun: false)
 
         let expectedOrder = ModuleCatalog.all
             .filter { id in id.id == ModuleCatalog.all.first!.id || id.id == ModuleCatalog.all.last!.id }
@@ -135,6 +185,7 @@ final class ModulesViewModelTests: XCTestCase {
         try? await Task.sleep(nanoseconds: 30_000_000)
 
         await vm.requestApply()
+        await vm.confirmPendingApply(behavior: .skipSnapshot, dontAskAgain: false, dryRun: false)
 
         XCTAssertEqual(vm.applyError, "boom")
         XCTAssertFalse(vm.isApplying)

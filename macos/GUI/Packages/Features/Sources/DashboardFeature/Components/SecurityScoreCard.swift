@@ -2,18 +2,19 @@ import SwiftUI
 import Domain
 import DesignSystem
 
-/// Left card of the status board. Three states:
-///   - idle: "Awaiting first scan" with the hero Run CTA
-///   - auditing: progress with the read-only reassurance
-///   - done: the big score, verdict, and level chips that drill into details
+/// Left card of the status board. Three states, matching the prototype:
+///   - idle: "Not scanned yet." with the hero Run CTA
+///   - scanning: live percent with the current check name underneath
+///   - done: the big score with passed / to fix chips and the scan time
 ///
-/// The big number replaces the old radial gauge: on a board dense with small
-/// mono labels, a 56 pt figure reads faster than a ring and leaves room for
-/// the verdict line under it.
+/// "Run scan again" lives in the kicker row and only appears once a scan
+/// has completed. The chips are informational pills, not buttons.
 struct SecurityScoreCard: View {
     let output: RunSecurityAuditUseCase.Output?
     let isAuditing: Bool
-    let isApplying: Bool
+    /// True when an apply or restore changed the system after this score
+    /// was measured. Shows the "Out of date" chip until the next scan.
+    let isStale: Bool
     let auditError: String?
     let lastAuditedAt: Date?
     /// Rows received so far by the in-flight scan (empty when idle/done).
@@ -24,7 +25,6 @@ struct SecurityScoreCard: View {
     /// label and the pending tick bars).
     let expectedCheckCount: Int
     let onRunAudit: () -> Void
-    let onSelectLevel: (SecurityCheckLevel) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -33,12 +33,17 @@ struct SecurityScoreCard: View {
                     .kicker()
                     .foregroundStyle(OpsekColors.textMuted)
                 Spacer()
-                OpsekMark(size: 20)
+                if output != nil && !isAuditing {
+                    SecondaryButton("Run scan again") {
+                        onRunAudit()
+                    }
+                }
             }
+            .frame(minHeight: 32)
 
             Group {
                 if isAuditing {
-                    auditingState
+                    scanningState
                 } else if let output {
                     doneState(output)
                 } else {
@@ -77,24 +82,13 @@ struct SecurityScoreCard: View {
 
     private var idleState: some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.md) {
-            // titleSmall matches the other card headings ("Hardening
-            // actions"); titleMedium made this card shout over the page.
-            Text("Awaiting first scan.")
+            Text("Not scanned yet.")
                 .opsekFont(.titleSmall)
                 .foregroundStyle(OpsekColors.textPrimary)
-            Text("Read-only checks across System, Security & Access, Network and Privacy. Nothing is modified.")
-                .opsekFont(.caption)
-                .foregroundStyle(OpsekColors.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: OpsekSpacing.md) {
-                PrimaryButton("Run security check", systemImage: "shield.lefthalf.filled") {
-                    onRunAudit()
-                }
-                .disabled(isAuditing || isApplying)
-                Text("about 15 s")
-                    .opsekFont(.monoSmall)
-                    .foregroundStyle(OpsekColors.textMuted)
+            PrimaryButton("Run security scan") {
+                onRunAudit()
             }
+            .disabled(isAuditing)
             if let auditError {
                 Text(auditError)
                     .opsekFont(.caption)
@@ -107,7 +101,7 @@ struct SecurityScoreCard: View {
 
     /// Live scan: the percent counts up as rows land, with the script's
     /// narration line underneath, mirroring the prototype's animation.
-    private var auditingState: some View {
+    private var scanningState: some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
             HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.sm) {
                 Text("\(livePercent)")
@@ -130,9 +124,6 @@ struct SecurityScoreCard: View {
                 .foregroundStyle(OpsekColors.textPrimary)
                 .lineLimit(1)
                 .truncationMode(.tail)
-            Text("Read-only. Nothing is being changed.")
-                .opsekFont(.caption)
-                .foregroundStyle(OpsekColors.textMuted)
         }
         .padding(.vertical, OpsekSpacing.lg)
         .accessibilityElement(children: .combine)
@@ -159,17 +150,12 @@ struct SecurityScoreCard: View {
             .accessibilityLabel(Text("Security score"))
             .accessibilityValue(Text(accessibilityScore(output.score)))
 
-            Text(verdict(for: output.score) + ".")
-                .opsekFont(.titleSmall)
-                .foregroundStyle(OpsekColors.textPrimary)
-
             levelChips(output.summary)
 
             if let lastAuditedAt {
-                Text("Checked \(lastAuditedAt, format: .relative(presentation: .named)). Re-run after changing settings.")
-                    .opsekFont(.caption)
+                Text("scanned \(lastAuditedAt.formatted(date: .omitted, time: .shortened))")
+                    .opsekFont(.monoSmall)
                     .foregroundStyle(OpsekColors.textMuted)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             if let auditError {
                 Text(auditError)
@@ -181,35 +167,21 @@ struct SecurityScoreCard: View {
         .padding(.vertical, OpsekSpacing.lg)
     }
 
-    /// Passed / Warnings / Failed chips. Each opens the level's detail sheet,
-    /// preserving the drill-down the old segmented strip offered.
+    /// Passed / warnings / to fix pills, plus the stale flag after an apply.
     private func levelChips(_ summary: SecurityAuditSummary) -> some View {
-        HStack(spacing: OpsekSpacing.sm) {
-            chipButton(level: .success, count: summary.successCount, word: "passed", badge: .success)
+        HStack(spacing: OpsekSpacing.xs) {
+            StatusBadge("\(summary.successCount) passed", level: .success, compact: true)
             if summary.warningCount > 0 {
-                chipButton(level: .warning, count: summary.warningCount, word: "warnings", badge: .warning)
+                StatusBadge("\(summary.warningCount) warnings", level: .warning, compact: true)
             }
             if summary.errorCount > 0 {
-                chipButton(level: .error, count: summary.errorCount, word: "to fix", badge: .warning)
+                StatusBadge("\(summary.errorCount) to fix", level: .warning, compact: true)
+            }
+            if isStale {
+                StatusBadge("⚠ Out of date", level: .danger, compact: true)
             }
         }
-    }
-
-    private func chipButton(
-        level: SecurityCheckLevel,
-        count: Int,
-        word: String,
-        badge: StatusBadge.Level
-    ) -> some View {
-        Button {
-            onSelectLevel(level)
-        } label: {
-            StatusBadge("\(count) \(word)", level: badge)
-        }
-        .buttonStyle(.plain)
-        .help("View details")
-        .accessibilityLabel(Text("\(count) \(word)"))
-        .accessibilityHint(Text("Opens detailed results"))
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Copy
@@ -219,12 +191,10 @@ struct SecurityScoreCard: View {
             let expected = max(expectedCheckCount, liveResults.count)
             return String(format: "%02d / %d checks", liveResults.count, expected)
         }
-        guard let summary = output?.summary, !summary.isEmpty else {
-            // The CTA row already carries the duration; repeating it here
-            // read as noise.
-            return "Read-only"
+        if let summary = output?.summary, !summary.isEmpty {
+            return String(format: "%02d / %d checks", summary.scoredCount, summary.scoredCount)
         }
-        return "\(summary.successCount) / \(summary.scoredCount) passed · read-only"
+        return String(format: "00 / %d checks", expectedCheckCount)
     }
 
     private func scoreText(_ score: Int?) -> String {
@@ -233,16 +203,6 @@ struct SecurityScoreCard: View {
 
     private func accessibilityScore(_ score: Int?) -> String {
         score.map { "\($0) out of 100" } ?? "No score yet"
-    }
-
-    private func verdict(for score: Int?) -> String {
-        guard let score else { return "No score yet" }
-        switch score {
-        case 90...: return "Hardened"
-        case 70..<90: return "Mostly hardened"
-        case 50..<70: return "Needs hardening"
-        default: return "At risk"
-        }
     }
 }
 
@@ -269,14 +229,13 @@ private struct PulseEffect: ViewModifier {
     SecurityScoreCard(
         output: nil,
         isAuditing: false,
-        isApplying: false,
+        isStale: false,
         auditError: nil,
         lastAuditedAt: nil,
         liveResults: [],
         currentCheckMessage: nil,
         expectedCheckCount: 20,
-        onRunAudit: {},
-        onSelectLevel: { _ in }
+        onRunAudit: {}
     )
     .frame(width: 360, height: 300)
     .padding()
@@ -287,7 +246,7 @@ private struct PulseEffect: ViewModifier {
     SecurityScoreCard(
         output: nil,
         isAuditing: true,
-        isApplying: false,
+        isStale: false,
         auditError: nil,
         lastAuditedAt: nil,
         liveResults: [
@@ -296,8 +255,7 @@ private struct PulseEffect: ViewModifier {
         ],
         currentCheckMessage: "Checking Gatekeeper compliance",
         expectedCheckCount: 20,
-        onRunAudit: {},
-        onSelectLevel: { _ in }
+        onRunAudit: {}
     )
     .frame(width: 360, height: 320)
     .padding()
@@ -315,14 +273,13 @@ private struct PulseEffect: ViewModifier {
             score: 61
         ),
         isAuditing: false,
-        isApplying: false,
+        isStale: true,
         auditError: nil,
         lastAuditedAt: .now,
         liveResults: [],
         currentCheckMessage: nil,
         expectedCheckCount: 20,
-        onRunAudit: {},
-        onSelectLevel: { _ in }
+        onRunAudit: {}
     )
     .frame(width: 360, height: 320)
     .padding()

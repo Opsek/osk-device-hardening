@@ -33,7 +33,7 @@ public struct ModulesView: View {
 
                 if viewModel.isApplying {
                     ApplyProgressBanner(
-                        title: "Applying selected modules",
+                        title: viewModel.runTitle,
                         label: viewModel.applyProgressLabel,
                         progress: viewModel.applyProgress
                     )
@@ -45,8 +45,8 @@ public struct ModulesView: View {
 
                 if !viewModel.isApplying,
                    let appliedAt = viewModel.appliedAt,
-                   !viewModel.appliedIDs.isEmpty {
-                    appliedBanner(count: viewModel.appliedIDs.count, at: appliedAt)
+                   viewModel.lastApplyCount > 0 {
+                    appliedBanner(count: viewModel.lastApplyCount, at: appliedAt)
                 }
 
                 ForEach(sortedGroups, id: \.self) { group in
@@ -69,23 +69,53 @@ public struct ModulesView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpsekColors.background)
         .announcesError(viewModel.applyError)
+        .opsekModal(isPresented: strictGateBinding) {
+            StrictGateSheet(
+                moduleCount: viewModel.strictModuleCount,
+                onCancel: viewModel.cancelStrictGate,
+                onConfirm: viewModel.confirmStrictGate
+            )
+        }
         .opsekModal(item: pendingApplyBinding) { pending in
             ApplyConfirmationSheet(
                 context: .init(
-                    title: "Apply \(pending.count) selected module\(pending.count == 1 ? "" : "s")",
-                    plannedSnapshotPath: pending.plannedSnapshotPath
+                    applyTitle: pending.applyTitle,
+                    appliesSummary: pending.appliesSummary,
+                    plannedSnapshotPath: pending.plannedSnapshotPath,
+                    startAtStepTwo: pending.startAtStepTwo,
+                    initialBehavior: pending.initialBehavior
                 ),
-                onChoice: { behavior, dontAskAgain in
-                    Task { await viewModel.confirmPendingApply(behavior: behavior, dontAskAgain: dontAskAgain) }
+                onConfirm: { behavior, dontAskAgain, dryRun in
+                    Task {
+                        await viewModel.confirmPendingApply(
+                            behavior: behavior,
+                            dontAskAgain: dontAskAgain,
+                            dryRun: dryRun
+                        )
+                    }
                 },
                 onCancel: viewModel.cancelPendingApply
             )
         }
         .opsekModal(item: $viewModel.completionResult) { result in
-            OperationResultSheet(result: result) {
-                viewModel.dismissCompletion()
-            }
+            OperationResultSheet(
+                result: result,
+                onDismiss: { viewModel.dismissCompletion() },
+                primaryActionTitle: viewModel.holdApply != nil ? "Apply now" : nil,
+                onPrimaryAction: viewModel.holdApply != nil
+                    ? { Task { await viewModel.applyNow() } }
+                    : nil
+            )
         }
+    }
+
+    private var strictGateBinding: Binding<Bool> {
+        Binding(
+            get: { viewModel.strictGateRequested },
+            set: { newValue in
+                if !newValue { viewModel.cancelStrictGate() }
+            }
+        )
     }
 
     // MARK: - Derived state
@@ -132,26 +162,24 @@ public struct ModulesView: View {
     }
 
     /// Post-apply confirmation strip: what ran, when, and where the
-    /// snapshot safety net lives.
+    /// restore point safety net lives.
     private func appliedBanner(count: Int, at date: Date) -> some View {
         HStack(spacing: OpsekSpacing.sm) {
             Image(systemName: "checkmark.circle")
                 .opsekFont(.iconSmall)
                 .foregroundStyle(OpsekColors.success)
                 .accessibilityHidden(true)
-            Text("\(count) module\(count == 1 ? "" : "s") applied at \(date.formatted(date: .omitted, time: .shortened)). Re-run the security check to update your score.")
+            Text("\(count) module\(count == 1 ? "" : "s") applied at \(date.formatted(date: .omitted, time: .shortened)).")
                 .opsekFont(.caption)
                 .foregroundStyle(OpsekColors.textSecondary)
             Spacer(minLength: 0)
-            if let path = viewModel.lastSnapshotPath {
-                Text(path)
-                    .opsekFont(.monoSmall)
-                    .foregroundStyle(OpsekColors.textMuted)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .frame(maxWidth: 300, alignment: .trailing)
-                    .help("Snapshot taken before the apply. Restore anytime from Restore points.")
-            }
+            Text(viewModel.lastSnapshotPath.map { "Restore point: \($0)" } ?? "No restore point")
+                .opsekFont(.monoSmall)
+                .foregroundStyle(OpsekColors.textMuted)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .frame(maxWidth: 380, alignment: .trailing)
+                .help("Restore point taken before the apply. Restore anytime from Restore points.")
         }
         .padding(OpsekSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -222,5 +250,9 @@ private struct IdentifiedModulesPending: Identifiable, Equatable {
     var id: String { underlying.plannedSnapshotPath.path }
     var plannedSnapshotPath: URL { underlying.plannedSnapshotPath }
     var count: Int { underlying.count }
+    var applyTitle: String { underlying.applyTitle }
+    var appliesSummary: String { underlying.appliesSummary }
+    var startAtStepTwo: Bool { underlying.startAtStepTwo }
+    var initialBehavior: BackupBehavior { underlying.initialBehavior }
     init(_ p: ModulesViewModel.PendingApply) { underlying = p }
 }

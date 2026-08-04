@@ -4,15 +4,19 @@ import DesignSystem
 
 /// Right side of the status board: a 2x2 grid, one cell per dashboard
 /// category, each showing passed / total, a per-category tick strip, and a
-/// status chip. Purely informational; drill-down lives in the level chips
-/// and the results table.
-///
-/// Built from explicit stacks rather than LazyVGrid: four fixed cells gain
-/// nothing from laziness, and the eager layout reliably fills the width the
-/// board hands it.
+/// status chip that walks the prototype's lifecycle:
+/// Not run, then Queued / Scanning… / partial counts while the scan runs,
+/// then OK or "N issues" once it completes.
 struct CategoryBentoGrid: View {
+    /// Summary to render: the partial live summary during a scan, else the
+    /// last full audit.
     let summary: SecurityAuditSummary?
+    /// Last completed audit, kept during a re-scan so the cells know the
+    /// expected per-category totals before all rows have arrived.
+    let lastSummary: SecurityAuditSummary?
     let isAuditing: Bool
+    /// Category of the newest live row; that cell shows "Scanning…".
+    let activeGroup: ModuleGroup?
 
     var body: some View {
         VStack(spacing: OpsekSpacing.md) {
@@ -26,16 +30,21 @@ struct CategoryBentoGrid: View {
             ForEach(groups, id: \.self) { group in
                 CategoryCell(
                     group: group,
-                    breakdown: breakdown(for: group),
+                    breakdown: breakdown(for: group, in: summary),
+                    expectedTotal: breakdown(for: group, in: lastSummary)?.total,
                     results: summary?.results(in: group) ?? [],
                     hasAudit: !(summary?.isEmpty ?? true),
-                    isAuditing: isAuditing
+                    isAuditing: isAuditing,
+                    isActive: isAuditing && activeGroup == group
                 )
             }
         }
     }
 
-    private func breakdown(for group: ModuleGroup) -> SecurityAuditSummary.CategoryBreakdown? {
+    private func breakdown(
+        for group: ModuleGroup,
+        in summary: SecurityAuditSummary?
+    ) -> SecurityAuditSummary.CategoryBreakdown? {
         summary?.categoryBreakdowns.first { $0.group == group }
     }
 }
@@ -43,9 +52,13 @@ struct CategoryBentoGrid: View {
 private struct CategoryCell: View {
     let group: ModuleGroup
     let breakdown: SecurityAuditSummary.CategoryBreakdown?
+    /// Total from the last completed audit, when known. Lets a mid-scan cell
+    /// render "1 / 6" instead of counting up its denominator.
+    let expectedTotal: Int?
     let results: [SecurityCheckResult]
     let hasAudit: Bool
     let isAuditing: Bool
+    let isActive: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -62,27 +75,23 @@ private struct CategoryCell: View {
             }
 
             HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.xs) {
-                if let breakdown, breakdown.total > 0 {
-                    Text("\(breakdown.passed) / \(breakdown.total)")
-                        .opsekFont(.titleMedium)
-                        .monospacedDigit()
-                        .foregroundStyle(OpsekColors.textPrimary)
-                    Text("passed")
-                        .opsekFont(.monoSmall)
-                        .foregroundStyle(OpsekColors.textMuted)
-                } else {
-                    // Quiet placeholder; never claims a result. Mid-scan the
-                    // cell waits, after a scan it reports the true absence.
-                    Text(placeholderText)
-                        .opsekFont(.monoSmall)
-                        .foregroundStyle(OpsekColors.textMuted)
-                        .padding(.vertical, OpsekSpacing.xs)
-                }
+                Text(valueText)
+                    .opsekFont(.titleMedium)
+                    .monospacedDigit()
+                    .foregroundStyle(OpsekColors.textPrimary)
+                Text("passed")
+                    .opsekFont(.monoSmall)
+                    .foregroundStyle(OpsekColors.textMuted)
             }
             .padding(.top, OpsekSpacing.sm)
 
-            TickStrip(results: results, height: 4, placeholderCount: 5)
-                .padding(.top, OpsekSpacing.sm)
+            TickStrip(
+                results: results,
+                height: 4,
+                placeholderCount: expectedTotal ?? 5,
+                expectedCount: pendingTickCount
+            )
+            .padding(.top, OpsekSpacing.sm)
 
             Spacer(minLength: OpsekSpacing.sm)
 
@@ -102,29 +111,49 @@ private struct CategoryCell: View {
         .accessibilityLabel(Text(accessibilityText))
     }
 
-    private var placeholderText: String {
-        if isAuditing { return "waiting for results" }
-        return hasAudit ? "no scored checks in this scan" : "no results yet"
+    /// "n / m passed". The denominator prefers the live breakdown once the
+    /// category is complete, else the last audit's total, else what has
+    /// arrived so far.
+    private var valueText: String {
+        let passed = breakdown?.passed ?? 0
+        if let breakdown, !isAuditing {
+            return "\(passed) / \(breakdown.total)"
+        }
+        let total = expectedTotal ?? breakdown?.total ?? 0
+        return "\(passed) / \(total > 0 ? String(total) : "…")"
+    }
+
+    /// During a scan, pad the strip up to the expected total so bars fill
+    /// left to right as rows land.
+    private var pendingTickCount: Int? {
+        guard isAuditing else { return nil }
+        guard let expectedTotal else { return nil }
+        return max(expectedTotal, results.count)
     }
 
     private var chipText: String {
-        if isAuditing { return "Checking" }
-        guard let breakdown, breakdown.total > 0 else {
-            return hasAudit ? "No checks" : "Awaiting scan"
+        if isAuditing {
+            if isActive { return "Scanning…" }
+            guard let breakdown, breakdown.total > 0 else { return "Queued" }
+            if let expectedTotal, breakdown.total < expectedTotal {
+                return "\(breakdown.total) / \(expectedTotal)"
+            }
+            return "\(breakdown.passed) / \(breakdown.total)"
         }
+        guard let breakdown, breakdown.total > 0 else { return "Not run" }
         if breakdown.issues == 0 { return "OK" }
         return breakdown.issues == 1 ? "1 issue" : "\(breakdown.issues) issues"
     }
 
     private var chipLevel: StatusBadge.Level {
-        if isAuditing { return .neutral }
+        if isAuditing { return isActive ? .warning : .neutral }
         guard let breakdown, breakdown.total > 0 else { return .neutral }
         return breakdown.issues == 0 ? .success : .warning
     }
 
     private var accessibilityText: String {
         guard let breakdown, breakdown.total > 0 else {
-            return "\(group.displayName): \(hasAudit ? "no scored checks in this scan" : "no results yet")"
+            return "\(group.displayName): \(chipText)"
         }
         return "\(group.displayName): \(breakdown.passed) of \(breakdown.total) passed, \(chipText)"
     }
@@ -139,7 +168,9 @@ private struct CategoryCell: View {
             .init(level: .warning, message: "Bluetooth on", category: .network),
             .init(level: .success, message: "Siri disabled", category: .privacy)
         ]),
-        isAuditing: false
+        lastSummary: nil,
+        isAuditing: false,
+        activeGroup: nil
     )
     .frame(width: 560)
     .padding()

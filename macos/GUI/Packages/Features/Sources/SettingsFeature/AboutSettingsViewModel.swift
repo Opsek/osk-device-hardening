@@ -24,6 +24,19 @@ public final class AboutSettingsViewModel: ObservableObject {
         self.buildNumber = buildNumber
     }
 
+    /// URL of the GitHub commit page when the build number looks like a
+    /// git short hash: 7 to 12 lowercase hex characters with at least one
+    /// letter a-f. Nil for plain numeric or non-hash build numbers.
+    public var buildCommitURL: URL? {
+        let hexDigits = Set("0123456789abcdef")
+        let hexLetters = Set("abcdef")
+        guard (7...12).contains(buildNumber.count),
+              buildNumber.allSatisfy({ hexDigits.contains($0) }),
+              buildNumber.contains(where: { hexLetters.contains($0) })
+        else { return nil }
+        return URL(string: "https://github.com/Opsek/osk-hardening/commit/\(buildNumber)")
+    }
+
     public func checkForUpdates() async {
         isChecking = true
         lastError = nil

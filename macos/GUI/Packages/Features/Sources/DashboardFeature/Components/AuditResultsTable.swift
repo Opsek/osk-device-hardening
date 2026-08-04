@@ -2,40 +2,42 @@ import SwiftUI
 import Domain
 import DesignSystem
 
-/// Bottom card of the status board: the findings that need attention,
-/// failures first, as a compact Check / Category / Result table. Clicking a
-/// row expands its remediation inline (catalog-driven), so the user never
-/// leaves the board to learn how to fix something.
+/// Bottom card of the status board, matching the prototype's table:
+/// Check | Location | Category | Importance. While a scan runs it shows a
+/// rolling feed of the last few rows with PASS / FAIL chips; once done it
+/// lists every scored check with its severity chip. Clicking a row still
+/// expands its remediation inline (catalog-driven).
 ///
-/// Passed checks are intentionally absent here; they live behind the
-/// "passed" chip on the score card. After a clean audit the table celebrates
-/// instead of sitting empty.
+/// The footer carries the single "what next" affordance: the primary
+/// "Fix N findings" button that hands the failing modules to the Modules
+/// screen, or the green "All N checks passed" pill after a clean scan.
 struct AuditResultsTable: View {
     let summary: SecurityAuditSummary?
+    /// Rows received so far by the in-flight scan.
+    let liveResults: [SecurityCheckResult]
     let isAuditing: Bool
+    let onFixFindings: () -> Void
 
     @State private var expandedRowID: UUID?
+
+    /// How many trailing rows the live feed keeps on screen.
+    private static let liveFeedLength = 7
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             headerRow
             Divider().overlay(OpsekColors.divider)
 
-            if let summary, !summary.isEmpty {
-                if findings.isEmpty {
-                    // Mid-scan an all-successes prefix is not a verdict yet.
-                    if isAuditing {
-                        pendingState(message: "Checks are running.")
-                    } else {
-                        allClearState
-                    }
+            if isAuditing {
+                if liveResults.isEmpty {
+                    pendingState(message: "Checks are running.")
                 } else {
-                    rows
+                    liveRows
                 }
-            } else if isAuditing {
-                pendingState(message: "Checks are running.")
+            } else if let summary, !summary.isEmpty {
+                doneRows(summary)
             } else {
-                pendingState(message: "Results appear here after the first scan.")
+                pendingState(message: "Results appear after the scan.")
             }
 
             Divider().overlay(OpsekColors.divider)
@@ -52,24 +54,19 @@ struct AuditResultsTable: View {
         .clipShape(RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous))
     }
 
-    /// Warnings and errors, errors first, stable by message.
-    private var findings: [SecurityCheckResult] {
-        guard let summary else { return [] }
-        return summary.results
-            .filter { $0.level == .error || $0.level == .warning }
-            .sorted { lhs, rhs in
-                if lhs.level != rhs.level { return lhs.level == .error }
-                return lhs.message < rhs.message
-            }
+    private var findingsCount: Int {
+        guard let summary else { return 0 }
+        return summary.results.filter { $0.level == .error || $0.level == .warning }.count
     }
 
     // MARK: - Sections
 
     private var headerRow: some View {
         HStack(spacing: OpsekSpacing.md) {
-            Text("Check").frame(maxWidth: .infinity, alignment: .leading)
-            Text("Category").frame(width: 160, alignment: .leading)
-            Text("Result").frame(width: 130, alignment: .center)
+            Text("Check").frame(width: 218, alignment: .leading)
+            Text("Location").frame(maxWidth: .infinity, alignment: .leading)
+            Text("Category").frame(width: 150, alignment: .leading)
+            Text("Importance").frame(width: 96, alignment: .center)
         }
         .kicker()
         .foregroundStyle(OpsekColors.textMuted)
@@ -77,11 +74,28 @@ struct AuditResultsTable: View {
         .padding(.vertical, OpsekSpacing.md)
     }
 
-    private var rows: some View {
+    /// Rolling feed while the scan runs: the newest rows, binary PASS / FAIL.
+    private var liveRows: some View {
         VStack(spacing: 0) {
-            ForEach(findings) { result in
-                FindingRow(
+            ForEach(liveResults.suffix(Self.liveFeedLength)) { result in
+                CheckRow(
                     result: result,
+                    useSeverity: false,
+                    isExpanded: false,
+                    onToggle: {}
+                )
+                Divider().overlay(OpsekColors.divider)
+            }
+        }
+    }
+
+    /// Every scored check of the finished audit, severity chips on findings.
+    private func doneRows(_ summary: SecurityAuditSummary) -> some View {
+        VStack(spacing: 0) {
+            ForEach(summary.scoredResults) { result in
+                CheckRow(
+                    result: result,
+                    useSeverity: true,
                     isExpanded: expandedRowID == result.id,
                     onToggle: {
                         withAnimation(.easeOut(duration: 0.15)) {
@@ -89,24 +103,11 @@ struct AuditResultsTable: View {
                         }
                     }
                 )
-                if result.id != findings.last?.id {
+                if result.id != summary.scoredResults.last?.id {
                     Divider().overlay(OpsekColors.divider)
                 }
             }
         }
-    }
-
-    private var allClearState: some View {
-        HStack(spacing: OpsekSpacing.sm) {
-            Image(systemName: "checkmark.circle")
-                .foregroundStyle(OpsekColors.success)
-                .accessibilityHidden(true)
-            Text("Everything passed. No findings to review.")
-                .opsekFont(.bodyMedium)
-                .foregroundStyle(OpsekColors.textSecondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .center)
-        .padding(OpsekSpacing.xl)
     }
 
     private func pendingState(message: String) -> some View {
@@ -136,45 +137,52 @@ struct AuditResultsTable: View {
         .accessibilityHidden(true)
     }
 
+    /// Right-aligned action: Fix button before/after a scan with findings,
+    /// the green all-clear pill after a clean one.
     private var footerRow: some View {
         HStack(spacing: OpsekSpacing.md) {
-            Text(footerText)
-                .opsekFont(.monoSmall)
-                .foregroundStyle(OpsekColors.textMuted)
             Spacer()
-            StatusBadge(tagText, level: tagLevel, compact: true)
+            if let summary, !summary.isEmpty, !isAuditing, findingsCount == 0 {
+                HStack(spacing: OpsekSpacing.xs) {
+                    Image(systemName: "checkmark.circle")
+                        .opsekFont(.iconCaption)
+                        .accessibilityHidden(true)
+                    Text("All \(summary.scoredCount) checks passed")
+                        .opsekFont(.monoSmall)
+                }
+                .foregroundStyle(OpsekColors.success)
+                .padding(.horizontal, OpsekSpacing.md)
+                .padding(.vertical, OpsekSpacing.xs)
+                .background(Capsule().fill(OpsekColors.success.opacity(0.1)))
+            } else {
+                PrimaryButton(fixButtonTitle) {
+                    onFixFindings()
+                }
+                .disabled(fixDisabled)
+            }
         }
         .padding(.horizontal, OpsekSpacing.lg)
-        .padding(.vertical, OpsekSpacing.sm)
+        .padding(.vertical, OpsekSpacing.md)
     }
 
     // MARK: - Copy
 
-    private var footerText: String {
-        if isAuditing { return "Auditing. Nothing is being changed." }
-        guard let summary, !summary.isEmpty else { return "Read-only · about 15 s" }
-        return "\(summary.successCount) of \(summary.scoredCount) checks passed the OPSEK baseline."
+    private var fixButtonTitle: String {
+        guard !isAuditing, findingsCount > 0 else { return "Fix findings" }
+        return "Fix \(findingsCount) finding\(findingsCount == 1 ? "" : "s")"
     }
 
-    private var tagText: String {
-        if isAuditing { return "Running" }
-        guard let summary, !summary.isEmpty else { return "Ready" }
-        let count = findings.count
-        if count == 0 { return "All clear" }
-        return count == 1 ? "1 finding" : "\(count) findings"
-    }
-
-    private var tagLevel: StatusBadge.Level {
-        if isAuditing { return .neutral }
-        guard let summary, !summary.isEmpty else { return .neutral }
-        return findings.isEmpty ? .success : .warning
+    private var fixDisabled: Bool {
+        isAuditing || summary == nil || summary?.isEmpty == true || findingsCount == 0
     }
 }
 
 // MARK: - Row
 
-private struct FindingRow: View {
+private struct CheckRow: View {
     let result: SecurityCheckResult
+    /// Done rows show the severity chip; live rows stay binary PASS / FAIL.
+    let useSeverity: Bool
     let isExpanded: Bool
     let onToggle: () -> Void
 
@@ -188,13 +196,21 @@ private struct FindingRow: View {
                         .opsekFont(.labelMedium)
                         .foregroundStyle(OpsekColors.textPrimary)
                         .lineLimit(isExpanded ? nil : 1)
+                        .frame(width: 218, alignment: .leading)
+                    Text(locationText)
+                        .opsekFont(.monoSmall)
+                        .foregroundStyle(OpsekColors.textMuted)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(categoryText)
                         .opsekFont(.monoSmall)
                         .foregroundStyle(OpsekColors.textMuted)
-                        .frame(width: 160, alignment: .leading)
-                    StatusBadge(severityText, level: severityBadge, compact: true)
-                        .frame(width: 130, alignment: .center)
+                        .textCase(.uppercase)
+                        .lineLimit(1)
+                        .frame(width: 150, alignment: .leading)
+                    StatusBadge(chipText, level: chipLevel, compact: true)
+                        .frame(width: 96, alignment: .center)
                 }
                 .padding(.horizontal, OpsekSpacing.lg)
                 .padding(.vertical, OpsekSpacing.md - 2)
@@ -203,8 +219,8 @@ private struct FindingRow: View {
             }
             .buttonStyle(.plain)
             .onHover { isHovering = $0 }
-            .help(remediation == nil ? "No remediation notes" : "Show how to fix")
-            .accessibilityLabel(Text("\(result.message), \(categoryText), \(severityText)"))
+            .help(remediation == nil ? "" : "Show how to fix")
+            .accessibilityLabel(Text("\(result.message), \(categoryText), \(chipText)"))
             .accessibilityHint(Text(remediation == nil ? "" : "Expands remediation"))
 
             if isExpanded, let remediation {
@@ -215,7 +231,8 @@ private struct FindingRow: View {
     }
 
     private var remediation: CheckRemediation? {
-        CheckRemediationCatalog.remediation(for: result.message)
+        guard useSeverity, result.level != .success else { return nil }
+        return CheckRemediationCatalog.remediation(for: result.message)
     }
 
     private func remediationView(_ remediation: CheckRemediation) -> some View {
@@ -248,25 +265,33 @@ private struct FindingRow: View {
         .background(OpsekColors.surface)
     }
 
+    private var locationText: String {
+        CheckLocationCatalog.location(for: result.message) ?? ""
+    }
+
     private var categoryText: String {
         result.category?.displayName ?? "General"
     }
 
-    /// Result column shows impact, not the raw level: Critical is the only
-    /// red element on the whole board; everything else stays amber or quiet.
-    private var severityText: String {
+    /// Importance chip. Passes stay green; findings map their criticality to
+    /// the prototype's severity ladder.
+    private var chipText: String {
+        if result.level == .success { return "Pass" }
+        guard useSeverity else { return "Fail" }
         switch result.criticality {
         case .critical: return "Critical"
         case .important: return "High"
         case .cosmetic: return "Low"
-        case .unknown: return result.level == .error ? "Fail" : "Warning"
+        case .unknown: return "Medium"
         }
     }
 
-    private var severityBadge: StatusBadge.Level {
+    private var chipLevel: StatusBadge.Level {
+        if result.level == .success { return .success }
+        guard useSeverity else { return .warning }
         switch result.criticality {
         case .critical: return .danger
-        case .important: return .warning
+        case .important: return .danger
         case .cosmetic: return .neutral
         case .unknown: return .warning
         }
@@ -274,7 +299,7 @@ private struct FindingRow: View {
 }
 
 #if canImport(PreviewsMacros)
-#Preview("Findings") {
+#Preview("Done") {
     AuditResultsTable(
         summary: SecurityAuditSummary(results: [
             .init(level: .success, message: "Gatekeeper enabled", criticality: .critical, category: .security),
@@ -282,16 +307,18 @@ private struct FindingRow: View {
             .init(level: .error, message: "Firewall is disabled", criticality: .critical, category: .network),
             .init(level: .warning, message: "Bluetooth advertising still on", criticality: .important, category: .network)
         ]),
-        isAuditing: false
+        liveResults: [],
+        isAuditing: false,
+        onFixFindings: {}
     )
-    .frame(width: 720)
+    .frame(width: 780)
     .padding()
     .background(OpsekColors.background)
 }
 
 #Preview("Idle") {
-    AuditResultsTable(summary: nil, isAuditing: false)
-        .frame(width: 720)
+    AuditResultsTable(summary: nil, liveResults: [], isAuditing: false, onFixFindings: {})
+        .frame(width: 780)
         .padding()
         .background(OpsekColors.background)
 }

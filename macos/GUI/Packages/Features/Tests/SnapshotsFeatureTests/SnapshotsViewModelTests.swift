@@ -140,8 +140,7 @@ final class SnapshotsViewModelTests: XCTestCase {
 
         await vm.purgeAllSnapshots()
 
-        XCTAssertNotNil(vm.purgeMessage)
-        XCTAssertTrue(vm.purgeMessage!.contains("2"))
+        XCTAssertEqual(vm.purgeMessage, "All restore points deleted.")
         XCTAssertFalse(vm.isPurging)
     }
 
@@ -153,7 +152,7 @@ final class SnapshotsViewModelTests: XCTestCase {
         await vm.purgeAllSnapshots()
 
         XCTAssertNotNil(vm.purgeMessage)
-        XCTAssertTrue(vm.purgeMessage!.lowercased().contains("no snapshots"))
+        XCTAssertTrue(vm.purgeMessage!.lowercased().contains("no restore points"))
     }
 
     // MARK: - Helpers
@@ -168,7 +167,7 @@ final class SnapshotsViewModelTests: XCTestCase {
             restoreSnapshot: RestoreSnapshotUseCase(backupService: backup),
             purgeAllSnapshots: PurgeAllSnapshotsUseCase(backupService: backup),
             deleteSnapshot: DeleteSnapshotUseCase(backupService: backup),
-            createSnapshot: CreateSnapshotUseCase(hardener: hardener),
+            createSnapshot: CreateSnapshotUseCase(hardener: hardener, backupService: backup),
             settingsStore: store
         )
     }

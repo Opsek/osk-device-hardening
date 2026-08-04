@@ -4,15 +4,16 @@ import DesignSystem
 import SharedFeatureUI
 
 /// Restore points screen, prototype layout: a stats card (last saved,
-/// count, disk usage) with the Create CTA and Purge all, then a timeline
-/// card whose head is the current system state and whose rows are the
-/// saved points, ending with the on-disk location. Restore confirmation
-/// renders as an in-window modal over the blurred page.
+/// count, disk usage) with the Create CTA, Purge all and a "what is this"
+/// entry point, then a timeline card whose head is the current system state
+/// and whose rows are the saved points, ending with the on-disk location.
+/// Every confirmation renders as an in-window modal over the blurred page.
 public struct SnapshotsView: View {
     @StateObject private var viewModel: SnapshotsViewModel
     @State private var pendingRestore: Snapshot?
     @State private var pendingDelete: Snapshot?
     @State private var showingPurgeConfirm = false
+    @State private var showingInfo = false
 
     public init(viewModel: SnapshotsViewModel) {
         _viewModel = StateObject(wrappedValue: viewModel)
@@ -40,8 +41,8 @@ public struct SnapshotsView: View {
         .announcesError(viewModel.restoreError)
         .announcesError(viewModel.loadError)
         .task {
-            // Refresh on every appearance so a snapshot created by an Apply
-            // on another tab shows up on return.
+            // Refresh on every appearance so a restore point created by an
+            // Apply on another tab shows up on return.
             await viewModel.refresh()
         }
         .opsekModal(item: $pendingRestore) { snapshot in
@@ -54,36 +55,33 @@ public struct SnapshotsView: View {
                 }
             )
         }
+        .opsekModal(item: $pendingDelete) { snapshot in
+            DeletePointConfirmationSheet(
+                snapshot: snapshot,
+                onCancel: { pendingDelete = nil },
+                onDelete: {
+                    pendingDelete = nil
+                    Task { await viewModel.delete(snapshot) }
+                }
+            )
+        }
+        .opsekModal(isPresented: $showingPurgeConfirm) {
+            PurgeAllConfirmationSheet(
+                count: viewModel.snapshots.count,
+                onCancel: { showingPurgeConfirm = false },
+                onDeleteAll: {
+                    showingPurgeConfirm = false
+                    Task { await viewModel.purgeAllSnapshots() }
+                }
+            )
+        }
+        .opsekModal(isPresented: $showingInfo) {
+            RestorePointInfoSheet(onDone: { showingInfo = false })
+        }
         .opsekModal(item: $viewModel.restoreResult) { result in
             OperationResultSheet(result: result) {
                 viewModel.dismissRestoreResult()
             }
-        }
-        .confirmationDialog(
-            "Delete all restore points?",
-            isPresented: $showingPurgeConfirm,
-            titleVisibility: .visible
-        ) {
-            Button("Delete all", role: .destructive) {
-                Task { await viewModel.purgeAllSnapshots() }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("This permanently deletes all \(viewModel.snapshots.count) restore point\(viewModel.snapshots.count == 1 ? "" : "s") and their rollback scripts. This cannot be undone.")
-        }
-        .confirmationDialog(
-            "Delete this restore point?",
-            isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
-            titleVisibility: .visible,
-            presenting: pendingDelete
-        ) { snap in
-            Button("Delete", role: .destructive) {
-                Task { await viewModel.delete(snap) }
-                pendingDelete = nil
-            }
-            Button("Cancel", role: .cancel) { pendingDelete = nil }
-        } message: { snap in
-            Text("This permanently deletes \(snap.id.lastPathComponent). This cannot be undone.")
         }
     }
 
@@ -100,22 +98,24 @@ public struct SnapshotsView: View {
             Spacer(minLength: OpsekSpacing.lg)
 
             HStack(spacing: OpsekSpacing.md) {
-                if !viewModel.snapshots.isEmpty {
+                if !viewModel.snapshots.isEmpty && !viewModel.isRestoring {
                     Button("Purge all") { showingPurgeConfirm = true }
                         .buttonStyle(.plain)
                         .opsekFont(.labelSmall)
                         .foregroundStyle(OpsekColors.danger)
-                        .disabled(viewModel.isPurging || viewModel.isRestoring)
+                        .disabled(viewModel.isPurging)
                         .help("Permanently deletes every restore point and its rollback script.")
                 }
                 PrimaryButton(
-                    viewModel.isCreatingSnapshot ? "Creating" : "Create a point",
+                    viewModel.isCreatingSnapshot ? "Creating…" : "Create a point",
                     systemImage: "plus"
                 ) {
                     Task { await viewModel.createSnapshotNow() }
                 }
                 .disabled(viewModel.isCreatingSnapshot || viewModel.isRestoring)
                 .help("Saves a restore point of your current settings without applying any hardening.")
+
+                InfoIconButton { showingInfo = true }
             }
             .padding(.trailing, OpsekSpacing.lg)
         }
@@ -159,13 +159,19 @@ public struct SnapshotsView: View {
         .accessibilityLabel(Text("\(label): \(value) \(unit ?? "")"))
     }
 
+    /// Big value plus small unit for the "Last saved" stat: "now" under a
+    /// minute, then minutes, hours or days. A lone "·" when nothing is saved.
     private var lastSavedValue: (value: String, unit: String?) {
         guard let latest = viewModel.snapshots.map(\.timestamp).max() else {
-            return ("-", nil)
+            return ("·", nil)
         }
-        let days = Calendar.current.dateComponents([.day], from: latest, to: Date()).day ?? 0
-        if days == 0 { return ("today", nil) }
-        return ("\(days)", days == 1 ? "day ago" : "days ago")
+        let seconds = max(0, Date().timeIntervalSince(latest))
+        if seconds < 60 { return ("now", nil) }
+        let minutes = Int(seconds / 60)
+        if minutes < 60 { return ("\(minutes)", "min ago") }
+        let hours = minutes / 60
+        if hours < 24 { return ("\(hours)", "h ago") }
+        return ("\(hours / 24)", "d ago")
     }
 
     private var diskUsage: (value: String, unit: String?) {
@@ -194,7 +200,7 @@ public struct SnapshotsView: View {
                 )
             }
             if viewModel.snapshots.isEmpty {
-                Text("No restore points yet. The next Apply saves one automatically, or use Create a point.")
+                Text("No restore points yet. The next Apply saves one automatically.")
                     .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.textSecondary)
                     .padding(.leading, 27)
@@ -230,7 +236,7 @@ public struct SnapshotsView: View {
                 Text("Current system state")
                     .opsekFont(.labelSmall)
                     .foregroundStyle(OpsekColors.textPrimary)
-                Text(Date.now, format: .dateTime.month(.abbreviated).day().year().hour().minute())
+                Text("now · \(viewModel.snapshots.count) restore point\(viewModel.snapshots.count == 1 ? "" : "s") behind it")
                     .opsekFont(.monoSmall)
                     .foregroundStyle(OpsekColors.textMuted)
             }
@@ -238,7 +244,7 @@ public struct SnapshotsView: View {
             if viewModel.isRestoring {
                 HStack(spacing: OpsekSpacing.sm) {
                     ProgressView().controlSize(.small).tint(OpsekColors.accent)
-                    Text("Restoring")
+                    Text("Restoring…")
                         .opsekFont(.monoSmall)
                         .foregroundStyle(OpsekColors.textSecondary)
                 }
@@ -303,10 +309,33 @@ public struct SnapshotsView: View {
     }
 }
 
-/// One saved point on the timeline: node + connector line, date title,
-/// meta line (folder name, file count, size), then Restore / reveal /
-/// delete actions. Non-restorable points carry the amber "No rollback"
-/// chip and a disabled Restore.
+/// Round 32px "?" affordance for the restore point explainer. Plain until
+/// hovered, then a soft circular highlight; never competes with the CTA.
+private struct InfoIconButton: View {
+    let action: () -> Void
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "questionmark.circle")
+                .opsekFont(.iconMedium)
+                .foregroundStyle(isHovering ? OpsekColors.textSecondary : OpsekColors.textMuted)
+                .frame(width: 32, height: 32)
+                .background(Circle().fill(isHovering ? OpsekColors.surfaceOverlay : Color.clear))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
+        .animation(.easeOut(duration: 0.15), value: isHovering)
+        .help("What is a restore point?")
+        .accessibilityLabel(Text("What is a restore point?"))
+    }
+}
+
+/// One saved point on the timeline: node + connector line, date title with
+/// an optional origin chip, meta line (folder name, change count, size),
+/// then Restore / reveal / delete actions. Non-restorable points carry the
+/// amber "No rollback" chip and a disabled Restore.
 private struct TimelineSnapshotRow: View {
     let snapshot: Snapshot
     let isLast: Bool
@@ -318,9 +347,14 @@ private struct TimelineSnapshotRow: View {
     var body: some View {
         HStack(spacing: OpsekSpacing.lg) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(snapshot.timestamp, format: .dateTime.month(.abbreviated).day().year().hour().minute())
-                    .opsekFont(.labelSmall)
-                    .foregroundStyle(OpsekColors.textPrimary)
+                HStack(spacing: OpsekSpacing.sm) {
+                    Text(snapshot.timestamp, format: .dateTime.month(.abbreviated).day().year().hour().minute())
+                        .opsekFont(.labelSmall)
+                        .foregroundStyle(OpsekColors.textPrimary)
+                    if let chip = kindChip {
+                        StatusBadge(chip.text, level: chip.level, compact: true)
+                    }
+                }
                 Text(metaLine)
                     .opsekFont(.monoSmall)
                     .foregroundStyle(OpsekColors.textMuted)
@@ -348,10 +382,22 @@ private struct TimelineSnapshotRow: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// Which flow produced this point. The "Before" chips warn that applying
+    /// hardening came right after, so restoring undoes that run.
+    private var kindChip: (text: String, level: StatusBadge.Level)? {
+        switch snapshot.kind {
+        case .manual: return ("Manual", .neutral)
+        case .recommended: return ("Before Recommended", .warning)
+        case .strict: return ("Before Strict", .warning)
+        case .custom: return ("Before custom set", .warning)
+        case nil: return nil
+        }
+    }
+
     private var metaLine: String {
         var parts = [snapshot.id.lastPathComponent]
         if snapshot.fileCount > 0 {
-            parts.append("\(snapshot.fileCount) file\(snapshot.fileCount == 1 ? "" : "s")")
+            parts.append("\(snapshot.fileCount) change\(snapshot.fileCount == 1 ? "" : "s")")
         }
         if snapshot.totalSizeBytes > 0 {
             parts.append(ByteCountFormatter.string(fromByteCount: snapshot.totalSizeBytes, countStyle: .file))

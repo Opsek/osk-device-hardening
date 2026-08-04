@@ -4,9 +4,11 @@ import Core
 import Domain
 import SharedFeatureUI
 
-/// Drives the Modules tab. Holds the per-module toggle state, the user-
-/// triggered presets (Recommended / Paranoid / Reset), and the in-flight
-/// custom apply with its streamed log.
+/// Drives the Modules tab. Holds the per-module toggle state, the presets
+/// (Recommended / Strict / custom), and the prototype's apply flow:
+/// optional STRICT gate, the two-step restore-point sheet, the in-flight
+/// run with its streamed log, and the result sheet whose Preview variant
+/// chains into "Apply now".
 @MainActor
 public final class ModulesViewModel: ObservableObject {
     @Published public private(set) var selectedIDs: Set<String> = ModuleCatalog.recommendedSelection
@@ -20,14 +22,21 @@ public final class ModulesViewModel: ObservableObject {
     @Published public private(set) var applyDone: Int = 0
     @Published public private(set) var applyTotal: Int = 0
 
-    /// Drives the "apply complete" pop-up. Settable so the view can bind it.
-    @Published public var showCompletion: Bool = false
-    @Published public private(set) var completionTitle: String = ""
-    @Published public private(set) var completionMessage: String = ""
+    /// Ink banner headline for the in-flight run ("Applying Strict Mode",
+    /// "Previewing selected modules", ...).
+    @Published public private(set) var runTitle: String = ""
 
     /// Drives the completion popup. Settable so the view can bind it to
-    /// `.sheet(item:)`.
+    /// the modal presenter.
     @Published public var completionResult: OperationResult?
+
+    /// Set while a preview's result sheet offers "Apply now": holds the
+    /// decisions of the previewed run so the real apply reuses them.
+    @Published public private(set) var holdApply: HoldApply?
+
+    public struct HoldApply: Equatable, Sendable {
+        public let behavior: BackupBehavior
+    }
 
     public var applyProgressLabel: String? {
         guard applyTotal > 0 else { return nil }
@@ -35,51 +44,62 @@ public final class ModulesViewModel: ObservableObject {
         return "\(percent)%  (\(min(applyDone, applyTotal)) of \(applyTotal) steps)"
     }
 
-    /// Path of the snapshot taken just before the most recent successful
-    /// apply, when a snapshot was created. Surfaced in the view so the user
-    /// always sees the safety net that was put in place. Nil when no apply
-    /// has succeeded yet, or when the user chose to skip the snapshot.
+    /// Path of the restore point taken by the most recent successful real
+    /// apply, when one was created. Surfaced in the applied banner so the
+    /// user always sees the safety net. Nil when no apply has succeeded yet
+    /// or the user skipped it.
     @Published public private(set) var lastSnapshotPath: String?
 
-    /// Modules applied in the most recent successful real (non-dry-run) apply
-    /// this session, and when. Surfaced as an "Applied" badge so the user sees
-    /// the run took effect. Session-only: the system can change after an apply,
-    /// so persisting this claim would let it go stale across launches. A
-    /// preview (dry-run) never marks anything applied.
+    /// Modules applied by real (non-preview) applies this session, and the
+    /// most recent apply's time and size. Session-only: the system can
+    /// change after an apply, so persisting this claim would let it go
+    /// stale across launches. A preview never marks anything applied.
     @Published public private(set) var appliedIDs: Set<String> = []
     @Published public private(set) var appliedAt: Date?
+    @Published public private(set) var lastApplyCount: Int = 0
 
     private let logBuffer = LogBuffer()
 
     @Published public private(set) var pendingApply: PendingApply?
+
+    /// True while the STRICT confirmation gate is on screen.
+    @Published public private(set) var strictGateRequested: Bool = false
 
     @Published public private(set) var settings: AppSettings = .default
 
     public struct PendingApply: Equatable, Sendable {
         public let plannedSnapshotPath: URL
         public let count: Int
+        public let applyTitle: String
+        public let appliesSummary: String
+        public let startAtStepTwo: Bool
+        public let initialBehavior: BackupBehavior
+    }
+
+    /// Which preset the current selection matches.
+    public enum PresetKind: Equatable, Sendable {
+        case recommended
+        case strict
+        case custom
     }
 
     private let applyCustom: ApplyCustomModulesUseCase
-    private let runAudit: RunSecurityAuditUseCase?
     private let backupService: BackupServicing
     private let settingsStore: SettingsStoring
     private let logger = AppLogger(category: .settings)
 
-    /// Called when an apply finishes so the Dashboard score can be refreshed
-    /// from the same transcript instead of requiring a second elevated audit.
-    public var onAuditRefreshed: ((RunSecurityAuditUseCase.Output) -> Void)?
+    /// Called after a real apply succeeds so the Dashboard can flag its
+    /// score as out of date.
+    public var onApplyCompleted: (() -> Void)?
 
     private var settingsTask: Task<Void, Never>?
 
     public init(
         applyCustom: ApplyCustomModulesUseCase,
-        runAudit: RunSecurityAuditUseCase? = nil,
         backupService: BackupServicing,
         settingsStore: SettingsStoring
     ) {
         self.applyCustom = applyCustom
-        self.runAudit = runAudit
         self.backupService = backupService
         self.settingsStore = settingsStore
         startObservingSettings()
@@ -122,6 +142,15 @@ public final class ModulesViewModel: ObservableObject {
         selectedIDs = appliedIDs
     }
 
+    /// After a restore point rollback the session's applied badges no
+    /// longer describe the system; drop them.
+    public func clearAppliedState() {
+        appliedIDs = []
+        appliedAt = nil
+        lastApplyCount = 0
+        lastSnapshotPath = nil
+    }
+
     public var selectionCount: Int { selectedIDs.union(appliedIDs).count }
     public var hasSelection: Bool {
         // Only count modules that are selected but not already applied; applying
@@ -135,28 +164,82 @@ public final class ModulesViewModel: ObservableObject {
             .count
     }
 
-    // MARK: - Apply flow
-
-    public var applyButtonTitle: String {
-        if settings.defaultToDryRun {
-            return "Preview Selected"
+    /// Which preset row lights up: exact match against the preset unions,
+    /// anything else reads as custom.
+    public var presetKind: PresetKind {
+        let selection = selectedIDs.union(appliedIDs)
+        if selection == ModuleCatalog.recommendedSelection.union(appliedIDs) {
+            return .recommended
         }
-        return "Apply Selected"
+        if selection == ModuleCatalog.paranoidSelection.union(appliedIDs) {
+            return .strict
+        }
+        return .custom
     }
 
+    /// Modules the next run would actually execute.
+    private var runnableCount: Int {
+        selectedIDs.subtracting(appliedIDs).count
+    }
+
+    public var strictModuleCount: Int { ModuleCatalog.paranoidSelection.count }
+
+    // MARK: - Apply flow
+
+    public var applyButtonTitle: String { "Apply" }
+
+    /// Entry point of the flow. Strict (or an all-modules custom set) passes
+    /// the typed STRICT gate first; then the restore-point sheet, or its
+    /// step-2 confirmation directly when the settings say not to ask.
     public func requestApply() async {
-        guard !selectedIDs.isEmpty else { return }
-        if settings.backupAskBeforeApply {
-            let path = backupService.plannedSnapshotPath(at: Date())
-            pendingApply = PendingApply(plannedSnapshotPath: path, count: selectedIDs.count)
+        guard hasSelection, !isApplying else { return }
+        if selectedIDs.union(appliedIDs).isSuperset(of: ModuleCatalog.paranoidSelection) {
+            strictGateRequested = true
         } else {
-            await runApply(backup: settings.backupDefaultBehavior)
+            presentPendingApply()
         }
+    }
+
+    public func confirmStrictGate() {
+        strictGateRequested = false
+        presentPendingApply()
+    }
+
+    public func cancelStrictGate() {
+        strictGateRequested = false
+    }
+
+    private func presentPendingApply() {
+        let count = runnableCount
+        let title: String
+        let summaryName: String
+        switch presetKind {
+        case .recommended:
+            title = "Apply the Recommended profile"
+            summaryName = "Recommended profile"
+        case .strict:
+            title = "Apply Strict Mode"
+            summaryName = "Strict Mode"
+        case .custom:
+            title = "Apply \(count) selected module\(count == 1 ? "" : "s")"
+            summaryName = "Custom selection"
+        }
+        pendingApply = PendingApply(
+            plannedSnapshotPath: backupService.plannedSnapshotPath(at: Date()),
+            count: count,
+            applyTitle: title,
+            appliesSummary: "\(summaryName) · \(count) module\(count == 1 ? "" : "s")",
+            startAtStepTwo: !settings.backupAskBeforeApply,
+            initialBehavior: settings.backupAskBeforeApply
+                ? .createSnapshot
+                : settings.backupDefaultBehavior
+        )
     }
 
     public func confirmPendingApply(
         behavior: BackupBehavior,
-        dontAskAgain: Bool
+        dontAskAgain: Bool,
+        dryRun: Bool
     ) async {
         guard pendingApply != nil else { return }
         pendingApply = nil
@@ -168,30 +251,41 @@ public final class ModulesViewModel: ObservableObject {
             }
         }
 
-        await runApply(backup: behavior)
+        await runApply(backup: behavior, dryRun: dryRun)
     }
 
     public func cancelPendingApply() {
         pendingApply = nil
     }
 
-    private func runApply(backup: BackupBehavior) async {
+    /// "Apply now" on a preview's result sheet: rerun for real with the
+    /// decisions the preview captured.
+    public func applyNow() async {
+        guard let hold = holdApply else { return }
+        completionResult = nil
+        holdApply = nil
+        await runApply(backup: hold.behavior, dryRun: false)
+    }
+
+    private func runApply(backup: BackupBehavior, dryRun: Bool) async {
         isApplying = true
         logBuffer.reset()
         applyLog = []
         applyError = nil
-        lastSnapshotPath = nil
         defer { isApplying = false }
 
-        // Capture the path the backup service will write the snapshot to, so
-        // we can reassure the user where the safety net lives once the apply
-        // succeeds. Only meaningful when a snapshot is actually being created.
-        let plannedSnapshotPath: String? = backup == .createSnapshot
-            ? backupService.plannedSnapshotPath(at: Date()).path
+        let kind = presetKind
+        runTitle = (dryRun ? "Previewing " : "Applying ") + runPhrase(for: kind)
+
+        // Capture the path the run will write the restore point to, so the
+        // banner can point at the safety net once a real apply succeeds.
+        let plannedSnapshotURL = backupService.plannedSnapshotPath(at: Date())
+        let plannedSnapshotPath: String? = (!dryRun && backup == .createSnapshot)
+            ? plannedSnapshotURL.path
             : nil
 
         // Preserve the catalog declaration order so the log reads predictably
-        // (System first, then Security, Network, Privacy. alphabetical inside).
+        // (System first, then Security, Network, Privacy, alphabetical inside).
         // Skip modules already applied this session so we don't run them twice.
         let orderedIDs = ModuleCatalog.all
             .filter { selectedIDs.contains($0.id) && !appliedIDs.contains($0.id) }
@@ -202,7 +296,6 @@ public final class ModulesViewModel: ObservableObject {
             return
         }
 
-        let dryRun = settings.defaultToDryRun
         applyTotal = orderedIDs.count
         applyDone = 0
         applyProgress = applyTotal > 0 ? 0 : nil
@@ -227,27 +320,33 @@ public final class ModulesViewModel: ObservableObject {
                 updateApplyProgress()
             }
             if applyTotal > 0 { applyProgress = 1 }
-            lastSnapshotPath = plannedSnapshotPath
             // Only a real apply changes the system, so only a real apply earns
             // the "Applied" badge. Keep applied modules selected so the user
             // cannot queue them again and the counters stay honest.
             if !dryRun {
-                appliedIDs = Set(orderedIDs)
-                selectedIDs.formUnion(appliedIDs)
+                appliedIDs.formUnion(orderedIDs)
+                selectedIDs.formUnion(orderedIDs)
                 appliedAt = Date()
+                lastApplyCount = orderedIDs.count
+                lastSnapshotPath = plannedSnapshotPath
+                if backup == .createSnapshot {
+                    await backupService.recordKind(snapshotKind(for: kind), near: plannedSnapshotURL)
+                }
             }
             let transcript = logBuffer.lines.map(\.text).joined(separator: "\n")
             let appliedPartially = transcript.contains("OPSEK_APPLY_FAILED")
-            if let runAudit {
-                let output = runAudit.parse(transcript)
-                onAuditRefreshed?(output)
-            }
+            holdApply = dryRun ? HoldApply(behavior: backup) : nil
             presentCompletion(
+                kind: kind,
                 count: orderedIDs.count,
                 dryRun: dryRun,
+                backup: backup,
                 snapshotPath: plannedSnapshotPath,
                 partial: appliedPartially
             )
+            if !dryRun {
+                onApplyCompleted?()
+            }
         } catch let error as ShellExecutionError {
             if logBuffer.finalize() {
                 applyLog = logBuffer.lines
@@ -265,46 +364,79 @@ public final class ModulesViewModel: ObservableObject {
         }
     }
 
+    private func runPhrase(for kind: PresetKind) -> String {
+        switch kind {
+        case .recommended: return "the Recommended profile"
+        case .strict: return "Strict Mode"
+        case .custom: return "selected modules"
+        }
+    }
+
+    private func snapshotKind(for kind: PresetKind) -> SnapshotKind {
+        switch kind {
+        case .recommended: return .recommended
+        case .strict: return .strict
+        case .custom: return .custom
+        }
+    }
+
     private func updateApplyProgress() {
         guard applyTotal > 0 else { return }
         applyDone = logBuffer.completedFunctionCount
         applyProgress = HardeningProgress.fraction(done: applyDone, total: applyTotal)
     }
 
-    private func presentCompletion(count: Int, dryRun: Bool, snapshotPath: String?, partial: Bool = false) {
-        if dryRun {
-            completionTitle = "Preview complete"
-            completionMessage = "Previewed \(count) module\(count == 1 ? "" : "s"). No changes were made to your Mac."
-        } else if partial {
-            let snapshotNote = snapshotPath != nil
-                ? " A snapshot was saved, so you can restore anytime from the Snapshots tab."
-                : ""
-            completionTitle = "Apply finished with warnings"
-            completionMessage = "\(count) module\(count == 1 ? "" : "s") were applied, but some steps could not be completed.\(snapshotNote)"
-        } else {
-            let snapshotNote = snapshotPath != nil
-                ? " A snapshot was saved, so you can restore anytime from the Snapshots tab."
-                : ""
-            completionTitle = "Apply complete"
-            completionMessage = "\(count) module\(count == 1 ? "" : "s") applied. Your security score has been updated on the Dashboard.\(snapshotNote)"
+    private func presentCompletion(
+        kind: PresetKind,
+        count: Int,
+        dryRun: Bool,
+        backup: BackupBehavior,
+        snapshotPath: String?,
+        partial: Bool
+    ) {
+        let plural = count == 1 ? "" : "s"
+        let name: String
+        switch kind {
+        case .recommended: name = "the Recommended profile"
+        case .strict: name = "Strict Mode"
+        case .custom: name = "\(count) selected module\(plural)"
         }
 
-        var facts: [OperationResult.Fact] = [
-            .init(id: 0, label: "Modules", value: "\(count)")
-        ]
-        if !dryRun, let path = snapshotPath {
-            facts.append(.init(id: 1, label: "Snapshot", value: path))
+        let title: String
+        let message: String
+        if dryRun {
+            title = "Preview complete"
+            message = "The preview examined \(count) module\(plural) from \(name). It made no changes. If it looks right, apply it now."
+        } else if partial {
+            title = "Apply finished with warnings"
+            message = "\(count) module\(plural) applied, but some steps could not be completed. Run the scan again to update your score."
+        } else {
+            title = "Apply complete"
+            message = "\(count) module\(plural) applied. Run the scan again to update your score."
         }
+
+        var facts: [OperationResult.Fact] = []
+        if kind != .custom {
+            facts.append(.init(id: 0, label: "Profile", value: kind == .strict ? "Strict Mode" : "Recommended"))
+        }
+        facts.append(.init(id: 1, label: "Modules", value: "\(count)"))
+        let restoreValue: String
+        if dryRun {
+            restoreValue = backup == .createSnapshot ? "Saved with the real apply" : "Skipped"
+        } else {
+            restoreValue = snapshotPath ?? "Skipped"
+        }
+        facts.append(.init(id: 2, label: "Restore point", value: restoreValue))
+
         let failedSteps = partial ? Self.failedSteps(from: applyLog) : []
         completionResult = OperationResult(
             kind: partial ? .warning : .success,
-            title: completionTitle,
-            message: completionMessage,
+            title: title,
+            message: message,
             facts: facts,
             failedSteps: failedSteps,
             log: applyLog
         )
-        showCompletion = true
     }
 
     private static func failedSteps(from log: [LogLine]) -> [String] {
@@ -322,7 +454,7 @@ public final class ModulesViewModel: ObservableObject {
 
     public func dismissCompletion() {
         completionResult = nil
-        showCompletion = false
+        holdApply = nil
     }
 
     // MARK: - Internals

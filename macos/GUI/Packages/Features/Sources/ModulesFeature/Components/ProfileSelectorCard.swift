@@ -104,7 +104,9 @@ struct ProfileSelectorCard: View {
                 .opsekFont(.labelMedium)
                 .foregroundStyle(activePreset == .custom ? OpsekColors.textPrimary : OpsekColors.textSecondary)
             Spacer()
-            Text("\(customCount)")
+            // The count only reads as meaningful while a custom set is
+            // active; preset rows carry their own totals.
+            Text(activePreset == .custom ? "\(customCount)" : "")
                 .opsekFont(.monoSmall)
                 .foregroundStyle(OpsekColors.textMuted)
         }
@@ -131,10 +133,12 @@ struct ProfileSelectorCard: View {
             HStack(spacing: OpsekSpacing.md) {
                 PrimaryButton(applyTitle, action: onApply)
                     .disabled(!canApply)
-                Button("Clear", action: onClear)
-                    .buttonStyle(.plain)
-                    .opsekFont(.labelSmall)
-                    .foregroundStyle(OpsekColors.textSecondary)
+                if selectionCount > 0 {
+                    Button("Clear", action: onClear)
+                        .buttonStyle(.plain)
+                        .opsekFont(.labelSmall)
+                        .foregroundStyle(OpsekColors.textSecondary)
+                }
             }
             .padding(.top, OpsekSpacing.xxs)
         }

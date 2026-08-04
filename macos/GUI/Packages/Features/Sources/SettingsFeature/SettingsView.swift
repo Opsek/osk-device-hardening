@@ -5,9 +5,9 @@ import DesignSystem
 import Localization
 
 /// Settings, prototype layout: one scrolling page of kicker-labelled
-/// section cards (General, Hardening behavior, Updates, About) closed by
-/// the ink "We protect" banner. The old tab bar is gone; every control
-/// keeps its function.
+/// section cards (General, Updates, About) closed by the ink
+/// "We protect" banner. Hardening behavior preferences are not exposed
+/// here; the apply flows prompt for them when needed.
 public struct SettingsView: View {
     @StateObject private var viewModel: SettingsViewModel
     @StateObject private var aboutViewModel: AboutSettingsViewModel
@@ -37,7 +37,6 @@ public struct SettingsView: View {
                 }
 
                 section(title: "General") { generalCard }
-                section(title: "Hardening behavior") { behaviorCard }
                 if hasAbout {
                     section(title: "Updates") { updatesCard }
                 }
@@ -122,7 +121,7 @@ public struct SettingsView: View {
                 .frame(width: 170)
             }
             rowDivider
-            settingRow(String(localized: L.Settings.General.theme)) {
+            settingRow("Theme") {
                 Picker("", selection: viewModel.theme) {
                     Text(String(localized: L.Settings.General.ThemeOption.system)).tag(Theme.system)
                     Text(String(localized: L.Settings.General.ThemeOption.light)).tag(Theme.light)
@@ -152,56 +151,6 @@ public struct SettingsView: View {
         .background(cardShape)
     }
 
-    // MARK: - Hardening behavior
-
-    private var behaviorCard: some View {
-        VStack(spacing: 0) {
-            settingRow(
-                String(localized: L.Settings.Behavior.Backup.askToggle),
-                subtitle: String(localized: L.Settings.Behavior.Backup.askToggleHelp)
-            ) {
-                Toggle("", isOn: viewModel.backupAskBeforeApply)
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                    .tint(OpsekColors.accent)
-            }
-            rowDivider
-            settingRow(String(localized: L.Settings.Behavior.Backup.defaultBehavior)) {
-                Picker("", selection: viewModel.backupDefaultBehavior) {
-                    Text(String(localized: L.Settings.Behavior.Backup.defaultCreate))
-                        .tag(BackupBehavior.createSnapshot)
-                    Text(String(localized: L.Settings.Behavior.Backup.defaultSkip))
-                        .tag(BackupBehavior.skipSnapshot)
-                }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .frame(width: 220)
-                .disabled(viewModel.settings.backupAskBeforeApply)
-            }
-            rowDivider
-            settingRow(String(localized: L.Settings.Behavior.Apply.dryRunToggle)) {
-                Toggle("", isOn: viewModel.defaultToDryRun)
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                    .tint(OpsekColors.accent)
-            }
-            rowDivider
-            settingRow(String(localized: L.Settings.Behavior.Apply.confirmParanoid)) {
-                Toggle("", isOn: viewModel.confirmParanoidMode)
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                    .tint(OpsekColors.accent)
-            }
-            rowDivider
-            settingRow(String(localized: L.Settings.Behavior.Backup.reset)) {
-                SecondaryButton("Reset") {
-                    viewModel.resetBackupPreferences()
-                }
-            }
-        }
-        .background(cardShape)
-    }
-
     // MARK: - Updates
 
     private var updatesCard: some View {
@@ -215,12 +164,10 @@ public struct SettingsView: View {
                     Text("macOS hardening")
                         .opsekFont(.labelSmall)
                         .foregroundStyle(OpsekColors.textPrimary)
-                    Text("Version \(aboutViewModel.installedVersion) (\(aboutViewModel.buildNumber))")
-                        .opsekFont(.monoSmall)
-                        .foregroundStyle(OpsekColors.textMuted)
+                    versionLine
                 }
                 Spacer()
-                SecondaryButton(aboutViewModel.isChecking ? "Checking" : "Check for updates") {
+                SecondaryButton(aboutViewModel.isChecking ? "Checking…" : "Check for updates") {
                     Task { await aboutViewModel.checkForUpdates() }
                 }
                 .disabled(aboutViewModel.isChecking)
@@ -245,6 +192,33 @@ public struct SettingsView: View {
         .background(cardShape)
     }
 
+    /// Mono version line. When the build number looks like a git short
+    /// hash it becomes an accent-colored link to the commit on GitHub.
+    @ViewBuilder
+    private var versionLine: some View {
+        if let commitURL = aboutViewModel.buildCommitURL {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text("Version \(aboutViewModel.installedVersion) (")
+                    .foregroundStyle(OpsekColors.textMuted)
+                Button {
+                    NSWorkspace.shared.open(commitURL)
+                } label: {
+                    Text(aboutViewModel.buildNumber)
+                        .foregroundStyle(OpsekColors.accent)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Open commit \(aboutViewModel.buildNumber) on GitHub"))
+                Text(")")
+                    .foregroundStyle(OpsekColors.textMuted)
+            }
+            .opsekFont(.monoSmall)
+        } else {
+            Text("Version \(aboutViewModel.installedVersion) (\(aboutViewModel.buildNumber))")
+                .opsekFont(.monoSmall)
+                .foregroundStyle(OpsekColors.textMuted)
+        }
+    }
+
     @ViewBuilder
     private func updateResultRow(_ result: UpdateCheckResult) -> some View {
         HStack(spacing: OpsekSpacing.sm) {
@@ -265,9 +239,9 @@ public struct SettingsView: View {
                 Image(systemName: "checkmark.seal")
                     .foregroundStyle(OpsekColors.success)
                     .accessibilityHidden(true)
-                Text("You're up to date (\(result.latest.version)).")
+                Text("Your version is current (\(result.latest.version)).")
                     .opsekFont(.caption)
-                    .foregroundStyle(OpsekColors.textSecondary)
+                    .foregroundStyle(OpsekColors.success)
                 Spacer()
             }
         }
