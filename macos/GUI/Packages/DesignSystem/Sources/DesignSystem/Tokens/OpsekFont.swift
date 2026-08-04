@@ -28,28 +28,31 @@ public struct OpsekFontStyle: Sendable {
 }
 
 public extension OpsekFontStyle {
-    // Sizes mirror OpsekTypography exactly; only the scaling anchor is added.
-    static let displayLarge   = OpsekFontStyle(size: 64, weight: .semibold, relativeTo: .largeTitle)
-    static let titleLarge     = OpsekFontStyle(size: 32, weight: .semibold, relativeTo: .title)
-    static let titleMedium    = OpsekFontStyle(size: 24, weight: .medium,   relativeTo: .title2)
-    static let titleSmall     = OpsekFontStyle(size: 20, weight: .medium,   relativeTo: .title3)
-    static let bodyLarge      = OpsekFontStyle(size: 18, weight: .regular,  relativeTo: .body)
-    static let bodyMedium     = OpsekFontStyle(size: 16, weight: .regular,  relativeTo: .body)
-    static let bodyEmphasis   = OpsekFontStyle(size: 16, weight: .medium,   relativeTo: .body)
-    static let labelMedium    = OpsekFontStyle(size: 15, weight: .medium,   relativeTo: .callout)
-    static let labelSmall     = OpsekFontStyle(size: 14, weight: .medium,   relativeTo: .callout)
-    static let caption        = OpsekFontStyle(size: 13, weight: .regular,  relativeTo: .caption)
-    static let mono           = OpsekFontStyle(size: 13, weight: .regular, design: .monospaced, relativeTo: .caption)
-    /// Prominent mono for standalone machine values (device identity chips).
-    static let monoMedium     = OpsekFontStyle(size: 15, weight: .regular, design: .monospaced, relativeTo: .callout)
-    /// Small mono for machine values: device chips, table meta, tick captions.
-    static let monoSmall      = OpsekFontStyle(size: 12, weight: .regular, design: .monospaced, relativeTo: .caption2)
+    // Densified to the design handoff's scale: 25 h1, 17 modal titles,
+    // 14 card titles, 13/600 row labels, 12.5 body, 11.5 small, mono 11,
+    // mono chips and eyebrows 9.5. Weights follow the prototype (800 on
+    // titles and numerals, 600 on rows).
+    static let displayLarge   = OpsekFontStyle(size: 54, weight: .bold,     relativeTo: .largeTitle)
+    static let titleLarge     = OpsekFontStyle(size: 25, weight: .bold,     relativeTo: .title)
+    static let titleMedium    = OpsekFontStyle(size: 17, weight: .bold,     relativeTo: .title2)
+    static let titleSmall     = OpsekFontStyle(size: 14, weight: .bold,     relativeTo: .title3)
+    static let bodyLarge      = OpsekFontStyle(size: 14, weight: .regular,  relativeTo: .body)
+    static let bodyMedium     = OpsekFontStyle(size: 12.5, weight: .regular, relativeTo: .body)
+    static let bodyEmphasis   = OpsekFontStyle(size: 12.5, weight: .medium, relativeTo: .body)
+    static let labelMedium    = OpsekFontStyle(size: 13, weight: .semibold, relativeTo: .callout)
+    static let labelSmall     = OpsekFontStyle(size: 12.5, weight: .semibold, relativeTo: .callout)
+    static let caption        = OpsekFontStyle(size: 11.5, weight: .regular, relativeTo: .caption)
+    static let mono           = OpsekFontStyle(size: 11, weight: .regular, design: .monospaced, relativeTo: .caption)
+    /// Prominent mono for standalone machine values.
+    static let monoMedium     = OpsekFontStyle(size: 12, weight: .regular, design: .monospaced, relativeTo: .callout)
+    /// Small mono for machine values: chips, table meta, tick captions.
+    static let monoSmall      = OpsekFontStyle(size: 9.5, weight: .medium, design: .monospaced, relativeTo: .caption2)
     /// Uppercase card eyebrows ("SECURITY SCORE"). Pair with `.kicker()`.
-    static let kicker         = OpsekFontStyle(size: 12, weight: .semibold, design: .monospaced, relativeTo: .caption2)
-    static let iconXSmall     = OpsekFontStyle(size: 11, weight: .semibold, relativeTo: .caption2)
-    static let iconCaption    = OpsekFontStyle(size: 12, weight: .semibold, relativeTo: .caption2)
-    static let iconSmall      = OpsekFontStyle(size: 13, weight: .medium,   relativeTo: .caption)
-    static let iconMedium     = OpsekFontStyle(size: 16, weight: .medium,   relativeTo: .body)
+    static let kicker         = OpsekFontStyle(size: 9.5, weight: .medium, design: .monospaced, relativeTo: .caption2)
+    static let iconXSmall     = OpsekFontStyle(size: 10, weight: .semibold, relativeTo: .caption2)
+    static let iconCaption    = OpsekFontStyle(size: 11, weight: .semibold, relativeTo: .caption2)
+    static let iconSmall      = OpsekFontStyle(size: 12, weight: .medium,   relativeTo: .caption)
+    static let iconMedium     = OpsekFontStyle(size: 15, weight: .medium,   relativeTo: .body)
 }
 
 private struct OpsekScaledFont: ViewModifier {

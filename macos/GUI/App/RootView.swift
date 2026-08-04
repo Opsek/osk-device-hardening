@@ -96,10 +96,10 @@ struct RootView: View {
                     .foregroundStyle(OpsekColors.accent)
                 VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                     Text("\(denials.count) permission\(denials.count == 1 ? "" : "s") need attention")
-                        .font(OpsekTypography.labelMedium)
+                        .opsekFont(.labelMedium)
                         .foregroundStyle(OpsekColors.textPrimary)
                     Text(denials.map { String(localized: titleKey(for: $0.0)) }.joined(separator: " · "))
-                        .font(OpsekTypography.caption)
+                        .opsekFont(.caption)
                         .foregroundStyle(OpsekColors.textSecondary)
                 }
                 Spacer()

@@ -25,9 +25,14 @@ public struct StatusBadge: View {
     }
 
     public var body: some View {
-        HStack(spacing: compact ? OpsekSpacing.xs : OpsekSpacing.xs) {
-            Image(systemName: iconName)
-                .font(compact ? .system(size: 10, weight: .semibold) : .caption2)
+        HStack(spacing: OpsekSpacing.xs) {
+            // The prototype's chips are text-only pills: uppercase mono text
+            // carries the state, the tint carries the tone. The icon only
+            // appears on the regular size, where the pill stands alone.
+            if !compact {
+                Image(systemName: iconName)
+                    .font(.caption2)
+            }
             if compact {
                 Text(text)
                     .opsekFont(.monoSmall)
@@ -40,8 +45,8 @@ public struct StatusBadge: View {
             }
         }
         .foregroundStyle(foreground)
-        .padding(.horizontal, compact ? OpsekSpacing.md : OpsekSpacing.sm)
-        .padding(.vertical, compact ? OpsekSpacing.xs + 1 : OpsekSpacing.xxs)
+        .padding(.horizontal, compact ? OpsekSpacing.sm + 1 : OpsekSpacing.sm)
+        .padding(.vertical, compact ? OpsekSpacing.xxs + 1 : OpsekSpacing.xxs)
         .background(
             Capsule().fill(background)
         )

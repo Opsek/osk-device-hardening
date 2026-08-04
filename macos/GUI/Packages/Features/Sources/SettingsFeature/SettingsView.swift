@@ -44,9 +44,9 @@ public struct SettingsView: View {
 
                 weProtectBanner
             }
+            // Full-width cards, like every other screen of the prototype.
             .padding(OpsekSpacing.xl)
-            .frame(maxWidth: 760, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpsekColors.background)
@@ -90,7 +90,7 @@ public struct SettingsView: View {
         HStack(spacing: OpsekSpacing.lg) {
             VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                 Text(title)
-                    .opsekFont(.labelSmall)
+                    .opsekFont(.labelMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
                 if let subtitle {
                     Text(subtitle)

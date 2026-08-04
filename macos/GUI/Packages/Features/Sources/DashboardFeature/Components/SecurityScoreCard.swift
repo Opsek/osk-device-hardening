@@ -105,7 +105,7 @@ struct SecurityScoreCard: View {
         VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
             HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.sm) {
                 Text("\(livePercent)")
-                    .font(.system(size: 56, weight: .bold, design: .default))
+                    .font(.system(size: 54, weight: .bold, design: .default))
                     .monospacedDigit()
                     .foregroundStyle(OpsekColors.accent)
                     .contentTransition(.numericText())
@@ -119,7 +119,7 @@ struct SecurityScoreCard: View {
                     .frame(width: 8, height: 8)
                     .modifier(PulseEffect())
             }
-            Text(currentCheckMessage ?? "Starting checks")
+            Text(currentCheckMessage.map(CheckTitleCatalog.title(for:)) ?? "Starting checks")
                 .opsekFont(.mono)
                 .foregroundStyle(OpsekColors.textPrimary)
                 .lineLimit(1)
@@ -139,7 +139,7 @@ struct SecurityScoreCard: View {
         VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
             HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.sm) {
                 Text(scoreText(output.score))
-                    .font(.system(size: 56, weight: .bold, design: .default))
+                    .font(.system(size: 54, weight: .bold, design: .default))
                     .monospacedDigit()
                     .foregroundStyle(OpsekColors.accent)
                 Text("/ 100")
@@ -167,15 +167,14 @@ struct SecurityScoreCard: View {
         .padding(.vertical, OpsekSpacing.lg)
     }
 
-    /// Passed / warnings / to fix pills, plus the stale flag after an apply.
+    /// Passed / to fix pills, plus the stale flag after an apply. "To fix"
+    /// covers every finding (warnings and errors), matching the Fix button.
     private func levelChips(_ summary: SecurityAuditSummary) -> some View {
-        HStack(spacing: OpsekSpacing.xs) {
+        let toFix = summary.warningCount + summary.errorCount
+        return HStack(spacing: OpsekSpacing.xs) {
             StatusBadge("\(summary.successCount) passed", level: .success, compact: true)
-            if summary.warningCount > 0 {
-                StatusBadge("\(summary.warningCount) warnings", level: .warning, compact: true)
-            }
-            if summary.errorCount > 0 {
-                StatusBadge("\(summary.errorCount) to fix", level: .warning, compact: true)
+            if toFix > 0 {
+                StatusBadge("\(toFix) to fix", level: .warning, compact: true)
             }
             if isStale {
                 StatusBadge("⚠ Out of date", level: .danger, compact: true)

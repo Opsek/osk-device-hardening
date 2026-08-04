@@ -192,7 +192,7 @@ private struct CheckRow: View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: onToggle) {
                 HStack(spacing: OpsekSpacing.md) {
-                    Text(result.message)
+                    Text(CheckTitleCatalog.title(for: result.message))
                         .opsekFont(.labelMedium)
                         .foregroundStyle(OpsekColors.textPrimary)
                         .lineLimit(isExpanded ? nil : 1)
@@ -220,7 +220,7 @@ private struct CheckRow: View {
             .buttonStyle(.plain)
             .onHover { isHovering = $0 }
             .help(remediation == nil ? "" : "Show how to fix")
-            .accessibilityLabel(Text("\(result.message), \(categoryText), \(chipText)"))
+            .accessibilityLabel(Text("\(CheckTitleCatalog.title(for: result.message)), \(categoryText), \(chipText)"))
             .accessibilityHint(Text(remediation == nil ? "" : "Expands remediation"))
 
             if isExpanded, let remediation {

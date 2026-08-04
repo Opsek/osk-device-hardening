@@ -16,7 +16,7 @@ struct SnapshotConfirmationModal<Action: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.lg) {
             Text(title)
-                .opsekFont(.titleSmall)
+                .opsekFont(.titleMedium)
                 .foregroundStyle(OpsekColors.textPrimary)
                 .accessibilityAddTraits(.isHeader)
 

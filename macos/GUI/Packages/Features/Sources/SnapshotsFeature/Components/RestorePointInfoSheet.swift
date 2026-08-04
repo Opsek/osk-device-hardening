@@ -9,7 +9,7 @@ struct RestorePointInfoSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.lg) {
             Text("What is a restore point?")
-                .opsekFont(.titleSmall)
+                .opsekFont(.titleMedium)
                 .foregroundStyle(OpsekColors.textPrimary)
                 .accessibilityAddTraits(.isHeader)
 
