@@ -19,6 +19,8 @@ public enum CheckTitleCatalog {
     public static let rules: [Rule] = [
         Rule("filevault",           "Enable FileVault"),
         Rule("stealth",             "Firewall stealth mode"),
+        Rule("block all incoming",  "Firewall block all incoming"),
+        Rule("blocks all incoming", "Firewall block all incoming"),
         Rule("firewall",            "Enable Application Firewall"),
         Rule("gatekeeper",          "Enable Gatekeeper"),
         Rule("software update",     "Auto-update macOS & apps"),
@@ -91,7 +93,8 @@ public enum CheckTitleCatalog {
         Rule("wi-fi",               "Disable Wi-Fi"),
         Rule("wifi",                "Disable Wi-Fi"),
         Rule("airdrop",             "Disable AirDrop"),
-        Rule("handoff",             "AirDrop, Siri + Handoff off"),
+        Rule("airplay",             "Disable AirPlay receiver"),
+        Rule("handoff",             "Disable Handoff"),
         Rule("ipv6",                "Disable IPv6 on interfaces"),
         Rule("nfs",                 "Disable NFS server"),
         Rule("http",                "Disable Apache (HTTP)"),
@@ -114,9 +117,10 @@ public enum CheckTitleCatalog {
         return stripCISPrefix(from: message)
     }
 
-    /// "CIS 2.6.1 - FileVault is enabled" becomes "FileVault is enabled".
+    /// "CIS 2.6.1 - FileVault is enabled" becomes "FileVault is enabled",
+    /// and "OPSEK - AirPlay receiver is off" loses its prefix the same way.
     static func stripCISPrefix(from message: String) -> String {
-        let pattern = #"^CIS\s+[0-9][0-9.]*\s*[-:·]?\s*"#
+        let pattern = #"^(CIS\s+[0-9][0-9.]*|OPSEK)\s*[-:·]?\s*"#
         guard let range = message.range(of: pattern, options: [.regularExpression, .caseInsensitive]) else {
             return message
         }

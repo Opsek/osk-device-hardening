@@ -23,6 +23,7 @@ struct CategoryBentoGrid: View {
             row([.system, .security])
             row([.network, .privacy])
         }
+        .frame(maxHeight: .infinity)
     }
 
     private func row(_ groups: [ModuleGroup]) -> some View {
@@ -50,6 +51,13 @@ struct CategoryBentoGrid: View {
 }
 
 private struct CategoryCell: View {
+    /// Idle placeholder totals, matching the prototype's board before the
+    /// first scan (0 / 5, 0 / 5, 0 / 6, 0 / 4). Replaced by real totals as
+    /// soon as an audit has run.
+    private static let defaultExpected: [ModuleGroup: Int] = [
+        .system: 5, .security: 5, .network: 6, .privacy: 4,
+    ]
+
     let group: ModuleGroup
     let breakdown: SecurityAuditSummary.CategoryBreakdown?
     /// Total from the last completed audit, when known. Lets a mid-scan cell
@@ -81,16 +89,18 @@ private struct CategoryCell: View {
                     .opsekFont(.titleMedium)
                     .monospacedDigit()
                     .foregroundStyle(OpsekColors.textPrimary)
-                Text("passed")
-                    .opsekFont(.monoSmall)
-                    .foregroundStyle(OpsekColors.textMuted)
+                if !isEmptyAfterScan {
+                    Text("passed")
+                        .opsekFont(.monoSmall)
+                        .foregroundStyle(OpsekColors.textMuted)
+                }
             }
             .padding(.top, OpsekSpacing.sm)
 
             TickStrip(
                 results: results,
                 height: 4,
-                placeholderCount: expectedTotal ?? 5,
+                placeholderCount: fallbackTotal,
                 expectedCount: pendingTickCount,
                 activeTick: isActive
             )
@@ -100,8 +110,9 @@ private struct CategoryCell: View {
 
             StatusBadge(chipText, level: chipLevel, compact: true)
         }
-        .padding(OpsekSpacing.lg)
-        .frame(maxWidth: .infinity, minHeight: 148 * uiScale, alignment: .leading)
+        .padding(.horizontal, OpsekSpacing.lg)
+        .padding(.vertical, OpsekSpacing.md)
+        .frame(maxWidth: .infinity, minHeight: 104 * uiScale, maxHeight: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: OpsekSpacing.Radius.large, style: .continuous)
                 .fill(OpsekColors.surfaceElevated)
@@ -114,16 +125,32 @@ private struct CategoryCell: View {
         .accessibilityLabel(Text(accessibilityText))
     }
 
+    /// Last audit's total when known, else the prototype's idle default.
+    private var fallbackTotal: Int {
+        if let expectedTotal, expectedTotal > 0 { return expectedTotal }
+        return Self.defaultExpected[group] ?? 5
+    }
+
+    /// A finished scan attributed no scored checks to this category.
+    private var isEmptyAfterScan: Bool {
+        !isAuditing && hasAudit && (breakdown?.total ?? 0) == 0
+    }
+
     /// "n / m passed". The denominator prefers the live breakdown once the
-    /// category is complete, else the last audit's total, else what has
-    /// arrived so far.
+    /// category is complete, else the last audit's total, else the idle
+    /// default. A category with no scored checks shows a quiet dot instead
+    /// of a confusing "0 / 0".
     private var valueText: String {
+        if isEmptyAfterScan { return "·" }
         let passed = breakdown?.passed ?? 0
-        if let breakdown, !isAuditing {
+        if let breakdown, breakdown.total > 0, !isAuditing {
             return "\(passed) / \(breakdown.total)"
         }
-        let total = expectedTotal ?? breakdown?.total ?? 0
-        return "\(passed) / \(total > 0 ? String(total) : "…")"
+        if isAuditing {
+            let total = expectedTotal ?? max(breakdown?.total ?? 0, 1)
+            return "\(passed) / \(total)"
+        }
+        return "0 / \(fallbackTotal)"
     }
 
     /// During a scan, pad the strip up to the expected total so bars fill
@@ -147,6 +174,7 @@ private struct CategoryCell: View {
             }
             return "\(breakdown.passed) / \(breakdown.total)"
         }
+        if isEmptyAfterScan { return "No checks" }
         guard let breakdown, breakdown.total > 0 else { return "Not run" }
         if breakdown.issues == 0 { return "OK" }
         return breakdown.issues == 1 ? "1 issue" : "\(breakdown.issues) issues"

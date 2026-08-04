@@ -132,9 +132,13 @@ public enum OpsekColors {
         dark:  hex(0x4FB07B)
     )
 
+    /// Attention state. Burnt orange from the design handoff (warn-fg
+    /// #B04E04 light, #FF9A52 dark), in the brand orange family rather
+    /// than a yellow amber, so warning chips and ticks read like the
+    /// prototype's.
     public static let warning = Color(
-        light: hex(0xB7791F),
-        dark:  hex(0xE0A246)
+        light: hex(0xB04E04),
+        dark:  hex(0xFF9A52)
     )
 
     /// Destructive / failure state. Coral red matches opsek.io's error

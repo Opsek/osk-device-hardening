@@ -60,12 +60,7 @@ public enum CheckCategoryCatalog {
         Rule("root account",        .security),
         Rule("root user",           .security),
         Rule("fast user switching", .security),
-        Rule("password on wake",    .security),
-        Rule("password after",      .security),
-        Rule("require password",    .security),
-        Rule("screen lock",         .security),
         Rule("password hint",       .security),
-        Rule("keychain",            .security),
         Rule("administrator password", .security),
         Rule("system-wide settings",   .security),
 
@@ -91,7 +86,17 @@ public enum CheckCategoryCatalog {
         Rule("smart dashes",        .privacy),
         Rule("keyboard",            .privacy),
 
-        // System: updates, time, power, kernel, auditing, policy.
+        // System: updates, time, power, kernel, auditing, policy, and the
+        // screen saver password (CIS 5.9): its hardening module,
+        // configure_screensaver, lives in the System group, and without it
+        // the System tile of the board would sit empty on a real Mac (the
+        // script's other System-flavored checks are informational only).
+        Rule("password on wake",    .system),
+        Rule("password after",      .system),
+        Rule("require password",    .system),
+        Rule("screen lock",         .system),
+        Rule("cis 5.9",             .system),
+        Rule("keychain",            .system),
         Rule("software update",     .system),
         Rule("auto-update",         .system),
         Rule("automatic update",    .system),
