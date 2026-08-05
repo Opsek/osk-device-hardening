@@ -22,21 +22,30 @@ public struct DashboardView: View {
     @Environment(\.opsekUIScale) private var uiScale
 
     public var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: OpsekSpacing.md) {
-                boardSection
-                AuditResultsTable(
-                    summary: viewModel.summary,
-                    liveResults: viewModel.liveResults,
-                    isAuditing: viewModel.isAuditing,
-                    expectedCheckCount: viewModel.expectedCheckCount,
-                    onFixFindings: {
-                        onFixFindings(viewModel.failingModuleIDs)
-                    }
-                )
+        // The board fills the whole available height: the hero band keeps
+        // its natural size and the results card stretches to the bottom
+        // edge, identical in all three states (idle / scanning / done).
+        // The ScrollView only kicks in below the minimum content height.
+        GeometryReader { geo in
+            ScrollView {
+                VStack(alignment: .leading, spacing: OpsekSpacing.md) {
+                    boardSection
+                    AuditResultsTable(
+                        summary: viewModel.summary,
+                        liveResults: viewModel.liveResults,
+                        isAuditing: viewModel.isAuditing,
+                        expectedCheckCount: viewModel.expectedCheckCount,
+                        onFixFindings: {
+                            onFixFindings(viewModel.failingModuleIDs)
+                        }
+                    )
+                    .frame(maxHeight: .infinity)
+                }
+                .padding(OpsekSpacing.xl)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minHeight: geo.size.height, alignment: .top)
+                .opsekOverlayScrollers()
             }
-            .padding(OpsekSpacing.xl)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpsekColors.background)

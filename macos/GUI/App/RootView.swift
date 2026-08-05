@@ -26,7 +26,9 @@ struct RootView: View {
                     selection: $selection,
                     version: appState.container.installedVersion,
                     build: appState.container.buildNumber,
-                    onOpenSite: { openURL(URL(string: "https://www.opsek.io/")!) }
+                    commitURL: appState.aboutViewModel.buildCommitURL,
+                    onOpenSite: { openURL(URL(string: "https://www.opsek.io/")!) },
+                    onOpenURL: openURL
                 )
 
                 VStack(spacing: 0) {
@@ -163,7 +165,11 @@ private struct ChromeRail: View {
     @Binding var selection: SidebarSection
     let version: String
     let build: String
+    /// Link to the commit this build was made from, when the build number
+    /// carries a git hash.
+    let commitURL: URL?
     let onOpenSite: () -> Void
+    let onOpenURL: (URL) -> Void
 
     @Environment(\.opsekUIScale) private var uiScale
 
@@ -212,13 +218,24 @@ private struct ChromeRail: View {
                 Rectangle()
                     .fill(OpsekColors.chromeHairline)
                     .frame(height: 1)
-                // Handoff footer: JetBrains Mono 9/400, .1em tracking, white 35%.
-                Text("v\(version) (\(build))")
-                    .font(.custom("JetBrainsMono-Regular", size: 9 * uiScale))
-                    .tracking(0.9 * uiScale)
-                    .foregroundStyle(OpsekColors.textOnChromeMuted)
-                    .padding(.top, 11)
-                    .padding(.leading, 11)
+                // Handoff footer: JetBrains Mono 9/400, .1em tracking, white
+                // 35%. When the build number is a git hash it opens the
+                // commit this build was made from.
+                Group {
+                    if let commitURL {
+                        Button(action: { onOpenURL(commitURL) }) {
+                            versionLabel
+                        }
+                        .buttonStyle(.plain)
+                        .focusable(false)
+                        .help("Open commit \(build) on GitHub")
+                        .accessibilityLabel(Text("Open commit \(build) on GitHub"))
+                    } else {
+                        versionLabel
+                    }
+                }
+                .padding(.top, 11)
+                .padding(.leading, 11)
             }
         }
         .padding(.horizontal, OpsekSpacing.md)
@@ -233,6 +250,13 @@ private struct ChromeRail: View {
                 endPoint: .bottom
             )
         )
+    }
+
+    private var versionLabel: some View {
+        Text("v\(version) (\(build))")
+            .font(.custom("JetBrainsMono-Regular", size: 9 * uiScale))
+            .tracking(0.9 * uiScale)
+            .foregroundStyle(OpsekColors.textOnChromeMuted)
     }
 }
 
@@ -267,6 +291,9 @@ private struct RailButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // No system focus ring: clicking a rail item must not draw the
+        // accent border around it (same rule as the logo above).
+        .focusable(false)
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.15), value: isHovering)
         .accessibilityAddTraits(isActive ? [.isSelected] : [])

@@ -57,6 +57,7 @@ public struct SettingsView: View {
             // Full-width cards, like every other screen of the prototype.
             .padding(OpsekSpacing.xl)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .opsekOverlayScrollers()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpsekColors.background)

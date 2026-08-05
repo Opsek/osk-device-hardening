@@ -50,6 +50,7 @@ public struct LiveLogView: View {
                 .padding(.vertical, OpsekSpacing.md)
                 .accessibilityElement(children: .contain)
                 .accessibilityAddTraits(.updatesFrequently)
+                .opsekOverlayScrollers()
             }
             .frame(maxHeight: maxHeight)
             .background(

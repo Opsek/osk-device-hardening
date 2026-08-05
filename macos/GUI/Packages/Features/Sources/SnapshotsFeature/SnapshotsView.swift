@@ -35,6 +35,7 @@ public struct SnapshotsView: View {
             }
             .padding(OpsekSpacing.xl)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .opsekOverlayScrollers()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpsekColors.background)

@@ -47,6 +47,7 @@ public struct MDMView: View {
                 .timingCurve(0.22, 0.9, 0.28, 1, duration: 0.4),
                 value: viewModel.lastResult != nil
             )
+            .opsekOverlayScrollers()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpsekColors.background)
@@ -147,16 +148,10 @@ public struct MDMView: View {
             }
             .disabled(!viewModel.canGenerate)
             .padding(.top, 3) // handoff: 3
-
-            if viewModel.mode == .custom {
-                // Real constraint, not copy decoration: the audited shell
-                // generator only speaks the two preset flavors, so a custom
-                // selection cannot produce a .mobileconfig yet.
-                Text("Pick Recommended or Strict to generate. Custom export comes later.")
-                    .opsekFont(.caption) // handoff-aligned: 11.5
-                    .foregroundStyle(OpsekColors.t55)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            // The audited shell generator only speaks the two preset
+            // flavors, so Generate stays disabled on a custom selection.
+            // Per client review the disabled state carries that alone,
+            // with no caption under the button.
         }
         .padding(.horizontal, 22) // handoff: 18 22
         .padding(.vertical, 18)

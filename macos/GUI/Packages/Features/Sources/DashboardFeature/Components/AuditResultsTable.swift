@@ -49,9 +49,6 @@ struct AuditResultsTable: View {
     @State private var expandedRowID: UUID?
     @Environment(\.opsekUIScale) private var uiScale
 
-    /// How many trailing rows the live feed keeps on screen.
-    private static let liveFeedLength = 7
-
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             headerRow
@@ -66,8 +63,10 @@ struct AuditResultsTable: View {
                         .stroke(OpsekColors.border, lineWidth: 1)
                 )
         )
-        .clipShape(RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous))
+        // The run line is drawn before the clip so it follows the card's
+        // rounded corners instead of overflowing past the radius.
         .overlay(alignment: .bottomLeading) { scanProgressLine }
+        .clipShape(RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous))
         .animation(.linear(duration: 0.2), value: scanProgress)
     }
 
@@ -97,9 +96,10 @@ struct AuditResultsTable: View {
         .frame(height: 30 * uiScale)
     }
 
-    /// Fixed-height results area, like the prototype's 245px viewport: the
-    /// card never grows or shrinks. Idle shows the dashed placeholder, the
-    /// scan feeds the newest rows, and the finished list scrolls inside.
+    /// Results area filling all the height the card gets, with the
+    /// prototype's 245px viewport as the floor: the card never changes
+    /// size between states. Idle shows the dashed placeholder, the scan
+    /// feeds the newest rows, and the finished list scrolls inside.
     private var bodyViewport: some View {
         Group {
             if isAuditing {
@@ -109,32 +109,37 @@ struct AuditResultsTable: View {
                     Color.clear
                 } else {
                     liveRows
-                        .frame(maxHeight: .infinity, alignment: .top)
                 }
             } else if let summary, !summary.isEmpty {
                 ScrollView(.vertical) {
                     doneRows(summary)
+                        .opsekOverlayScrollers()
                 }
             } else {
                 pendingState
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 245 * uiScale)
+        .frame(minHeight: 245 * uiScale, maxHeight: .infinity)
         .clipped()
     }
 
-    /// Rolling feed while the scan runs: the newest rows, binary PASS / FAIL.
+    /// Rolling feed while the scan runs: as many trailing rows as fit the
+    /// viewport, binary PASS / FAIL, no scroll bar.
     private var liveRows: some View {
-        VStack(spacing: 0) {
-            ForEach(liveResults.suffix(Self.liveFeedLength)) { result in
-                CheckRow(
-                    result: result,
-                    useSeverity: false,
-                    isExpanded: false,
-                    onToggle: {}
-                )
+        GeometryReader { proxy in
+            let capacity = max(Int(proxy.size.height / (36 * uiScale)), 1)
+            VStack(spacing: 0) {
+                ForEach(liveResults.suffix(capacity)) { result in
+                    CheckRow(
+                        result: result,
+                        useSeverity: false,
+                        isExpanded: false,
+                        onToggle: {}
+                    )
+                }
             }
+            .frame(maxHeight: .infinity, alignment: .top)
         }
     }
 
@@ -206,6 +211,10 @@ struct AuditResultsTable: View {
                 }
             }
         }
+        // Constant footer height across states: the run cluster and the
+        // all-clear pill center inside the same 38pt band the button uses,
+        // so the card never changes height when the scan starts or ends.
+        .frame(height: 38 * uiScale)
         .padding(.horizontal, 16 * uiScale)
         .padding(.vertical, 12 * uiScale)
         .overlay(alignment: .top) {

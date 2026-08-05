@@ -65,6 +65,7 @@ public struct ModulesView: View {
             }
             .padding(OpsekSpacing.xl)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .opsekOverlayScrollers()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpsekColors.background)
