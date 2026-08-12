@@ -86,7 +86,7 @@ struct ProfileSelectorCard: View {
             Spacer(minLength: 0)
             // The count only reads as meaningful while a custom set is
             // active; preset rows carry their own totals.
-            Text(activePreset == .custom ? "\(customCount)" : "—")
+            Text(activePreset == .custom ? "\(customCount)" : "-")
                 .opsekFont(.monoSmall)
                 .foregroundStyle(OpsekColors.t45)
         }
@@ -116,6 +116,7 @@ struct ProfileSelectorCard: View {
                 if selectionCount > 0 {
                     Button("Clear", action: onClear)
                         .buttonStyle(.plain)
+                        .focusable(false)
                         .opsekFont(.labelSmall)
                         .foregroundStyle(isClearHovering ? OpsekColors.textPrimary : OpsekColors.t55)
                         .onHover { isClearHovering = $0 }
@@ -161,6 +162,7 @@ private struct PresetRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .focusable(false)
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.15), value: isHovering)
         .animation(.easeOut(duration: 0.15), value: isActive)

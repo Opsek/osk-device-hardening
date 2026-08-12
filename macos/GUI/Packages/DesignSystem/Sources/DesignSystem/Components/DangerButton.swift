@@ -59,6 +59,7 @@ public struct DangerButton: View {
             )
         }
         .buttonStyle(.plain)
+        .focusable(false)
         .opacity(isEnabled ? 1.0 : 0.45)
         .onHover { isHovering = $0 }
         .pressEvents(

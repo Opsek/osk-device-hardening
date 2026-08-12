@@ -114,7 +114,7 @@ public struct MDMView: View {
                 .foregroundStyle(isActive ? OpsekColors.textPrimary : OpsekColors.t45)
                 .frame(width: 118 * uiScale, alignment: .leading)
             Spacer(minLength: 0)
-            Text(isActive ? "\(viewModel.selectedPayloadIDs.count) payloads" : "—")
+            Text(isActive ? "\(viewModel.selectedPayloadIDs.count) payloads" : "-")
                 .opsekFont(.monoSmall)
                 .foregroundStyle(OpsekColors.t45)
         }
@@ -148,10 +148,9 @@ public struct MDMView: View {
             }
             .disabled(!viewModel.canGenerate)
             .padding(.top, 3) // handoff: 3
-            // The audited shell generator only speaks the two preset
-            // flavors, so Generate stays disabled on a custom selection.
-            // Per client review the disabled state carries that alone,
-            // with no caption under the button.
+            // Generate serves all three modes. Custom profiles are
+            // assembled app-side from the Strict output, so the audited
+            // shell generator stays untouched.
         }
         .padding(.horizontal, 22) // handoff: 18 22
         .padding(.vertical, 18)
@@ -399,6 +398,7 @@ private struct PresetRadioRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .focusable(false)
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.15), value: isHovering)
         .animation(.easeOut(duration: 0.15), value: isActive)
@@ -466,6 +466,7 @@ private struct PayloadRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .focusable(false)
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.14), value: isHovering)
         .animation(.easeOut(duration: 0.14), value: isSelected)

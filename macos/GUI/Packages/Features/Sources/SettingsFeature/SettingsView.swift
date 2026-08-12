@@ -64,6 +64,14 @@ public struct SettingsView: View {
         .task {
             await viewModel.bootstrap()
         }
+        // Completing the reopened onboarding sets the flag back through the
+        // settings store; flip the row's button out of its transient
+        // "Reopening" state so the label is honest again.
+        .onChange(of: viewModel.settings.hasCompletedOnboarding) { completed in
+            if completed {
+                onboardingReopening = false
+            }
+        }
     }
 
     // MARK: - Section scaffolding
@@ -212,6 +220,7 @@ public struct SettingsView: View {
                     onboardingReopening = true
                     viewModel.replayOnboarding()
                 }
+                .disabled(onboardingReopening)
             }
         }
         .background(cardShape)
@@ -273,6 +282,7 @@ public struct SettingsView: View {
                         .foregroundStyle(OpsekColors.accent)
                 }
                 .buttonStyle(.plain)
+                .focusable(false)
                 .accessibilityLabel(Text("Open commit \(aboutViewModel.buildNumber) on GitHub"))
                 Text(")")
                     .foregroundStyle(OpsekColors.textMuted)
@@ -433,6 +443,7 @@ private struct AboutLinkButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .focusable(false)
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.15), value: isHovering)
         .accessibilityLabel(Text("Open \(title)"))

@@ -40,6 +40,7 @@ struct PermissionsStep: View {
                 rowContent(req: req, status: status, showChevron: true)
             }
             .buttonStyle(.plain)
+            .focusable(false)
             .accessibilityHint(Text("Opens System Settings to grant this permission"))
         } else {
             rowContent(req: req, status: status, showChevron: false)

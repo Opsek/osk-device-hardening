@@ -96,10 +96,11 @@ struct AuditResultsTable: View {
         .frame(height: 30 * uiScale)
     }
 
-    /// Results area filling all the height the card gets, with the
-    /// prototype's 245px viewport as the floor: the card never changes
-    /// size between states. Idle shows the dashed placeholder, the scan
-    /// feeds the newest rows, and the finished list scrolls inside.
+    /// Results area filling all the height the card gets. The board is a
+    /// fixed layout, so this is exactly the window height left over by the
+    /// hero band, identical across states. The floor only guards the
+    /// smallest window sizes; the finished list scrolls inside. Idle shows
+    /// the dashed placeholder, the scan feeds the newest rows.
     private var bodyViewport: some View {
         Group {
             if isAuditing {
@@ -120,7 +121,7 @@ struct AuditResultsTable: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(minHeight: 245 * uiScale, maxHeight: .infinity)
+        .frame(minHeight: 120 * uiScale, maxHeight: .infinity)
         .clipped()
     }
 
@@ -192,7 +193,7 @@ struct AuditResultsTable: View {
     }
 
     /// Mutually exclusive footer states: the run cluster on the left during
-    /// the scan, else the right-aligned action — Fix button before/after a
+    /// the scan, else the right-aligned action: Fix button before/after a
     /// scan with findings, the green all-clear pill after a clean one.
     private var footerRow: some View {
         HStack(spacing: OpsekSpacing.md) {
@@ -332,6 +333,7 @@ private struct CheckRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .focusable(false)
             .onHover { isHovering = $0 }
             .help(remediation == nil ? "" : "Show how to fix")
             .accessibilityLabel(Text("\(CheckTitleCatalog.title(for: result.message)), \(categoryText), \(chipText)"))

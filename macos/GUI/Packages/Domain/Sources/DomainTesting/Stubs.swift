@@ -152,12 +152,13 @@ public final class StubBackupService: BackupServicing, @unchecked Sendable {
 }
 
 /// Stub `MDMGenerating` that returns a canned result or throws a preset
-/// error. Captures the last profile asked for so tests can assert the
-/// picker selection reaches the service.
+/// error. Captures the last profile (or custom prefix set) asked for so
+/// tests can assert the picker selection reaches the service.
 public final class StubMDMGenerator: MDMGenerating, @unchecked Sendable {
     public var stubbedResult: MDMGenerationResult?
     public var stubbedError: Error?
     public private(set) var lastRequestedProfile: MDMProfile?
+    public private(set) var lastRequestedCustomPrefixes: Set<String>?
 
     public init() {}
 
@@ -168,6 +169,17 @@ public final class StubMDMGenerator: MDMGenerating, @unchecked Sendable {
         return MDMGenerationResult(
             profile: profile,
             mobileconfigURL: URL(fileURLWithPath: "/tmp/ossec-tests/\(profile.rawValue).mobileconfig"),
+            generatedAt: Date(timeIntervalSince1970: 0)
+        )
+    }
+
+    public func generateCustom(payloadIdentifierPrefixes: Set<String>) async throws -> MDMGenerationResult {
+        lastRequestedCustomPrefixes = payloadIdentifierPrefixes
+        if let stubbedError { throw stubbedError }
+        if let stubbedResult { return stubbedResult }
+        return MDMGenerationResult(
+            profile: .custom,
+            mobileconfigURL: URL(fileURLWithPath: "/tmp/ossec-tests/custom.mobileconfig"),
             generatedAt: Date(timeIntervalSince1970: 0)
         )
     }

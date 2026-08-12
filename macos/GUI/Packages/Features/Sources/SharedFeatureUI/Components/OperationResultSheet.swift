@@ -214,6 +214,7 @@ public struct OperationResultSheet: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .focusable(false)
             .accessibilityLabel(Text("Show technical log"))
             .accessibilityValue(Text(showLog ? "Expanded" : "Collapsed"))
 

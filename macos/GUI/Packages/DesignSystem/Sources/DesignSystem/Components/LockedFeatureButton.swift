@@ -58,6 +58,7 @@ public struct LockedFeatureButton<Label: View>: View {
                 .opacity(missingRequirements.isEmpty ? 1.0 : 0.55)
         }
         .buttonStyle(.plain)
+        .focusable(false)
         .help(missingRequirements.isEmpty ? title : "Permissions required to \(title)")
         .sheet(isPresented: $showingSheet) {
             LockedFeatureSheet(

@@ -14,7 +14,7 @@ import DesignSystem
 /// When the settings say not to ask, callers start the sheet directly at
 /// step 2 with the stored behavior. The restore point itself is written by
 /// the hardening run right before it changes anything, so choosing Create
-/// here simply locks that behavior in for this run — the spinner replays
+/// here simply locks that behavior in for this run. The spinner replays
 /// the handoff's creation beat (1.4s) while nothing is written yet.
 public struct ApplyConfirmationSheet: View {
     public struct Context: Equatable {
@@ -157,6 +157,7 @@ public struct ApplyConfirmationSheet: View {
     private var ghostCancel: some View {
         Button("Cancel", action: onCancel)
             .buttonStyle(.plain)
+            .focusable(false)
             .opsekFont(.labelMedium)
             .foregroundStyle(OpsekColors.textPrimary)
             .keyboardShortcut(.cancelAction)
@@ -207,6 +208,7 @@ public struct ApplyConfirmationSheet: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .focusable(false)
         .accessibilityLabel(Text("Don't ask again"))
         .accessibilityValue(Text(dontAskAgain ? "Checked" : "Unchecked"))
     }

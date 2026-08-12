@@ -96,6 +96,7 @@ public struct LockedFeatureSheet: View {
             Spacer()
             Button("Close", action: onDismiss)
                 .buttonStyle(.plain)
+                .focusable(false)
                 .keyboardShortcut(.cancelAction)
                 .foregroundStyle(OpsekColors.textSecondary)
         }

@@ -159,10 +159,10 @@ public struct SnapshotsView: View {
 
     /// Big value plus small unit for the "Last saved" stat. Mirrors the
     /// handoff's `relTime`: rounded minutes, then rounded hours, then
-    /// rounded days; "now" under a minute, "—" when nothing is saved.
+    /// rounded days; "now" under a minute, "-" when nothing is saved.
     private var lastSavedValue: (value: String, unit: String?) {
         guard let latest = viewModel.snapshots.map(\.timestamp).max() else {
-            return ("—", nil)
+            return ("-", nil)
         }
         let minutes = max(0, Int((Date().timeIntervalSince(latest) / 60).rounded()))
         if minutes < 1 { return ("now", nil) }
@@ -376,6 +376,7 @@ private struct InfoIconButton: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .focusable(false)
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.15), value: isHovering)
         .help("What is a restore point?")
@@ -393,6 +394,7 @@ private struct PurgeAllButton: View {
     var body: some View {
         Button("Purge all", action: action)
             .buttonStyle(.plain)
+            .focusable(false)
             .opsekFont(.labelSmall)
             .foregroundStyle(OpsekColors.danger.opacity(isHovering ? 1 : 0.75))
             .onHover { isHovering = $0 }
@@ -442,7 +444,7 @@ private struct SnapshotChip: View {
 
 /// 32pt round icon button on timeline rows. Standard: muted glyph, fill06 +
 /// ink on hover. Destructive: quiet danger at 65%, danger wash + full
-/// danger on hover — the handoff's trash affordance.
+/// danger on hover, the handoff's trash affordance.
 private struct TimelineIconButton: View {
     let systemName: String
     let help: String
@@ -461,6 +463,7 @@ private struct TimelineIconButton: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .focusable(false)
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.15), value: isHovering)
         .help(help)

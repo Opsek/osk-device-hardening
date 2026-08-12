@@ -60,6 +60,10 @@ public struct PrimaryButton: View {
             )
         }
         .buttonStyle(.plain)
+        // No system focus ring: macOS draws its accent border around the
+        // first button of a sheet and around clicked buttons, which reads
+        // as a stray outline on the pill shape.
+        .focusable(false)
         .opacity(isEnabled ? 1.0 : 0.45)
         .onHover { isHovering = $0 }
         .pressEvents(
@@ -124,6 +128,7 @@ public struct SecondaryButton: View {
             )
         }
         .buttonStyle(.plain)
+        .focusable(false)
         .opacity(isEnabled ? 1.0 : 0.45)
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.15), value: isHovering)
@@ -174,6 +179,7 @@ public struct GhostButton: View {
             .contentShape(Capsule(style: .continuous))
         }
         .buttonStyle(.plain)
+        .focusable(false)
         .opacity(isEnabled ? 1.0 : 0.45)
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.15), value: isHovering)

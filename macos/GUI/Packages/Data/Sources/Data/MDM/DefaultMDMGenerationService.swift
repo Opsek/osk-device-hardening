@@ -15,6 +15,13 @@ public final class DefaultMDMGenerationService: MDMGenerating {
     }
 
     public func generate(profile: MDMProfile) async throws -> MDMGenerationResult {
+        // The script only speaks the two preset flavors; custom profiles go
+        // through generateCustom, which subsets the paranoid output.
+        guard profile != .custom else {
+            throw MDMGenerationError.generationFailed(
+                message: "Custom profiles are assembled from the paranoid output, not by the script."
+            )
+        }
         guard let bundleMainScript = scriptLocator.locateMainScript() else {
             throw MDMGenerationError.scriptUnavailable
         }
@@ -81,6 +88,84 @@ public final class DefaultMDMGenerationService: MDMGenerating {
             mobileconfigURL: produced,
             generatedAt: startedAt
         )
+    }
+
+    public func generateCustom(payloadIdentifierPrefixes: Set<String>) async throws -> MDMGenerationResult {
+        guard !payloadIdentifierPrefixes.isEmpty else {
+            throw MDMGenerationError.generationFailed(message: "No payloads selected.")
+        }
+
+        // The audited generator stays the single source of payload content:
+        // produce the full paranoid profile, keep the selected payloads,
+        // and drop the intermediate file so only the custom one remains.
+        let paranoid = try await generate(profile: .paranoid)
+        defer { try? FileManager.default.removeItem(at: paranoid.mobileconfigURL) }
+
+        let source = try Data(contentsOf: paranoid.mobileconfigURL)
+        let custom = try Self.subsetMobileconfig(source, keepingPrefixes: payloadIdentifierPrefixes)
+
+        let stamp = Self.outputStampFormatter.string(from: paranoid.generatedAt)
+        let outputURL = paranoid.mobileconfigURL
+            .deletingLastPathComponent()
+            .appendingPathComponent("macos_hardening_custom_\(stamp).mobileconfig")
+        try custom.write(to: outputURL, options: .atomic)
+
+        logger.info("Custom MDM profile generated at \(outputURL.path)")
+        return MDMGenerationResult(
+            profile: .custom,
+            mobileconfigURL: outputURL,
+            generatedAt: paranoid.generatedAt
+        )
+    }
+
+    // MARK: - Custom subsetting
+
+    /// Same naming scheme as profile_generator.sh's output files.
+    private static let outputStampFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyyMMdd_HHmmss"
+        return formatter
+    }()
+
+    /// Keeps only the payload dictionaries whose `PayloadIdentifier` starts
+    /// with one of the given prefixes, then restamps the profile header as
+    /// a custom profile. Payload contents pass through untouched. Throws
+    /// when a requested prefix matches nothing, so a drift between the app
+    /// catalog and policies.sh surfaces as an error instead of a silently
+    /// thinner profile.
+    static func subsetMobileconfig(_ data: Data, keepingPrefixes prefixes: Set<String>) throws -> Data {
+        guard
+            let parsed = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil),
+            var root = parsed as? [String: Any],
+            let payloads = root["PayloadContent"] as? [[String: Any]]
+        else {
+            throw MDMGenerationError.generationFailed(message: "The generated profile could not be parsed.")
+        }
+
+        var unmatched = prefixes
+        let kept = payloads.filter { payload in
+            guard let identifier = payload["PayloadIdentifier"] as? String else { return false }
+            let matches = prefixes.filter { identifier.hasPrefix($0) }
+            guard !matches.isEmpty else { return false }
+            unmatched.subtract(matches)
+            return true
+        }
+        guard unmatched.isEmpty else {
+            throw MDMGenerationError.generationFailed(
+                message: "Payloads missing from the generated profile: \(unmatched.sorted().joined(separator: ", "))"
+            )
+        }
+
+        // Same header conventions as create_profile_footer, custom flavor.
+        let uuid = UUID().uuidString.lowercased()
+        root["PayloadContent"] = kept
+        root["PayloadUUID"] = uuid
+        root["PayloadIdentifier"] = "com.security.hardening.custom.\(uuid)"
+        root["PayloadDisplayName"] = "OPSEK - Security Hardening - custom"
+        root["PayloadDescription"] = "macOS Security Hardening Profile - custom"
+
+        return try PropertyListSerialization.data(fromPropertyList: root, format: .xml, options: 0)
     }
 
     // MARK: - Writable script tree

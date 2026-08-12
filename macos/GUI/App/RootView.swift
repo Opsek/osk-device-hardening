@@ -116,6 +116,7 @@ struct RootView: View {
                     showingPermissionSheet = true
                 }
                 .buttonStyle(.plain)
+                .focusable(false)
                 .foregroundStyle(OpsekColors.accent)
             }
             .padding(OpsekSpacing.md)

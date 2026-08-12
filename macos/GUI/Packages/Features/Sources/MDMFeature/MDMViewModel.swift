@@ -13,9 +13,10 @@ public enum MDMSelectionMode: Equatable, Sendable {
 /// presets, .mobileconfig generation, and the result path with one-click
 /// open in System Settings or Finder. Generation does NOT require root.
 ///
-/// The .mobileconfig is produced by the audited shell generator, which only
-/// speaks the two profile flavors. Preset selections map onto those flavors;
-/// custom selections cannot generate yet.
+/// The payloads always come from the audited shell generator. Preset
+/// selections map onto its two flavors directly; a custom selection is
+/// assembled app-side by keeping the chosen payloads out of the generated
+/// Strict profile (so custom values are the Strict ones).
 @MainActor
 public final class MDMViewModel: ObservableObject {
     @Published public private(set) var selectedPayloadIDs: Set<String> = MDMPayloadCatalog.recommendedIDs
@@ -46,10 +47,10 @@ public final class MDMViewModel: ObservableObject {
         }
     }
 
-    /// Generate is available for the two preset selections only: busy runs,
-    /// empty selections and custom selections cannot generate.
+    /// Generate serves all three modes; only busy runs and empty
+    /// selections cannot generate.
     public var canGenerate: Bool {
-        !isGenerating && !selectedPayloadIDs.isEmpty && scriptProfile != nil
+        !isGenerating && !selectedPayloadIDs.isEmpty
     }
 
     // MARK: - Selection
@@ -75,13 +76,23 @@ public final class MDMViewModel: ObservableObject {
     // MARK: - Generation
 
     public func generate() async {
-        guard !isGenerating, !selectedPayloadIDs.isEmpty, let profile = scriptProfile else { return }
+        guard canGenerate else { return }
         isGenerating = true
         error = nil
         defer { isGenerating = false }
 
         do {
-            let result = try await generateProfile(profile: profile)
+            let result: MDMGenerationResult
+            switch mode {
+            case .recommended:
+                result = try await generateProfile(profile: .recommended)
+            case .strict:
+                result = try await generateProfile(profile: .paranoid)
+            case .custom:
+                result = try await generateProfile(
+                    customPayloadIdentifierPrefixes: selectedIdentifierPrefixes
+                )
+            }
             lastResult = result
         } catch {
             self.error = error.localizedDescription
@@ -90,14 +101,15 @@ public final class MDMViewModel: ObservableObject {
 
     // MARK: - Private
 
-    /// Script profile flavor equivalent to the current selection, nil in
-    /// custom mode because the shell generator has no matching flavor.
-    private var scriptProfile: MDMProfile? {
-        switch mode {
-        case .recommended: return .recommended
-        case .strict: return .paranoid
-        case .custom: return nil
-        }
+    /// Identifier prefixes of every selected payload. Two catalog rows fan
+    /// out to two shell payloads each, so 14 rows cover the Strict
+    /// profile's 16 payload dictionaries.
+    private var selectedIdentifierPrefixes: Set<String> {
+        Set(
+            MDMPayloadCatalog.all
+                .filter { selectedPayloadIDs.contains($0.id) }
+                .flatMap(\.identifierPrefixes)
+        )
     }
 
     /// Every selection change invalidates the previous generation result:

@@ -21,7 +21,10 @@ struct OSsSecurityApp: App {
                 // Minimum only. An ideal/max here pins the content size and,
                 // together with .windowResizability below, fights AppKit's
                 // window zoom so double-click on the title bar does nothing.
-                .frame(minWidth: 1000, minHeight: 600)
+                // The height floor keeps the Dashboard's fixed board fully
+                // visible: hero band plus the results card's minimum
+                // viewport must fit, since that screen never page-scrolls.
+                .frame(minWidth: 1000, minHeight: 660)
                 .task {
                     await appState.bootstrap()
                     applyAppearance(for: appState.settings.theme)

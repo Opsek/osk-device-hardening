@@ -80,6 +80,7 @@ struct DestructiveModalButton: View {
                 )
         }
         .buttonStyle(.plain)
+        .focusable(false)
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.15), value: isHovering)
     }

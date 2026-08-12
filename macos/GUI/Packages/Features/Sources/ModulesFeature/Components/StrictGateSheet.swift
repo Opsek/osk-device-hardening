@@ -77,6 +77,7 @@ struct StrictGateSheet: View {
             HStack {
                 Button("Cancel", action: onCancel)
                     .buttonStyle(.plain)
+                    .focusable(false)
                     .opsekFont(.labelMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
                     .keyboardShortcut(.cancelAction)
@@ -114,6 +115,7 @@ private struct DangerCapsuleButton: View {
                 .contentShape(Capsule(style: .continuous))
         }
         .buttonStyle(.plain)
+        .focusable(false)
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1.0 : 0.45)
         .onHover { isHovering = $0 }

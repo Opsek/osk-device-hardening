@@ -17,6 +17,16 @@ final class MDMViewModelTests: XCTestCase {
         XCTAssertEqual(MDMPayloadCatalog.allIDs.count, 14)
     }
 
+    func testCatalogPrefixesCoverTheParanoidPayloadsExactlyOnce() {
+        let prefixes = MDMPayloadCatalog.all.flatMap(\.identifierPrefixes)
+
+        // policies.sh emits 16 payload dictionaries for the paranoid
+        // flavor; two catalog rows carry two of them each.
+        XCTAssertEqual(prefixes.count, 16)
+        XCTAssertEqual(Set(prefixes).count, 16, "A prefix owned by two rows would double-select payloads")
+        XCTAssertTrue(prefixes.allSatisfy { $0.hasPrefix("com.security.") && $0.hasSuffix(".") })
+    }
+
     // MARK: - Selection and mode
 
     func testDefaultSelectionIsRecommended() {
@@ -46,7 +56,7 @@ final class MDMViewModelTests: XCTestCase {
         XCTAssertFalse(vm.selectedPayloadIDs.contains(first))
         XCTAssertEqual(vm.mode, .custom)
         XCTAssertEqual(vm.bundleID, "com.opsek.custom")
-        XCTAssertFalse(vm.canGenerate, "Custom selections have no script flavor to generate")
+        XCTAssertTrue(vm.canGenerate, "Custom selections generate through the app-side subset path")
     }
 
     func testToggleIsSymmetric() {
@@ -90,14 +100,36 @@ final class MDMViewModelTests: XCTestCase {
         XCTAssertEqual(vm.lastResult?.profile, .paranoid)
     }
 
-    func testCustomSelectionDoesNotGenerate() async {
+    func testCustomSelectionGeneratesTheSubset() async {
         let generator = StubMDMGenerator()
         let vm = makeViewModel(generator: generator)
         vm.togglePayload(MDMPayloadCatalog.all[0].id)
 
         await vm.generate()
 
-        XCTAssertNil(generator.lastRequestedProfile, "Custom mode must never reach the script")
+        XCTAssertNil(generator.lastRequestedProfile, "Custom mode must not ask the script for a preset flavor")
+        let expectedPrefixes = Set(
+            MDMPayloadCatalog.all
+                .filter { vm.selectedPayloadIDs.contains($0.id) }
+                .flatMap(\.identifierPrefixes)
+        )
+        XCTAssertEqual(generator.lastRequestedCustomPrefixes, expectedPrefixes)
+        XCTAssertEqual(vm.lastResult?.profile, .custom)
+        XCTAssertNil(vm.error)
+    }
+
+    func testEmptySelectionCannotGenerate() async {
+        let generator = StubMDMGenerator()
+        let vm = makeViewModel(generator: generator)
+        for payload in MDMPayloadCatalog.all where vm.selectedPayloadIDs.contains(payload.id) {
+            vm.togglePayload(payload.id)
+        }
+        XCTAssertFalse(vm.canGenerate)
+
+        await vm.generate()
+
+        XCTAssertNil(generator.lastRequestedProfile)
+        XCTAssertNil(generator.lastRequestedCustomPrefixes)
         XCTAssertNil(vm.lastResult)
     }
 

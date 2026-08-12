@@ -22,32 +22,28 @@ public struct DashboardView: View {
     @Environment(\.opsekUIScale) private var uiScale
 
     public var body: some View {
-        // The board fills the whole available height: the hero band keeps
-        // its natural size and the results card stretches to the bottom
-        // edge, identical in all three states (idle / scanning / done).
-        // The ScrollView only kicks in below the minimum content height.
-        GeometryReader { geo in
-            ScrollView {
-                VStack(alignment: .leading, spacing: OpsekSpacing.md) {
-                    boardSection
-                    AuditResultsTable(
-                        summary: viewModel.summary,
-                        liveResults: viewModel.liveResults,
-                        isAuditing: viewModel.isAuditing,
-                        expectedCheckCount: viewModel.expectedCheckCount,
-                        onFixFindings: {
-                            onFixFindings(viewModel.failingModuleIDs)
-                        }
-                    )
-                    .frame(maxHeight: .infinity)
+        // Fixed board, like the prototype: the page itself never scrolls.
+        // The hero band keeps its natural size and the results card takes
+        // exactly the remaining window height in all three states (idle /
+        // scanning / done), so finishing a scan cannot expand the card.
+        // The only scroll surface on this screen is the row list inside
+        // the card, which also keeps wheel events from being captured by
+        // a second, useless outer scroller.
+        VStack(alignment: .leading, spacing: OpsekSpacing.md) {
+            boardSection
+            AuditResultsTable(
+                summary: viewModel.summary,
+                liveResults: viewModel.liveResults,
+                isAuditing: viewModel.isAuditing,
+                expectedCheckCount: viewModel.expectedCheckCount,
+                onFixFindings: {
+                    onFixFindings(viewModel.failingModuleIDs)
                 }
-                .padding(OpsekSpacing.xl)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .frame(minHeight: geo.size.height, alignment: .top)
-                .opsekOverlayScrollers()
-            }
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(OpsekSpacing.xl)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(OpsekColors.background)
         .announcesError(viewModel.auditError)
         // No auto-task. Nothing privileged runs without an explicit user
