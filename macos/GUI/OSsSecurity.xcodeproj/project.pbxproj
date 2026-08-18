@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 54;
+	objectVersion = 77;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -232,7 +232,6 @@
 				};
 			};
 			buildConfigurationList = C9A05BE3D9106B61D5BDA938 /* Build configuration list for PBXProject "OSsSecurity" */;
-			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -249,7 +248,8 @@
 				388FDE1243992AB644262E18 /* XCLocalSwiftPackageReference "Packages/Features" */,
 				CD45EF05911A7B04D8E23639 /* XCLocalSwiftPackageReference "Packages/Localization" */,
 			);
-			preferredProjectObjectVersion = 54;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = E4683E64C6B23F7F592F02EC /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
@@ -327,6 +327,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = App/Resources/OSsSecurity.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"App/Preview Content/Preview Assets.xcassets\"";
 				DEVELOPMENT_TEAM = "";
 				INFOPLIST_FILE = App/Resources/Info.plist;
@@ -335,6 +336,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.opsek.ossecurity.gui;
 				SDKROOT = macosx;
 			};
@@ -408,6 +410,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = App/Resources/OSsSecurity.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"App/Preview Content/Preview Assets.xcassets\"";
 				DEVELOPMENT_TEAM = "";
 				INFOPLIST_FILE = App/Resources/Info.plist;
@@ -416,6 +419,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.opsek.ossecurity.gui;
 				SDKROOT = macosx;
 			};

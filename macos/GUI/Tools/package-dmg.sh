@@ -124,6 +124,13 @@ fi
 if [[ -n "${APP_VERSION:-}" ]]; then
     ARCHIVE_ARGS+=( MARKETING_VERSION="$APP_VERSION" )
 fi
+# Stamp the git short sha as the build number. AboutSettingsViewModel turns a
+# hash-shaped CFBundleVersion into a link to the exact commit, and the update
+# checker compares CFBundleShortVersionString, so both must reflect this build.
+BUILD_SHA="$(git -C "$GUI_DIR" rev-parse --short HEAD 2>/dev/null || true)"
+if [[ -n "$BUILD_SHA" ]]; then
+    ARCHIVE_ARGS+=( CURRENT_PROJECT_VERSION="$BUILD_SHA" )
+fi
 xcodebuild "${ARCHIVE_ARGS[@]}"
 
 # ─── Stage 5: export ──────────────────────────────────────────────────────────
