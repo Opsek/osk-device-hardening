@@ -29,6 +29,12 @@ enum OsascriptEscaper {
     /// across `/usr/bin`, `/usr/sbin` and sometimes `/usr/local/bin`, so we
     /// need a fuller PATH at runtime.
     ///
+    /// `/usr/local/bin` is placed LAST, after all the system directories.
+    /// On Intel Macs with Homebrew it is world/user writable, so a malicious
+    /// `defaults` or `pmset` planted there would otherwise shadow the real
+    /// system binary and run as root. Keeping it behind `/usr/bin` and
+    /// `/usr/sbin` means the genuine system tools always win.
+    ///
     /// Uses `/usr/bin/env PATH=... /bin/sh -c <posix-quoted-command>` rather
     /// than `export PATH && <command>`: the `&&` form concatenates the
     /// user-controlled `shellCommand` into the outer shell string, so any code
@@ -42,7 +48,7 @@ enum OsascriptEscaper {
         executable: URL,
         arguments: [String]
     ) {
-        let envWrapped = "/usr/bin/env PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin /bin/sh -c \(posixQuote(shellCommand))"
+        let envWrapped = "/usr/bin/env PATH=/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin /bin/sh -c \(posixQuote(shellCommand))"
         let escaped = escape(envWrapped)
         let script = "do shell script \"\(escaped)\" with administrator privileges"
         return (

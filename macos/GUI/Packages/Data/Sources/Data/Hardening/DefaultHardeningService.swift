@@ -2,8 +2,14 @@ import Foundation
 import Core
 import Domain
 
-/// Streams `main.sh` runs (or a temp skip-backup wrapper) through
-/// `ShellExecuting`. Implements `HardeningApplying`.
+/// Streams `main.sh` runs (or a generated skip-backup / custom-modules wrapper)
+/// through `ShellExecuting`. Implements `HardeningApplying`.
+///
+/// Generated wrappers are never written to a user-writable file and then run as
+/// root. Instead the script text is base64-encoded and piped into `bash -s`
+/// over stdin (see `inlineBashInvocation`). This removes the TOCTOU window
+/// where another process running as the same user could rewrite an on-disk
+/// wrapper between its creation and the elevated exec.
 public final class DefaultHardeningService: HardeningApplying {
     private let shell: ShellExecuting
     private let scriptLocator: ScriptLocator
@@ -15,38 +21,11 @@ public final class DefaultHardeningService: HardeningApplying {
     }
 
     public func apply(_ request: HardeningRequest) -> AsyncThrowingStream<ScriptOutputChunk, Error> {
-        let invocation: ScriptInvocation
-        let wrapperToCleanup: URL?
-        do {
-            (invocation, wrapperToCleanup) = try buildInvocation(for: request)
-        } catch {
-            return AsyncThrowingStream { continuation in
-                continuation.finish(throwing: error)
-            }
-        }
+        streamElevated { try self.buildInvocation(for: request) }
+    }
 
-        let underlying = shell.stream(invocation)
-        return AsyncThrowingStream { continuation in
-            let task = Task {
-                do {
-                    for try await chunk in underlying {
-                        continuation.yield(chunk)
-                    }
-                    continuation.finish()
-                } catch {
-                    continuation.finish(throwing: error)
-                }
-                if let url = wrapperToCleanup {
-                    try? FileManager.default.removeItem(at: url)
-                }
-            }
-            continuation.onTermination = { _ in
-                task.cancel()
-                if let url = wrapperToCleanup {
-                    try? FileManager.default.removeItem(at: url)
-                }
-            }
-        }
+    public func applyCustom(_ request: CustomHardeningRequest) -> AsyncThrowingStream<ScriptOutputChunk, Error> {
+        streamElevated { try self.buildCustomInvocation(for: request) }
     }
 
     public func createSnapshot() async throws {
@@ -65,15 +44,18 @@ public final class DefaultHardeningService: HardeningApplying {
         }
     }
 
-    public func applyCustom(_ request: CustomHardeningRequest) -> AsyncThrowingStream<ScriptOutputChunk, Error> {
+    // MARK: - Internals
+
+    /// Builds the invocation lazily, then forwards the shell's chunk stream.
+    /// A build failure surfaces as a stream that finishes throwing.
+    private func streamElevated(
+        _ makeInvocation: @escaping () throws -> ScriptInvocation
+    ) -> AsyncThrowingStream<ScriptOutputChunk, Error> {
         let invocation: ScriptInvocation
-        let wrapperToCleanup: URL?
         do {
-            (invocation, wrapperToCleanup) = try buildCustomInvocation(for: request)
+            invocation = try makeInvocation()
         } catch {
-            return AsyncThrowingStream { continuation in
-                continuation.finish(throwing: error)
-            }
+            return AsyncThrowingStream { $0.finish(throwing: error) }
         }
 
         let underlying = shell.stream(invocation)
@@ -87,24 +69,12 @@ public final class DefaultHardeningService: HardeningApplying {
                 } catch {
                     continuation.finish(throwing: error)
                 }
-                if let url = wrapperToCleanup {
-                    try? FileManager.default.removeItem(at: url)
-                }
             }
-            continuation.onTermination = { _ in
-                task.cancel()
-                if let url = wrapperToCleanup {
-                    try? FileManager.default.removeItem(at: url)
-                }
-            }
+            continuation.onTermination = { _ in task.cancel() }
         }
     }
 
-    // MARK: - Internals
-
-    private func buildCustomInvocation(
-        for request: CustomHardeningRequest
-    ) throws -> (invocation: ScriptInvocation, wrapperToCleanup: URL?) {
+    private func buildCustomInvocation(for request: CustomHardeningRequest) throws -> ScriptInvocation {
         guard let mainScript = scriptLocator.locateMainScript() else {
             throw HardeningError.scriptUnavailable
         }
@@ -113,19 +83,10 @@ public final class DefaultHardeningService: HardeningApplying {
             scriptTreeRoot: scriptTreeRoot,
             request: request
         )
-        let wrapperURL = try writeWrapper(named: "ossec-custom-modules", contents: wrapperContents)
-        let invocation = ScriptInvocation(
-            executable: URL(fileURLWithPath: "/bin/bash"),
-            arguments: [wrapperURL.path],
-            workingDirectory: scriptTreeRoot,
-            elevated: true
-        )
-        return (invocation, wrapperURL)
+        return inlineBashInvocation(contents: wrapperContents, workingDirectory: scriptTreeRoot)
     }
 
-    private func buildInvocation(
-        for request: HardeningRequest
-    ) throws -> (invocation: ScriptInvocation, wrapperToCleanup: URL?) {
+    private func buildInvocation(for request: HardeningRequest) throws -> ScriptInvocation {
         guard let mainScript = scriptLocator.locateMainScript() else {
             throw HardeningError.scriptUnavailable
         }
@@ -134,43 +95,39 @@ public final class DefaultHardeningService: HardeningApplying {
 
         switch request.backup {
         case .createSnapshot:
-            let invocation = ScriptInvocation(
+            return ScriptInvocation(
                 executable: mainScript,
                 arguments: baseArgs,
                 workingDirectory: scriptTreeRoot,
                 elevated: true
             )
-            return (invocation, nil)
 
         case .skipSnapshot:
             let contents = HardeningInvocationBuilder.renderSkipBackupWrapper(
                 scriptTreeRoot: scriptTreeRoot,
                 arguments: baseArgs
             )
-            let wrapperURL = try writeWrapper(named: "ossec-skip-backup", contents: contents)
-            let invocation = ScriptInvocation(
-                executable: URL(fileURLWithPath: "/bin/bash"),
-                arguments: [wrapperURL.path],
-                workingDirectory: scriptTreeRoot,
-                elevated: true
-            )
-            return (invocation, wrapperURL)
+            return inlineBashInvocation(contents: contents, workingDirectory: scriptTreeRoot)
         }
     }
 
-    private func writeWrapper(named prefix: String, contents: String) throws -> URL {
-        let tempDir = FileManager.default.temporaryDirectory
-        let url = tempDir.appendingPathComponent("\(prefix)-\(UUID().uuidString).sh")
-        do {
-            try contents.write(to: url, atomically: true, encoding: .utf8)
-            // Make executable for the spawn-via-bash case (bash already reads
-            // it but a +x bit avoids surprises if a future caller exec's it
-            // directly).
-            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
-        } catch {
-            throw HardeningError.wrapperGenerationFailed(reason: error.localizedDescription)
-        }
-        logger.info("Wrote wrapper to \(url.path)")
-        return url
+    /// Runs a generated bash script as root without ever placing it on disk:
+    /// the text is base64-encoded and piped into `bash -s` through stdin.
+    /// The base64 alphabet contains no shell metacharacters, so the single
+    /// argument survives the osascript quoting chain intact, and there is no
+    /// file for a same-uid process to swap out before the elevated run.
+    private func inlineBashInvocation(contents: String, workingDirectory: URL) -> ScriptInvocation {
+        let encoded = Data(contents.utf8).base64EncodedString()
+        let pipeline = "printf %s \(singleQuoted(encoded)) | /usr/bin/base64 -D | /bin/bash -s"
+        return ScriptInvocation(
+            executable: URL(fileURLWithPath: "/bin/bash"),
+            arguments: ["-c", pipeline],
+            workingDirectory: workingDirectory,
+            elevated: true
+        )
+    }
+
+    private func singleQuoted(_ raw: String) -> String {
+        "'" + raw.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 }
