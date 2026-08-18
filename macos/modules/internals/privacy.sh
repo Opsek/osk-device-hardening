@@ -132,19 +132,15 @@ configure_privacy_settings() {
     user_execute "defaults write com.apple.AdLib allowIdentifierForAdvertising -bool false"
 
     # Disable Handoff (ByHost). Restart useractivityd so it takes effect now.
-    user_backup_file "Library/Preferences/ByHost/com.apple.coreservices.useractivityd.plist"
+    user_backup_byhost com.apple.coreservices.useractivityd
     user_execute "defaults -currentHost write com.apple.coreservices.useractivityd ActivityAdvertisingAllowed -bool no"
     user_execute "defaults -currentHost write com.apple.coreservices.useractivityd ActivityReceivingAllowed -bool no"
     user_execute "killall useractivityd 2>/dev/null || true"
 
     # Disable the AirPlay receiver (ByHost). Restart Control Center to refresh.
     # Back up the ByHost controlcenter plist first so Restore reverts AirPlay (the
-    # OPSEK audit reads this). The file carries a hardware-UUID suffix, so glob it.
-    if [[ -n "$TARGET_HOME" ]]; then
-        for _cc in "$TARGET_HOME"/Library/Preferences/ByHost/com.apple.controlcenter.*.plist; do
-            [[ -f "$_cc" ]] && backup_file "$_cc"
-        done
-    fi
+    # OPSEK audit reads this).
+    user_backup_byhost com.apple.controlcenter
     user_execute "defaults -currentHost write com.apple.controlcenter AirPlayReceiverEnabled -bool false"
     user_execute "killall ControlCenter 2>/dev/null || true"
 

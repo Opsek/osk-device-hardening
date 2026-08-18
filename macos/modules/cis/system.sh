@@ -31,9 +31,12 @@ configure_time_sync() {
 configure_screensaver() {
     info "CIS 2.3.1 - Configuring screen saver timeout"
 
-    user_backup_file "Library/Preferences/com.apple.screensaver.plist"
+    # Idle timeout lives in the ByHost domain (-currentHost), so back up the
+    # UUID-suffixed ByHost plist (not the bare com.apple.screensaver.plist,
+    # which -currentHost never touches) so Restore can revert it.
+    user_backup_byhost com.apple.screensaver
 
-    # Idle timeout lives in the ByHost domain (-currentHost); 1200s = 20 min.
+    # 1200s = 20 min.
     user_execute "defaults -currentHost write com.apple.screensaver idleTime -int 1200"
 
     # The password requirement (CIS 5.9) is not set here: the defaults keys are

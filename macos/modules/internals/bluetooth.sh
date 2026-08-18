@@ -9,7 +9,7 @@ disable_bluetooth_completely() {
     info "OPSEK - Completely disabling Bluetooth"
     
     backup_file "/Library/Preferences/com.apple.Bluetooth.plist"
-    user_backup_file "Library/Preferences/ByHost/com.apple.Bluetooth.plist"
+    user_backup_byhost com.apple.Bluetooth
 
     execute "defaults write /Library/Preferences/com.apple.Bluetooth ControllerPowerState -int 0"
     execute "launchctl unload -w /System/Library/LaunchDaemons/com.apple.blued.plist 2>/dev/null || true"

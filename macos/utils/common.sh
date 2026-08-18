@@ -157,6 +157,22 @@ user_backup_file() {
     backup_file "$TARGET_HOME/$rel"
 }
 
+# Backup a per-user ByHost preference domain. `defaults -currentHost` stores
+# under ByHost/<domain>.<HardwareUUID>.plist, so a bare <domain>.plist path
+# never matches and the backup silently captures nothing (leaving Restore
+# unable to revert the setting). Resolve the real file(s) by globbing the
+# UUID suffix (plus the legacy bare name) and back up each.
+user_backup_byhost() {
+    local domain="$1"   # e.g. com.apple.Bluetooth
+    [[ -z "$TARGET_HOME" ]] && return 0
+    local dir="$TARGET_HOME/Library/Preferences/ByHost"
+    local f
+    for f in "$dir/$domain".*.plist "$dir/$domain.plist"; do
+        [[ -f "$f" ]] && backup_file "$f"
+    done
+    return 0
+}
+
 # Backup file before modification
 backup_file() {
     local file="$1"
