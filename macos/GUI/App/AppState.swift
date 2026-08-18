@@ -37,6 +37,7 @@ final class AppState: ObservableObject {
         listSnapshots: container.listSnapshots,
         restoreSnapshot: container.restoreSnapshot,
         purgeAllSnapshots: container.purgeAllSnapshots,
+        purgeOldSnapshots: container.purgeOldSnapshots,
         deleteSnapshot: container.deleteSnapshot,
         createSnapshot: container.createSnapshot,
         settingsStore: container.settingsStore

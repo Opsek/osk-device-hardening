@@ -350,12 +350,18 @@ apply_profile() {
     fi
 }
 
-# Clean up old backups
+# Remove snapshots (and their .meta sidecars) older than the retention window,
+# so /var/backups does not grow without bound. DRY_RUN-aware.
 cleanup_old_backups() {
-    if [[ -d "$BACKUP_ROOT" ]]; then
-        find "$BACKUP_ROOT" -type d -name "backup_*" -mtime +$BACKUP_RETENTION_DAYS -exec rm -rf {} \; 2>/dev/null || true
-        info "Old backups cleaned up (older than $BACKUP_RETENTION_DAYS days)"
+    local retention="${BACKUP_RETENTION_DAYS:-30}"
+    [[ -d "$BACKUP_ROOT" ]] || return 0
+    if [[ "${DRY_RUN:-false}" == true ]]; then
+        info "[DRY-RUN] Would remove backups older than $retention days in $BACKUP_ROOT"
+        return 0
     fi
+    find "$BACKUP_ROOT" -type d -name "backup_*" -mtime +"$retention" -exec rm -rf {} \; 2>/dev/null || true
+    find "$BACKUP_ROOT" -type f -name "backup_*.meta" -mtime +"$retention" -exec rm -f {} \; 2>/dev/null || true
+    info "Old backups cleaned up (older than $retention days)"
 }
 
 # Initialize environment

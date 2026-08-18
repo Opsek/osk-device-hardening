@@ -40,6 +40,7 @@ public final class SnapshotsViewModel: ObservableObject {
     private let listSnapshots: ListSnapshotsUseCase
     private let restoreSnapshot: RestoreSnapshotUseCase
     private let purgeAllSnapshotsUseCase: PurgeAllSnapshotsUseCase
+    private let purgeOldSnapshotsUseCase: PurgeOldSnapshotsUseCase
     private let deleteSnapshotUseCase: DeleteSnapshotUseCase
     private let createSnapshotUseCase: CreateSnapshotUseCase
     private let settingsStore: SettingsStoring
@@ -52,6 +53,7 @@ public final class SnapshotsViewModel: ObservableObject {
         listSnapshots: ListSnapshotsUseCase,
         restoreSnapshot: RestoreSnapshotUseCase,
         purgeAllSnapshots: PurgeAllSnapshotsUseCase,
+        purgeOldSnapshots: PurgeOldSnapshotsUseCase,
         deleteSnapshot: DeleteSnapshotUseCase,
         createSnapshot: CreateSnapshotUseCase,
         settingsStore: SettingsStoring
@@ -59,6 +61,7 @@ public final class SnapshotsViewModel: ObservableObject {
         self.listSnapshots = listSnapshots
         self.restoreSnapshot = restoreSnapshot
         self.purgeAllSnapshotsUseCase = purgeAllSnapshots
+        self.purgeOldSnapshotsUseCase = purgeOldSnapshots
         self.deleteSnapshotUseCase = deleteSnapshot
         self.createSnapshotUseCase = createSnapshot
         self.settingsStore = settingsStore
@@ -76,6 +79,11 @@ public final class SnapshotsViewModel: ObservableObject {
         loadError = nil
         defer { isLoading = false }
         do {
+            // Apply the retention policy before listing so expired points are
+            // pruned. Without this the retention setting is inert and
+            // /var/backups grows without bound. A purge failure must not block
+            // the listing, so it is best effort.
+            _ = try? await purgeOldSnapshotsUseCase(retentionDays: settings.snapshotRetentionDays)
             snapshots = try await listSnapshots()
         } catch {
             loadError = error.localizedDescription

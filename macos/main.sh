@@ -222,6 +222,7 @@ main() {
             snapshot_system_state paranoid
             generate_rollback_script "$CURRENT_BACKUP" "$TIMESTAMP"
             write_snapshot_metadata "$CURRENT_BACKUP" "$TIMESTAMP"
+            cleanup_old_backups
             success "Restore point saved in: $CURRENT_BACKUP"
         else
             info "Dry-run: no restore point created."
@@ -260,6 +261,7 @@ main() {
         if [[ "$DRY_RUN" == false ]]; then
             generate_rollback_script "$CURRENT_BACKUP" "$TIMESTAMP"
             write_snapshot_metadata "$CURRENT_BACKUP" "$TIMESTAMP"
+            cleanup_old_backups
             success "Hardening applied and backup stored in: $CURRENT_BACKUP"
         else
             info "Dry-run finished. No changes were applied."

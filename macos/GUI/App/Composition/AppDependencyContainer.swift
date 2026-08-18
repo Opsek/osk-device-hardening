@@ -26,6 +26,7 @@ public final class AppDependencyContainer {
     public let applyCustomModules: ApplyCustomModulesUseCase
     public let restoreSnapshot: RestoreSnapshotUseCase
     public let purgeAllSnapshots: PurgeAllSnapshotsUseCase
+    public let purgeOldSnapshots: PurgeOldSnapshotsUseCase
     public let deleteSnapshot: DeleteSnapshotUseCase
     public let createSnapshot: CreateSnapshotUseCase
     public let generateMDMProfile: GenerateMDMProfileUseCase
@@ -64,6 +65,7 @@ public final class AppDependencyContainer {
         self.applyCustomModules = ApplyCustomModulesUseCase(hardener: hardening)
         self.restoreSnapshot = RestoreSnapshotUseCase(backupService: backup)
         self.purgeAllSnapshots = PurgeAllSnapshotsUseCase(backupService: backup)
+        self.purgeOldSnapshots = PurgeOldSnapshotsUseCase(backupService: backup)
         self.deleteSnapshot = DeleteSnapshotUseCase(backupService: backup)
         self.createSnapshot = CreateSnapshotUseCase(hardener: hardening, backupService: backup)
         self.generateMDMProfile = GenerateMDMProfileUseCase(generator: mdm)

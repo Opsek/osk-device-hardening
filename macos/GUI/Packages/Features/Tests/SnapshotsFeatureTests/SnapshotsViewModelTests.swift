@@ -166,6 +166,7 @@ final class SnapshotsViewModelTests: XCTestCase {
             listSnapshots: ListSnapshotsUseCase(backupService: backup),
             restoreSnapshot: RestoreSnapshotUseCase(backupService: backup),
             purgeAllSnapshots: PurgeAllSnapshotsUseCase(backupService: backup),
+            purgeOldSnapshots: PurgeOldSnapshotsUseCase(backupService: backup),
             deleteSnapshot: DeleteSnapshotUseCase(backupService: backup),
             createSnapshot: CreateSnapshotUseCase(hardener: hardener, backupService: backup),
             settingsStore: store
