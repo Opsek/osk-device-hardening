@@ -353,15 +353,21 @@ public final class ModulesViewModel: ObservableObject {
                 applyLog = logBuffer.lines
             }
             if case .userCancelledAuthorization = error {
+                // The prompt was cancelled before the script ran, so nothing
+                // changed and the dashboard stays valid.
                 applyError = "Applying changes was cancelled. No changes were made."
             } else {
                 applyError = error.localizedDescription
+                // The elevated run started and failed partway: some modules may
+                // already have mutated the system, so the audit is now stale.
+                if !dryRun { onApplyCompleted?() }
             }
         } catch {
             if logBuffer.finalize() {
                 applyLog = logBuffer.lines
             }
             applyError = error.localizedDescription
+            if !dryRun { onApplyCompleted?() }
         }
     }
 

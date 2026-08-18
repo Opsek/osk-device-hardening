@@ -54,8 +54,14 @@ public final class DefaultShellExecutionService: ShellExecuting {
             throw ShellExecutionError.launchFailed(message: error.localizedDescription)
         }
 
-        let stdoutData = try stdoutPipe.fileHandleForReading.readToEnd() ?? Data()
-        let stderrData = try stderrPipe.fileHandleForReading.readToEnd() ?? Data()
+        // Drain stdout and stderr concurrently. Reading one pipe fully before
+        // the other deadlocks whenever the child fills the second pipe's buffer
+        // (~64 KB) while we are still blocked on the first: the child blocks on
+        // write, never closes the pipe we are reading, and we wait forever.
+        async let stdoutRead = Self.readAllInBackground(stdoutPipe.fileHandleForReading)
+        async let stderrRead = Self.readAllInBackground(stderrPipe.fileHandleForReading)
+        let stdoutData = await stdoutRead
+        let stderrData = await stderrRead
         process.waitUntilExit()
         let duration = clock.now - started
 
@@ -191,6 +197,18 @@ public final class DefaultShellExecutionService: ShellExecuting {
     /// independent "(-128)" signature in stderr.
     static func indicatesUserCancellation(exitCode: Int32, stderr: String) -> Bool {
         exitCode == -128 || stderr.contains("(-128)")
+    }
+
+    /// Reads a file handle to EOF on a background queue so two pipes can be
+    /// drained concurrently from an async context without blocking a thread
+    /// that the other read needs.
+    private static func readAllInBackground(_ handle: FileHandle) async -> Data {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .utility).async {
+                let data = (try? handle.readToEnd()) ?? Data()
+                continuation.resume(returning: data)
+            }
+        }
     }
 
     private func effectiveProcess(

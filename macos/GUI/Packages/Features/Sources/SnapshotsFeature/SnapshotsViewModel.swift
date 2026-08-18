@@ -133,9 +133,13 @@ public final class SnapshotsViewModel: ObservableObject {
                     message: "The system returned to the state in \(snapshot.id.lastPathComponent). Run the scan again to update your score."
                 )
             }
-            let succeeded = restoreError == nil
+            // OPSEK_ROLLBACK_OK and OPSEK_ROLLBACK_PARTIAL both mean the
+            // rollback put files back, so the system changed and the audit is
+            // stale, even when a partial restore also set restoreError.
+            let systemMutated = transcript.contains("OPSEK_ROLLBACK_OK")
+                || transcript.contains("OPSEK_ROLLBACK_PARTIAL")
             await refresh()
-            if succeeded {
+            if systemMutated {
                 onRestoreCompleted?()
             }
         } catch {

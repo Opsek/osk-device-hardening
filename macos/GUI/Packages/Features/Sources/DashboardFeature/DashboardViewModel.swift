@@ -86,6 +86,10 @@ public final class DashboardViewModel: ObservableObject {
     /// info narration feeds the "currently checking" caption. The final
     /// summary always comes from the authoritative full-transcript parse.
     public func refreshAudit() async {
+        // Reentrancy guard: the menu bar item and the on-screen button both
+        // call this. Without it a second tap starts a concurrent elevated
+        // audit (a second password prompt, interleaved live rows).
+        guard !isAuditing else { return }
         isAuditing = true
         auditError = nil
         liveResults = []
