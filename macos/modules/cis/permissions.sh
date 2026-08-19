@@ -71,18 +71,22 @@ configure_sudo_timeout() {
     execute "printf 'Defaults timestamp_timeout=0\n' | tee /etc/sudoers.d/timeout >/dev/null"
     execute "chmod 440 /etc/sudoers.d/timeout"
     
-    # Validate syntax to avoid locking out sudo
-    if ! visudo -cf /etc/sudoers >/dev/null 2>&1; then
-        warn "visudo reported issues in /etc/sudoers; attempting rollback"
-        restore_from_backup "$CURRENT_BACKUP" "/etc/sudoers" || true
-        return 1
+    # Validate syntax to avoid locking out sudo. Skipped under --dry-run: the
+    # drop-in was never actually written, so validating it would fail on a
+    # nonexistent file and report a false error.
+    if [[ "${DRY_RUN:-false}" != true ]]; then
+        if ! visudo -cf /etc/sudoers >/dev/null 2>&1; then
+            warn "visudo reported issues in /etc/sudoers; attempting rollback"
+            restore_from_backup "$CURRENT_BACKUP" "/etc/sudoers" || true
+            return 1
+        fi
+        if ! visudo -cf /etc/sudoers.d/timeout >/dev/null 2>&1; then
+            warn "visudo reported issues in /etc/sudoers.d/timeout; removing file"
+            execute "rm -f /etc/sudoers.d/timeout"
+            return 1
+        fi
     fi
-    if ! visudo -cf /etc/sudoers.d/timeout >/dev/null 2>&1; then
-        warn "visudo reported issues in /etc/sudoers.d/timeout; removing file"
-        execute "rm -f /etc/sudoers.d/timeout"
-        return 1
-    fi
-    
+
 }
 
 # CIS 5.4 - Automatically lock the login keychain for inactivity

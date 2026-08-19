@@ -43,8 +43,19 @@ secure_keyboard_settings() {
 harden_kernel() {
     info "OPSEK - Hardening kernel parameters"
     
-    # Keep boot arguments minimal (verbose only); do not disable KASLR
-    execute "nvram boot-args='-v'" || warn "Could not set boot arguments"
+    # Ensure verbose boot without clobbering existing boot-args the machine may
+    # need (KASLR is left intact either way). Preserve current flags and only
+    # append -v when it is missing.
+    local current_bootargs new_bootargs
+    current_bootargs="$(nvram boot-args 2>/dev/null | sed 's/^boot-args[[:space:]]*//')"
+    if [[ "$current_bootargs" == *-v* ]]; then
+        new_bootargs="$current_bootargs"
+    elif [[ -n "$current_bootargs" ]]; then
+        new_bootargs="$current_bootargs -v"
+    else
+        new_bootargs="-v"
+    fi
+    execute "nvram boot-args='$new_bootargs'" || warn "Could not set boot arguments"
     
     # Configure hibernation for security
     execute "pmset -a hibernatemode 25"
