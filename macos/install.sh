@@ -48,15 +48,19 @@ check_prereqs() {
 # Configure permissions
 setup_permissions() {
     info "Setting up file permissions..."
-    
+
+    # Resolve paths against the script's own directory so the installer works
+    # regardless of the caller's working directory.
+    cd "$SCRIPT_DIR"
+
     # Make main script executable
     chmod +x main.sh
-    
+
     # Make modules executable
     find modules/ -name "*.sh" -exec chmod +x {} \;
     find utils/ -name "*.sh" -exec chmod +x {} \;
     find checks/ -name "*.sh" -exec chmod +x {} \;
-    
+
     success "File permissions configured"
 }
 
@@ -97,7 +101,6 @@ show_post_install_info() {
     echo
     info "Documentation:"
     echo "- README.md: General information"
-    echo "- CONTRIBUTING.md: Contribution guide"
     echo
     warn "IMPORTANT: Always test with --dry-run before applying changes!"
 }

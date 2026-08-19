@@ -336,7 +336,11 @@ apply_profile() {
                 apply_failures=$((apply_failures + 1))
             fi
         else
+            # A profile entry with no matching function is a real defect (a
+            # typo in profiles.conf, or a function removed without updating the
+            # list). Count it so the run is not reported as a clean success.
             warn "Function not found: $func - skipping"
+            apply_failures=$((apply_failures + 1))
         fi
     done
 

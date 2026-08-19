@@ -306,27 +306,11 @@ cat <<EOF
 EOF
 }
 
-############################
-# SSH DISABLE
-############################
-add_ssh_policy() {
-cat <<EOF
-<dict>
-  <key>PayloadType</key>
-  <string>com.apple.sshd</string>
-  <key>PayloadVersion</key>
-  <integer>1</integer>
-  <key>PayloadIdentifier</key>
-  <string>com.security.ssh.$(generate_uuid)</string>
-  <key>PayloadUUID</key>
-  <string>$(generate_uuid)</string>
-  <key>PayloadDisplayName</key>
-  <string>Disable SSH</string>
-  <key>AllowRemoteLogin</key>
-  <false/>
-</dict>
-EOF
-}
+# SSH / Remote Login cannot be disabled through a configuration profile
+# payload (there is no com.apple.sshd profile type). It is a shell-only
+# control, applied by disable_remote_login and listed in
+# PROFILE_PARANOID_SHELL_REQUIRED. No MDM payload is emitted for it, rather
+# than shipping a no-op that looks like it disables SSH but does nothing.
 
 ############################
 # SAFARI HARDENING

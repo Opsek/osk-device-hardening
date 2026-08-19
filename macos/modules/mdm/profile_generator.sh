@@ -93,7 +93,6 @@ generate_recommended_profile() {
         add_gatekeeper_policy
         add_updates_policy
         add_loginwindow_policy
-        add_ssh_policy
         create_profile_footer "recommended" "$profile_uuid" "$timestamp"
     } > "$output_file"
 }
@@ -116,7 +115,6 @@ generate_paranoid_profile() {
 
         add_loginwindow_policy
         add_autologin_policy
-        add_ssh_policy
 
         add_core_restrictions_policy
         add_privacy_restrictions_policy

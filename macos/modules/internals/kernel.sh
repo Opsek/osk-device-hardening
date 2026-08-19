@@ -70,10 +70,9 @@ enhance_logging() {
     # Enable install logging
     backup_file "/Library/Preferences/com.apple.installer.plist"
     execute "defaults write /Library/Preferences/com.apple.installer UsePackageInstallationLog -bool true"
-    
-    # Configure log retention
-    backup_file "/etc/security/audit_control"
-    execute "sed -i '' 's/^expire-after:.*/expire-after:90d/' /etc/security/audit_control"
-    
+
+    # Audit log retention is owned by configure_audit_retention (CIS 3.3).
+    # Setting expire-after here too clobbered it (this function runs later in
+    # the paranoid profile), so it is intentionally left alone.
 }
 

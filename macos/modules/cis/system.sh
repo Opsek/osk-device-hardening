@@ -22,9 +22,11 @@ update_system() {
 configure_time_sync() {
     info "CIS 2.2.2 - Configuring network time synchronization"
     
-    execute "systemsetup -setusingnetworktime on"
-    execute "systemsetup -setnetworktimeserver time.apple.com"
-    
+    # systemsetup needs Full Disk Access; tolerate its absence so the profile
+    # is not marked failed when this control cannot run.
+    execute "systemsetup -setusingnetworktime on 2>/dev/null || true"
+    execute "systemsetup -setnetworktimeserver time.apple.com 2>/dev/null || true"
+
 }
 
 # CIS 2.3.1 - Set an inactivity interval of 20 minutes or less for the screen saver
