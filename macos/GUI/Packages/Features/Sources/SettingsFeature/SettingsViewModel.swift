@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import Core
 import Domain
+import Localization
 
 /// Settings screen view model. Manages the editable `AppSettings` value and persists changes via `store`.
 @MainActor
@@ -79,7 +80,14 @@ public final class SettingsViewModel: ObservableObject {
     public var language: Binding<LanguageCode> {
         Binding(
             get: { self.settings.language },
-            set: { newValue in self.update { $0.language = newValue } }
+            set: { newValue in
+                self.update { $0.language = newValue }
+                // Actually apply the choice: without this the picker only
+                // persisted settings.language and nothing set AppleLanguages,
+                // so the UI language never changed. Full effect on
+                // system-loaded strings (menus, alerts) needs a relaunch.
+                LanguageOverride.apply(newValue.rawValue)
+            }
         )
     }
 
