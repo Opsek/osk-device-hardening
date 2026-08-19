@@ -413,9 +413,5 @@ init_environment() {
     # Load profiles
     if [[ -f "$script_dir/../config/profiles.conf" ]]; then
         source "$script_dir/../config/profiles.conf"
-        # Legacy profile aliases. `:=` keeps `set -u` from complaining.
-        : "${PROFILE_MODERATE:=${PROFILE_RECOMMENDED:-}}"
-        : "${PROFILE_BASIC:=${PROFILE_MODERATE:-}}"
-        : "${PROFILE_STRICT:=${PROFILE_PARANOID:-}}"
     fi
 }

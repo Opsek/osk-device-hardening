@@ -99,6 +99,7 @@ HARDENING OPTIONS:
     --checks            Run compliance checks after hardening
     --checks-only       Run compliance checks only, applying nothing (read-only audit)
     --dry-run           Show changes that would be made without applying them
+    --snapshot-only     Take a restore-point snapshot and exit without hardening
     --yes               Assume yes to all prompts (non-interactive mode)
     --verbose           Show debug output in log
 
@@ -157,22 +158,5 @@ show_summary() {
         warn "$total_issues compliance issues found"
     else
         success "All compliance checks passed"
-    fi
-}
-
-# Configure logging target and verbosity.
-setup_logging() {
-    local log_file="$1"
-    local verbose="$2"
-    
-    LOGFILE="$log_file"
-    VERBOSE="$verbose"
-    
-    # Ensure log directory exists.
-    if [[ -n "$log_file" ]]; then
-        local log_dir="$(dirname "$log_file")"
-        mkdir -p "$log_dir" 2>/dev/null || true
-        touch "$log_file" 2>/dev/null || true
-        chmod 600 "$log_file" 2>/dev/null || true
     fi
 }
