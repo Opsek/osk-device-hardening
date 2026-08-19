@@ -265,9 +265,13 @@ public final class SnapshotsViewModel: ObservableObject {
     }
 
     private func startObservingSettings() {
+        // Capture the store, not self: a strong self across the never-ending
+        // for-await would keep the view model alive for the whole stream and
+        // make deinit (which cancels this task) unreachable.
+        let store = settingsStore
         settingsTask = Task { [weak self] in
-            guard let self else { return }
-            for await update in self.settingsStore.observe() {
+            for await update in store.observe() {
+                guard let self else { return }
                 self.settings = update
             }
         }

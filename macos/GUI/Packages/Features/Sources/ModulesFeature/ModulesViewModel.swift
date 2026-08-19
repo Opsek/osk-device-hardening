@@ -467,9 +467,13 @@ public final class ModulesViewModel: ObservableObject {
     // MARK: - Internals
 
     private func startObservingSettings() {
+        // Capture the store (a value-typed service), not self: promoting self to
+        // strong before the never-ending for-await would pin the view model for
+        // the whole stream, so deinit (which cancels this task) never runs.
+        let store = settingsStore
         settingsTask = Task { [weak self] in
-            guard let self else { return }
-            for await update in self.settingsStore.observe() {
+            for await update in store.observe() {
+                guard let self else { return }
                 self.settings = update
             }
         }

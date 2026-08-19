@@ -32,9 +32,13 @@ public final class SettingsViewModel: ObservableObject {
     }
 
     private func startObserving() {
+        // Capture the store, not self: a strong self across the never-ending
+        // for-await would keep the view model alive for the whole stream and
+        // make deinit (which cancels this task) unreachable.
+        let store = store
         observationTask = Task { [weak self] in
-            guard let self else { return }
-            for await update in self.store.observe() {
+            for await update in store.observe() {
+                guard let self else { return }
                 // Ignore updates that match the current value to avoid feedback loops.
                 if update != self.settings {
                     self.settings = update

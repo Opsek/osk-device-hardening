@@ -2,7 +2,7 @@ import SwiftUI
 
 /// GitHub "mark" (octocat silhouette) from the design handoff, where it is
 /// an inline SVG next to the About card's "GitHub" link. SF Symbols has no
-/// GitHub glyph, so the handoff's path is reproduced here verbatim — its
+/// GitHub glyph, so the handoff's path is reproduced here verbatim, its
 /// elliptical arcs were expanded to cubic Béziers (≤0.002pt radial error on
 /// the 24×24 canvas), which keeps this a dependency-free `Shape`.
 struct GitHubMarkShape: Shape {

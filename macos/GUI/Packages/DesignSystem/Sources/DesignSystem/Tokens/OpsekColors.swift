@@ -3,7 +3,7 @@ import SwiftUI
 /// OPSEK brand color tokens.
 ///
 /// Values mirror the design handoff (`proto/design_handoff_opsek_security_app`)
-/// 1:1 — both theme palettes are CSS custom properties there. Tokens are
+/// 1:1, both theme palettes are CSS custom properties there. Tokens are
 /// auto-theme: every surface and text colour resolves at render time to a
 /// light or dark value via `Color(light:dark:)`.
 ///
@@ -99,7 +99,7 @@ public enum OpsekColors {
 
     // MARK: - Hairlines, borders & fills
     //
-    // Alphas of the ink in light, alphas of white in dark — the handoff's
+    // Alphas of the ink in light, alphas of white in dark, the handoff's
     // `--line07…--line28` and `--fill05/--fill06/--fill09` variables.
 
     public static let line07 = Color(light: Color(hex: 0x202728, alpha: 0.07), dark: Color(hex: 0xFFFFFF, alpha: 0.06))
@@ -143,7 +143,7 @@ public enum OpsekColors {
     // Text and icons that sit ON TOP of a saturated fill (accent orange or
     // danger red). The handoff imposes white on both fills; we accept the
     // contrast compromise (white on `#FF720E` is below WCAG AA for normal
-    // text — the handoff's labels are short and semibold). Never hard-code
+    // text, the handoff's labels are short and semibold). Never hard-code
     // `.white` on a coloured button; go through these tokens.
 
     /// Foreground for text/icons sitting on the brand orange fill.
@@ -197,7 +197,7 @@ public enum OpsekColors {
     // MARK: - Danger button fill
     //
     // The handoff's destructive *buttons* use a reserved red fill with white
-    // text — distinct from the `danger` foreground used for text and chips.
+    // text, distinct from the `danger` foreground used for text and chips.
 
     public static let dangerButtonBg = Color(hex: 0xD23B2F)
     public static let dangerButtonHover = Color(hex: 0xC0342A)

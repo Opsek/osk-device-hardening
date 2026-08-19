@@ -5,7 +5,7 @@ import CoreText
 ///
 /// `ATSApplicationFontsPath` in Info.plist is unreliable on macOS, so every
 /// font file in the app bundle is registered explicitly at launch,
-/// process-scoped. Safe to call multiple times — Core Text deduplicates
+/// process-scoped. Safe to call multiple times, Core Text deduplicates
 /// already-registered fonts (it reports them as a soft error, logged only).
 enum OpsekFontLoader {
     static func registerBundledFonts() {

@@ -46,8 +46,14 @@ public final class OnboardingViewModel: ObservableObject {
     /// Both are off and absent on a normal launch, so the gate stays hard for
     /// shipped, signed + notarized builds.
     static var developerGateBypass: Bool {
-        UserDefaults.standard.bool(forKey: "io.opsek.dev.skipPermissionGate")
+        // Compiled out of release builds entirely: a shipped, signed app must
+        // never honour a defaults key or env var that skips the permission gate.
+        #if DEBUG
+        return UserDefaults.standard.bool(forKey: "io.opsek.dev.skipPermissionGate")
             || ProcessInfo.processInfo.environment["OPSEK_DEV_SKIP_GATE"] != nil
+        #else
+        return false
+        #endif
     }
 
     public func refreshPermissions() async {

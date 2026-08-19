@@ -17,7 +17,7 @@ public enum OpsekSpacing {
     /// `small`/`medium`/`large` are the legacy scale kept for existing call
     /// sites. The explicit tokens below mirror the design handoff 1:1
     /// (cards 12, modals 16, inputs 9, rows 8, pills 999, banners 10,
-    /// ticks 2) — prefer them in new code.
+    /// ticks 2), prefer them in new code.
     public enum Radius {
         public static let small: CGFloat = 6
         public static let medium: CGFloat = 10
