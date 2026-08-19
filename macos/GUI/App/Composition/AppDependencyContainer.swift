@@ -15,14 +15,12 @@ public final class AppDependencyContainer {
     public let hardeningService: HardeningApplying
     public let mdmService: MDMGenerating
     public let updateService: UpdateChecking
-    public let deviceInfoService: DeviceInfoProviding
 
     // Use cases (Domain layer)
     public let listSnapshots: ListSnapshotsUseCase
     public let checkPermissions: CheckPermissionsUseCase
     public let loadSettings: LoadSettingsUseCase
     public let runSecurityAudit: RunSecurityAuditUseCase
-    public let applyHardening: ApplyHardeningUseCase
     public let applyCustomModules: ApplyCustomModulesUseCase
     public let restoreSnapshot: RestoreSnapshotUseCase
     public let purgeAllSnapshots: PurgeAllSnapshotsUseCase
@@ -55,13 +53,11 @@ public final class AppDependencyContainer {
         self.hardeningService = hardening
         self.mdmService = mdm
         self.updateService = updates
-        self.deviceInfoService = DefaultDeviceInfoService()
 
         self.listSnapshots = ListSnapshotsUseCase(backupService: backup)
         self.checkPermissions = CheckPermissionsUseCase(permissionService: permissions)
         self.loadSettings = LoadSettingsUseCase(settingsStore: settings)
         self.runSecurityAudit = RunSecurityAuditUseCase(auditor: audit)
-        self.applyHardening = ApplyHardeningUseCase(hardener: hardening)
         self.applyCustomModules = ApplyCustomModulesUseCase(hardener: hardening)
         self.restoreSnapshot = RestoreSnapshotUseCase(backupService: backup)
         self.purgeAllSnapshots = PurgeAllSnapshotsUseCase(backupService: backup)

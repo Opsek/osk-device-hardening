@@ -194,7 +194,7 @@ public struct SettingsView: View {
                 )
             }
             rowDivider
-            settingRow("Theme") {
+            settingRow(String(localized: L.Settings.General.theme)) {
                 settingsSelect(
                     [
                         SelectOption(value: Theme.system, label: String(localized: L.Settings.General.ThemeOption.system)),
