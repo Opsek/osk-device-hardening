@@ -26,28 +26,33 @@ secure_home_folders() {
 # CIS 5.1.2 - Check System Wide Applications for appropriate permissions
 check_application_permissions() {
     info "CIS 5.1.2 - Checking system application permissions"
-    
+
+    # /System/Applications lives on the sealed, read-only system volume
+    # (SSV, always present on macOS 11+), so only the writable /Applications
+    # on the data volume is worth touching.
     execute "chmod -R o-w /Applications"
-    execute "chmod -R o-w /System/Applications"
-    
+
 
 }
 
 # CIS 5.1.3 - Check System folder for world writable files
 fix_system_permissions() {
     info "CIS 5.1.3 - Fixing world-writable files in System folder"
-    
-    execute "find /System -type f -perm -002 -exec chmod o-w {} \\; 2>/dev/null || true"
-    execute "find /usr -type f -perm -002 -exec chmod o-w {} \\; 2>/dev/null || true"
-    
+
+    # /System and most of /usr are on the sealed read-only system volume, so
+    # scanning them takes minutes and can change nothing. Only /usr/local is on
+    # the writable data volume. Batch the chmod with -exec ... + instead of one
+    # process per file.
+    execute "find /usr/local -type f -perm -002 -exec chmod o-w {} + 2>/dev/null || true"
+
 }
 
 # CIS 5.1.4 - Check Library folder for world writable files
 fix_library_permissions() {
     info "CIS 5.1.4 - Fixing world-writable files in Library folder"
-    
-    execute "find /Library -type f -perm -002 -exec chmod o-w {} \\; 2>/dev/null || true"
-    
+
+    execute "find /Library -type f -perm -002 -exec chmod o-w {} + 2>/dev/null || true"
+
 }
 
 # CIS 5.2 - Password Policy

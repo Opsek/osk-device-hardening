@@ -171,25 +171,6 @@ EOF
     
 }
 
-# CIS 3.1 - Enable security auditing
-enable_audit_logs() {
-    info "CIS 3.1 - Ensuring audit logs are enabled"
-    
-    execute "launchctl load -w /System/Library/LaunchDaemons/com.apple.auditd.plist 2>/dev/null || true"
-    
-}
-
-# CIS 3.2 - Configure Security Auditing Flags
-configure_security_auditing() {
-    info "CIS 3.2 - Configuring security auditing flags"
-    
-    backup_file "/etc/security/audit_control"
-    
-    # Set appropriate audit flags
-    execute "sed -i '' 's/^flags:.*/flags:lo,aa,ad,fd,fm,-all/' /etc/security/audit_control"
-    
-}
-
 # CIS 3.3 - Ensure security auditing retention
 configure_audit_retention() {
     info "CIS 3.3 - Configuring audit log retention"
@@ -210,13 +191,3 @@ configure_hibernate_mode() {
     
 }
 
-# CIS 5.18 - System Integrity Protection status
-verify_sip() {
-    info "CIS 5.18 - Verifying System Integrity Protection"
-    
-    if csrutil status | grep -q "System Integrity Protection status: enabled"; then
-        success "System Integrity Protection is enabled"
-    else
-        warn "System Integrity Protection is not fully enabled"
-    fi
-}

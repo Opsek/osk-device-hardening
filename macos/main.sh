@@ -192,17 +192,8 @@ main() {
         
         exit 0
     fi
-    
 
-    # List of EOL macOS versions
-    local EOL_VERSIONS=()
 
-    # EOL version check.
-    if [[ ${#EOL_VERSIONS[@]} -gt 0 ]] && [[ " ${EOL_VERSIONS[*]} " =~ " ${OS_MAJOR} " ]]; then
-        echo "⚠️ WARNING: Your macOS version ($OS_VERSION) is no longer receiving security updates from Apple."
-        echo "⚠️ Consider upgrading to a supported version (macOS 14 or newer) for continued security."
-    fi
-    
     # Initialize environment
     init_environment
 

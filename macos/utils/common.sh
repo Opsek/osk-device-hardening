@@ -208,8 +208,6 @@ backup_file() {
     debug "Backed up: $file -> $backup_file"
 }
 
-# Deprecated: use cleanup_old_backups_in_dir from utils/backup.sh for custom roots
-
 # Check if a function exists
 function_exists() {
     local func_name="$1"
