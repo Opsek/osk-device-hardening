@@ -23,15 +23,12 @@ public protocol HardeningApplying: Sendable {
 
 public enum HardeningError: Error, Sendable, LocalizedError {
     case scriptUnavailable
-    case wrapperGenerationFailed(reason: String)
     case applyFailed(exitCode: Int32)
 
     public var errorDescription: String? {
         switch self {
         case .scriptUnavailable:
             return "The hardening script could not be located inside the app bundle. Try reinstalling from the .dmg."
-        case .wrapperGenerationFailed(let reason):
-            return "Could not prepare the temporary apply wrapper: \(reason)"
         case .applyFailed(let exit):
             return "The hardening script exited with code \(exit)."
         }

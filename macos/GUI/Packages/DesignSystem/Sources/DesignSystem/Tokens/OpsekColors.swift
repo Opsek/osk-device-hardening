@@ -138,15 +138,6 @@ public enum OpsekColors {
     /// Lighter orange for tints (selected-row backgrounds, soft badges).
     public static let accentMuted = Color(hex: 0xFA9852)
 
-    /// Very light orange wash for backgrounds (info callouts, secondary
-    /// hover) — same values as `cream`.
-    public static let accentWash = cream
-
-    /// `actionPrimary` alias, resolves to the brand orange.
-    public static let actionPrimary = accent
-    public static let actionPrimaryHover = accentHover
-    public static let actionPrimaryPressed = accentPressed
-
     // MARK: - On-fill text
     //
     // Text and icons that sit ON TOP of a saturated fill (accent orange or
@@ -202,10 +193,6 @@ public enum OpsekColors {
 
     /// Critical severity foreground / fill (constant across themes).
     public static let criticalFg = Color(hex: 0xA52708)
-
-    /// Hover shade paired with `danger` at legacy call sites
-    /// (`DestructiveModalButton`). Matches `dangerButtonHover`.
-    public static let dangerMuted = Color(hex: 0xC0342A)
 
     // MARK: - Danger button fill
     //
