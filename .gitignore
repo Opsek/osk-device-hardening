@@ -1,7 +1,10 @@
 .claude/
 .impeccable*
 CLAUDE.md
+# macOS filesystem junk (AppleDouble sidecars and Finder metadata)
+.DS_Store
 .DS_STORE
+._*
 *.txt
 *.jpg
 
