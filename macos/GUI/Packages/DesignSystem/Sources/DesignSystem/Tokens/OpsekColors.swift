@@ -225,7 +225,7 @@ public enum OpsekColors {
     // MARK: - Scrim
     //
     // Dimming layer behind blocking overlays. A brand-tinted near-black, not
-    // pure #000 (CLAUDE.md bans pure black/white). Apply opacity at the call
+    // pure #000 (the brand bans pure black and white). Apply opacity at the call
     // site. Mode-independent: a scrim is meant to read as "dark" in both themes.
     public static let scrim = hex(0x0B0D0E)
 }

@@ -1,15 +1,9 @@
-.claude/
-.impeccable*
-CLAUDE.md
 # macOS filesystem junk (AppleDouble sidecars and Finder metadata)
 .DS_Store
 .DS_STORE
 ._*
 *.txt
 *.jpg
-
-# Superpowers planning/spec artifacts (auto-generated working docs)
-docs/superpowers/
 
 # Design handoff prototypes (local reference material, not shipped)
 proto/
