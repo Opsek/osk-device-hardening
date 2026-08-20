@@ -10,10 +10,10 @@ This project provides a comprehensive security hardening solution for macOS syst
 
 Before running the script:
 
-1. **Backup your system** — some actions may be difficult to revert
+1. **Backup your system**: some actions may be difficult to revert
 2. **Test first using** `--dry-run` to preview changes
-3. **Expect behavior changes** — strict security measures may impact applications
-4. **Requires root access** — run with `sudo`
+3. **Expect behavior changes**: strict security measures may impact applications
+4. **Requires root access**: run with `sudo`
 5. **Manual configuration may still be required** for certain protections (e.g. FileVault, full Lockdown Mode)
 6. **Application compatibility** is not guaranteed under highly restricted profiles
 

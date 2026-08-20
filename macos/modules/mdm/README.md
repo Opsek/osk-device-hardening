@@ -8,9 +8,9 @@ MDM profiles are XML-based configuration files (`.mobileconfig` format) that can
 
 ✅ **Officially supported** by Apple  
 ✅ **Maintained** through OS updates  
-✅ **Non-destructive** — easy to remove  
-✅ **Reversible** — modify settings anytime  
-✅ **No root required** — user can install  
+✅ **Non-destructive**: easy to remove  
+✅ **Reversible**: modify settings anytime  
+✅ **No root required**: user can install  
 
 ## Quick Start
 
@@ -43,7 +43,7 @@ This generates `./mdm_profiles/recommended_hardening_profile.mobileconfig`
    - Settings > General > Device Management
 5. **Review policies** and click **Install**
 6. **Authenticate** with your password
-7. **Verify** — profile appears in Device Management
+7. **Verify**: profile appears in Device Management
 
 ## Available Profiles
 

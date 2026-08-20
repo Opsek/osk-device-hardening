@@ -49,7 +49,7 @@ warn() { printf '\033[1;33m[warn]\033[0m %s\n' "$*"; }
 fail() { printf '\033[0;31m[fail]\033[0m %s\n' "$*" >&2; exit 1; }
 
 # ─── Stage 1: pre-flight ──────────────────────────────────────────────────────
-log "Stage 1/8 — pre-flight checks"
+log "Stage 1/8: pre-flight checks"
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
     fail "package-dmg.sh must run on macOS (uname is $(uname -s))."
@@ -79,28 +79,28 @@ if [[ -n "${DEVELOPER_ID_APPLICATION:-}" && -n "${DEVELOPMENT_TEAM:-}" ]]; then
     SIGNING_AVAILABLE=1
     log "Signing identity: $DEVELOPER_ID_APPLICATION (team $DEVELOPMENT_TEAM)"
 else
-    warn "DEVELOPER_ID_APPLICATION / DEVELOPMENT_TEAM not set — producing an unsigned build."
+    warn "DEVELOPER_ID_APPLICATION / DEVELOPMENT_TEAM not set: producing an unsigned build."
 fi
 
 NOTARY_AVAILABLE=0
 if [[ -n "${NOTARY_APPLE_ID:-}" && -n "${NOTARY_TEAM_ID:-}" && -n "${NOTARY_PASSWORD:-}" ]]; then
     NOTARY_AVAILABLE=1
-    log "Notarization credentials present — full pipeline enabled."
+    log "Notarization credentials present: full pipeline enabled."
 else
-    warn "NOTARY_APPLE_ID / NOTARY_TEAM_ID / NOTARY_PASSWORD not set — notarization will be skipped."
+    warn "NOTARY_APPLE_ID / NOTARY_TEAM_ID / NOTARY_PASSWORD not set: notarization will be skipped."
 fi
 
 # ─── Stage 2: clean ───────────────────────────────────────────────────────────
-log "Stage 2/8 — clean previous build artefacts"
+log "Stage 2/8: clean previous build artefacts"
 rm -rf "$BUILD_DIR" "$DIST_DIR"
 mkdir -p "$BUILD_DIR" "$DIST_DIR"
 
 # ─── Stage 3: regenerate xcodeproj ────────────────────────────────────────────
-log "Stage 3/8 — regenerate xcodeproj via xcodegen"
+log "Stage 3/8: regenerate xcodeproj via xcodegen"
 ( cd "$GUI_DIR" && xcodegen generate )
 
 # ─── Stage 4: archive ─────────────────────────────────────────────────────────
-log "Stage 4/8 — xcodebuild archive"
+log "Stage 4/8: xcodebuild archive"
 ARCHIVE_ARGS=(
     -project "$GUI_DIR/OSsSecurity.xcodeproj"
     -scheme OSsSecurity
@@ -134,7 +134,7 @@ fi
 xcodebuild "${ARCHIVE_ARGS[@]}"
 
 # ─── Stage 5: export ──────────────────────────────────────────────────────────
-log "Stage 5/8 — extract .app from archive"
+log "Stage 5/8: extract .app from archive"
 mkdir -p "$EXPORT_DIR"
 if [[ "$SIGNING_AVAILABLE" == "1" ]]; then
     # Signed builds go through the official export pipeline so Xcode can
@@ -161,7 +161,7 @@ if [[ ! -d "$APP_PATH" ]]; then
 fi
 
 # ─── Stage 6: verify signature ────────────────────────────────────────────────
-log "Stage 6/8 — verify signature"
+log "Stage 6/8: verify signature"
 if [[ "$SIGNING_AVAILABLE" == "1" ]]; then
     codesign --verify --deep --strict --verbose=2 "$APP_PATH"
     # spctl is informational here : it will report "unnotarized" until stage 8 runs.
@@ -171,7 +171,7 @@ else
 fi
 
 # ─── Stage 7: build DMG ───────────────────────────────────────────────────────
-log "Stage 7/8 — build DMG"
+log "Stage 7/8: build DMG"
 create-dmg \
     --volname "OPSEK Security" \
     --window-size 540 380 \
@@ -183,7 +183,7 @@ create-dmg \
     "$EXPORT_DIR"
 
 # ─── Stage 8: notarize + staple + checksum ────────────────────────────────────
-log "Stage 8/8 — notarize, staple, checksum"
+log "Stage 8/8: notarize, staple, checksum"
 if [[ "$NOTARY_AVAILABLE" == "1" ]]; then
     # Apple's notary service occasionally returns transient failures
     # ("Could not connect", 500s, intermittent timeouts). Retry up to

@@ -4,17 +4,17 @@
 # artefact suffixed with -unsigned-UNTRUSTED so the resulting bytes can
 # never be mistaken for an official release.
 #
-# The build job is gated by the tests job — no DMG ever ships from a red
+# The build job is gated by the tests job: no DMG ever ships from a red
 # test run, regardless of trigger.
 #
 # Required repository secrets (set in Settings > Secrets and variables > Actions):
-#   APPLE_DEVELOPER_ID_APPLICATION  — "Developer ID Application: Name (TEAMID)"
-#   APPLE_DEVELOPMENT_TEAM          — your Apple team identifier
-#   APPLE_NOTARY_APPLE_ID           — Apple ID for notarization
-#   APPLE_NOTARY_PASSWORD           — app-specific password
-#   APPLE_SIGNING_CERTIFICATE_BASE64 — base64 of the Developer ID .p12
-#   APPLE_SIGNING_CERTIFICATE_PASSWORD — password for the .p12
-#   KEYCHAIN_PASSWORD               — temporary keychain password (any string)
+#   APPLE_DEVELOPER_ID_APPLICATION : "Developer ID Application: Name (TEAMID)"
+#   APPLE_DEVELOPMENT_TEAM         : your Apple team identifier
+#   APPLE_NOTARY_APPLE_ID          : Apple ID for notarization
+#   APPLE_NOTARY_PASSWORD          : app-specific password
+#   APPLE_SIGNING_CERTIFICATE_BASE64: base64 of the Developer ID .p12
+#   APPLE_SIGNING_CERTIFICATE_PASSWORD: password for the .p12
+#   KEYCHAIN_PASSWORD              : temporary keychain password (any string)
 #
 # Without those secrets the workflow still runs and uploads an unsigned
 # DMG as a build artefact, named with the -unsigned-UNTRUSTED suffix.
@@ -62,7 +62,7 @@ jobs:
           set -euo pipefail
           failed=0
           for pkg in Core Domain Data DesignSystem Localization Features; do
-            echo "::group::swift test — $pkg"
+            echo "::group::swift test: $pkg"
             if ! (cd "Packages/$pkg" && swift test); then
               echo "::error::swift test failed in package $pkg"
               failed=1
@@ -113,7 +113,7 @@ jobs:
 
       # Whether we have signing material AND whether this trigger is allowed to
       # use it. PRs from forks must never get to read secrets even if they
-      # happen to be defined — they get an UNTRUSTED artefact instead.
+      # happen to be defined: they get an UNTRUSTED artefact instead.
       - name: Detect signing eligibility
         id: signing
         run: |
@@ -183,12 +183,12 @@ jobs:
           set -euo pipefail
           export_root="build/Release/export"
           if ! ls "$export_root"/*.app/Contents/MacOS/* >/dev/null 2>&1; then
-              echo "::warning::No export binary found at $export_root — skipping path leak gate"
+              echo "::warning::No export binary found at $export_root: skipping path leak gate"
               exit 0
           fi
           leak=0
           for binary in "$export_root"/*.app/Contents/MacOS/*; do
-              # Match /Users/<anything-non-space> — covers /Users/<name>, /Users/<runner>, etc.
+              # Match /Users/<anything-non-space>: covers /Users/<name>, /Users/<runner>, etc.
               # The runner's own path under /Users/runner is acceptable when
               # the source tree itself is below /Users/runner, but #filePath
               # should be compiled out by #if DEBUG, so any hit is suspicious.

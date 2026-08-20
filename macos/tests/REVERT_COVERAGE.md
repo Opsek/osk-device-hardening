@@ -5,9 +5,9 @@ how it is reverted by a snapshot, and how that revert is proven.
 
 Two revert mechanisms exist:
 
-- **file** — `backup_file` / `user_backup_file` saves the pre-Apply file; the
+- **file**: `backup_file` / `user_backup_file` saves the pre-Apply file; the
   generated rollback `cp`s it back (per-user files are `chown`ed to the owner).
-- **journal** — `snapshot_system_state` records the inverse command in
+- **journal**: `snapshot_system_state` records the inverse command in
   `revert_state.sh` before Apply; the rollback replays it. Used for live toggles
   and for configd/daemon-owned plists a raw `cp` cannot restore.
 
