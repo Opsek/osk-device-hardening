@@ -6,7 +6,7 @@ import Domain
 /// `ScriptLocator`, runs `main.sh --checks-only --yes` elevated, captures
 /// stdout, and parses the output through `ChecksOutputParser`.
 ///
-/// `--checks-only` runs the CIS/OPSEK compliance checks without first applying
+/// `--checks-only` runs the CIS/Opsek compliance checks without first applying
 /// the hardening profile in dry-run. That keeps the audit fast and makes the
 /// parsed result the real measured state of the system: only the
 /// `cis_check_*` / `opsek_check_*` rows, with no duplicate remediation `warn`s

@@ -41,7 +41,7 @@ public enum OpsekChrome {
 
 private struct OpsekUIScaleKey: EnvironmentKey {
     // Surfaces that never receive the root injection (native sheets,
-    // previews, the onboarding cover) render at the design size.
+    // previews and modal surfaces render at the design size.
     static let defaultValue: CGFloat = OpsekUIScale.baselineBoost
 }
 

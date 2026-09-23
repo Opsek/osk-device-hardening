@@ -1,6 +1,7 @@
 import SwiftUI
 import Domain
 import DesignSystem
+import Localization
 
 /// Shared layout for the small decision modals on the Restore points
 /// screen, mirroring the handoff's mConfirm: 17/800 title, 12.5 body at
@@ -42,10 +43,10 @@ struct SnapshotConfirmationModal<Action: View>: View {
                     RoundedRectangle(cornerRadius: OpsekSpacing.Radius.row, style: .continuous)
                         .fill(OpsekColors.field)
                 )
-                .accessibilityLabel(Text("Affected path: \(path)"))
+                .accessibilityLabel(Text(String(localized: L.Snapshots.affectedPath(path))))
 
             HStack {
-                GhostButton("Cancel", action: onCancel)
+                GhostButton(String(localized: L.Common.cancel), action: onCancel)
                     .keyboardShortcut(.cancelAction)
                 Spacer()
                 action()
@@ -94,13 +95,13 @@ struct DeletePointConfirmationSheet: View {
 
     var body: some View {
         SnapshotConfirmationModal(
-            title: "Delete this restore point?",
-            message: "This deletes the restore point and its rollback script permanently. You cannot undo this.",
+            title: String(localized: L.Snapshots.Delete.title),
+            message: String(localized: L.Snapshots.Delete.message),
             path: snapshot.id.path,
             onCancel: onCancel
         ) {
-            DestructiveModalButton(title: "Delete", action: onDelete)
-                .accessibilityLabel(Text("Delete \(snapshot.id.lastPathComponent)"))
+            DestructiveModalButton(title: String(localized: L.Snapshots.Delete.action), action: onDelete)
+                .accessibilityLabel(Text(String(localized: L.Snapshots.Delete.a11y(snapshot.id.lastPathComponent))))
         }
     }
 }
@@ -113,12 +114,14 @@ struct PurgeAllConfirmationSheet: View {
 
     var body: some View {
         SnapshotConfirmationModal(
-            title: "Delete all restore points?",
-            message: "This deletes all \(count) restore point\(count == 1 ? "" : "s") and their rollback scripts permanently. You cannot undo this.",
+            title: String(localized: L.Snapshots.Purge.title),
+            message: count == 1
+                ? String(localized: L.Snapshots.Purge.messageOne)
+                : String(localized: L.Snapshots.Purge.messageOther(count)),
             path: "/var/backups/macos_hardening/",
             onCancel: onCancel
         ) {
-            DestructiveModalButton(title: "Delete all", action: onDeleteAll)
+            DestructiveModalButton(title: String(localized: L.Snapshots.Purge.action), action: onDeleteAll)
         }
     }
 }

@@ -17,7 +17,7 @@ final class CheckCategoryCatalogTests: XCTestCase {
     }
 
     func testBluetoothIsNetwork() {
-        XCTAssertEqual(CheckCategoryCatalog.category(for: "OPSEK - Bluetooth advertising is off"), .network)
+        XCTAssertEqual(CheckCategoryCatalog.category(for: "Opsek - Bluetooth advertising is off"), .network)
     }
 
     // MARK: - Security & access
@@ -55,8 +55,8 @@ final class CheckCategoryCatalogTests: XCTestCase {
     /// Typing-layer checks follow ModuleCatalog, which groups
     /// secure_keyboard_settings under privacy.
     func testKeyboardChecksArePrivacy() {
-        XCTAssertEqual(CheckCategoryCatalog.category(for: "OPSEK - Automatic capitalization enabled"), .privacy)
-        XCTAssertEqual(CheckCategoryCatalog.category(for: "OPSEK - Automatic spelling correction enabled"), .privacy)
+        XCTAssertEqual(CheckCategoryCatalog.category(for: "Opsek - Automatic capitalization enabled"), .privacy)
+        XCTAssertEqual(CheckCategoryCatalog.category(for: "Opsek - Automatic spelling correction enabled"), .privacy)
     }
 
     // MARK: - System

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# OPSEK macOS test runner
+# Opsek macOS test runner
 #
 # Runs the shell-level verification suite. There is no CI in this repo, so this
 # is the gate: run it before shipping any change to the backup / restore path.
@@ -25,7 +25,7 @@ run_suite() {
     fi
 }
 
-echo "### OPSEK shell test suite"
+echo "### Opsek shell test suite"
 echo
 
 run_suite "roundtrip_test.sh" "$DIR/roundtrip_test.sh"

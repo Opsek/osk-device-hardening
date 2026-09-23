@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# OPSEK Security : macOS GUI distribution pipeline.
+# Opsek Security: macOS GUI distribution pipeline.
 #
 # End-to-end build of a notarized, ready-to-ship `OSsSecurity.dmg`.
 # Designed to run identically on a developer machine and on a GitHub Actions
@@ -173,7 +173,7 @@ fi
 # ─── Stage 7: build DMG ───────────────────────────────────────────────────────
 log "Stage 7/8: build DMG"
 create-dmg \
-    --volname "OPSEK Security" \
+    --volname "Opsek Security" \
     --window-size 540 380 \
     --icon-size 96 \
     --icon "OSsSecurity.app" 140 190 \

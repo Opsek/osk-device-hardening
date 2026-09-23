@@ -1,6 +1,7 @@
 import SwiftUI
 import Domain
 import DesignSystem
+import Localization
 
 /// The prototype's danger gate in front of Strict Mode: the user must type
 /// STRICT before the red confirm button unlocks. Shown for the Strict
@@ -35,21 +36,21 @@ struct StrictGateSheet: View {
                     .font(.system(size: 21 * uiScale, weight: .medium))
                     .foregroundStyle(OpsekColors.danger)
                     .accessibilityHidden(true)
-                Text("Apply Strict Mode")
+                Text(String(localized: L.Modules.StrictGate.title))
                     .opsekFont(.titleMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
             }
 
-            Text("Strict Mode applies all \(moduleCount) modules. It turns off AirDrop, Bluetooth and Wi-Fi. Some workflows will stop.")
+            Text(L.Modules.StrictGate.body(count: moduleCount))
                 .opsekFont(.bodyMedium)
                 .foregroundStyle(OpsekColors.t65)
                 .fixedSize(horizontal: false, vertical: true)
 
             VStack(alignment: .leading, spacing: 7) {
-                (Text("Type ") + Text("STRICT").bold() + Text(" to confirm:"))
+                Text(String(localized: L.Modules.StrictGate.typePrompt))
                     .opsekFont(.bodyMedium)
                     .foregroundStyle(OpsekColors.t65)
-                TextField("STRICT", text: uppercasedPhrase)
+                TextField(String(localized: L.Modules.StrictGate.placeholder), text: uppercasedPhrase)
                     .textFieldStyle(.plain)
                     .opsekFont(.mono)
                     .tracking(1.32) // .12em at 11px, per the handoff
@@ -71,20 +72,24 @@ struct StrictGateSheet: View {
                             .opacity(phraseFocused ? 1 : 0)
                     )
                     .focused($phraseFocused)
-                    .accessibilityLabel(Text("Type STRICT to confirm"))
+                    .accessibilityLabel(Text(L.Modules.StrictGate.a11yLabel))
             }
 
             HStack {
-                Button("Cancel", action: onCancel)
+                Button(String(localized: L.Common.cancel), action: onCancel)
                     .buttonStyle(.plain)
                     .focusable(false)
                     .opsekFont(.labelMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
                     .keyboardShortcut(.cancelAction)
                 Spacer()
-                DangerCapsuleButton(title: "Apply Strict Mode", isEnabled: isUnlocked, action: onConfirm)
+                DangerCapsuleButton(
+                    title: String(localized: L.Modules.StrictGate.title),
+                    isEnabled: isUnlocked,
+                    action: onConfirm
+                )
                     .keyboardShortcut(.defaultAction)
-                    .accessibilityHint(Text(isUnlocked ? "" : "Type STRICT first"))
+                    .accessibilityHint(Text(isUnlocked ? "" : String(localized: L.Modules.StrictGate.typeHint)))
             }
         }
         .padding(OpsekSpacing.xl)

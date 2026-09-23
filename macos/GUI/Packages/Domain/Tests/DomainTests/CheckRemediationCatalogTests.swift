@@ -10,7 +10,7 @@ final class CheckRemediationCatalogTests: XCTestCase {
     }
 
     func testBluetoothHasRemediation() {
-        let remediation = CheckRemediationCatalog.remediation(for: "OPSEK - Bluetooth is not disabled")
+        let remediation = CheckRemediationCatalog.remediation(for: "Opsek - Bluetooth is not disabled")
         XCTAssertNotNil(remediation)
         XCTAssertNil(remediation?.url)
     }
@@ -30,18 +30,18 @@ final class CheckRemediationCatalogTests: XCTestCase {
     /// distinct rules and the AirPlay line does not fall through to the Handoff
     /// remediation.
     func testAirPlayAndHandoffMapToDistinctRules() {
-        let airplay = CheckRemediationCatalog.remediation(for: "OPSEK - AirPlay receiver is enabled")
+        let airplay = CheckRemediationCatalog.remediation(for: "Opsek - AirPlay receiver is enabled")
         XCTAssertNotNil(airplay)
         XCTAssertTrue(airplay?.detail.localizedCaseInsensitiveContains("AirPlay") ?? false)
 
-        let handoff = CheckRemediationCatalog.remediation(for: "OPSEK - Handoff is not disabled")
+        let handoff = CheckRemediationCatalog.remediation(for: "Opsek - Handoff is not disabled")
         XCTAssertNotNil(handoff)
         XCTAssertTrue(handoff?.detail.localizedCaseInsensitiveContains("Handoff") ?? false)
         XCTAssertFalse(handoff?.detail.localizedCaseInsensitiveContains("AirPlay") ?? true)
     }
 
     func testAirDropHasRemediation() {
-        let remediation = CheckRemediationCatalog.remediation(for: "OPSEK - AirDrop is discoverable (Everyone); set it to No One")
+        let remediation = CheckRemediationCatalog.remediation(for: "Opsek - AirDrop is discoverable (Everyone); set it to No One")
         XCTAssertNotNil(remediation)
         XCTAssertTrue(remediation?.detail.localizedCaseInsensitiveContains("AirDrop") ?? false)
     }

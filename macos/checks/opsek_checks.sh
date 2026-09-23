@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 
 # ==============================================================================
-# OPSEK Compliance Checks Module
+# Opsek Compliance Checks Module
 # ==============================================================================
 
-# OPSEK compliance check for Bluetooth
+# Opsek compliance check for Bluetooth
 opsek_check_bluetooth() {
-    info "Checking OPSEK Bluetooth compliance"
+    info "Checking Opsek Bluetooth compliance"
 
     # Read the live controller state, which is what System Settings reflects. The
     # old check read the stale system ControllerPowerState key with an unanchored
@@ -15,10 +15,10 @@ opsek_check_bluetooth() {
     state="$(system_profiler SPBluetoothDataType 2>/dev/null)"
 
     if echo "$state" | grep -Eqi "State: On|Bluetooth Power: On"; then
-        warn "✗ OPSEK - Bluetooth is not disabled"
+        warn "✗ Opsek - Bluetooth is not disabled"
         return 1
     elif echo "$state" | grep -Eqi "State: Off|Bluetooth Power: Off"; then
-        success "✓ OPSEK - Bluetooth is disabled"
+        success "✓ Opsek - Bluetooth is disabled"
         return 0
     fi
 
@@ -28,17 +28,17 @@ opsek_check_bluetooth() {
     cps="$(defaults read /Library/Preferences/com.apple.Bluetooth ControllerPowerState 2>/dev/null)"
     user_pe="$(user_defaults_read_currenthost com.apple.Bluetooth PowerEnabled 2>/dev/null)"
     if [[ "$cps" == "0" && ( -z "$user_pe" || "$user_pe" == "0" ) ]]; then
-        success "✓ OPSEK - Bluetooth is disabled"
+        success "✓ Opsek - Bluetooth is disabled"
         return 0
     else
-        warn "✗ OPSEK - Bluetooth is not disabled"
+        warn "✗ Opsek - Bluetooth is not disabled"
         return 1
     fi
 }
 
-# OPSEK compliance check for Wi-Fi
+# Opsek compliance check for Wi-Fi
 opsek_check_wifi() {
-    info "Checking OPSEK Wi-Fi compliance"
+    info "Checking Opsek Wi-Fi compliance"
     
     local wifi_interfaces=$(networksetup -listallhardwareports | awk '/Wi-Fi|AirPort/ {getline; print $2}')
     local wifi_disabled=true
@@ -53,19 +53,19 @@ opsek_check_wifi() {
     done
     
     if [[ "$wifi_disabled" == true ]]; then
-        success "✓ OPSEK - Wi-Fi is disabled"
+        success "✓ Opsek - Wi-Fi is disabled"
         return 0
     else
-        warn "✗ OPSEK - Wi-Fi is not disabled"
+        warn "✗ Opsek - Wi-Fi is not disabled"
         return 1
     fi
 }
 
-# OPSEK compliance check for AirDrop, Handoff and the AirPlay receiver (per user).
+# Opsek compliance check for AirDrop, Handoff and the AirPlay receiver (per user).
 # Reads the live OS state (sharingd DiscoverableMode, useractivityd, controlcenter)
-# rather than OPSEK's own markers, so a change in System Settings shows on the scan.
+# rather than Opsek's own markers, so a change in System Settings shows on the scan.
 opsek_check_airdrop_handoff() {
-    info "Checking OPSEK AirDrop, Handoff and AirPlay compliance"
+    info "Checking Opsek AirDrop, Handoff and AirPlay compliance"
 
     local issues=0
 
@@ -75,10 +75,10 @@ opsek_check_airdrop_handoff() {
     if [[ -n "$mode" ]]; then
         case "$mode" in
             Off)
-                success "✓ OPSEK - AirDrop receiving is off"
+                success "✓ Opsek - AirDrop receiving is off"
                 ;;
             "Contacts Only")
-                warn "✗ OPSEK - AirDrop is discoverable by Contacts Only; set it to No One when not in use"
+                warn "✗ Opsek - AirDrop is discoverable by Contacts Only; set it to No One when not in use"
                 issues=$((issues+1))
                 ;;
             *)
@@ -86,14 +86,14 @@ opsek_check_airdrop_handoff() {
                 # user-controlled.
                 local mode_safe
                 mode_safe="$(printf '%s' "$mode" | LC_ALL=C tr -d '[:cntrl:]')"
-                warn "✗ OPSEK - AirDrop is discoverable ($mode_safe); set it to No One"
+                warn "✗ Opsek - AirDrop is discoverable ($mode_safe); set it to No One"
                 issues=$((issues+1))
                 ;;
         esac
     elif user_defaults_read com.apple.NetworkBrowser DisableAirDrop 2>/dev/null | grep -q "^1$"; then
-        success "✓ OPSEK - AirDrop is disabled"
+        success "✓ Opsek - AirDrop is disabled"
     else
-        warn "✗ OPSEK - AirDrop is not disabled"
+        warn "✗ Opsek - AirDrop is not disabled"
         issues=$((issues+1))
     fi
 
@@ -105,9 +105,9 @@ opsek_check_airdrop_handoff() {
         [[ "$val" != "0" ]] && handoff_off=false
     done
     if [[ "$handoff_off" == true ]]; then
-        success "✓ OPSEK - Handoff is disabled"
+        success "✓ Opsek - Handoff is disabled"
     else
-        warn "✗ OPSEK - Handoff is not disabled"
+        warn "✗ Opsek - Handoff is not disabled"
         issues=$((issues+1))
     fi
 
@@ -115,18 +115,18 @@ opsek_check_airdrop_handoff() {
     local airplay
     airplay="$(user_defaults_read_currenthost com.apple.controlcenter AirPlayReceiverEnabled 2>/dev/null)"
     if [[ "$airplay" == "0" ]]; then
-        success "✓ OPSEK - AirPlay receiver is off"
+        success "✓ Opsek - AirPlay receiver is off"
     else
-        warn "✗ OPSEK - AirPlay receiver is enabled"
+        warn "✗ Opsek - AirPlay receiver is enabled"
         issues=$((issues+1))
     fi
 
     return $issues
 }
 
-# OPSEK compliance check for keyboard security
+# Opsek compliance check for keyboard security
 opsek_check_keyboard_security() {
-    info "Checking OPSEK keyboard security compliance"
+    info "Checking Opsek keyboard security compliance"
     
     local issues=0
     
@@ -135,17 +135,17 @@ opsek_check_keyboard_security() {
     # under the GUI's elevated run a bare `defaults read` hits /var/root and the
     # warning never cleared no matter how often Paranoid was applied.
     if user_defaults_read NSGlobalDomain NSAutomaticSpellingCorrectionEnabled 2>/dev/null | grep -q "0"; then
-        success "✓ OPSEK - Automatic spelling correction disabled"
+        success "✓ Opsek - Automatic spelling correction disabled"
     else
-        warn "✗ OPSEK - Automatic spelling correction enabled"
+        warn "✗ Opsek - Automatic spelling correction enabled"
         issues=$((issues+1))
     fi
 
     # Check if automatic capitalization is disabled (login user's domain, as above).
     if user_defaults_read NSGlobalDomain NSAutomaticCapitalizationEnabled 2>/dev/null | grep -q "0"; then
-        success "✓ OPSEK - Automatic capitalization disabled"
+        success "✓ Opsek - Automatic capitalization disabled"
     else
-        warn "✗ OPSEK - Automatic capitalization enabled"
+        warn "✗ Opsek - Automatic capitalization enabled"
         issues=$((issues+1))
     fi
     

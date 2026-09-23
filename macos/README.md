@@ -1,6 +1,6 @@
 # 🛡️ macOS Hardening Script
 
-This project provides a comprehensive security hardening solution for macOS systems, integrating both CIS (Center for Internet Security) benchmarks and OPSEK-specific security measures. It is designed to enhance the security posture of macOS machines through automated configuration and hardening processes. 
+This project provides a comprehensive security hardening solution for macOS systems, integrating both CIS (Center for Internet Security) benchmarks and Opsek-specific security measures. It is designed to enhance the security posture of macOS machines through automated configuration and hardening processes. 
 
 > **Requires Administrator privileges** for full effect.
 
@@ -45,7 +45,7 @@ sudo ./main.sh
 # Test mode (no changes applied)
 sudo ./main.sh --dry-run
 
-# Apply hardening, then run the CIS/OPSEK compliance checks
+# Apply hardening, then run the CIS/Opsek compliance checks
 sudo ./main.sh --checks
 
 # Run the compliance checks only, applying nothing (read-only audit)
@@ -130,7 +130,7 @@ Lockdown Mode is a system-level Apple protection. It cannot be toggled from the
 command line or by this script. To enable it, open **System Settings → Privacy &
 Security → Lockdown Mode**, turn it on, and restart your Mac.
 
-The OPSEK GUI lists Lockdown Mode under **Manual protections** with a link to
+The Opsek GUI lists Lockdown Mode under **Manual protections** with a link to
 Apple's documentation.
 
 ---
@@ -210,7 +210,7 @@ All **Recommended** policies **plus:**
 ## Audit / Checks Coverage
 
 `--checks` (after hardening) and `--checks-only` (read-only audit, used by the GUI)
-run the CIS and OPSEK compliance checks. The audit now flags, in addition to the
+run the CIS and Opsek compliance checks. The audit now flags, in addition to the
 original controls:
 
 - Firewall stealth mode (firewall on/off and stealth are detected across macOS 13
@@ -230,7 +230,7 @@ original controls:
   in System Settings is reflected on the next scan.
 
 All compliance checks run on every audit. A failing CIS check no longer aborts the
-run before the OPSEK checks (Bluetooth, Wi-Fi, AirDrop, keyboard), so
+run before the Opsek checks (Bluetooth, Wi-Fi, AirDrop, keyboard), so
 those always appear. Failed critical controls (FileVault, firewall, Gatekeeper) are
 reported as failures rather than warnings, so they weigh fully in the GUI security
 score instead of being half-credited.

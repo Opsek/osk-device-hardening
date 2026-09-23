@@ -1,6 +1,7 @@
 import SwiftUI
 import Domain
 import DesignSystem
+import Localization
 
 /// Left card of the status board. Three states, matching the prototype:
 ///   - idle: "Not scanned yet." with the hero Run CTA
@@ -37,12 +38,12 @@ struct SecurityScoreCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("Security score")
+                Text(String(localized: L.Dashboard.scoreTitle))
                     .kicker()
                     .foregroundStyle(OpsekColors.textMuted)
                 Spacer()
                 if output != nil && !isAuditing {
-                    SecondaryButton("Run scan again", size: .sm) {
+                    SecondaryButton(String(localized: L.Dashboard.runAgain), size: .sm) {
                         onRunAudit()
                     }
                 }
@@ -103,10 +104,10 @@ struct SecurityScoreCard: View {
 
     private var idleState: some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.md) {
-            Text("Not scanned yet.")
+            Text(String(localized: L.Dashboard.notScanned))
                 .opsekFont(.titleMedium)
                 .foregroundStyle(OpsekColors.textPrimary)
-            PrimaryButton("Run security scan") {
+            PrimaryButton(String(localized: L.Dashboard.runScan)) {
                 onRunAudit()
             }
             .disabled(isAuditing)
@@ -140,7 +141,7 @@ struct SecurityScoreCard: View {
                     .frame(width: 7, height: 7)
                     .modifier(PulseEffect())
             }
-            Text(currentCheckMessage.map(CheckTitleCatalog.title(for:)) ?? "Starting checks")
+            Text(currentCheckMessage.map(CheckTitleCatalog.title(for:)) ?? String(localized: L.Dashboard.startingChecks))
                 .opsekFont(.mono)
                 .foregroundStyle(OpsekColors.t65)
                 .lineLimit(1)
@@ -148,7 +149,7 @@ struct SecurityScoreCard: View {
         }
         .padding(.vertical, OpsekSpacing.lg)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text("Running checks, \(livePercent) percent"))
+        .accessibilityLabel(Text(String(format: String(localized: L.Dashboard.runningA11y), locale: .current, livePercent)))
     }
 
     private var livePercent: Int {
@@ -163,18 +164,22 @@ struct SecurityScoreCard: View {
                     .opsekNumeral(54)
                     .monospacedDigit()
                     .foregroundStyle(OpsekColors.accent)
-                Text("/ 100")
+                Text(String(localized: L.Dashboard.scoreSuffix))
                     .opsekFont(Self.scoreSuffixFont)
                     .foregroundStyle(OpsekColors.textMuted)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Security score"))
+            .accessibilityLabel(Text(String(localized: L.Dashboard.scoreTitle)))
             .accessibilityValue(Text(accessibilityScore(output.score)))
 
             levelChips(output.summary)
 
             if let lastAuditedAt {
-                Text("scanned \(lastAuditedAt.formatted(date: .omitted, time: .shortened))")
+                Text(String(
+                    format: String(localized: L.Dashboard.scannedAt),
+                    locale: .current,
+                    lastAuditedAt.formatted(date: .omitted, time: .shortened)
+                ))
                     .opsekFont(.monoSmall)
                     .foregroundStyle(OpsekColors.textMuted)
             }
@@ -196,14 +201,14 @@ struct SecurityScoreCard: View {
         let toFix = summary.warningCount + summary.errorCount
         return HStack(spacing: 6) {
             DashChip(
-                "\(summary.successCount) passed",
+                String(format: String(localized: L.Dashboard.passedChip), locale: .current, summary.successCount),
                 foreground: OpsekColors.success,
                 background: OpsekColors.success.opacity(0.12),
                 fontSize: 9.5, tracking: 0.8
             )
             if toFix > 0 {
                 DashChip(
-                    "\(toFix) to fix",
+                    String(format: String(localized: L.Dashboard.toFixChip), locale: .current, toFix),
                     foreground: OpsekColors.warning,
                     background: OpsekColors.accent.opacity(0.14),
                     fontSize: 9.5, tracking: 0.8
@@ -211,7 +216,7 @@ struct SecurityScoreCard: View {
             }
             if isStale {
                 DashChip(
-                    "⚠ Out of date",
+                    String(localized: L.Dashboard.outOfDate),
                     foreground: OpsekColors.danger,
                     background: OpsekColors.danger.opacity(0.1),
                     fontSize: 9.5, tracking: 0.8
@@ -226,12 +231,27 @@ struct SecurityScoreCard: View {
     private var tickCaption: String {
         if isAuditing {
             let expected = max(expectedCheckCount, liveResults.count)
-            return String(format: "%02d / %d checks", liveResults.count, expected)
+            return String(
+                format: String(localized: L.Dashboard.checksCaption),
+                locale: .current,
+                liveResults.count,
+                expected
+            )
         }
         if let summary = output?.summary, !summary.isEmpty {
-            return String(format: "%02d / %d checks", summary.scoredCount, summary.scoredCount)
+            return String(
+                format: String(localized: L.Dashboard.checksCaption),
+                locale: .current,
+                summary.scoredCount,
+                summary.scoredCount
+            )
         }
-        return String(format: "00 / %d checks", expectedCheckCount)
+        return String(
+            format: String(localized: L.Dashboard.checksCaption),
+            locale: .current,
+            0,
+            expectedCheckCount
+        )
     }
 
     private func scoreText(_ score: Int?) -> String {
@@ -239,7 +259,9 @@ struct SecurityScoreCard: View {
     }
 
     private func accessibilityScore(_ score: Int?) -> String {
-        score.map { "\($0) out of 100" } ?? "No score yet"
+        score.map {
+            String(format: String(localized: L.Dashboard.scoreOutOf), locale: .current, $0)
+        } ?? String(localized: L.Dashboard.noScoreYet)
     }
 }
 

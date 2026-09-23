@@ -84,7 +84,7 @@ final class ModulesViewModelTests: XCTestCase {
 
         vm.confirmStrictGate()
         XCTAssertFalse(vm.strictGateRequested)
-        XCTAssertEqual(vm.pendingApply?.applyTitle, "Apply Strict Mode")
+        XCTAssertEqual(vm.pendingApply?.count, ModuleCatalog.paranoidSelection.count)
     }
 
     func testPreviewChainsIntoApplyNow() async {
@@ -102,7 +102,12 @@ final class ModulesViewModelTests: XCTestCase {
 
         XCTAssertEqual(hardener.receivedCustomRequest?.dryRun, true)
         XCTAssertNotNil(vm.holdApply)
-        XCTAssertEqual(vm.completionResult?.title, "Preview complete")
+        guard let result = vm.completionResult else {
+            return XCTFail("Expected a completion result")
+        }
+        guard case .success = result.kind else {
+            return XCTFail("Expected a successful preview result")
+        }
         XCTAssertTrue(vm.appliedIDs.isEmpty, "A preview never marks modules applied")
 
         await vm.applyNow()

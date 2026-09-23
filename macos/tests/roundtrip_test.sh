@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# OPSEK restore round-trip test
+# Opsek restore round-trip test
 #
 # Restore round-trip test using real snapshot/rollback helpers from utils/backup.sh.
 # Commands are stubbed against an in-memory STATE store.

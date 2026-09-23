@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import Domain
+import Localization
 
 /// Owns the `NSStatusItem` shown in the system menu bar. The shield icon is
 /// tinted based on the latest security score (green ≥80 / orange 50-79 /
@@ -49,7 +50,10 @@ final class MenuBarController {
     private func install() {
         guard statusItem == nil else { return }
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.button?.image = NSImage(systemSymbolName: "shield.lefthalf.filled", accessibilityDescription: "macOS hardening")
+        item.button?.image = NSImage(
+            systemSymbolName: "shield.lefthalf.filled",
+            accessibilityDescription: String(localized: L.MenuBar.accessibilityDescription)
+        )
         item.button?.imagePosition = .imageOnly
         statusItem = item
         refresh()
@@ -84,7 +88,7 @@ final class MenuBarController {
             formatter.dateStyle = .medium
             formatter.timeStyle = .short
             let lastAuditItem = NSMenuItem(
-                title: "Last audit: \(formatter.string(from: auditDate))",
+                title: String(localized: L.MenuBar.lastAudit(formatter.string(from: auditDate))),
                 action: nil,
                 keyEquivalent: ""
             )
@@ -95,7 +99,7 @@ final class MenuBarController {
         menu.addItem(.separator())
 
         let rerunItem = NSMenuItem(
-            title: "Re-run audit",
+            title: String(localized: L.MenuBar.rerunAudit),
             action: #selector(rerunAudit),
             keyEquivalent: "r"
         )
@@ -103,7 +107,7 @@ final class MenuBarController {
         menu.addItem(rerunItem)
 
         let openItem = NSMenuItem(
-            title: "Open the app",
+            title: String(localized: L.MenuBar.openApp),
             action: #selector(openMainWindow),
             keyEquivalent: "o"
         )
@@ -113,7 +117,7 @@ final class MenuBarController {
         menu.addItem(.separator())
 
         let quitItem = NSMenuItem(
-            title: "Quit",
+            title: String(localized: L.MenuBar.quit),
             action: #selector(NSApplication.terminate(_:)),
             keyEquivalent: "q"
         )
@@ -124,9 +128,9 @@ final class MenuBarController {
 
     private var scoreLine: String {
         if let score = appState?.latestScore {
-            return "Security score: \(score) / 100"
+            return String(localized: L.MenuBar.score(score))
         }
-        return "Security score: not yet measured"
+        return String(localized: L.MenuBar.scoreUnknown)
     }
 
     private func tint(for band: SecurityScoreBand) -> NSColor {

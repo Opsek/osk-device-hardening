@@ -1,6 +1,7 @@
 import SwiftUI
 import Domain
 import DesignSystem
+import Localization
 
 /// The prototype's two-step apply flow, in one sheet that switches in place:
 ///
@@ -155,7 +156,7 @@ public struct ApplyConfirmationSheet: View {
 
     /// Borderless text Cancel, like the prototype's modal footers.
     private var ghostCancel: some View {
-        Button("Cancel", action: onCancel)
+        Button(String(localized: L.Common.cancel), action: onCancel)
             .buttonStyle(.plain)
             .focusable(false)
             .opsekFont(.labelMedium)
@@ -200,7 +201,7 @@ public struct ApplyConfirmationSheet: View {
         Button(action: { dontAskAgain.toggle() }) {
             HStack(spacing: OpsekSpacing.sm) {
                 SquareCheckbox(isOn: dontAskAgain)
-                Text("Don't ask again")
+                Text(String(localized: L.Common.dontAskAgain))
                     .opsekFont(.bodyMedium)
                     .foregroundStyle(OpsekColors.t65)
                 Spacer(minLength: 0)
@@ -209,7 +210,7 @@ public struct ApplyConfirmationSheet: View {
         }
         .buttonStyle(.plain)
         .focusable(false)
-        .accessibilityLabel(Text("Don't ask again"))
+        .accessibilityLabel(Text(String(localized: L.Common.dontAskAgain)))
         .accessibilityValue(Text(dontAskAgain ? "Checked" : "Unchecked"))
     }
 

@@ -54,6 +54,19 @@ final class LocalizationCatalogTests: XCTestCase {
         )
     }
 
+
+    func testEveryKeyHasAllSupportedTranslations() throws {
+        let catalog = try loadCatalog()
+        let required = ["en", "fr", "es", "pt", "de"]
+        for (key, entry) in catalog.strings {
+            for locale in required {
+                let value = entry.localizations?[locale]?.stringUnit?.value
+                XCTAssertNotNil(value, "Missing \(locale) translation for key '\(key)'")
+                XCTAssertFalse(value?.isEmpty == true, "Empty \(locale) translation for key '\(key)'")
+            }
+        }
+    }
+
     func testEveryKeyHasEnglishTranslation() throws {
         let catalog = try loadCatalog()
         for (key, entry) in catalog.strings {

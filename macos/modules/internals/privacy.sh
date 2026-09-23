@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 
 # ==============================================================================
-# Module OPSEK - Privacy Settings
+# Module Opsek - Privacy Settings
 # ==============================================================================
 
 # Disable Siri and dictation
 disable_siri_dictation() {
-    info "OPSEK - Disabling Siri and dictation"
+    info "Opsek - Disabling Siri and dictation"
     
     user_backup_file "Library/Preferences/com.apple.assistant.support.plist"
     user_backup_file "Library/Preferences/com.apple.Siri.plist"
@@ -21,7 +21,7 @@ disable_siri_dictation() {
 
 # Disable diagnostic and usage data
 disable_diagnostics() {
-    info "OPSEK - Disabling diagnostic and usage data"
+    info "Opsek - Disabling diagnostic and usage data"
     
     backup_file "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist"
     
@@ -32,7 +32,7 @@ disable_diagnostics() {
 
 # Disable location services
 disable_location_services() {
-    info "OPSEK - Disabling location services"
+    info "Opsek - Disabling location services"
     
     backup_file "/var/db/locationd/Library/Preferences/ByHost/com.apple.locationd.plist"
     
@@ -42,7 +42,7 @@ disable_location_services() {
 
 # Disable Spotlight suggestions
 disable_spotlight_suggestions() {
-    info "OPSEK - Disabling Spotlight suggestions"
+    info "Opsek - Disabling Spotlight suggestions"
     
     user_backup_file "Library/Preferences/com.apple.spotlight.plist"
 
@@ -74,7 +74,7 @@ disable_spotlight_suggestions() {
 
 # Configure IPv6 settings
 disable_ipv6_on_interfaces() {
-    info "OPSEK - Disabling IPv6 on network interfaces"
+    info "Opsek - Disabling IPv6 on network interfaces"
     
     local interfaces=$(networksetup -listallnetworkservices | tail -n +2)
     while IFS= read -r interface; do
@@ -87,7 +87,7 @@ disable_ipv6_on_interfaces() {
 
 # Secure Safari settings
 secure_safari() {
-    info "OPSEK - Securing Safari browser"
+    info "Opsek - Securing Safari browser"
     
     user_backup_file "Library/Preferences/com.apple.Safari.plist"
 
@@ -103,7 +103,7 @@ secure_safari() {
 
 # Disable unnecessary daemons
 disable_unnecessary_daemons() {
-    info "OPSEK - Disabling unnecessary daemons"
+    info "Opsek - Disabling unnecessary daemons"
     
     local daemons=(
         "com.apple.netbiosd"
@@ -120,7 +120,7 @@ disable_unnecessary_daemons() {
 
 # Configure system-wide privacy settings
 configure_privacy_settings() {
-    info "OPSEK - Configuring privacy settings"
+    info "Opsek - Configuring privacy settings"
     
     # Disable analytics
     backup_file "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist"
@@ -139,7 +139,7 @@ configure_privacy_settings() {
 
     # Disable the AirPlay receiver (ByHost). Restart Control Center to refresh.
     # Back up the ByHost controlcenter plist first so Restore reverts AirPlay (the
-    # OPSEK audit reads this).
+    # Opsek audit reads this).
     user_backup_byhost com.apple.controlcenter
     user_execute "defaults -currentHost write com.apple.controlcenter AirPlayReceiverEnabled -bool false"
     user_execute "killall ControlCenter 2>/dev/null || true"

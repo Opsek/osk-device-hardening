@@ -5,7 +5,7 @@ import Domain
 
 final class DesignSystemTokenTests: XCTestCase {
     func testColorHexInitializerProducesExpectedComponents() {
-        // OPSEK accent: 0xE63946 = (230, 57, 70).
+        // Opsek accent: 0xE63946 = (230, 57, 70).
         let color = Color(hex: 0xE63946)
         // The Color is opaque; we cannot decode the SwiftUI Color back to
         // components portably, but constructing it must not crash and the

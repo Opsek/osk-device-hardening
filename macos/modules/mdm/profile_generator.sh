@@ -57,7 +57,7 @@ create_profile_footer() {
     <key>PayloadDescription</key>
     <string>macOS Security Hardening Profile - ${profile_type}</string>
     <key>PayloadDisplayName</key>
-    <string>OPSEK - Security Hardening - ${profile_type}</string>
+    <string>Opsek - Security Hardening - ${profile_type}</string>
     <key>PayloadIdentifier</key>
     <string>com.security.hardening.${profile_type}.${profile_uuid}</string>
     <key>PayloadOrganization</key>

@@ -35,9 +35,11 @@ final class AppSettingsCodableTests: XCTestCase {
 
     func testLanguageAvailabilityFlags() {
         XCTAssertTrue(LanguageCode.english.isAvailable)
-        XCTAssertFalse(LanguageCode.french.isAvailable)
-        XCTAssertFalse(LanguageCode.spanish.isAvailable)
-        XCTAssertFalse(LanguageCode.german.isAvailable)
+        XCTAssertTrue(LanguageCode.french.isAvailable)
+        XCTAssertTrue(LanguageCode.spanish.isAvailable)
+        XCTAssertTrue(LanguageCode.portuguese.isAvailable)
+        XCTAssertTrue(LanguageCode.german.isAvailable)
+        XCTAssertEqual(LanguageCode.allCases.map(\.rawValue), ["en", "fr", "es", "pt", "de"])
     }
 
     func testScriptProfileCLIFlag() {

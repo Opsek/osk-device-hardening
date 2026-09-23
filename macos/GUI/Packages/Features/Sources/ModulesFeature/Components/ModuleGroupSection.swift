@@ -1,6 +1,7 @@
 import SwiftUI
 import Domain
 import DesignSystem
+import Localization
 
 /// One category card: kicker header bar with icon and "x / y selected"
 /// counter, then the module rows on the card surface.
@@ -49,7 +50,7 @@ struct ModuleGroupSection: View {
                 .kicker()
                 .foregroundStyle(OpsekColors.t55)
             Spacer()
-            Text("\(selectedCount) / \(modules.count) selected")
+            Text(L.Modules.groupSelected(selected: selectedCount, total: modules.count))
                 .opsekFont(.monoSmall)
                 .foregroundStyle(OpsekColors.t55)
                 .monospacedDigit()

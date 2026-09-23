@@ -2,7 +2,7 @@ import Foundation
 import os
 
 /// Categories used across the app. Each maps to an `os.Logger` instance
-/// scoped under the shared OPSEK subsystem.
+/// scoped under the shared Opsek subsystem.
 public enum LogCategory: String, Sendable {
     case shell
     case backup

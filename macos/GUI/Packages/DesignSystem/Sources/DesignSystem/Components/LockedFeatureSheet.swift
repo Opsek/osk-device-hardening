@@ -1,5 +1,6 @@
 import SwiftUI
 import Domain
+import Localization
 
 /// Sheet presented when the user taps a feature they don't currently have
 /// permissions for. Explains the missing requirement(s) and links straight
@@ -78,7 +79,7 @@ public struct LockedFeatureSheet: View {
                 }
             }
             if let url = remediation.openSettingsURL {
-                PrimaryButton("Open System Settings", systemImage: "arrow.up.right.square") {
+                PrimaryButton(String(localized: L.Common.openSystemSettings), systemImage: "arrow.up.right.square") {
                     onOpenSettings(url)
                 }
                 .padding(.top, OpsekSpacing.xs)
@@ -94,7 +95,7 @@ public struct LockedFeatureSheet: View {
     private var footer: some View {
         HStack {
             Spacer()
-            Button("Close", action: onDismiss)
+            Button(String(localized: L.Common.close), action: onDismiss)
                 .buttonStyle(.plain)
                 .focusable(false)
                 .keyboardShortcut(.cancelAction)

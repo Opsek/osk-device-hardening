@@ -58,11 +58,6 @@ public final class SettingsViewModel: ObservableObject {
         persist(next)
     }
 
-    /// Clears `hasCompletedOnboarding` so the onboarding flow can be replayed.
-    public func replayOnboarding() {
-        update { $0.hasCompletedOnboarding = false }
-    }
-
     private func persist(_ value: AppSettings) {
         Task { [store, logger] in
             do {

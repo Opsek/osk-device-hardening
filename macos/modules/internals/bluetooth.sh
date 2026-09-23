@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 
 # ==============================================================================
-# Module OPSEK - Bluetooth Management
+# Module Opsek - Bluetooth Management
 # ==============================================================================
 
-# OPSEK - Completely disable Bluetooth
+# Opsek - Completely disable Bluetooth
 disable_bluetooth_completely() {
-    info "OPSEK - Completely disabling Bluetooth"
+    info "Opsek - Completely disabling Bluetooth"
     
     backup_file "/Library/Preferences/com.apple.Bluetooth.plist"
     user_backup_byhost com.apple.Bluetooth
@@ -19,9 +19,9 @@ disable_bluetooth_completely() {
     
 }
 
-# Enhanced OPSEK function to disable all Bluetooth services
+# Enhanced Opsek function to disable all Bluetooth services
 disable_all_bluetooth_services() {
-    info "OPSEK - Disabling all Bluetooth services and daemons"
+    info "Opsek - Disabling all Bluetooth services and daemons"
     
     local bluetooth_services=(
         "com.apple.bluetoothReporter"

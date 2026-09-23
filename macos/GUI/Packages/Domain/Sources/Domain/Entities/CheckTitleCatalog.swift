@@ -118,9 +118,9 @@ public enum CheckTitleCatalog {
     }
 
     /// "CIS 2.6.1 - FileVault is enabled" becomes "FileVault is enabled",
-    /// and "OPSEK - AirPlay receiver is off" loses its prefix the same way.
+    /// and "Opsek - AirPlay receiver is off" loses its prefix the same way.
     static func stripCISPrefix(from message: String) -> String {
-        let pattern = #"^(CIS\s+[0-9][0-9.]*|OPSEK)\s*[-:·]?\s*"#
+        let pattern = #"^(CIS\s+[0-9][0-9.]*|Opsek)\s*[-:·]?\s*"#
         guard let range = message.range(of: pattern, options: [.regularExpression, .caseInsensitive]) else {
             return message
         }

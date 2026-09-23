@@ -1,5 +1,6 @@
 import SwiftUI
 import DesignSystem
+import Localization
 
 /// Outcome of a completed Apply or Restore, surfaced as a friendly modal so the
 /// user gets a clear confirmation instead of a raw shell log left on the page.
@@ -108,7 +109,7 @@ public struct OperationResultSheet: View {
             HStack {
                 Spacer()
                 if let primaryActionTitle, let onPrimaryAction {
-                    SecondaryButton("Done") {
+                    SecondaryButton(String(localized: L.Common.done)) {
                         onDismiss()
                     }
                     .keyboardShortcut(.cancelAction)
@@ -117,7 +118,7 @@ public struct OperationResultSheet: View {
                     }
                     .keyboardShortcut(.defaultAction)
                 } else {
-                    PrimaryButton("Done") {
+                    PrimaryButton(String(localized: L.Common.done)) {
                         onDismiss()
                     }
                     .keyboardShortcut(.defaultAction)
@@ -134,7 +135,7 @@ public struct OperationResultSheet: View {
 
     private var failedStepsSection: some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.xs) {
-            Text("Steps that could not be completed")
+            Text(String(localized: L.Common.failedSteps))
                 .opsekFont(.labelMedium)
                 .foregroundStyle(OpsekColors.textPrimary)
             ScrollView {
@@ -207,7 +208,7 @@ public struct OperationResultSheet: View {
                         .font(.system(size: 13, weight: .bold))
                         .rotationEffect(.degrees(showLog ? 90 : 0))
                         .accessibilityHidden(true)
-                    Text("Show technical log")
+                    Text(String(localized: L.Common.showTechnicalLog))
                         .opsekFont(.labelSmall)
                 }
                 .foregroundStyle(OpsekColors.textPrimary)
@@ -215,8 +216,8 @@ public struct OperationResultSheet: View {
             }
             .buttonStyle(.plain)
             .focusable(false)
-            .accessibilityLabel(Text("Show technical log"))
-            .accessibilityValue(Text(showLog ? "Expanded" : "Collapsed"))
+            .accessibilityLabel(Text(String(localized: L.Common.showTechnicalLog)))
+            .accessibilityValue(Text(showLog ? String(localized: L.Common.expanded) : String(localized: L.Common.collapsed)))
 
             if showLog {
                 LiveLogView(lines: log, isStreaming: false, maxHeight: 220)

@@ -110,7 +110,7 @@ main() {
     echo "╔══════════════════════════════════════════════════════════════════════════════╗"
     echo "║                                                                              ║"
     echo "║                       macOS Security Hardening Script                        ║"
-    echo "║                              OPSEK Integration                               ║"
+    echo "║                              Opsek Integration                               ║"
     echo "║                                Installation                                  ║"
     echo "║                                                                              ║"
     echo "╚══════════════════════════════════════════════════════════════════════════════╝"

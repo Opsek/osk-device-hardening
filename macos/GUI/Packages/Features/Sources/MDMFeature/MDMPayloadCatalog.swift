@@ -1,4 +1,5 @@
 import Foundation
+import Localization
 
 /// Catalog of the payloads the generated profiles carry, with the Apple
 /// payload type each one rides on. Mirrors modules/mdm/policies.sh; the
@@ -19,6 +20,27 @@ enum MDMPayloadCatalog {
         let strictOnly: Bool
         let identifierPrefixes: [String]
         var id: String { name }
+
+        /// Display name for the UI. Stable English `name` remains the selection id.
+        var localizedName: LocalizedStringResource {
+            switch name {
+            case "Password policy": return L.MDM.Payload.passwordPolicy
+            case "Screen lock": return L.MDM.Payload.screenLock
+            case "FileVault lock-in": return L.MDM.Payload.fileVault
+            case "Firewall + stealth mode": return L.MDM.Payload.firewall
+            case "Gatekeeper, strict": return L.MDM.Payload.gatekeeper
+            case "Automatic security updates": return L.MDM.Payload.updates
+            case "Guest + auto-login off": return L.MDM.Payload.guestAutoLogin
+            case "Remote Login (SSH) off": return L.MDM.Payload.remoteLogin
+            case "DNS over HTTPS": return L.MDM.Payload.dns
+            case "AirDrop, Siri + Handoff off": return L.MDM.Payload.airdrop
+            case "Diagnostics + Spotlight telemetry off": return L.MDM.Payload.diagnostics
+            case "Bluetooth modification lock": return L.MDM.Payload.bluetooth
+            case "Screen sharing + remote events off": return L.MDM.Payload.screenSharing
+            case "Safari hardening": return L.MDM.Payload.safari
+            default: return LocalizedStringResource(stringLiteral: name)
+            }
+        }
     }
 
     static let all: [Payload] = [

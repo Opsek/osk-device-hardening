@@ -1,6 +1,7 @@
 import SwiftUI
 import Domain
 import DesignSystem
+import Localization
 
 /// Top card of the Modules screen: preset radio rows on the left, the
 /// selection counter and Apply/Clear on the right, mirroring the handoff.
@@ -28,14 +29,14 @@ struct ProfileSelectorCard: View {
         HStack(spacing: 0) {
             VStack(spacing: 0) {
                 PresetRow(
-                    title: "Recommended",
+                    title: String(localized: L.Modules.Preset.recommended),
                     count: "\(recommendedCount)",
                     isActive: activePreset == .recommended,
                     action: onPickRecommended
                 )
                 divider
                 PresetRow(
-                    title: "Strict",
+                    title: String(localized: L.Modules.Preset.strict),
                     count: "\(strictCount)",
                     isActive: activePreset == .strict,
                     action: onPickStrict
@@ -79,7 +80,7 @@ struct ProfileSelectorCard: View {
                 .opsekFont(.iconMedium)
                 .foregroundStyle(activePreset == .custom ? OpsekColors.accent : OpsekColors.t45)
                 .frame(width: 16)
-            Text("Custom")
+            Text(String(localized: L.Modules.Preset.custom))
                 .opsekFont(.labelMedium)
                 .foregroundStyle(activePreset == .custom ? OpsekColors.textPrimary : OpsekColors.t45)
                 .frame(width: 118 * uiScale, alignment: .leading)
@@ -94,7 +95,7 @@ struct ProfileSelectorCard: View {
         .padding(.vertical, 13)
         .background(activePreset == .custom ? OpsekColors.cream : Color.clear)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text("Custom, \(customCount) modules. Toggle modules below to build a custom set."))
+        .accessibilityLabel(Text(L.Modules.Preset.customA11y(count: customCount)))
     }
 
     private var selectionPanel: some View {
@@ -106,7 +107,7 @@ struct ProfileSelectorCard: View {
                     .foregroundStyle(OpsekColors.accent)
                     .contentTransition(.numericText())
                     .animation(.easeOut(duration: 0.2), value: selectionCount)
-                Text("Modules selected")
+                Text(String(localized: L.Modules.selectedKicker))
                     .kicker()
                     .foregroundStyle(OpsekColors.t45)
             }
@@ -114,7 +115,7 @@ struct ProfileSelectorCard: View {
                 PrimaryButton(applyTitle, action: onApply)
                     .disabled(!canApply)
                 if selectionCount > 0 {
-                    Button("Clear", action: onClear)
+                    Button(String(localized: L.Modules.clear), action: onClear)
                         .buttonStyle(.plain)
                         .focusable(false)
                         .opsekFont(.labelSmall)

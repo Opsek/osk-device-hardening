@@ -1,6 +1,7 @@
 import SwiftUI
 import Domain
 import DesignSystem
+import Localization
 
 // MARK: - Handoff type styles
 //
@@ -82,10 +83,10 @@ struct AuditResultsTable: View {
     /// stays aligned over the scrollable rows.
     private var headerRow: some View {
         HStack(spacing: OpsekSpacing.md) {
-            Text("Check").frame(width: 218 * uiScale, alignment: .leading)
-            Text("Location").frame(maxWidth: .infinity, alignment: .leading)
-            Text("Category").frame(maxWidth: .infinity, alignment: .leading)
-            Text("Importance").frame(width: 96 * uiScale, alignment: .center)
+            Text(String(localized: L.Dashboard.tableCheck)).frame(width: 218 * uiScale, alignment: .leading)
+            Text(String(localized: L.Dashboard.tableLocation)).frame(maxWidth: .infinity, alignment: .leading)
+            Text(String(localized: L.Dashboard.tableCategory)).frame(maxWidth: .infinity, alignment: .leading)
+            Text(String(localized: L.Dashboard.tableImportance)).frame(width: 96 * uiScale, alignment: .center)
         }
         .opsekFont(resultsHeaderFont)
         .textCase(.uppercase)
@@ -169,7 +170,7 @@ struct AuditResultsTable: View {
             dashedLine(widthFraction: 0.92)
             dashedLine(widthFraction: 0.78)
             dashedLine(widthFraction: 0.86)
-            Text("Results appear after the scan.")
+            Text(String(localized: L.Dashboard.resultsAfterScan))
                 .opsekFont(.mono)
                 .foregroundStyle(OpsekColors.t45)
                 .padding(.top, OpsekSpacing.xs)
@@ -228,10 +229,16 @@ struct AuditResultsTable: View {
     private var runGroup: some View {
         HStack(spacing: 9) {
             ScanSpinner()
-            Text("Scan in progress")
+            Text(String(localized: L.Dashboard.scanInProgress))
                 .opsekFont(.labelSmall)
                 .foregroundStyle(OpsekColors.textPrimary)
-            Text("\(scanPercent)%  (\(liveResults.count) of \(max(expectedCheckCount, liveResults.count)) checks)")
+            Text(String(
+                format: String(localized: L.Dashboard.footerRun),
+                locale: .current,
+                scanPercent,
+                liveResults.count,
+                max(expectedCheckCount, liveResults.count)
+            ))
                 .opsekFont(.mono)
                 .foregroundStyle(OpsekColors.t55)
         }
@@ -244,7 +251,11 @@ struct AuditResultsTable: View {
             Image(systemName: "checkmark.circle")
                 .opsekFont(allPassIconFont)
                 .accessibilityHidden(true)
-            Text("All \(summary.scoredCount) checks passed")
+            Text(String(
+                format: String(localized: L.Dashboard.allPassed),
+                locale: .current,
+                summary.scoredCount
+            ))
                 .opsekFont(allPassFont)
                 .tracking(1.2)
                 .textCase(.uppercase)
@@ -282,8 +293,17 @@ struct AuditResultsTable: View {
     // MARK: - Copy
 
     private var fixButtonTitle: String {
-        guard !isAuditing, findingsCount > 0 else { return "Fix findings" }
-        return "Fix \(findingsCount) finding\(findingsCount == 1 ? "" : "s")"
+        guard !isAuditing, findingsCount > 0 else {
+            return String(localized: L.Dashboard.fixFindings)
+        }
+        if findingsCount == 1 {
+            return String(localized: L.Dashboard.fixOneFinding)
+        }
+        return String(
+            format: String(localized: L.Dashboard.fixNFindings),
+            locale: .current,
+            findingsCount
+        )
     }
 
     private var fixDisabled: Bool {
@@ -335,9 +355,9 @@ private struct CheckRow: View {
             .buttonStyle(.plain)
             .focusable(false)
             .onHover { isHovering = $0 }
-            .help(remediation == nil ? "" : "Show how to fix")
+            .help(remediation == nil ? "" : String(localized: L.Dashboard.showHowToFix))
             .accessibilityLabel(Text("\(CheckTitleCatalog.title(for: result.message)), \(categoryText), \(chipText)"))
-            .accessibilityHint(Text(remediation == nil ? "" : "Expands remediation"))
+            .accessibilityHint(Text(remediation == nil ? "" : String(localized: L.Dashboard.expandsRemediation)))
 
             if isExpanded, let remediation {
                 remediationView(remediation)
@@ -368,14 +388,14 @@ private struct CheckRow: View {
                     HStack(spacing: OpsekSpacing.xxs) {
                         Image(systemName: "arrow.up.right.square")
                             .accessibilityHidden(true)
-                        Text("Apple instructions")
+                        Text(String(localized: L.Dashboard.appleInstructions))
                     }
                     .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.accent)
                 }
             }
             if remediation.requiresRestart {
-                Text("Takes effect after you restart your Mac.")
+                Text(String(localized: L.Dashboard.requiresRestart))
                     .opsekFont(.caption)
                     .foregroundStyle(OpsekColors.textMuted)
             }
@@ -433,20 +453,30 @@ private struct CheckRow: View {
     }
 
     private var categoryText: String {
-        result.category?.displayName ?? "General"
+        localizedCategoryName(result.category)
     }
 
     /// Importance chip. Passes stay green; findings map their criticality to
     /// the prototype's severity ladder.
     private var chipText: String {
-        if result.level == .success { return "Pass" }
-        guard useSeverity else { return "Fail" }
+        if result.level == .success { return String(localized: L.Dashboard.Pill.pass) }
+        guard useSeverity else { return String(localized: L.Dashboard.Pill.fail) }
         switch result.criticality {
-        case .critical: return "Critical"
-        case .important: return "High"
-        case .cosmetic: return "Low"
-        case .unknown: return "Medium"
+        case .critical: return String(localized: L.Dashboard.Pill.critical)
+        case .important: return String(localized: L.Dashboard.Pill.high)
+        case .cosmetic: return String(localized: L.Dashboard.Pill.low)
+        case .unknown: return String(localized: L.Dashboard.Pill.medium)
         }
+    }
+}
+
+private func localizedCategoryName(_ group: ModuleGroup?) -> String {
+    switch group {
+    case .system: return String(localized: L.Dashboard.Category.system)
+    case .security: return String(localized: L.Dashboard.Category.security)
+    case .network: return String(localized: L.Dashboard.Category.network)
+    case .privacy: return String(localized: L.Dashboard.Category.privacy)
+    case .none: return String(localized: L.Dashboard.Category.general)
     }
 }
 

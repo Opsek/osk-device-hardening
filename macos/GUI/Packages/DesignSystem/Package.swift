@@ -9,10 +9,11 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../Core"),
-        .package(path: "../Domain")
+        .package(path: "../Domain"),
+        .package(path: "../Localization")
     ],
     targets: [
-        .target(name: "DesignSystem", dependencies: ["Core", "Domain"]),
+        .target(name: "DesignSystem", dependencies: ["Core", "Domain", "Localization"]),
         .testTarget(name: "DesignSystemTests", dependencies: ["DesignSystem"])
     ]
 )

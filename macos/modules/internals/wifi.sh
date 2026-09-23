@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 
 # ==============================================================================
-# Module OPSEK - Wi-Fi Management
+# Module Opsek - Wi-Fi Management
 # ==============================================================================
 
-# OPSEK - Disable Wi-Fi
+# Opsek - Disable Wi-Fi
 disable_wifi() {
-    info "OPSEK - Disabling Wi-Fi"
+    info "Opsek - Disabling Wi-Fi"
 
     # Get all Wi-Fi interfaces
     local wifi_interfaces=$(networksetup -listallhardwareports | awk '/Wi-Fi|AirPort/ {getline; print $2}')

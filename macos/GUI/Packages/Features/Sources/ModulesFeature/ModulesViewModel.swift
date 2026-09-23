@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import Core
 import Domain
+import Localization
 import SharedFeatureUI
 
 /// Drives the Modules tab. Holds the per-module toggle state, the presets
@@ -42,7 +43,11 @@ public final class ModulesViewModel: ObservableObject {
     public var applyProgressLabel: String? {
         guard applyTotal > 0 else { return nil }
         let percent = Int((applyProgress ?? 0) * 100)
-        return "\(percent)%  (\(min(applyDone, applyTotal)) of \(applyTotal) steps)"
+        return String(localized: L.Modules.progressSteps(
+            percent: percent,
+            done: min(applyDone, applyTotal),
+            total: applyTotal
+        ))
     }
 
     /// Path of the restore point taken by the most recent successful real
@@ -187,7 +192,7 @@ public final class ModulesViewModel: ObservableObject {
 
     // MARK: - Apply flow
 
-    public var applyButtonTitle: String { "Apply" }
+    public var applyButtonTitle: String { String(localized: L.Modules.apply) }
 
     /// Entry point of the flow. Strict (or an all-modules custom set) passes
     /// the typed STRICT gate first; then the restore-point sheet, or its
@@ -213,23 +218,31 @@ public final class ModulesViewModel: ObservableObject {
     private func presentPendingApply() {
         let count = runnableCount
         let title: String
-        let summaryName: String
+        let summary: String
         switch presetKind {
         case .recommended:
-            title = "Apply the Recommended profile"
-            summaryName = "Recommended profile"
+            title = String(localized: L.Modules.Confirm.recommended)
+            summary = count == 1
+                ? String(localized: L.Modules.Summary.recommendedOne())
+                : String(localized: L.Modules.Summary.recommendedOther(count: count))
         case .strict:
-            title = "Apply Strict Mode"
-            summaryName = "Strict Mode"
+            title = String(localized: L.Modules.Confirm.strict)
+            summary = count == 1
+                ? String(localized: L.Modules.Summary.strictOne())
+                : String(localized: L.Modules.Summary.strictOther(count: count))
         case .custom:
-            title = "Apply \(count) selected module\(count == 1 ? "" : "s")"
-            summaryName = "Custom selection"
+            title = count == 1
+                ? String(localized: L.Modules.Confirm.customOne())
+                : String(localized: L.Modules.Confirm.customOther(count: count))
+            summary = count == 1
+                ? String(localized: L.Modules.Summary.customOne())
+                : String(localized: L.Modules.Summary.customOther(count: count))
         }
         pendingApply = PendingApply(
             plannedSnapshotPath: backupService.plannedSnapshotPath(at: Date()),
             count: count,
             applyTitle: title,
-            appliesSummary: "\(summaryName) · \(count) module\(count == 1 ? "" : "s")",
+            appliesSummary: summary,
             startAtStepTwo: !settings.backupAskBeforeApply,
             initialBehavior: settings.backupAskBeforeApply
                 ? .createSnapshot
@@ -276,7 +289,7 @@ public final class ModulesViewModel: ObservableObject {
         defer { isApplying = false }
 
         let kind = presetKind
-        runTitle = (dryRun ? "Previewing " : "Applying ") + runPhrase(for: kind)
+        runTitle = runTitle(for: kind, dryRun: dryRun)
 
         // Capture the path the run will write the restore point to, so the
         // banner can point at the safety net once a real apply succeeds.
@@ -355,7 +368,7 @@ public final class ModulesViewModel: ObservableObject {
             if case .userCancelledAuthorization = error {
                 // The prompt was cancelled before the script ran, so nothing
                 // changed and the dashboard stays valid.
-                applyError = "Applying changes was cancelled. No changes were made."
+                applyError = String(localized: L.Modules.Error.cancelled)
             } else {
                 applyError = error.localizedDescription
                 // The elevated run started and failed partway: some modules may
@@ -371,11 +384,14 @@ public final class ModulesViewModel: ObservableObject {
         }
     }
 
-    private func runPhrase(for kind: PresetKind) -> String {
-        switch kind {
-        case .recommended: return "the Recommended profile"
-        case .strict: return "Strict Mode"
-        case .custom: return "selected modules"
+    private func runTitle(for kind: PresetKind, dryRun: Bool) -> String {
+        switch (kind, dryRun) {
+        case (.recommended, true): return String(localized: L.Modules.Run.previewingRecommended)
+        case (.strict, true): return String(localized: L.Modules.Run.previewingStrict)
+        case (.custom, true): return String(localized: L.Modules.Run.previewingCustom)
+        case (.recommended, false): return String(localized: L.Modules.Run.applyingRecommended)
+        case (.strict, false): return String(localized: L.Modules.Run.applyingStrict)
+        case (.custom, false): return String(localized: L.Modules.Run.applyingCustom)
         }
     }
 
@@ -401,39 +417,54 @@ public final class ModulesViewModel: ObservableObject {
         snapshotPath: String?,
         partial: Bool
     ) {
-        let plural = count == 1 ? "" : "s"
         let name: String
         switch kind {
-        case .recommended: name = "the Recommended profile"
-        case .strict: name = "Strict Mode"
-        case .custom: name = "\(count) selected module\(plural)"
+        case .recommended:
+            name = String(localized: L.Modules.Name.recommendedProfile)
+        case .strict:
+            name = String(localized: L.Modules.Name.strictMode)
+        case .custom:
+            name = count == 1
+                ? String(localized: L.Modules.Name.selectedModuleOne())
+                : String(localized: L.Modules.Name.selectedModulesCount(count))
         }
 
         let title: String
         let message: String
         if dryRun {
-            title = "Preview complete"
-            message = "The preview examined \(count) module\(plural) from \(name). It made no changes. If it looks right, apply it now."
+            title = String(localized: L.Modules.Result.previewTitle)
+            message = count == 1
+                ? String(localized: L.Modules.Result.previewMessageOne(name: name))
+                : String(localized: L.Modules.Result.previewMessageOther(count: count, name: name))
         } else if partial {
-            title = "Apply finished with warnings"
-            message = "\(count) module\(plural) applied, but some steps could not be completed. Run the scan again to update your score."
+            title = String(localized: L.Modules.Result.warningTitle)
+            message = count == 1
+                ? String(localized: L.Modules.Result.warningMessageOne())
+                : String(localized: L.Modules.Result.warningMessageOther(count: count))
         } else {
-            title = "Apply complete"
-            message = "\(count) module\(plural) applied. Run the scan again to update your score."
+            title = String(localized: L.Modules.Result.completeTitle)
+            message = count == 1
+                ? String(localized: L.Modules.Result.completeMessageOne())
+                : String(localized: L.Modules.Result.completeMessageOther(count: count))
         }
 
         var facts: [OperationResult.Fact] = []
         if kind != .custom {
-            facts.append(.init(id: 0, label: "Profile", value: kind == .strict ? "Strict Mode" : "Recommended"))
+            let profileValue = kind == .strict
+                ? String(localized: L.Modules.Name.strictMode)
+                : String(localized: L.Modules.Name.recommendedShort)
+            facts.append(.init(id: 0, label: String(localized: L.Modules.Fact.profile), value: profileValue))
         }
-        facts.append(.init(id: 1, label: "Modules", value: "\(count)"))
+        facts.append(.init(id: 1, label: String(localized: L.Modules.Fact.modules), value: "\(count)"))
         let restoreValue: String
         if dryRun {
-            restoreValue = backup == .createSnapshot ? "Saved with the real apply" : "Skipped"
+            restoreValue = backup == .createSnapshot
+                ? String(localized: L.Modules.Fact.restoreSavedWithRealApply)
+                : String(localized: L.Modules.Fact.restoreSkipped)
         } else {
-            restoreValue = snapshotPath ?? "Skipped"
+            restoreValue = snapshotPath ?? String(localized: L.Modules.Fact.restoreSkipped)
         }
-        facts.append(.init(id: 2, label: "Restore point", value: restoreValue))
+        facts.append(.init(id: 2, label: String(localized: L.Modules.Fact.restorePoint), value: restoreValue))
 
         let failedSteps = partial ? Self.failedSteps(from: applyLog) : []
         completionResult = OperationResult(

@@ -54,7 +54,7 @@ final class MDMCustomProfileFilterTests: XCTestCase {
         <key>PayloadDescription</key>
         <string>macOS Security Hardening Profile - paranoid</string>
         <key>PayloadDisplayName</key>
-        <string>OPSEK - Security Hardening - paranoid</string>
+        <string>Opsek - Security Hardening - paranoid</string>
         <key>PayloadIdentifier</key>
         <string>com.security.hardening.paranoid.dddd-4444</string>
         <key>PayloadRemovalDisallowed</key>
@@ -119,7 +119,7 @@ final class MDMCustomProfileFilterTests: XCTestCase {
         XCTAssertEqual(identifier, "com.security.hardening.custom.\(uuid)")
         XCTAssertEqual(uuid, uuid.lowercased())
         XCTAssertNotEqual(uuid, "dddd-4444", "The custom profile must not reuse the source UUID")
-        XCTAssertEqual(root["PayloadDisplayName"] as? String, "OPSEK - Security Hardening - custom")
+        XCTAssertEqual(root["PayloadDisplayName"] as? String, "Opsek - Security Hardening - custom")
         XCTAssertEqual(root["PayloadDescription"] as? String, "macOS Security Hardening Profile - custom")
         // Installation-relevant header keys survive the restamp.
         XCTAssertEqual(root["PayloadType"] as? String, "Configuration")

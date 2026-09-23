@@ -1,6 +1,7 @@
 import SwiftUI
 import Domain
 import DesignSystem
+import Localization
 
 /// Right side of the status board: a 2x2 grid (13px gutters), one cell per
 /// dashboard category, each showing passed / total, a per-category tick
@@ -81,7 +82,7 @@ private struct CategoryCell: View {
                     .opsekFont(.iconMedium)
                     .foregroundStyle(OpsekColors.t55)
                     .accessibilityHidden(true)
-                Text(group.displayName)
+                Text(localizedGroupName)
                     .kicker()
                     .foregroundStyle(OpsekColors.t55)
                     .lineLimit(1)
@@ -94,7 +95,7 @@ private struct CategoryCell: View {
                     .monospacedDigit()
                     .foregroundStyle(OpsekColors.textPrimary)
                 if !isEmptyAfterScan {
-                    Text("passed")
+                    Text(String(localized: L.Dashboard.passedWord))
                         .opsekFont(.monoSmall)
                         .foregroundStyle(OpsekColors.textMuted)
                 }
@@ -128,6 +129,15 @@ private struct CategoryCell: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(accessibilityText))
+    }
+
+    private var localizedGroupName: String {
+        switch group {
+        case .system: return String(localized: L.Dashboard.Category.system)
+        case .security: return String(localized: L.Dashboard.Category.security)
+        case .network: return String(localized: L.Dashboard.Category.network)
+        case .privacy: return String(localized: L.Dashboard.Category.privacy)
+        }
     }
 
     /// Last audit's total when known, else the prototype's idle default.
@@ -168,21 +178,25 @@ private struct CategoryCell: View {
 
     private var chipText: String {
         if isAuditing {
-            if isActive { return "Scanning…" }
-            guard let breakdown, breakdown.total > 0 else { return "Queued" }
+            if isActive { return String(localized: L.Dashboard.Chip.scanning) }
+            guard let breakdown, breakdown.total > 0 else { return String(localized: L.Dashboard.Chip.queued) }
             if let expectedTotal, breakdown.total < expectedTotal {
                 return "\(breakdown.total) / \(expectedTotal)"
             }
             if let expectedTotal, breakdown.total >= expectedTotal {
-                if breakdown.issues == 0 { return "OK" }
-                return breakdown.issues == 1 ? "1 issue" : "\(breakdown.issues) issues"
+                if breakdown.issues == 0 { return String(localized: L.Dashboard.Chip.ok) }
+                return breakdown.issues == 1
+                    ? String(localized: L.Dashboard.Chip.oneIssue)
+                    : String(format: String(localized: L.Dashboard.Chip.issues), locale: .current, breakdown.issues)
             }
             return "\(breakdown.passed) / \(breakdown.total)"
         }
-        if isEmptyAfterScan { return "No checks" }
-        guard let breakdown, breakdown.total > 0 else { return "Not run" }
-        if breakdown.issues == 0 { return "OK" }
-        return breakdown.issues == 1 ? "1 issue" : "\(breakdown.issues) issues"
+        if isEmptyAfterScan { return String(localized: L.Dashboard.Chip.noChecks) }
+        guard let breakdown, breakdown.total > 0 else { return String(localized: L.Dashboard.Chip.notRun) }
+        if breakdown.issues == 0 { return String(localized: L.Dashboard.Chip.ok) }
+        return breakdown.issues == 1
+            ? String(localized: L.Dashboard.Chip.oneIssue)
+            : String(format: String(localized: L.Dashboard.Chip.issues), locale: .current, breakdown.issues)
     }
 
     /// Handoff chip foregrounds: accent while scanning, success/warning once
@@ -219,9 +233,21 @@ private struct CategoryCell: View {
 
     private var accessibilityText: String {
         guard let breakdown, breakdown.total > 0 else {
-            return "\(group.displayName): \(chipText)"
+            return String(
+                format: String(localized: L.Dashboard.categoryA11ySimple),
+                locale: .current,
+                localizedGroupName,
+                chipText
+            )
         }
-        return "\(group.displayName): \(breakdown.passed) of \(breakdown.total) passed, \(chipText)"
+        return String(
+            format: String(localized: L.Dashboard.categoryA11y),
+            locale: .current,
+            localizedGroupName,
+            breakdown.passed,
+            breakdown.total,
+            chipText
+        )
     }
 }
 

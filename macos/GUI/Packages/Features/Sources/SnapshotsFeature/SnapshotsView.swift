@@ -1,6 +1,7 @@
 import SwiftUI
 import Domain
 import DesignSystem
+import Localization
 import SharedFeatureUI
 
 /// Restore points screen, handoff layout: a stats strip (last saved,
@@ -90,11 +91,11 @@ public struct SnapshotsView: View {
 
     private var statsCard: some View {
         HStack(spacing: 0) {
-            stat(value: lastSavedValue.value, unit: lastSavedValue.unit, label: "Last saved")
+            stat(value: lastSavedValue.value, unit: lastSavedValue.unit, label: String(localized: L.Snapshots.Stat.lastSaved))
             statDivider
-            stat(value: "\(viewModel.snapshots.count)", unit: nil, label: "Restore points")
+            stat(value: "\(viewModel.snapshots.count)", unit: nil, label: String(localized: L.Snapshots.Stat.restorePoints))
             statDivider
-            stat(value: diskUsage.value, unit: diskUsage.unit, label: "On disk usage")
+            stat(value: diskUsage.value, unit: diskUsage.unit, label: String(localized: L.Snapshots.Stat.onDiskUsage))
 
             Spacer(minLength: OpsekSpacing.lg)
 
@@ -102,11 +103,11 @@ public struct SnapshotsView: View {
                 if !viewModel.snapshots.isEmpty && !viewModel.isRestoring {
                     PurgeAllButton(isPurging: viewModel.isPurging) { showingPurgeConfirm = true }
                 }
-                PrimaryButton(viewModel.isCreatingSnapshot ? "Creating…" : "Create a point") {
+                PrimaryButton(viewModel.isCreatingSnapshot ? String(localized: L.Snapshots.creating) : String(localized: L.Snapshots.create)) {
                     Task { await viewModel.createSnapshotNow() }
                 }
                 .disabled(viewModel.isCreatingSnapshot || viewModel.isRestoring)
-                .help("Saves a restore point of your current settings without applying any hardening.")
+                .help(String(localized: L.Snapshots.createHelp))
 
                 InfoIconButton { showingInfo = true }
             }
@@ -165,11 +166,11 @@ public struct SnapshotsView: View {
             return ("-", nil)
         }
         let minutes = max(0, Int((Date().timeIntervalSince(latest) / 60).rounded()))
-        if minutes < 1 { return ("now", nil) }
-        if minutes < 60 { return ("\(minutes)", "min ago") }
+        if minutes < 1 { return (String(localized: L.Snapshots.Stat.now), nil) }
+        if minutes < 60 { return ("\(minutes)", String(localized: L.Snapshots.Stat.minAgo)) }
         let hours = Int((Double(minutes) / 60).rounded())
-        if hours < 24 { return ("\(hours)", "h ago") }
-        return ("\(Int((Double(hours) / 24).rounded()))", "d ago")
+        if hours < 24 { return ("\(hours)", String(localized: L.Snapshots.Stat.hAgo)) }
+        return ("\(Int((Double(hours) / 24).rounded()))", String(localized: L.Snapshots.Stat.dAgo))
     }
 
     private var diskUsage: (value: String, unit: String?) {
@@ -205,7 +206,7 @@ public struct SnapshotsView: View {
                 )
             }
             if viewModel.snapshots.isEmpty {
-                Text("No restore points yet. The next Apply saves one automatically.")
+                Text(String(localized: L.Snapshots.empty))
                     .opsekFont(.bodyMedium)
                     .foregroundStyle(OpsekColors.t55)
                     .padding(.leading, 27)
@@ -227,10 +228,12 @@ public struct SnapshotsView: View {
         HStack(spacing: 14) {
             anchorNode
             VStack(alignment: .leading, spacing: 1) {
-                Text("Current system state")
+                Text(String(localized: L.Snapshots.currentState))
                     .opsekFont(.labelMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
-                Text("now · \(viewModel.snapshots.count) restore point\(viewModel.snapshots.count == 1 ? "" : "s") behind it")
+                Text(viewModel.snapshots.count == 1
+                     ? String(localized: L.Snapshots.behindOne)
+                     : String(localized: L.Snapshots.behindOther(viewModel.snapshots.count)))
                     .opsekFont(.monoSmall)
                     .foregroundStyle(OpsekColors.t45)
             }
@@ -240,7 +243,7 @@ public struct SnapshotsView: View {
                     ProgressView()
                         .controlSize(.small)
                         .tint(OpsekColors.accent)
-                    Text("Restoring…")
+                    Text(String(localized: L.Snapshots.restoring))
                         .opsekFont(.monoSmall)
                         .tracking(0.8)
                         .foregroundStyle(OpsekColors.t55)
@@ -379,8 +382,8 @@ private struct InfoIconButton: View {
         .focusable(false)
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.15), value: isHovering)
-        .help("What is a restore point?")
-        .accessibilityLabel(Text("What is a restore point?"))
+        .help(String(localized: L.Snapshots.Info.title))
+        .accessibilityLabel(Text(String(localized: L.Snapshots.Info.title)))
     }
 }
 
@@ -392,7 +395,7 @@ private struct PurgeAllButton: View {
     @State private var isHovering = false
 
     var body: some View {
-        Button("Purge all", action: action)
+        Button(String(localized: L.Snapshots.purgeAll), action: action)
             .buttonStyle(.plain)
             .focusable(false)
             .opsekFont(.labelSmall)
@@ -400,7 +403,7 @@ private struct PurgeAllButton: View {
             .onHover { isHovering = $0 }
             .animation(.easeOut(duration: 0.15), value: isHovering)
             .disabled(isPurging)
-            .help("Permanently deletes every restore point and its rollback script.")
+            .help(String(localized: L.Snapshots.purgeAllHelp))
     }
 }
 
@@ -522,13 +525,13 @@ private struct TimelineSnapshotRow: View {
 
             HStack(spacing: OpsekSpacing.sm) {
                 if !snapshot.isRestorable {
-                    SnapshotChip("No rollback", tone: .warning)
-                        .help("This point has no rollback script (usually a dry-run). It cannot be restored.")
+                    SnapshotChip(String(localized: L.Snapshots.noRollback), tone: .warning)
+                        .help(String(localized: L.Snapshots.noRollbackHelp))
                 }
-                SecondaryButton("Restore", size: .sm, action: onRestore)
+                SecondaryButton(String(localized: L.Snapshots.restore), size: .sm, action: onRestore)
                     .disabled(!snapshot.isRestorable || isBusy)
-                TimelineIconButton(systemName: "folder", help: "Show in Finder", action: onReveal)
-                TimelineIconButton(systemName: "trash", help: "Delete this restore point", destructive: true, action: onDelete)
+                TimelineIconButton(systemName: "folder", help: String(localized: L.Snapshots.showInFinder), action: onReveal)
+                TimelineIconButton(systemName: "trash", help: String(localized: L.Snapshots.deleteHelp), destructive: true, action: onDelete)
                     .disabled(isBusy)
             }
         }
@@ -577,15 +580,17 @@ private struct TimelineSnapshotRow: View {
     /// is applied by the chip itself, like the handoff's CSS.
     private var kindChip: (text: String, tone: SnapshotChip.Tone)? {
         switch snapshot.kind {
-        case .manual: return ("Manual", .neutral)
-        case .recommended: return ("Before Recommended", .warning)
-        case .strict: return ("Before Strict", .warning)
-        case .custom: return ("Before custom set", .warning)
+        case .manual: return (String(localized: L.Snapshots.Kind.manual), .neutral)
+        case .recommended: return (String(localized: L.Snapshots.Kind.beforeRecommended), .warning)
+        case .strict: return (String(localized: L.Snapshots.Kind.beforeStrict), .warning)
+        case .custom: return (String(localized: L.Snapshots.Kind.beforeCustom), .warning)
         case nil: return nil
         }
     }
 
     private var changeCountLabel: String {
-        "\(snapshot.fileCount) change\(snapshot.fileCount == 1 ? "" : "s")"
+        snapshot.fileCount == 1
+            ? String(localized: L.Snapshots.changesOne)
+            : String(localized: L.Snapshots.changesOther(snapshot.fileCount))
     }
 }

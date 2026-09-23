@@ -10,7 +10,6 @@ let package = Package(
         .library(name: "DashboardFeature", targets: ["DashboardFeature"]),
         .library(name: "ModulesFeature", targets: ["ModulesFeature"]),
         .library(name: "SnapshotsFeature", targets: ["SnapshotsFeature"]),
-        .library(name: "OnboardingFeature", targets: ["OnboardingFeature"]),
         .library(name: "MDMFeature", targets: ["MDMFeature"])
     ],
     dependencies: [
@@ -22,7 +21,7 @@ let package = Package(
     targets: [
         .target(
             name: "SharedFeatureUI",
-            dependencies: ["Core", "Domain", "DesignSystem"]
+            dependencies: ["Core", "Domain", "DesignSystem", "Localization"]
         ),
         .target(
             name: "SettingsFeature",
@@ -39,10 +38,6 @@ let package = Package(
         .target(
             name: "SnapshotsFeature",
             dependencies: ["Core", "Domain", "DesignSystem", "Localization", "SharedFeatureUI"]
-        ),
-        .target(
-            name: "OnboardingFeature",
-            dependencies: ["Core", "Domain", "DesignSystem", "Localization"]
         ),
         .target(
             name: "MDMFeature",
@@ -63,14 +58,6 @@ let package = Package(
             name: "DashboardFeatureTests",
             dependencies: [
                 "DashboardFeature",
-                "Domain",
-                .product(name: "DomainTesting", package: "Domain")
-            ]
-        ),
-        .testTarget(
-            name: "OnboardingFeatureTests",
-            dependencies: [
-                "OnboardingFeature",
                 "Domain",
                 .product(name: "DomainTesting", package: "Domain")
             ]

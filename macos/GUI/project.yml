@@ -45,8 +45,8 @@ targets:
       path: App/Resources/Info.plist
       properties:
         LSMinimumSystemVersion: "13.0"
-        NSHumanReadableCopyright: "© OPSEK"
-        CFBundleDisplayName: "OPSEK Security"
+        NSHumanReadableCopyright: "© Opsek"
+        CFBundleDisplayName: "Opsek Security"
         # Version numbers resolve from build settings so package-dmg.sh can
         # stamp the real marketing version and git short sha at archive time.
         # Defaults live in the target settings below.
@@ -84,8 +84,6 @@ targets:
         product: ModulesFeature
       - package: Features
         product: SnapshotsFeature
-      - package: Features
-        product: OnboardingFeature
       - package: Features
         product: MDMFeature
     postCompileScripts:

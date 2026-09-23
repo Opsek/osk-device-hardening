@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # ==============================================================================
-# macOS Security Hardening Script - OPSEK (Modular Version)
+# macOS Security Hardening Script - Opsek (Modular Version)
 # ==============================================================================
 # Version: 0.1.0
 # Compatible with: macOS 13+ (Ventura, Sonoma, Sequoia)
@@ -9,7 +9,7 @@
 # FEATURES:
 #   - CIS Benchmark compliance
 #   - NIST 800-53 controls
-#   - OPSEK project recommendations
+#   - Opsek project recommendations
 #   - Multi-profile hardening (recommended paranoid)
 #   - Automated backup and rollback capabilities
 #   - Comprehensive logging and audit trail
@@ -96,13 +96,13 @@ run_cis_checks() {
     return $total_issues
 }
 
-# Run OPSEK compliance checks
+# Run Opsek compliance checks
 run_opsek_checks() {
-    info "=== Running OPSEK Compliance Checks ==="
+    info "=== Running Opsek Compliance Checks ==="
     
     local total_issues=0
     
-    # OPSEK specific checks
+    # Opsek specific checks
     if function_exists "opsek_check_bluetooth"; then
         opsek_check_bluetooth || total_issues=$((total_issues+1))
     fi
@@ -123,9 +123,9 @@ run_opsek_checks() {
 
     # Same as CIS: emit as info to avoid GUI double-counting.
     if [[ $total_issues -eq 0 ]]; then
-        info "All OPSEK compliance checks passed"
+        info "All Opsek compliance checks passed"
     else
-        info "$total_issues OPSEK compliance issues found"
+        info "$total_issues Opsek compliance issues found"
     fi
 
     return $total_issues

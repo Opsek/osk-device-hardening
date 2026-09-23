@@ -10,8 +10,7 @@ public struct AppSettings: Sendable, Equatable, Codable {
     public var showInMenuBar: Bool
     public var launchAtLogin: Bool
 
-    // MARK: - Onboarding & lifecycle
-    public var hasCompletedOnboarding: Bool
+    // MARK: - Lifecycle
     public var schemaVersion: Int
 
     // MARK: - Behavior. backup
@@ -44,7 +43,6 @@ public struct AppSettings: Sendable, Equatable, Codable {
         theme: .system,
         showInMenuBar: false,
         launchAtLogin: false,
-        hasCompletedOnboarding: false,
         schemaVersion: AppSettings.currentSchemaVersion,
         backupAskBeforeApply: true,
         backupDefaultBehavior: .createSnapshot,
@@ -64,7 +62,6 @@ public struct AppSettings: Sendable, Equatable, Codable {
         theme: Theme,
         showInMenuBar: Bool,
         launchAtLogin: Bool,
-        hasCompletedOnboarding: Bool,
         schemaVersion: Int,
         backupAskBeforeApply: Bool,
         backupDefaultBehavior: BackupBehavior,
@@ -82,7 +79,6 @@ public struct AppSettings: Sendable, Equatable, Codable {
         self.theme = theme
         self.showInMenuBar = showInMenuBar
         self.launchAtLogin = launchAtLogin
-        self.hasCompletedOnboarding = hasCompletedOnboarding
         self.schemaVersion = schemaVersion
         self.backupAskBeforeApply = backupAskBeforeApply
         self.backupDefaultBehavior = backupDefaultBehavior

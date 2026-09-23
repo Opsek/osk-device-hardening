@@ -4,7 +4,6 @@ import DesignSystem
 import Localization
 import SettingsFeature
 import DashboardFeature
-import OnboardingFeature
 import ModulesFeature
 import SnapshotsFeature
 import MDMFeature
@@ -51,15 +50,6 @@ struct RootView: View {
                 }
             )
         }
-        .fullScreenCoverIfAvailable(isPresented: Binding(
-            get: { appState.shouldShowOnboarding },
-            set: { _ in }
-        )) {
-            OnboardingView(
-                viewModel: makeOnboardingViewModel(),
-                onOpenURL: openURL
-            )
-        }
     }
 
     // MARK: - Detail content
@@ -103,7 +93,11 @@ struct RootView: View {
                 Image(systemName: "exclamationmark.shield.fill")
                     .foregroundStyle(OpsekColors.accent)
                 VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
-                    Text("\(denials.count) permission\(denials.count == 1 ? "" : "s") need attention")
+                    Text(
+                        denials.count == 1
+                            ? String(localized: L.Root.permissionNeedsAttention)
+                            : String(localized: L.Root.permissionsNeedAttention(denials.count))
+                    )
                         .opsekFont(.labelMedium)
                         .foregroundStyle(OpsekColors.textPrimary)
                     Text(denials.map { String(localized: titleKey(for: $0.0)) }.joined(separator: " · "))
@@ -111,7 +105,7 @@ struct RootView: View {
                         .foregroundStyle(OpsekColors.textSecondary)
                 }
                 Spacer()
-                Button("Review") {
+                Button(String(localized: L.Root.review)) {
                     permissionSheetDenials = denials
                     showingPermissionSheet = true
                 }
@@ -128,18 +122,6 @@ struct RootView: View {
                 alignment: .bottom
             )
         }
-    }
-
-    // MARK: - Factories
-
-    // Feature ViewModels are owned by AppState so their state survives tab
-    // switches (see AppState). Onboarding is shown once via a cover, so its
-    // ViewModel can be built on the spot.
-    private func makeOnboardingViewModel() -> OnboardingViewModel {
-        OnboardingViewModel(
-            checkPermissions: appState.container.checkPermissions,
-            settingsStore: appState.container.settingsStore
-        )
     }
 
     // MARK: - Helpers
@@ -181,18 +163,18 @@ private struct ChromeRail: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 88 * uiScale)
-                    .accessibilityLabel(Text("OPSEK"))
-                    .accessibilityHint(Text("Open opsek.io"))
+                    .accessibilityLabel(Text("Opsek"))
+                    .accessibilityHint(Text(String(localized: L.Root.openOpsek)))
             }
             .buttonStyle(.plain)
             // First view in the focus order: without this macOS draws its
             // accent focus ring around the logo on launch.
             .focusable(false)
             .padding(.leading, 6)
-            .help("Visit opsek.io")
+            .help(String(localized: L.Root.visitOpsek))
 
             // Handoff eyebrow: JetBrains Mono 9/500, .24em tracking, white 35%.
-            Text("Device hardening")
+            Text(String(localized: L.Root.deviceHardening))
                 .font(.custom("JetBrainsMono-Medium", size: 9 * uiScale))
                 .tracking(2.16 * uiScale)
                 .textCase(.uppercase)
@@ -229,8 +211,8 @@ private struct ChromeRail: View {
                         }
                         .buttonStyle(.plain)
                         .focusable(false)
-                        .help("Open commit \(build) on GitHub")
-                        .accessibilityLabel(Text("Open commit \(build) on GitHub"))
+                        .help(String(localized: L.Root.openCommit(build)))
+                        .accessibilityLabel(Text(String(localized: L.Root.openCommit(build))))
                     } else {
                         versionLabel
                     }
@@ -339,17 +321,3 @@ enum SidebarSection: CaseIterable {
     }
 }
 
-/// macOS 13 doesn't have a true fullScreenCover, but `.sheet` with a large
-/// frame approximates it well. This wrapper lets us swap to a proper
-/// fullScreenCover on macOS 14+ later without touching call sites.
-private extension View {
-    @ViewBuilder
-    func fullScreenCoverIfAvailable<Content: View>(
-        isPresented: Binding<Bool>,
-        @ViewBuilder content: @escaping () -> Content
-    ) -> some View {
-        self.sheet(isPresented: isPresented) {
-            content()
-        }
-    }
-}

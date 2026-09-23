@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import Core
 import Domain
+import Localization
 import SharedFeatureUI
 
 /// Drives the Restore points tab: lists the saved points, surfaces the
@@ -96,7 +97,7 @@ public final class SnapshotsViewModel: ObservableObject {
 
     public func restore(_ snapshot: Snapshot) async {
         guard snapshot.isRestorable else {
-            restoreError = "This restore point has no rollback script and cannot be restored."
+            restoreError = String(localized: L.Snapshots.VM.cannotRestore)
             return
         }
         isRestoring = true
@@ -126,19 +127,19 @@ public final class SnapshotsViewModel: ObservableObject {
             // this a crashed or cancelled rollback would look like success.
             let transcript = restoreLog.map(\.text).joined(separator: "\n")
             if transcript.contains("OPSEK_ROLLBACK_FAILED") {
-                restoreError = "Restore reported a failure. Open the log to see what went wrong, then try again."
+                restoreError = String(localized: L.Snapshots.VM.restoreFailed)
                 setRestoreResult(.failure, snapshot: snapshot, message: restoreError!)
             } else if transcript.contains("OPSEK_ROLLBACK_PARTIAL") {
-                restoreError = "Restore finished, but some files could not be put back. Open the log to see which."
+                restoreError = String(localized: L.Snapshots.VM.restorePartial)
                 setRestoreResult(.warning, snapshot: snapshot, message: restoreError!)
             } else if !transcript.contains("OPSEK_ROLLBACK_OK") {
-                restoreError = "Restore did not confirm completion. The rollback may not have finished. Open the log to review."
+                restoreError = String(localized: L.Snapshots.VM.restoreUnconfirmed)
                 setRestoreResult(.failure, snapshot: snapshot, message: restoreError!)
             } else {
                 setRestoreResult(
                     .success,
                     snapshot: snapshot,
-                    message: "The system returned to the state in \(snapshot.id.lastPathComponent). Run the scan again to update your score."
+                    message: String(localized: L.Snapshots.VM.restoreSuccess(snapshot.id.lastPathComponent))
                 )
             }
             // OPSEK_ROLLBACK_OK and OPSEK_ROLLBACK_PARTIAL both mean the
@@ -164,9 +165,9 @@ public final class SnapshotsViewModel: ObservableObject {
     private func setRestoreResult(_ kind: OperationResult.Kind, snapshot: Snapshot, message: String) {
         let title: String
         switch kind {
-        case .success: title = "Restore complete"
-        case .warning: title = "Restore finished with warnings"
-        case .failure: title = "Restore didn't finish"
+        case .success: title = String(localized: L.Snapshots.VM.resultSuccess)
+        case .warning: title = String(localized: L.Snapshots.VM.resultWarning)
+        case .failure: title = String(localized: L.Snapshots.VM.resultFailure)
         }
         let scriptPath = snapshot.rollbackScriptPath?.path
             ?? snapshot.id.appendingPathComponent("rollback.sh").path
@@ -175,8 +176,8 @@ public final class SnapshotsViewModel: ObservableObject {
             title: title,
             message: message,
             facts: [
-                .init(id: 0, label: "Restore point", value: snapshot.id.lastPathComponent),
-                .init(id: 1, label: "Script", value: scriptPath)
+                .init(id: 0, label: String(localized: L.Snapshots.VM.factRestorePoint), value: snapshot.id.lastPathComponent),
+                .init(id: 1, label: String(localized: L.Snapshots.VM.factScript), value: scriptPath)
             ],
             log: restoreLog
         )
@@ -195,9 +196,9 @@ public final class SnapshotsViewModel: ObservableObject {
         do {
             let removed = try await purgeAllSnapshotsUseCase()
             if removed.isEmpty {
-                setPurgeMessage("No restore points to remove.")
+                setPurgeMessage(String(localized: L.Snapshots.VM.purgeEmpty))
             } else {
-                setPurgeMessage("All restore points deleted.")
+                setPurgeMessage(String(localized: L.Snapshots.VM.purgeDeleted))
             }
             await refresh()
         } catch {
@@ -211,7 +212,7 @@ public final class SnapshotsViewModel: ObservableObject {
         setActionMessage(nil)
         do {
             try await deleteSnapshotUseCase(snapshot)
-            setActionMessage("Restore point \(snapshot.id.lastPathComponent) deleted.")
+            setActionMessage(String(localized: L.Snapshots.VM.deleted(snapshot.id.lastPathComponent)))
             await refresh()
         } catch {
             setActionMessage(error.localizedDescription)
@@ -227,11 +228,11 @@ public final class SnapshotsViewModel: ObservableObject {
         do {
             let outcome = try await createSnapshotUseCase()
             let path = outcome.snapshot?.id.path ?? outcome.plannedPath.path
-            setActionMessage("Restore point saved at \(path).")
+            setActionMessage(String(localized: L.Snapshots.VM.savedAt(path)))
             await refresh()
         } catch let error as ShellExecutionError {
             if case .userCancelledAuthorization = error {
-                setActionMessage("Creating the restore point was cancelled. No changes were made.")
+                setActionMessage(String(localized: L.Snapshots.VM.createCancelled))
             } else {
                 setActionMessage(error.localizedDescription)
             }

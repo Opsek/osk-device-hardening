@@ -14,9 +14,6 @@ public struct SettingsView: View {
 
     private let hasAbout: Bool
     @Environment(\.opsekUIScale) private var uiScale
-    /// Flips the onboarding row's button to "Reopening…" once clicked,
-    /// mirroring the handoff's `onboarded` transient state.
-    @State private var onboardingReopening = false
 
     /// Select value: handoff 13pt medium, between the row label's semibold
     /// and body text. No dedicated token exists in `OpsekFontStyle`.
@@ -46,11 +43,11 @@ public struct SettingsView: View {
                     persistErrorBanner(message: error)
                 }
 
-                section(title: "General") { generalCard }
+                section(title: String(localized: L.Settings.Tabs.general)) { generalCard }
                 if hasAbout {
-                    section(title: "Updates") { updatesCard }
+                    section(title: String(localized: L.Settings.Tabs.updates)) { updatesCard }
                 }
-                section(title: "About") { aboutCard }
+                section(title: String(localized: L.Settings.Tabs.about)) { aboutCard }
 
                 weProtectBanner
             }
@@ -63,14 +60,6 @@ public struct SettingsView: View {
         .background(OpsekColors.background)
         .task {
             await viewModel.bootstrap()
-        }
-        // Completing the reopened onboarding sets the flag back through the
-        // settings store; flip the row's button out of its transient
-        // "Reopening" state so the label is honest again.
-        .onChange(of: viewModel.settings.hasCompletedOnboarding) { completed in
-            if completed {
-                onboardingReopening = false
-            }
         }
     }
 
@@ -211,17 +200,6 @@ public struct SettingsView: View {
                     .toggleStyle(.switch)
                     .tint(OpsekColors.accent)
             }
-            rowDivider
-            settingRow(
-                "Onboarding",
-                subtitle: "Opens the first-run setup again, with the permissions steps."
-            ) {
-                SecondaryButton(onboardingReopening ? "Reopening…" : "Show onboarding again", size: .sm) {
-                    onboardingReopening = true
-                    viewModel.replayOnboarding()
-                }
-                .disabled(onboardingReopening)
-            }
         }
         .background(cardShape)
     }
@@ -236,13 +214,18 @@ public struct SettingsView: View {
                     .foregroundStyle(OpsekColors.accent)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
-                    Text("macOS hardening")
+                    Text(String(localized: L.Settings.Updates.productName))
                         .opsekFont(.labelMedium)
                         .foregroundStyle(OpsekColors.textPrimary)
                     versionLine
                 }
                 Spacer()
-                SecondaryButton(aboutViewModel.isChecking ? "Checking…" : "Check for updates", size: .sm) {
+                SecondaryButton(
+                    aboutViewModel.isChecking
+                        ? String(localized: L.Settings.Updates.checking)
+                        : String(localized: L.Settings.Updates.check),
+                    size: .sm
+                ) {
                     Task { await aboutViewModel.checkForUpdates() }
                 }
                 .disabled(aboutViewModel.isChecking)
@@ -273,7 +256,7 @@ public struct SettingsView: View {
     private var versionLine: some View {
         if let commitURL = aboutViewModel.buildCommitURL {
             HStack(alignment: .firstTextBaseline, spacing: 0) {
-                Text("Version \(aboutViewModel.installedVersion) (")
+                Text(L.Settings.Updates.versionOpenParen(version: aboutViewModel.installedVersion))
                     .foregroundStyle(OpsekColors.textMuted)
                 Button {
                     NSWorkspace.shared.open(commitURL)
@@ -283,13 +266,16 @@ public struct SettingsView: View {
                 }
                 .buttonStyle(.plain)
                 .focusable(false)
-                .accessibilityLabel(Text("Open commit \(aboutViewModel.buildNumber) on GitHub"))
-                Text(")")
+                .accessibilityLabel(Text(L.Settings.Updates.openCommit(aboutViewModel.buildNumber)))
+                Text(String(localized: L.Settings.Updates.versionCloseParen))
                     .foregroundStyle(OpsekColors.textMuted)
             }
             .opsekFont(.monoSmall)
         } else {
-            Text("Version \(aboutViewModel.installedVersion) (\(aboutViewModel.buildNumber))")
+            Text(L.Settings.Updates.version(
+                version: aboutViewModel.installedVersion,
+                build: aboutViewModel.buildNumber
+            ))
                 .opsekFont(.monoSmall)
                 .foregroundStyle(OpsekColors.textMuted)
         }
@@ -304,20 +290,24 @@ public struct SettingsView: View {
                 Image(systemName: "arrow.down.circle")
                     .foregroundStyle(OpsekColors.accent)
                     .accessibilityHidden(true)
-                Text("New version \(result.latest.version) available.")
+                Text(L.Settings.Updates.newVersion(result.latest.version))
                     .opsekFont(.bodyMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
                 Spacer()
                 if let asset = result.latest.assetURL {
-                    PrimaryButton("Download .dmg", size: .sm) { NSWorkspace.shared.open(asset) }
+                    PrimaryButton(String(localized: L.Settings.Updates.downloadDmg), size: .sm) {
+                        NSWorkspace.shared.open(asset)
+                    }
                 } else {
-                    SecondaryButton("Open release page", size: .sm) { NSWorkspace.shared.open(result.latest.pageURL) }
+                    SecondaryButton(String(localized: L.Settings.Updates.openRelease), size: .sm) {
+                        NSWorkspace.shared.open(result.latest.pageURL)
+                    }
                 }
             } else {
                 Image(systemName: "checkmark.seal")
                     .foregroundStyle(OpsekColors.success)
                     .accessibilityHidden(true)
-                Text("Your version is current (\(result.latest.version)).")
+                Text(L.Settings.Updates.current(result.latest.version))
                     .opsekFont(.bodyMedium)
                     .foregroundStyle(OpsekColors.success)
                 Spacer()
@@ -331,16 +321,28 @@ public struct SettingsView: View {
 
     private var aboutCard: some View {
         HStack(spacing: 0) {
-            AboutLinkButton(title: "Audits", systemImage: "globe", url: "https://github.com/Opsek/OSs-security")
+            AboutLinkButton(
+                title: String(localized: L.Settings.About.audits),
+                systemImage: "globe",
+                url: "https://github.com/Opsek/OSs-security"
+            )
             aboutDivider
-            AboutLinkButton(title: "Privacy", systemImage: "shield", url: "https://www.opsek.io/")
+            AboutLinkButton(
+                title: String(localized: L.Settings.About.privacy),
+                systemImage: "shield",
+                url: "https://www.opsek.io/"
+            )
             aboutDivider
-            AboutLinkButton(title: "GitHub", systemImage: nil, url: "https://github.com/Opsek/OSs-security")
+            AboutLinkButton(
+                title: String(localized: L.Settings.About.github),
+                systemImage: nil,
+                url: "https://github.com/Opsek/OSs-security"
+            )
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
         .background(cardShape)
-        .help("Audit PDFs ship in the repository root. The app never sends telemetry; it only reaches the network when you check for updates.")
+        .help(String(localized: L.Settings.About.help))
     }
 
     /// Vertical hairline between the About links (handoff: 1×20, `line10`).
@@ -357,16 +359,16 @@ public struct SettingsView: View {
         HStack(spacing: 13) {
             OpsekMark(size: 24)
             VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
-                Text("We protect")
+                Text(String(localized: L.Settings.WeProtect.title))
                     .opsekFont(.labelMedium)
                     .foregroundStyle(OpsekColors.textOnChrome)
-                Text("Founders, Companies, Employees, Users, Investors and HNWI.")
+                Text(String(localized: L.Settings.WeProtect.body))
                     .opsekFont(Self.weProtectBodyFont)
                     .lineSpacing(4)
                     .foregroundStyle(OpsekColors.textOnChromeSecondary)
             }
             Spacer()
-            PrimaryButton("opsek.io", size: .sm) {
+            PrimaryButton(String(localized: L.Settings.WeProtect.cta), size: .sm) {
                 NSWorkspace.shared.open(URL(string: "https://www.opsek.io/")!)
             }
         }
@@ -399,7 +401,7 @@ public struct SettingsView: View {
             RoundedRectangle(cornerRadius: OpsekSpacing.Radius.banner, style: .continuous)
                 .fill(OpsekColors.danger.opacity(0.12))
         )
-        .accessibilityHint(Text("Settings failed to save"))
+        .accessibilityHint(Text(L.Settings.PersistError.a11yHint))
     }
 }
 
@@ -446,7 +448,7 @@ private struct AboutLinkButton: View {
         .focusable(false)
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.15), value: isHovering)
-        .accessibilityLabel(Text("Open \(title)"))
+        .accessibilityLabel(Text(L.Settings.About.openLink(title)))
     }
 }
 

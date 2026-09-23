@@ -162,7 +162,7 @@ public final class DefaultMDMGenerationService: MDMGenerating {
         root["PayloadContent"] = kept
         root["PayloadUUID"] = uuid
         root["PayloadIdentifier"] = "com.security.hardening.custom.\(uuid)"
-        root["PayloadDisplayName"] = "OPSEK - Security Hardening - custom"
+        root["PayloadDisplayName"] = "Opsek - Security Hardening - custom"
         root["PayloadDescription"] = "macOS Security Hardening Profile - custom"
 
         return try PropertyListSerialization.data(fromPropertyList: root, format: .xml, options: 0)
@@ -189,14 +189,14 @@ public final class DefaultMDMGenerationService: MDMGenerating {
             create: true
         )
         let scratch = support
-            .appendingPathComponent("OPSEK", isDirectory: true)
+            .appendingPathComponent("Opsek Security", isDirectory: true)
             .appendingPathComponent("scripts", isDirectory: true)
 
         // Remove and recreate the scratch tree, preserving mdm_profiles/ across runs.
         let preservedProfiles = scratch.appendingPathComponent("mdm_profiles", isDirectory: true)
         let backupProfiles: URL?
         if fm.fileExists(atPath: preservedProfiles.path) {
-            let stash = support.appendingPathComponent("OPSEK/.scripts-stash-\(UUID().uuidString)", isDirectory: true)
+            let stash = support.appendingPathComponent("Opsek Security/.scripts-stash-\(UUID().uuidString)", isDirectory: true)
             try fm.moveItem(at: preservedProfiles, to: stash)
             backupProfiles = stash
         } else {

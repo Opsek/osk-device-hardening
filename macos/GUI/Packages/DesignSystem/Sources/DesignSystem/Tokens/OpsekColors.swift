@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// OPSEK brand color tokens.
+/// Opsek brand color tokens.
 ///
 /// Values mirror the design handoff (`proto/design_handoff_opsek_security_app`)
 /// 1:1, both theme palettes are CSS custom properties there. Tokens are
@@ -123,7 +123,7 @@ public enum OpsekColors {
 
     // MARK: - Brand & action colours
     //
-    // The OPSEK orange is the primary action color across the app. Constant
+    // The Opsek orange is the primary action color across the app. Constant
     // across themes so the brand stays recognisable in both modes.
 
     /// Primary brand orange: iris logo, primary CTAs, active rail item.

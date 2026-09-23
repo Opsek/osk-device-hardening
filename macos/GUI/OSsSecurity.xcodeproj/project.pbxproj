@@ -10,7 +10,6 @@
 		11C6B93685AB220E315BB4DE /* DesignSystem in Frameworks */ = {isa = PBXBuildFile; productRef = D63D164EE323BFFCC497614D /* DesignSystem */; };
 		186B6D03FA05C8C4D3CAB647 /* Domain in Frameworks */ = {isa = PBXBuildFile; productRef = 25A93F69ED6F653AB609BF22 /* Domain */; };
 		19D6CEBBEA0546A21277DB54 /* Inter-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 52B4AA0F10AD895359FAA462 /* Inter-Regular.ttf */; };
-		1A02EA62E88A5256265BF79A /* OnboardingFeature in Frameworks */ = {isa = PBXBuildFile; productRef = A8F62635A721B90C12600A8C /* OnboardingFeature */; };
 		2BEABBC1FED22482DBC48F26 /* JetBrainsMono-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 49712C7FA1B01B8B700D094D /* JetBrainsMono-Medium.ttf */; };
 		2ED27FC48F07289AAEFE2698 /* JetBrainsMono-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 4EFF389D47768DB3753CB957 /* JetBrainsMono-Bold.ttf */; };
 		32586DD616B2AF789CC38608 /* FontLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 705DCFF32236458D6F4FF846 /* FontLoader.swift */; };
@@ -84,7 +83,6 @@
 				EDACF4287404F13A378885EC /* DashboardFeature in Frameworks */,
 				66CDBB1765E3B4D59E6A0365 /* ModulesFeature in Frameworks */,
 				BD845AB5EA92BA0EA354982F /* SnapshotsFeature in Frameworks */,
-				1A02EA62E88A5256265BF79A /* OnboardingFeature in Frameworks */,
 				5C5CBCDA1068C2813F14659B /* MDMFeature in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -209,7 +207,6 @@
 				075A9D33B09CF7B992F67A6F /* DashboardFeature */,
 				6E5FA3A115B6C3F3F49A9F39 /* ModulesFeature */,
 				19862D48EB039C43A78C36AF /* SnapshotsFeature */,
-				A8F62635A721B90C12600A8C /* OnboardingFeature */,
 				1F9F5F3E0FB94B5BC5C7A985 /* MDMFeature */,
 			);
 			productName = OSsSecurity;
@@ -571,10 +568,6 @@
 		7473AA286BFC718D0BD8A8E7 /* Localization */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Localization;
-		};
-		A8F62635A721B90C12600A8C /* OnboardingFeature */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = OnboardingFeature;
 		};
 		D63D164EE323BFFCC497614D /* DesignSystem */ = {
 			isa = XCSwiftPackageProductDependency;

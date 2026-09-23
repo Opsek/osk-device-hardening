@@ -23,7 +23,7 @@ final class CheckCriticalityCatalogTests: XCTestCase {
     }
 
     func testBluetoothIsImportant() {
-        XCTAssertEqual(CheckCriticalityCatalog.criticality(for: "OPSEK - Bluetooth advertising is off"), .important)
+        XCTAssertEqual(CheckCriticalityCatalog.criticality(for: "Opsek - Bluetooth advertising is off"), .important)
     }
 
     func testSpotlightIsCosmetic() {
@@ -31,7 +31,7 @@ final class CheckCriticalityCatalogTests: XCTestCase {
     }
 
     func testKeyboardIsCosmetic() {
-        XCTAssertEqual(CheckCriticalityCatalog.criticality(for: "OPSEK keyboard security: capitalization off"), .cosmetic)
+        XCTAssertEqual(CheckCriticalityCatalog.criticality(for: "Opsek keyboard security: capitalization off"), .cosmetic)
     }
 
     func testUnknownDefaultsToUnknown() {

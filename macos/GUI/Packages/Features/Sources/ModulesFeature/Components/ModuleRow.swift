@@ -1,6 +1,7 @@
 import SwiftUI
 import Domain
 import DesignSystem
+import Localization
 
 /// One module line: round check, name, tier tag, applied chip, summary.
 /// Selected rows sit on the warm cream wash, mirroring the handoff.
@@ -26,7 +27,7 @@ struct ModuleRow: View {
                         tierTag
                         if isApplied {
                             chip(
-                                "applied",
+                                String(localized: L.Modules.Tag.applied),
                                 foreground: OpsekColors.success,
                                 background: OpsekColors.success.opacity(0.12)
                             )
@@ -55,9 +56,26 @@ struct ModuleRow: View {
         .animation(.easeOut(duration: 0.14), value: isHovering)
         .animation(.easeOut(duration: 0.14), value: isOn)
         .disabled(isApplied)
-        .help(isApplied ? "Already applied" : (isOn ? "Remove from selection" : "Add to selection"))
-        .accessibilityLabel(Text("\(module.displayName), \(tierWord)\(isApplied ? ", applied" : "")"))
-        .accessibilityValue(Text(isOn || isApplied ? "selected" : "not selected"))
+        .help(helpText)
+        .accessibilityLabel(Text(accessibilityName))
+        .accessibilityValue(Text(isOn || isApplied
+            ? String(localized: L.Modules.Row.a11ySelected)
+            : String(localized: L.Modules.Row.a11yNotSelected)))
+    }
+
+    private var helpText: String {
+        if isApplied { return String(localized: L.Modules.Row.helpAlreadyApplied) }
+        return isOn
+            ? String(localized: L.Modules.Row.helpRemove)
+            : String(localized: L.Modules.Row.helpAdd)
+    }
+
+    private var accessibilityName: String {
+        var label = "\(module.displayName), \(tierWord)"
+        if isApplied {
+            label += String(localized: L.Modules.Row.a11yAppliedSuffix)
+        }
+        return label
     }
 
     private var rowBackground: Color {
@@ -67,7 +85,9 @@ struct ModuleRow: View {
     }
 
     private var tierWord: String {
-        module.inRecommended ? "Recommended" : "Strict only"
+        module.inRecommended
+            ? String(localized: L.Modules.Tag.recommended)
+            : String(localized: L.Modules.Tag.strictOnly)
     }
 
     private var tierTag: some View {

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Dynamic-Type-aware typography.
 ///
-/// OPSEK's type scale exposes fixed `Font` values tuned for desktop reading.
+/// Opsek's type scale exposes fixed `Font` values tuned for desktop reading.
 /// They do NOT respond to the system text-size / accessibility setting that
 /// macOS 14+ exposes (Settings > Accessibility > Display > Text size), which
 /// fails WCAG 1.4.4 (Resize Text). This modifier keeps the exact desktop base
@@ -129,7 +129,7 @@ private struct OpsekScaledFont: ViewModifier {
 }
 
 public extension View {
-    /// Apply an OPSEK type token that scales with the system text-size setting.
+    /// Apply an Opsek type token that scales with the system text-size setting.
     func opsekFont(_ style: OpsekFontStyle) -> some View {
         modifier(OpsekScaledFont(style))
     }

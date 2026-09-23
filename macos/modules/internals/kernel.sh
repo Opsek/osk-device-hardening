@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 
 # ==============================================================================
-# Module OPSEK - Kernel Hardening
+# Module Opsek - Kernel Hardening
 # ==============================================================================
 
-# OPSEK - Secure keyboard settings
+# Opsek - Secure keyboard settings
 secure_keyboard_settings() {
-    info "OPSEK - Configuring secure keyboard settings"
+    info "Opsek - Configuring secure keyboard settings"
     
     user_backup_file "Library/Preferences/.GlobalPreferences.plist"
     user_backup_file "Library/Preferences/com.apple.universalaccess.plist"
@@ -41,7 +41,7 @@ secure_keyboard_settings() {
 
 # Harden kernel parameters
 harden_kernel() {
-    info "OPSEK - Hardening kernel parameters"
+    info "Opsek - Hardening kernel parameters"
     
     # Ensure verbose boot without clobbering existing boot-args the machine may
     # need (KASLR is left intact either way). Preserve current flags and only
@@ -65,7 +65,7 @@ harden_kernel() {
 
 # Configure logging enhancements
 enhance_logging() {
-    info "OPSEK - Enhancing system logging"
+    info "Opsek - Enhancing system logging"
     
     # Enable install logging
     backup_file "/Library/Preferences/com.apple.installer.plist"

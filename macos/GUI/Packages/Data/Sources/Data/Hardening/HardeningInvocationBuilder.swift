@@ -106,7 +106,7 @@ public enum HardeningInvocationBuilder {
         # Count failures for the apply sentinel.
         apply_failures=0
 
-        # CIS/OPSEK check runners (mirrors main.sh).
+        # CIS/Opsek check runners (mirrors main.sh).
         run_cis_checks() {
             info "=== Running CIS Compliance Checks ==="
             local total_issues=0
@@ -137,7 +137,7 @@ public enum HardeningInvocationBuilder {
         }
 
         run_opsek_checks() {
-            info "=== Running OPSEK Compliance Checks ==="
+            info "=== Running Opsek Compliance Checks ==="
             local total_issues=0
             if function_exists "opsek_check_bluetooth"; then
                 opsek_check_bluetooth || total_issues=$((total_issues+1))
@@ -154,9 +154,9 @@ public enum HardeningInvocationBuilder {
                 total_issues=$((total_issues + airdrop_issues))
             fi
             if [[ $total_issues -eq 0 ]]; then
-                info "All OPSEK compliance checks passed"
+                info "All Opsek compliance checks passed"
             else
-                info "$total_issues OPSEK compliance issues found"
+                info "$total_issues Opsek compliance issues found"
             fi
             return $total_issues
         }

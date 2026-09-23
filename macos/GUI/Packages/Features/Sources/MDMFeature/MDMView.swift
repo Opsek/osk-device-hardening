@@ -2,6 +2,7 @@ import SwiftUI
 import AppKit
 import Domain
 import DesignSystem
+import Localization
 
 /// MDM screen, handoff layout 1:1: preset selector card with the payload
 /// counter and Generate, the "ready to install" result card, the payload
@@ -59,16 +60,16 @@ public struct MDMView: View {
         HStack(spacing: 0) {
             VStack(spacing: 0) {
                 PresetRadioRow(
-                    title: "Recommended",
-                    meta: "\(MDMPayloadCatalog.recommendedIDs.count) payloads",
+                    title: String(localized: L.MDM.recommended),
+                    meta: String(localized: L.MDM.payloadsCount(MDMPayloadCatalog.recommendedIDs.count)),
                     isActive: viewModel.mode == .recommended
                 ) {
                     viewModel.selectRecommended()
                 }
                 rowDivider
                 PresetRadioRow(
-                    title: "Strict",
-                    meta: "\(MDMPayloadCatalog.all.count) payloads",
+                    title: String(localized: L.MDM.strict),
+                    meta: String(localized: L.MDM.payloadsCount(MDMPayloadCatalog.all.count)),
                     isActive: viewModel.mode == .strict
                 ) {
                     viewModel.selectStrict()
@@ -109,12 +110,12 @@ public struct MDMView: View {
                 .foregroundStyle(isActive ? OpsekColors.accent : OpsekColors.t45)
                 .frame(width: 16)
                 .accessibilityHidden(true)
-            Text("Custom")
+            Text(String(localized: L.MDM.custom))
                 .opsekFont(.labelMedium)
                 .foregroundStyle(isActive ? OpsekColors.textPrimary : OpsekColors.t45)
                 .frame(width: 118 * uiScale, alignment: .leading)
             Spacer(minLength: 0)
-            Text(isActive ? "\(viewModel.selectedPayloadIDs.count) payloads" : "-")
+            Text(isActive ? String(localized: L.MDM.payloadsCount(viewModel.selectedPayloadIDs.count)) : "-")
                 .opsekFont(.monoSmall)
                 .foregroundStyle(OpsekColors.t45)
         }
@@ -122,7 +123,11 @@ public struct MDMView: View {
         .padding(.vertical, 13)
         .background(isActive ? OpsekColors.cream : Color.clear)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text("Custom\(isActive ? ", \(viewModel.selectedPayloadIDs.count) payloads" : ""). Toggle payloads below to build a custom set."))
+        .accessibilityLabel(Text(
+            isActive
+                ? String(localized: L.MDM.customA11yActive(viewModel.selectedPayloadIDs.count))
+                : String(localized: L.MDM.customA11yInactive)
+        ))
     }
 
     private var selectionPanel: some View {
@@ -139,11 +144,11 @@ public struct MDMView: View {
                         .opsekFont(.mono) // handoff: 11px mono
                         .foregroundStyle(OpsekColors.t45)
                 }
-                Text("Payloads selected")
+                Text(String(localized: L.MDM.payloadsSelected))
                     .mdmEyebrow()
                     .foregroundStyle(OpsekColors.t45)
             }
-            PrimaryButton(viewModel.isGenerating ? "Generating…" : "Generate") {
+            PrimaryButton(viewModel.isGenerating ? String(localized: L.MDM.generating) : String(localized: L.MDM.generate)) {
                 Task { await viewModel.generate() }
             }
             .disabled(!viewModel.canGenerate)
@@ -168,7 +173,7 @@ public struct MDMView: View {
                     .opsekFont(.iconResult) // handoff: 17px
                     .foregroundStyle(OpsekColors.success)
                     .accessibilityHidden(true)
-                Text("Profile ready to install")
+                Text(String(localized: L.MDM.profileReady))
                     .opsekFont(.titleSmall) // handoff: 14/700
                     .foregroundStyle(OpsekColors.textPrimary)
                 Spacer()
@@ -193,10 +198,10 @@ public struct MDMView: View {
                 )
 
             HStack(spacing: 9) { // handoff: 9
-                PrimaryButton("Open in System Settings", size: .sm) {
+                PrimaryButton(String(localized: L.MDM.openInSystemSettings), size: .sm) {
                     NSWorkspace.shared.open(result.mobileconfigURL)
                 }
-                SecondaryButton("Show in Finder", size: .sm) {
+                SecondaryButton(String(localized: L.MDM.showInFinder), size: .sm) {
                     NSWorkspace.shared.activateFileViewerSelecting([result.mobileconfigURL])
                 }
                 Spacer()
@@ -204,7 +209,7 @@ public struct MDMView: View {
                     Image(systemName: "gearshape")
                         .opsekFont(.iconGear) // handoff: 13px
                         .accessibilityHidden(true)
-                    Text("Install in System Settings › General › Device Management")
+                    Text(String(localized: L.MDM.installHint))
                         .opsekFont(.monoSmall)
                         .tracking(0.38) // handoff: .04em at 9.5pt
                 }
@@ -244,7 +249,7 @@ public struct MDMView: View {
                 .fill(OpsekColors.danger.opacity(0.08))
         )
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text("Error: \(message)"))
+        .accessibilityLabel(Text(String(localized: L.MDM.errorA11y(message))))
     }
 
     // MARK: - Payloads
@@ -252,7 +257,7 @@ public struct MDMView: View {
     private var payloadsCard: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("What this profile enforces")
+                Text(String(localized: L.MDM.whatEnforces))
                     .mdmEyebrow()
                     .foregroundStyle(OpsekColors.t45)
                 Spacer()
@@ -301,20 +306,20 @@ public struct MDMView: View {
         HStack(alignment: .top, spacing: 0) {
             explainerColumn(
                 number: "01",
-                title: "Your Mac does the work",
-                copy: "MDM is Apple's built-in way to manage security settings. Your Mac keeps them on, even after updates."
+                title: String(localized: L.MDM.Explainer.Step1.title),
+                copy: String(localized: L.MDM.Explainer.Step1.copy)
             )
             explainerDivider
             explainerColumn(
                 number: "02",
-                title: "One file turns it on",
-                copy: "Opsek makes one file with the settings listed above. It stays on your Mac. Install it to turn them on. Remove it to turn them all off."
+                title: String(localized: L.MDM.Explainer.Step2.title),
+                copy: String(localized: L.MDM.Explainer.Step2.copy)
             )
             explainerDivider
             explainerColumn(
                 number: "03",
-                title: "Modules covers the rest",
-                copy: "This file cannot reach every setting. Install it first. Then use the Modules tab to protect the rest."
+                title: String(localized: L.MDM.Explainer.Step3.title),
+                copy: String(localized: L.MDM.Explainer.Step3.copy)
             )
         }
         .background(
@@ -440,7 +445,7 @@ private struct PayloadRow: View {
 
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: OpsekSpacing.sm) {
-                        Text(payload.name)
+                        Text(String(localized: payload.localizedName))
                             .opsekFont(.labelSmall) // handoff: 12.5/600
                             .foregroundStyle(OpsekColors.textPrimary)
                             .lineLimit(1)
@@ -470,9 +475,9 @@ private struct PayloadRow: View {
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.14), value: isHovering)
         .animation(.easeOut(duration: 0.14), value: isSelected)
-        .help(isSelected ? "Remove from selection" : "Add to selection")
-        .accessibilityLabel(Text("\(payload.name)\(payload.strictOnly ? ", strict profile only" : "")"))
-        .accessibilityValue(Text(isSelected ? "selected" : "not selected"))
+        .help(isSelected ? String(localized: L.MDM.removeFromSelection) : String(localized: L.MDM.addToSelection))
+        .accessibilityLabel(Text("\(String(localized: payload.localizedName))\(payload.strictOnly ? String(localized: L.MDM.strictOnlyA11y) : "")"))
+        .accessibilityValue(Text(isSelected ? String(localized: L.MDM.selected) : String(localized: L.MDM.notSelected)))
     }
 
     private var rowBackground: Color {
@@ -489,7 +494,7 @@ private struct PayloadRow: View {
 /// compact variant is 9.5px on a 12% warning wash.
 private struct StrictChip: View {
     var body: some View {
-        Text("Strict")
+        Text(String(localized: L.MDM.strictChip))
             .opsekFont(.strictChip)
             .textCase(.uppercase)
             .tracking(0.9) // handoff: .1em at 9pt

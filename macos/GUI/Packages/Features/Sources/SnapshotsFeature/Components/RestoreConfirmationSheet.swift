@@ -1,6 +1,7 @@
 import SwiftUI
 import Domain
 import DesignSystem
+import Localization
 
 /// Confirmation shown before running a rollback. A restore is reversible in
 /// spirit (it writes captured settings back), so it gets the calm primary
@@ -19,14 +20,14 @@ public struct RestoreConfirmationSheet: View {
 
     public var body: some View {
         SnapshotConfirmationModal(
-            title: "Restore to this point?",
-            message: "This writes back all the settings in this restore point. It removes the changes made after this point.",
+            title: String(localized: L.Snapshots.RestoreConfirm.title),
+            message: String(localized: L.Snapshots.RestoreConfirm.message),
             path: rollbackScriptPath,
             onCancel: onCancel
         ) {
-            PrimaryButton("Restore", action: onConfirm)
+            PrimaryButton(String(localized: L.Snapshots.restore), action: onConfirm)
                 .keyboardShortcut(.defaultAction)
-                .accessibilityHint(Text("Runs the rollback script and writes back every setting captured in this restore point."))
+                .accessibilityHint(Text(String(localized: L.Snapshots.RestoreConfirm.hint)))
         }
     }
 

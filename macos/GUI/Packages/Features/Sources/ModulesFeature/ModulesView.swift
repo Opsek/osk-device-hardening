@@ -1,6 +1,7 @@
 import SwiftUI
 import Domain
 import DesignSystem
+import Localization
 import SharedFeatureUI
 
 /// Modules screen, handoff layout: preset selector card up top (with the
@@ -102,7 +103,9 @@ public struct ModulesView: View {
             OperationResultSheet(
                 result: result,
                 onDismiss: { viewModel.dismissCompletion() },
-                primaryActionTitle: viewModel.holdApply != nil ? "Apply now" : nil,
+                primaryActionTitle: viewModel.holdApply != nil
+                    ? String(localized: L.Modules.applyNow)
+                    : nil,
                 onPrimaryAction: viewModel.holdApply != nil
                     ? { Task { await viewModel.applyNow() } }
                     : nil
@@ -170,17 +173,17 @@ public struct ModulesView: View {
                 .opsekFont(.iconMedium)
                 .foregroundStyle(OpsekColors.success)
                 .accessibilityHidden(true)
-            Text("\(count) module\(count == 1 ? "" : "s") applied at \(date.formatted(date: .omitted, time: .shortened)).")
+            Text(appliedBannerText(count: count, at: date))
                 .opsekFont(.bodyMedium)
                 .foregroundStyle(OpsekColors.t65)
             Spacer(minLength: 0)
-            Text(viewModel.lastSnapshotPath.map { "Restore point: \($0)" } ?? "No restore point")
+            Text(restorePointLabel)
                 .opsekFont(.monoSmall)
                 .foregroundStyle(OpsekColors.t45)
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .frame(maxWidth: 380, alignment: .trailing)
-                .help("Restore point taken before the apply. Restore anytime from Restore points.")
+                .help(String(localized: L.Modules.Banner.restoreHelp))
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
@@ -189,6 +192,21 @@ public struct ModulesView: View {
             RoundedRectangle(cornerRadius: OpsekSpacing.Radius.banner, style: .continuous)
                 .fill(OpsekColors.success.opacity(0.09))
         )
+    }
+
+    private func appliedBannerText(count: Int, at date: Date) -> String {
+        let time = date.formatted(date: .omitted, time: .shortened)
+        if count == 1 {
+            return String(localized: L.Modules.Banner.appliedOne(time: time))
+        }
+        return String(localized: L.Modules.Banner.appliedOther(count: count, time: time))
+    }
+
+    private var restorePointLabel: String {
+        if let path = viewModel.lastSnapshotPath {
+            return String(localized: L.Modules.Banner.restorePoint(path))
+        }
+        return String(localized: L.Modules.Banner.noRestorePoint)
     }
 
     private var pendingApplyBinding: Binding<IdentifiedModulesPending?> {

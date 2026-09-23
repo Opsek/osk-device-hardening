@@ -120,7 +120,4 @@ final class AppState: ObservableObject {
         return !admin.isGranted
     }
 
-    var shouldShowOnboarding: Bool {
-        isReady && !settings.hasCompletedOnboarding
-    }
 }

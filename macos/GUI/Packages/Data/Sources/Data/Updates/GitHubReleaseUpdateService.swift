@@ -34,7 +34,7 @@ public final class GitHubReleaseUpdateService: UpdateChecking {
 
         var request = URLRequest(url: url)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        request.setValue("OPSEK-Security-GUI", forHTTPHeaderField: "User-Agent")
+        request.setValue("Opsek-Security-GUI", forHTTPHeaderField: "User-Agent")
 
         let data: Data
         let response: URLResponse

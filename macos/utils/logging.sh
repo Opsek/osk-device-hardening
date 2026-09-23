@@ -80,7 +80,7 @@ show_banner() {
     echo "╔══════════════════════════════════════════════════════════════════════════════╗"
     echo "║                                                                              ║"
     echo "║                       macOS Security Hardening Script                        ║"
-    echo "║                             OPSEK Integration                                ║"
+    echo "║                             Opsek Integration                                ║"
     echo "                                 v${SCRIPT_VERSION:-0.1.0}                       "
     echo "║                                                                              ║"
     echo "╚══════════════════════════════════════════════════════════════════════════════╝"

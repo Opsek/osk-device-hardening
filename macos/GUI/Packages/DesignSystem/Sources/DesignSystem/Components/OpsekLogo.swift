@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Renders the OPSEK iris alone (no wordmark). Use when the wordmark
+/// Renders the Opsek iris alone (no wordmark). Use when the wordmark
 /// is redundant or doesn't fit: small status dots, repeated lists,
 /// the menu bar status icon, hero moments where the iris speaks for
 /// itself.

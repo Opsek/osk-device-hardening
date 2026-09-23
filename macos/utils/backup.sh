@@ -25,7 +25,7 @@ init_revert_journal() {
     [[ "$DRY_RUN" == true ]] && return 0
     [[ -z "${REVERT_JOURNAL:-}" ]] && return 0
     {
-        printf '# OPSEK revert journal generated %s\n' "${TIMESTAMP:-unknown}"
+        printf '# Opsek revert journal generated %s\n' "${TIMESTAMP:-unknown}"
         printf '# One restore command per line; executed by the rollback script.\n'
     } > "$REVERT_JOURNAL" 2>/dev/null || true
     chmod 600 "$REVERT_JOURNAL" 2>/dev/null || true
