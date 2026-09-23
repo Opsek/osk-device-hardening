@@ -1,11 +1,11 @@
-# 🛡️ Windows Hardening — README
+# 🛡️ Windows Hardening: README
 
 This repository contains `hardening-windows.ps1`, a PowerShell script that audits and applies a set of Windows security hardening steps.
 
 Key points:
 - Two primary modes: **Audit** (non-destructive) and **Harden** (applies fixes).
 - Modules are defined as Check/Apply pairs and registered in a `$Modules` registry.
-- The script writes a timestamped log to `%TEMP%\Windows_Hardening_YYYYMMDD_HHMMSS.log`.
+- The script writes a timestamped log to `%APPDATA%\Opsek Security\Logs\Windows_Hardening_YYYYMMDD_HHMMSS_mmm.log`.
 
 ---
 
@@ -27,9 +27,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\hardening-windows.ps1 -Aud
 
 ## Modes and examples
 
-- `-Audit` — Collects checks and reports statuses. No changes are made.
-- `-Harden` — Applies remediation for modules reporting `FAIL`. Modules that require confirmation still prompt the user.
-- `-Module <regex>` — Filters modules by regular expression on the module `Name` (case-insensitive). Useful for narrowing scope.
+- `-Audit`: Collects checks and reports statuses. No changes are made.
+- `-Harden`: Applies remediation for modules reporting `FAIL`. Modules that require confirmation still prompt the user unless `-Force` is set.
+- `-Force`: With `-Harden`, auto-answers Yes to confirmation prompts. The Opsek Security GUI passes `-Force` only after its own confirmation sheet.
+- `-Module <NameOrAlias>`: Filters modules by exact Name or Alias (case-insensitive).
 
 
 ```powershell
@@ -38,10 +39,13 @@ powershell -NoProfile -ExecutionPolicy Bypass
 # Audit (no changes)
 .\hardening-windows.ps1 -Audit
 
-# Apply hardening changes
+# Apply hardening changes (interactive confirms)
 .\hardening-windows.ps1 -Harden
 
-# Audit a specific module (regex filter)
+# Apply without prompts (GUI / automation)
+.\hardening-windows.ps1 -Harden -Force
+
+# Audit a specific module
 .\hardening-windows.ps1 -Audit -Module "UAC"
 
 ```
@@ -61,8 +65,7 @@ powershell -NoProfile -ExecutionPolicy Bypass
 | `Get-MpComputerStatus` | Verify Defender status | Detects if antivirus is disabled by GPO | All |
 | `Set-Service wuauserv ...` | Ensure Windows Update is enabled | Protects against known vulnerabilities | All |
 | `New-ItemProperty ... HypervisorEnforcedCodeIntegrity` | Enable **Memory Integrity** | Prevents kernel-level tampering | **Pro+** |
-| `Get-BitLockerVolume / Enable-BitLocker` | Enable BitLocker with TPM protector | Protects data at rest from theft | **Pro+** (Home: Device Encryption) |
-| `Get-Tpm` | Verify TPM presence before BitLocker | Ensures cryptographic strength | **Pro+** |
+| `Get-BitLockerVolume` | Audit system-volume encryption, progress and protection state | Detects unprotected data at rest | All (Home: Device Encryption, Pro+: BitLocker) |
 | `reg add ... DeviceGuard / LsaCfgFlags` | Enable **Credential Guard** (with CPU check) | Protects credentials from theft (Mimikatz, etc.) | **Pro+** (Home: skipped) |
 | `reg add ... VBAWarnings=4` | Disable Office Word macros | Blocks macro-based malware | All |
 | `powercfg /change monitor-timeout-ac 1` | Set screen timeout to 1 min | Reduces risk from unattended sessions | All |
@@ -94,7 +97,6 @@ The following changes require a **system reboot** to take effect:
 - ✅ Memory Integrity (Device Guard)
 - ✅ Credential Guard
 - ✅ LSA Protection (RunAsPPL)
-- ✅ BitLocker encryption (initial setup)
 - ✅ SMBv1 disable
 - ✅ Most registry-based Group Policies
 
@@ -107,9 +109,11 @@ The following changes require a **system reboot** to take effect:
 ### Script fails with "Administrator privileges required"
 - Run PowerShell as Administrator (right-click → "Run as administrator")
 
-### BitLocker recovery key not displayed
-- Check the audit log: `%TEMP%\Windows_Hardening_*.log`
-- Recovery key is saved to the log file with [CRITICAL] severity
+### Disk Encryption reports FAIL
+- On Home, open **Settings > Privacy & security > Device encryption**.
+- On Pro, open the native BitLocker management interface.
+- Read Microsoft's BitLocker overview: https://support.microsoft.com/windows/bitlocker-overview-44c0c61c-989d-4a69-8822-b95cd49b1bbf
+- This release does not enable BitLocker automatically and never writes recovery keys to logs.
 
 ### Process mitigation fails on Home Edition
 - This is expected. Home Edition doesn't support advanced process mitigation.
@@ -134,3 +138,12 @@ The following changes require a **system reboot** to take effect:
 - [Windows Defender Guide](https://docs.microsoft.com/en-us/windows/security/threat-protection/microsoft-defender-antivirus/microsoft-defender-antivirus-in-windows-10)
 - [Quad9 DNS](https://www.quad9.net/)
 - [LSA Protection](https://docs.microsoft.com/en-us/windows-server/security/credentials-protection-and-management/configuring-additional-lsa-protection)
+
+## 🖥️ Desktop app (GUI)
+
+A WinUI 3 desktop app wrapping this script lives in [`GUI/`](GUI/README.md).
+It runs the same audited script (audit and harden), streams live results
+through the script's `-Json` output mode, and offers a System Restore
+point before applying changes. The script remains fully usable on its
+own; the `-Json` switch only adds machine readable event lines for the
+app.

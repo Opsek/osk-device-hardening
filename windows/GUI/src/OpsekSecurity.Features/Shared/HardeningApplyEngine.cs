@@ -1,0 +1,208 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
+using OpsekSecurity.Domain;
+using OpsekSecurity.Domain.Entities;
+using OpsekSecurity.Domain.UseCases;
+using OpsekSecurity.Localization;
+
+namespace OpsekSecurity.Features.Shared;
+
+/// <summary>
+/// Runs one elevated apply pass and exposes its live state (progress,
+/// restore point notice, completion, error). Shared so the Dashboard and
+/// the Modules screen drive the same apply flow. A System Restore point
+/// is the rollback safety net, created first when requested.
+/// </summary>
+public sealed partial class HardeningApplyEngine : ObservableObject
+{
+    private readonly ApplyModulesUseCase _applyModules;
+
+    public HardeningApplyEngine(ApplyModulesUseCase applyModules)
+    {
+        _applyModules = applyModules;
+    }
+
+    [ObservableProperty]
+    private bool _isApplying;
+
+    [ObservableProperty]
+    private double _progress;
+
+    [ObservableProperty]
+    private string _progressLabel = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRestorePointNotice))]
+    private string? _restorePointNotice;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCompletionMessage))]
+    private string? _completionMessage;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasError))]
+    private string? _error;
+
+    public bool HasRestorePointNotice => RestorePointNotice is not null;
+
+    public bool HasCompletionMessage => CompletionMessage is not null;
+
+    public bool HasError => Error is not null;
+
+    /// <summary>Settled outcome of the last run, driving the result modal.</summary>
+    [ObservableProperty]
+    private ApplyRunResult? _lastRun;
+
+    /// <summary>
+    /// Applies the given modules in one elevated session. <paramref name="profileName"/>
+    /// is the human label used in the completion message. Safe to call again
+    /// once a run finished; a second call while applying is ignored.
+    /// </summary>
+    public async Task RunAsync(
+        string profileName,
+        IReadOnlyList<HardeningModule> modules,
+        bool createRestorePoint,
+        bool dryRun = false)
+    {
+        if (IsApplying || modules.Count == 0)
+        {
+            return;
+        }
+
+        IsApplying = true;
+        Error = null;
+        CompletionMessage = null;
+        RestorePointNotice = null;
+        LastRun = null;
+        Progress = 0;
+        ProgressLabel = "";
+
+        var completed = 0;
+        var applied = 0;
+        var appliedIds = new List<string>();
+        var failedSteps = new List<ApplyFailedStep>();
+        var log = new List<string>();
+        bool? restorePointCreated = null;
+        string? logPath = null;
+
+        try
+        {
+            await foreach (var evt in _applyModules.Stream(modules, createRestorePoint, dryRun))
+            {
+                switch (evt)
+                {
+                    case AuditEvent.RestorePointResult rp:
+                        restorePointCreated = rp.Created;
+                        RestorePointNotice = rp.Created
+                            ? Loc.T("modules.restorePromise")
+                            : rp.Detail;
+                        log.Add(rp.Created
+                            ? "Restore point: created"
+                            : $"Restore point: skipped ({rp.Detail})");
+                        break;
+
+                    case AuditEvent.Row row:
+                        completed++;
+                        Progress = (double)completed / modules.Count;
+                        // "45%  (3 of 7 steps)"
+                        ProgressLabel = string.Format(
+                            Loc.T("modules.progressSteps"),
+                            (int)Math.Round(Progress * 100), completed, modules.Count);
+                        log.Add($"{StatusWord(row.Result.Status)}  {row.Result.Module?.Title ?? row.Result.ModuleName}: {row.Result.Message}");
+                        break;
+
+                    case AuditEvent.Applied appliedEvt:
+                        if (appliedEvt.Changed)
+                        {
+                            applied++;
+                            appliedIds.Add(appliedEvt.ModuleName);
+                            log.Add($"Applied  {appliedEvt.ModuleName}");
+                        }
+                        else
+                        {
+                            log.Add($"Unchanged  {appliedEvt.ModuleName}");
+                        }
+                        break;
+
+                    case AuditEvent.ModuleError err:
+                        completed++;
+                        Progress = (double)completed / modules.Count;
+                        failedSteps.Add(new ApplyFailedStep(err.ModuleName, err.Message));
+                        log.Add($"Error  {err.ModuleName}: {err.Message}");
+                        break;
+
+                    case AuditEvent.Finished finished:
+                        Progress = 1;
+                        logPath = finished.Summary.LogPath;
+                        break;
+                }
+            }
+
+            if (dryRun)
+            {
+                CompletionMessage = null;
+            }
+            else
+            {
+                var noun = modules.Count == 1 ? "control" : "controls";
+                CompletionMessage =
+                    $"{profileName} applied. {applied} of {modules.Count} {noun} remediated at {DateTime.Now:HH:mm}. " +
+                    Loc.T("dashboard.reRunHint");
+            }
+
+            LastRun = new ApplyRunResult(
+                profileName,
+                dryRun,
+                modules.Count,
+                applied,
+                restorePointCreated,
+                appliedIds,
+                failedSteps,
+                string.Join("\n", log),
+                logPath);
+        }
+        catch (ElevationCancelledException)
+        {
+            Error = Loc.T("dashboard.applyCancelled");
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            IsApplying = false;
+            ProgressLabel = "";
+        }
+    }
+
+    private static string StatusWord(CheckStatus status) => status switch
+    {
+        CheckStatus.Ok => "Pass",
+        CheckStatus.Warn => "Warn",
+        _ => "Fail",
+    };
+}
+
+/// <summary>One step that errored during an apply run.</summary>
+public sealed record ApplyFailedStep(string ModuleName, string Message);
+
+/// <summary>
+/// Settled outcome of one apply or preview run: the facts card, the failed
+/// steps and the technical transcript of the result modal.
+/// </summary>
+public sealed record ApplyRunResult(
+    string ProfileName,
+    bool WasDryRun,
+    int ModuleCount,
+    int AppliedCount,
+    bool? RestorePointCreated,
+    IReadOnlyList<string> AppliedModuleNames,
+    IReadOnlyList<ApplyFailedStep> FailedSteps,
+    string LogText,
+    string? LogPath = null)
+{
+    public bool HasFailedSteps => FailedSteps.Count > 0;
+}

@@ -1,0 +1,16 @@
+<UserControl
+    x:Class="OpsekSecurity.DesignSystem.Controls.OpsekMark"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="False">
+
+    <!-- The Opsek iris alone, no wordmark. Orange in both themes. -->
+    <Viewbox Stretch="Uniform">
+        <Canvas Width="31" Height="27">
+            <Path Fill="#F87414" Data="M30.917 10.5234H25.293V16.2209H30.917V10.5234Z" />
+            <Path Fill="#F87414" Data="M7.92336 13.2006C7.92336 10.5249 9.53024 8.11123 11.9867 7.11019V0C4.79273 0.608108 -0.554288 7.00728 0.0459809 14.3046C0.572371 20.7505 5.62387 25.868 11.9867 26.4012V19.2817C9.53024 18.2807 7.92336 15.8763 7.92336 13.2006Z" />
+            <Path Fill="#F87414" Data="M18.4321 13.1993C18.4321 11.2346 19.6234 9.55997 21.5535 8.86766V3.84375C18.1365 4.11506 15.4122 6.01423 13.9531 8.71797V17.6899C15.403 20.3936 18.1273 22.2835 21.5535 22.5641V17.5402C19.6234 16.8292 18.4321 15.1546 18.4321 13.1993Z" />
+        </Canvas>
+    </Viewbox>
+
+</UserControl>

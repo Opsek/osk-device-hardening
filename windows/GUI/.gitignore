@@ -1,0 +1,11 @@
+bin/
+obj/
+*.user
+.vs/
+.idea/
+AppPackages/
+BundleArtifacts/
+*.binlog
+TestResults/
+._*
+.DS_Store

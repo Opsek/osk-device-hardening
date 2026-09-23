@@ -6,7 +6,9 @@
 param(
     [switch]$Audit,
     [switch]$Harden,
-    [string]$Module
+    [string]$Module,
+    [switch]$Json,
+    [switch]$Force
 )
 
 # =========================
@@ -26,11 +28,16 @@ Usage:
   hardening-windows.ps1 -Module <Name>
         Run specific module (e.g., Firewall, UAC, DefenderHealth)
 
+  hardening-windows.ps1 -Force
+        With -Harden, auto-answer Yes to confirmation prompts (used by the Opsek Security GUI)
+
 Examples:
   hardening-windows.ps1 -Audit
   hardening-windows.ps1 -Harden
+  hardening-windows.ps1 -Harden -Force
   hardening-windows.ps1 -Module Firewall
   hardening-windows.ps1 -Audit -Module UAC
+  hardening-windows.ps1 -Audit -Json     (adds machine-readable JSON event lines, used by the Opsek Security GUI)
 "@ -ForegroundColor Cyan
     exit 0
 }
@@ -51,7 +58,14 @@ function Is-Audit { $Global:RunMode -eq "AUDIT" }
 # =========================
 # LOGGING
 # =========================
-$LogFile = "$env:TEMP\Windows_Hardening_$(Get-Date -Format 'yyyyMMdd_HHmmss').log"
+$LogDirectory = Join-Path $env:APPDATA "Opsek Security\Logs"
+try {
+    New-Item -ItemType Directory -Force -Path $LogDirectory -ErrorAction Stop | Out-Null
+} catch {
+    $LogDirectory = Join-Path $env:TEMP "Opsek Security\Logs"
+    New-Item -ItemType Directory -Force -Path $LogDirectory | Out-Null
+}
+$LogFile = Join-Path $LogDirectory "Windows_Hardening_$(Get-Date -Format 'yyyyMMdd_HHmmss_fff').log"
 
 function Log-Event($Message, $Severity = "INFO") {
     $ts = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
@@ -60,6 +74,27 @@ function Log-Event($Message, $Severity = "INFO") {
 
 function Write-Log($msg) {
     Write-Host "[*] $msg" -ForegroundColor Cyan
+}
+
+# Machine-readable event lines for the GUI. Emitted alongside the normal
+# human output; consumers keep only lines that parse as JSON objects.
+function Write-JsonEvent($Data) {
+    if ($Json) {
+        Write-Output ($Data | ConvertTo-Json -Compress -Depth 4)
+    }
+}
+
+function Write-JsonSummary {
+    if (-not $Json) { return }
+    $results = @($Global:AuditResults)
+    Write-JsonEvent @{
+        event = "summary"
+        ok    = @($results | Where-Object { $_.Status -eq "OK" }).Count
+        warn  = @($results | Where-Object { $_.Status -eq "WARN" }).Count
+        fail  = @($results | Where-Object { $_.Status -eq "FAIL" }).Count
+        total = $results.Count
+        log   = $LogFile
+    }
 }
 
 # =========================
@@ -105,6 +140,8 @@ function Invoke-Module {
             Message = $r.Message
         }
 
+        Write-JsonEvent @{ event="result"; module=$Name; status=$r.Status; message=$r.Message }
+
         switch ($r.Status) {
             "OK" {
                 Write-Host "  $($r.Message)" -ForegroundColor Green
@@ -116,7 +153,14 @@ function Invoke-Module {
                 Write-Host "  $($r.Message)" -ForegroundColor Red
                 if (-not (Is-Audit)) {
                     Write-Log "  Applying remediation..."
-                    & $Apply
+                    $applyResult = & $Apply
+                    $changed = [bool]($applyResult -eq $true)
+                    # Cast to bool so ConvertTo-Json emits true/false, not [true]/[false].
+                    Write-JsonEvent ([ordered]@{
+                        event   = "applied"
+                        module  = $Name
+                        changed = $changed
+                    })
                 }
             }
         }
@@ -125,11 +169,16 @@ function Invoke-Module {
     }
     catch {
         Log-Event "$Name failed: ${_}" "ERROR"
+        Write-JsonEvent @{ event="error"; module=$Name; message="${_}" }
     }
 }
 
 
 function Ask-YesNo($question) {
+    if ($Force) {
+        Write-Log "Force: answering Yes to: $question"
+        return $true
+    }
     do {
         $response = Read-Host "$question [Y/N]"
     } while ($response -notmatch '^[YyNn]$')
@@ -153,6 +202,7 @@ function Check-UAC {
 function Apply-UAC {
     Set-ItemProperty `
         -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" -Name "ConsentPromptBehaviorAdmin" -Value 2
+    return $true
 }
 
 # =========================
@@ -196,6 +246,7 @@ function Apply-Firewall {
     Set-NetFirewallProfile -Profile Domain,Public,Private -Enabled True
     Set-NetFirewallProfile -Profile Public -DefaultInboundAction Block
     Set-NetFirewallProfile -Profile Domain,Public,Private -NotifyOnListen True
+    return $true
 }
 
 # =========================
@@ -255,6 +306,7 @@ function Apply-ASLR {
         
         Write-Log "ASLR enabled (BottomUp, ForceRelocateImages, HighEntropy)"
         Log-Event "ASLR protection enabled" "SUCCESS"
+        return $true
         
     } catch {
         Write-Log "Failed to enable ASLR: ${_}"
@@ -266,6 +318,7 @@ function Apply-ASLR {
         } else {
             Write-Log "Manual configuration: Windows Security > App & browser control > Exploit protection settings > System settings"
         }
+        return $false
     }
 }
 
@@ -323,6 +376,7 @@ function Apply-SEHOP {
         
         Write-Log "SEHOP (Structured Exception Handling Overwrite Protection) enabled"
         Log-Event "SEHOP protection enabled" "SUCCESS"
+        return $true
         
     } catch {
         Write-Log "Failed to enable SEHOP: ${_}"
@@ -335,6 +389,7 @@ function Apply-SEHOP {
             Write-Log "Manual configuration: Windows Security > App & browser control > Exploit protection settings > System settings > SEHOP"
             Log-Event "Failed to enable SEHOP: ${_}" "WARNING"
         }
+        return $false
     }
 }
 
@@ -378,8 +433,10 @@ function Apply-DefenderHealth {
         Set-MpPreference -DisableRealtimeMonitoring $false -ErrorAction Stop
         Set-MpPreference -PUAProtection Enabled -ErrorAction Stop
         Log-Event "Windows Defender real-time protection enabled" "SUCCESS"
+        return $true
     } catch {
         Log-Event "Failed to enable Defender protection: ${_}" "WARNING"
+        return $false
     }
 }
 
@@ -436,10 +493,12 @@ function Apply-WindowsUpdate {
         }
         
         Log-Event "Windows Update service enabled and started" "SUCCESS"
+        return $true
         
     } catch {
         Write-Log "Failed to configure Windows Update service: ${_}"
         Log-Event "Windows Update setup failed: ${_}" "WARNING"
+        return $false
     }
 }
 
@@ -483,6 +542,7 @@ function Apply-MemoryIntegrity {
     New-ItemProperty -Path $hvcPath `
         -Name "Enabled" -PropertyType DWord -Value 1 -Force | Out-Null
     Log-Event "Memory Integrity (HVCI) enabled" "SUCCESS"
+    return $true
 }
 
 
@@ -535,13 +595,13 @@ function Apply-CredentialGuard {
 
     if ($osEdition -eq "Core") {
         Write-Log "Credential Guard not supported on Home edition, skipping"
-        return
+        return $false
     }
 
     $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
     if (-not $cpu.VirtualizationFirmwareEnabled) {
         Write-Log "CPU virtualization not enabled, Credential Guard cannot be applied" 
-        return
+        return $false
     }
 
     try {
@@ -550,8 +610,10 @@ function Apply-CredentialGuard {
         reg add "HKLM\System\CurrentControlSet\Control\DeviceGuard" /v RequirePlatformSecurityFeatures /t REG_DWORD /d 1 /f | Out-Null
         reg add "HKLM\System\CurrentControlSet\Control\Lsa" /v LsaCfgFlags /t REG_DWORD /d 1 /f | Out-Null
         Log-Event "Credential Guard policy set (reboot required)" "SUCCESS"
+        return $true
     } catch {
         Log-Event "Credential Guard setup failed: ${_}" "WARNING"
+        return $false
     }
 }
 
@@ -633,6 +695,7 @@ function Apply-WordMacros {
     }
 
     Log-Event "Office Word macros disabled for all local user profiles" "INFO"
+    return $true
 }
 
 
@@ -674,17 +737,33 @@ function Check-ScreenTimeout {
             }
         } else {
             return @{
-                Status  = "WARN"
-                Message = "Screen timeout not optimal (AC: $acMinutes min, DC: $dcMinutes min). You need to fix it manually: Settings > System > Power & battery > Screen and sleep > When plugged in/On battery power, turn off my screen after > set both to 1 minute"
+                Status  = "FAIL"
+                Message = "Screen timeout not set to 1 minute (AC: $acMinutes min, DC: $dcMinutes min)"
             }
         }
         
     } catch {
         return @{
-            Status  = "WARN"
+            Status  = "FAIL"
             Message = "Unable to check screen timeout via registry: ${_}"
         }
     }
+}
+
+function Apply-ScreenTimeout {
+    $changed = $false
+    try {
+        $null = & powercfg /change monitor-timeout-ac 1
+        $null = & powercfg /change monitor-timeout-dc 1
+        $check = Check-ScreenTimeout
+        if ($check.Status -eq "OK") {
+            Log-Event "Screen timeout set to 1 minute for AC and DC" "INFO"
+            $changed = $true
+        }
+    } catch {
+        Log-Event "Failed to set screen timeout: $_" "ERROR"
+    }
+    return $changed
 }
 
 
@@ -719,8 +798,10 @@ function Apply-LSAProtection {
     try {
         reg add "HKLM\SYSTEM\CurrentControlSet\Control\Lsa" /v RunAsPPL /t REG_DWORD /d 1 /f | Out-Null
         Log-Event "LSA Protection (RunAsPPL) enabled" "SUCCESS"
+        return $true
     } catch {
         Log-Event "Failed to enable LSA Protection (RunAsPPL): ${_}" "WARNING"
+        return $false
     }
 }
 
@@ -756,6 +837,7 @@ function Check-SecureBoot {
 
 function Apply-SecureBoot {
     Write-Log "Cannot apply Secure Boot via script. Please enable in UEFI firmware settings."
+    return $false
 }
 
 # =========================
@@ -788,8 +870,10 @@ function Apply-SMBv1 {
     try {
         Disable-WindowsOptionalFeature -Online -FeatureName "SMB1Protocol" -NoRestart
         Log-Event "SMBv1 protocol disabled" "SUCCESS"
+        return $true
     } catch {
         Log-Event "Failed to disable SMBv1 protocol: ${_}" "WARNING"
+        return $false
     }
 }
 
@@ -803,7 +887,7 @@ function Check-OnlineAccounts {
         $onlineUsers = $users | Where-Object { ${_}.PrincipalSource -in @("MicrosoftAccount", "Domain", "Unknown") }
 
         if ($onlineUsers) {
-            $msg = "Online / Microsoft-backed accounts detected: " + ($onlineUsers | ForEach-Object { ${_}.Name } | Join-String ", ")
+            $msg = "Online / Microsoft-backed accounts detected: " + (($onlineUsers | ForEach-Object { ${_}.Name }) -join ", ")
             return @{
                 Status  = "WARN"
                 Message = $msg
@@ -824,6 +908,7 @@ function Check-OnlineAccounts {
 
 function Apply-OnlineAccounts {
     Write-Log "No automatic remediation possible for Microsoft / online accounts. Consider migrating to local-only accounts."
+    return $false
 }
 
 
@@ -868,8 +953,10 @@ function Apply-PasswordOnWake {
         Write-Log "Run 'control desk.cpl' as each user to set 'Password protected' screensaver."
 
         Log-Event "Password on wake/resume enforced (machine-level)" "SUCCESS"
+        return $true
     } catch {
         Log-Event "Failed to enforce password on wake/resume: ${_}" "WARNING"
+        return $false
     }
 }
 
@@ -916,8 +1003,10 @@ function Apply-FileExtensions {
 
         Write-Log "Policy set: file extensions will be visible"
         Log-Event "File extension visibility enabled" "SUCCESS"
+        return $true
     } catch {
         Log-Event "Failed to set file extension visibility: $(${_}.Exception.Message)" "WARNING"
+        return $false
     }
 }
 
@@ -972,11 +1061,13 @@ function Check-WindowsCopilot {
 function Apply-WindowsCopilot {
     $copilotKeyPath = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot"
     $shellKeyPath   = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Shell\Copilot"
+    $changed = $false
 
     try {
         New-Item -Path $copilotKeyPath -Force | Out-Null
         New-ItemProperty -Path $copilotKeyPath -Name "TurnOffWindowsCopilot" -PropertyType DWord -Value 1 -Force | Out-Null
         Log-Event "Copilot disabled via machine policy" "SUCCESS"
+        $changed = $true
     } catch {
         Log-Event "Copilot policy not available on this Windows version" "WARNING"
     }
@@ -984,9 +1075,12 @@ function Apply-WindowsCopilot {
     try {
         New-Item -Path $shellKeyPath -Force | Out-Null
         New-ItemProperty -Path $shellKeyPath -Name "IsCopilotAvailable" -PropertyType DWord -Value 0 -Force | Out-Null
+        $changed = $true
     } catch {
         Write-Log "Copilot button registry not available (older Windows version)"
     }
+
+    return $changed
 }
 
 
@@ -1028,6 +1122,8 @@ function Check-OneDrive {
 }
 
 function Apply-OneDrive {
+    $changed = $false
+
     # Ask user before uninstall
     if (Ask-YesNo "Do you want to UNINSTALL the OneDrive client?") {
         try {
@@ -1043,6 +1139,7 @@ function Apply-OneDrive {
                 if (Test-Path $exe) {
                     Start-Process -FilePath $exe -ArgumentList "/uninstall" -NoNewWindow -Wait -ErrorAction SilentlyContinue
                     Write-Log "   Executed: $exe /uninstall"
+                    $changed = $true
                     break
                 }
             }
@@ -1053,15 +1150,16 @@ function Apply-OneDrive {
         Write-Log "-> Skipping OneDrive uninstall."
     }
 
-
     try {
         $key = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\OneDrive"
         New-Item -Path $key -Force | Out-Null
         New-ItemProperty -Path $key -Name "DisableFileSyncNGSC" -PropertyType DWord -Value 1 -Force | Out-Null
+        $changed = $true
     } catch {
         Write-Log "Failed to apply OneDrive policy: ${_}"
     }
 
+    return $changed
 }
 
 
@@ -1072,102 +1170,93 @@ function Apply-OneDrive {
 
 function Check-DiskEncryption {
     $edition = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion").EditionID
-    $systemDrive = (Get-CimInstance Win32_OperatingSystem).SystemDrive.TrimEnd(":")
-    $statusMessage = @()
-    $encryptionEnabled = $false
+    $systemDrive = (Get-CimInstance Win32_OperatingSystem).SystemDrive
+    $isHome = $edition -match '^Core'
+    $editionLabel = if ($isHome) { "Home Device Encryption" } else { "BitLocker" }
 
-    # Check BitLocker (Pro / Enterprise)
-    if ($edition -ne "Core" -and (Get-Command Get-BitLockerVolume -ErrorAction SilentlyContinue)) {
-        try {
-            $bitLockerStatus = Get-BitLockerVolume -MountPoint "${systemDrive}:" -ErrorAction SilentlyContinue
-            switch ($bitLockerStatus.ProtectionStatus) {
-                'On'  { $statusMessage += "BitLocker enabled on ${systemDrive}"; $encryptionEnabled = $true }
-                'Off' { 
-                    try {
-                        $tpmStatus = Get-CimInstance -Namespace "root\cimv2\security\microsofttpm" -ClassName Win32_Tpm -ErrorAction Stop
-                        if ($tpmStatus) { $statusMessage += "BitLocker recommended: TPM detected" }
-                    } catch { $statusMessage += "BitLocker available but TPM not detected (less secure)" }
-                }
-                default { $statusMessage += "BitLocker status unknown" }
+    try {
+        if (Get-Command Get-BitLockerVolume -ErrorAction SilentlyContinue) {
+            $volume = Get-BitLockerVolume -MountPoint $systemDrive -ErrorAction Stop
+            $volumeStatus = "$($volume.VolumeStatus)"
+            $protectionStatus = "$($volume.ProtectionStatus)"
+            $percentage = [int]$volume.EncryptionPercentage
+            $method = "$($volume.EncryptionMethod)"
+            $protectorTypes = @($volume.KeyProtector | ForEach-Object {
+                "$($_.KeyProtectorType)"
+            }) -join ", "
+            if ([string]::IsNullOrWhiteSpace($protectorTypes)) {
+                $protectorTypes = "none"
             }
-        } catch { $statusMessage += "BitLocker check failed" }
-    } else {
-        $statusMessage += "BitLocker not available on Home Edition"
-    }
 
-    # Check Device Encryption (Home fallback)
-    if (-not $encryptionEnabled) {
-        try {
-            $deStatus = Get-CimInstance -Namespace root\cimv2\security\microsoftvolumeencryption -ClassName Win32_EncryptableVolume -ErrorAction Stop
-            if ($deStatus) {
-                $statusMessage += "Device Encryption available on this system"
-                $encryptionEnabled = $true
+            $message = "${editionLabel} on ${systemDrive} state=${volumeStatus}, protection=${protectionStatus}, encrypted=${percentage}%, method=${method}, protectors=${protectorTypes}"
+
+            if ($protectionStatus -eq "On" -and $volumeStatus -eq "FullyEncrypted") {
+                return @{ Status = "OK"; Message = $message }
             }
-        } catch { $statusMessage += "No encryption feature detected" }
-    }
+            if ($protectionStatus -eq "On" -and $volumeStatus -eq "EncryptionInProgress") {
+                return @{ Status = "WARN"; Message = "${message} | Encryption is still in progress." }
+            }
+            if ($volumeStatus -eq "EncryptionInProgress" -or $volumeStatus -eq "EncryptionPaused") {
+                return @{ Status = "WARN"; Message = "${message} | Encryption is incomplete." }
+            }
+            if ($volumeStatus -eq "DecryptionInProgress" -or $volumeStatus -eq "DecryptionPaused") {
+                return @{ Status = "FAIL"; Message = "${message} | The system drive is being decrypted." }
+            }
+            if ($volumeStatus -eq "FullyEncrypted" -and $protectionStatus -ne "On") {
+                return @{ Status = "FAIL"; Message = "${message} | The drive is encrypted but protection is suspended or waiting for activation." }
+            }
+            return @{ Status = "FAIL"; Message = "${message} | The system drive is not protected." }
+        }
 
-    # Final warning if no encryption
-    if (-not $encryptionEnabled) {
-        $statusMessage += "WARNING: No disk encryption is currently enabled! Data may be vulnerable."
-    }
+        $escapedDrive = $systemDrive.Replace('\', '\\')
+        $encryptable = Get-CimInstance `
+            -Namespace "root\cimv2\security\microsoftvolumeencryption" `
+            -ClassName Win32_EncryptableVolume `
+            -Filter "DriveLetter='${escapedDrive}'" `
+            -ErrorAction Stop
+        if (-not $encryptable) {
+            return @{ Status = "FAIL"; Message = "${editionLabel} is unavailable for the system drive." }
+        }
 
-    $overallStatus = if ($encryptionEnabled) { "OK" } else { "FAIL" }
-
-    return @{
-        Status  = $overallStatus
-        Message = $statusMessage -join " | "
+        $protection = $encryptable | Invoke-CimMethod -MethodName GetProtectionStatus -ErrorAction Stop
+        $conversion = $encryptable | Invoke-CimMethod -MethodName GetConversionStatus -ErrorAction Stop
+        $conversionNames = @{
+            0 = "FullyDecrypted"
+            1 = "FullyEncrypted"
+            2 = "EncryptionInProgress"
+            3 = "DecryptionInProgress"
+            4 = "EncryptionPaused"
+            5 = "DecryptionPaused"
+        }
+        $state = $conversionNames[[int]$conversion.ConversionStatus]
+        if (-not $state) { $state = "Unknown" }
+        $percentage = [int]$conversion.EncryptionPercentage
+        $message = "${editionLabel} on ${systemDrive} state=${state}, protection=$($protection.ProtectionStatus), encrypted=${percentage}%"
+        if ($protection.ProtectionStatus -eq 1 -and $conversion.ConversionStatus -eq 1) {
+            return @{ Status = "OK"; Message = $message }
+        }
+        return @{ Status = "FAIL"; Message = "${message} | The system drive is not fully protected." }
+    } catch {
+        return @{
+            Status  = "FAIL"
+            Message = "Unable to determine disk encryption state on ${systemDrive}: ${_}"
+        }
     }
 }
 
 function Apply-DiskEncryption {
     $edition = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion").EditionID
-    $systemDrive = (Get-CimInstance Win32_OperatingSystem).SystemDrive.TrimEnd(":")
-
-    # Only ask user if BitLocker is available
-    if ($edition -ne "Core" -and (Get-Command Get-BitLockerVolume -ErrorAction SilentlyContinue)) {
-        try {
-            $bitLockerStatus = Get-BitLockerVolume -MountPoint "${systemDrive}:" -ErrorAction SilentlyContinue
-            if ($bitLockerStatus.ProtectionStatus -ne 'On') {
-                $tpmStatus = $null
-                try {
-                    $tpmStatus = Get-CimInstance -Namespace "root\cimv2\security\microsofttpm" -ClassName Win32_Tpm -ErrorAction Stop
-                } catch { }
-
-                if ($tpmStatus) {
-                    if (Ask-YesNo "Enable BitLocker on ${systemDrive}? (CRITICAL: Save recovery key)") {
-                        Write-Log "-> Enabling BitLocker on ${systemDrive}..."
-                        Enable-BitLocker -MountPoint "${systemDrive}:" -EncryptionMethod XtsAes256 -UsedSpaceOnly -TpmProtector -Confirm:$false
-
-                        # Save recovery key
-                        $recoveryKey = (Get-BitLockerVolume -MountPoint "${systemDrive}:" |
-                            Select-Object -ExpandProperty KeyProtector |
-                            Where-Object { ${_}.KeyProtectorType -eq 'RecoveryPassword' }).RecoveryPassword
-                        if ($recoveryKey) {
-                            Log-Event "BitLocker Recovery Key: ${recoveryKey}" "CRITICAL"
-                            Write-Host "[!] SAVE THIS KEY IMMEDIATELY: ${recoveryKey}" -ForegroundColor Yellow
-                        }
-                    } else {
-                        Write-Log "-> Skipping BitLocker enablement"
-                    }
-                } else {
-                    Write-Log "WARNING: TPM not available; BitLocker can use password protector (less secure)"
-                }
-            } else {
-                Write-Log "BitLocker already enabled on ${systemDrive}"
-            }
-        } catch { Write-Log "BitLocker setup failed: ${_}" }
+    $docsUrl = "https://support.microsoft.com/windows/bitlocker-overview-44c0c61c-989d-4a69-8822-b95cd49b1bbf"
+    if ($edition -match '^Core') {
+        Write-Log "Disk encryption is a manual control on Windows Home."
+        Write-Log "Open Settings > Privacy & security (Device encryption appears there when available)."
+        Write-Log "Microsoft instructions: $docsUrl"
     } else {
-        Write-Log "BitLocker not available on Home Edition, checking Device Encryption..."
-
-        try {
-            $deStatus = Get-CimInstance -Namespace root\cimv2\security\microsoftvolumeencryption -ClassName Win32_EncryptableVolume -ErrorAction Stop
-            if ($deStatus) {
-                Write-Log "Device Encryption available (configure via Settings > Privacy & Security > Device Encryption)"
-            } else {
-                Write-Log "No disk encryption feature detected on this system"
-            }
-        } catch { Write-Log "Device Encryption check failed" }
+        Write-Log "Disk encryption is a manual control in this release."
+        Write-Log "Open BitLocker Drive Encryption from Control Panel and verify recovery-key storage before enabling protection."
+        Write-Log "Microsoft instructions: $docsUrl"
     }
+    return $false
 }
 
 
@@ -1202,11 +1291,14 @@ function Apply-BlockUSB {
         try {
             reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions" /v DenyRemovableDevices /t REG_DWORD /d 1 /f
             Log-Event "USB removable device installation blocked" "SUCCESS"
+            return $true
         } catch {
             Log-Event "Failed to block USB device installation: ${_}" "WARNING"
+            return $false
         }
     } else {
         Write-Log "-> Skipping USB block."
+        return $false
     }
 }
 
@@ -1253,9 +1345,10 @@ function Apply-SecureDNS {
     # Ask user if they want to configure secure DNS
     if (-not (Ask-YesNo "Do you want to configure secure DNS (9.9.9.9)?")) {
         Write-Log "-> Keeping current DNS configuration."
-        return
+        return $false
     }
 
+    $changed = $false
     try {
         # Retrieve all IPv4 DNS client interfaces
         $dnsAdapters = Get-DnsClientServerAddress -AddressFamily IPv4 -ErrorAction Stop
@@ -1297,6 +1390,7 @@ function Apply-SecureDNS {
                         -ErrorAction Stop
 
                     Log-Event "DNS successfully applied to interface $($adapter.Name)" "SUCCESS"
+                    $changed = $true
                 } catch {
                     Log-Event "Failed to configure DNS on $($adapter.Name): $_" "WARNING"
                 }
@@ -1320,6 +1414,8 @@ function Apply-SecureDNS {
         # Catch global failure
         Log-Event "DNS configuration failed: $_" "ERROR"
     }
+
+    return $changed
 }
 
 
@@ -1367,11 +1463,14 @@ function Apply-CFA {
             Set-MpPreference -EnableControlledFolderAccess Enabled
             Write-Log "Controlled Folder Access enabled. REBOOT may be required for full effect."
             Log-Event "Controlled Folder Access enabled" "SUCCESS"
+            return $true
         } catch {
             Log-Event "Failed to enable Controlled Folder Access: ${_}" "WARNING"
+            return $false
         }
     } else {
         Write-Log "-> Skipping Controlled Folder Access."
+        return $false
     }
 }
 
@@ -1438,7 +1537,7 @@ $Modules = @(
         Name  = "Screen Timeout Policy (1 minute)"
         Alias = @("ScreenTimeout")
         Check = { Check-ScreenTimeout }
-        Apply = {  }
+        Apply = { Apply-ScreenTimeout }
     },
     @{
         Name  = "LSA Protection (RunAsPPL)"
@@ -1532,19 +1631,25 @@ if ($Module) {
         exit 1
     }
 
+    Write-JsonEvent @{ event="start"; mode=$Global:RunMode; os=$os.Caption; edition=$osEdition; moduleCount=$filtered.Count }
+
     foreach ($m in $filtered) {
         Invoke-Module `
             -Name  $m.Name `
             -Check $m.Check `
             -Apply $m.Apply
     }
+
+    Write-JsonSummary
     exit 0
 }
 
 # =========================
 # EXECUTION
 # =========================
-Write-Host "==== OPSEK WINDOWS HARDENING ====" -ForegroundColor Yellow
+Write-Host "==== Opsek Security Windows Hardening ====" -ForegroundColor Yellow
+
+Write-JsonEvent @{ event="start"; mode=$Global:RunMode; os=$os.Caption; edition=$osEdition; moduleCount=$Modules.Count }
 
 foreach ($m in $Modules) {
     Invoke-Module `
@@ -1560,6 +1665,8 @@ if (Is-Audit) {
     Write-Host "`n==== AUDIT SUMMARY ====" -ForegroundColor Cyan
     $Global:AuditResults | Format-Table -AutoSize
 }
+
+Write-JsonSummary
 
 Write-Log "Execution completed"
 Write-Host "Log file: $LogFile" -ForegroundColor Yellow

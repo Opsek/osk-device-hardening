@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.22000.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.22000.0</TargetPlatformMinVersion>
+    <SupportedOSPlatformVersion>10.0.22000.0</SupportedOSPlatformVersion>
+    <RootNamespace>OpsekSecurity.App</RootNamespace>
+    <AssemblyName>OpsekSecurity</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!--
+      Embeds the Win32 ICON group into the EXE (Explorer + shortcut icon).
+      https://learn.microsoft.com/dotnet/core/project-sdk/msbuild-props#applicationicon
+      Window/taskbar chrome still needs AppWindow.SetIcon at runtime for WinUI
+      unpackaged (title-bar docs: SetIcon with a .ico path).
+    -->
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <UseWinUI>true</UseWinUI>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <!-- Unpackaged app with the Windows App SDK runtime bundled: a plain
+         folder deploy, no MSIX and no store dependency. -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.5.240627000" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.22621.3233" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OpsekSecurity.Domain\OpsekSecurity.Domain.csproj" />
+    <ProjectReference Include="..\OpsekSecurity.Data\OpsekSecurity.Data.csproj" />
+    <ProjectReference Include="..\OpsekSecurity.Localization\OpsekSecurity.Localization.csproj" />
+    <ProjectReference Include="..\OpsekSecurity.DesignSystem\OpsekSecurity.DesignSystem.csproj" />
+    <ProjectReference Include="..\OpsekSecurity.Features\OpsekSecurity.Features.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The audited script ships next to the executable; ScriptLocator
+         finds it there first. -->
+    <None Include="..\..\..\hardening-windows.ps1"
+          Link="hardening-windows.ps1"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Brand fonts, the same TTFs the macOS app embeds. -->
+    <Content Include="Assets\Fonts\*.ttf">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <!-- Runtime path for AppWindow.SetIcon (unpackaged WinUI). -->
+    <Content Include="Assets\AppIcon.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+</Project>

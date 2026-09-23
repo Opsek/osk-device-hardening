@@ -1,0 +1,263 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
+using System.Text;
+using OpsekSecurity.Domain;
+
+namespace OpsekSecurity.Data.PowerShell;
+
+/// <summary>
+/// Runs a PowerShell script body elevated (one UAC prompt) while
+/// streaming its output live.
+///
+/// An elevated process launched with ShellExecute cannot hand its stdout
+/// back to a non elevated parent, so the wrapper script redirects every
+/// stream to a temp file which this class tails on a short interval.
+///
+/// Windows PowerShell 5.1 redirects files as UTF-16LE by default, so the
+/// tailer sniffs the BOM and decodes with a stateful decoder that
+/// survives reads splitting a multi byte sequence.
+/// </summary>
+public sealed class ElevatedPowerShellSession : IAsyncDisposable
+{
+    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(120);
+
+    private readonly Process _process;
+    private readonly string _wrapperPath;
+    private readonly string _outputPath;
+
+    private ElevatedPowerShellSession(Process process, string wrapperPath, string outputPath)
+    {
+        _process = process;
+        _wrapperPath = wrapperPath;
+        _outputPath = outputPath;
+    }
+
+    public int ExitCode => _process.HasExited ? _process.ExitCode : -1;
+
+    /// <summary>
+    /// Writes the wrapper, shows the UAC prompt and returns once the
+    /// elevated process is running.
+    /// </summary>
+    /// <exception cref="ElevationCancelledException">User dismissed the UAC prompt.</exception>
+    public static ElevatedPowerShellSession Start(string scriptBody)
+    {
+        var stamp = Guid.NewGuid().ToString("N");
+        var outputPath = Path.Combine(Path.GetTempPath(), $"opsek_run_{stamp}.log");
+        var wrapperPath = Path.Combine(Path.GetTempPath(), $"opsek_run_{stamp}.ps1");
+
+        // Pre-create the output file so the tailer can open it immediately.
+        File.WriteAllBytes(outputPath, Array.Empty<byte>());
+
+        var wrapper =
+            "& {\r\n" +
+            scriptBody + "\r\n" +
+            $"}} *>> '{EscapeSingleQuoted(outputPath)}'\r\n";
+        File.WriteAllText(wrapperPath, wrapper, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+
+        // Integrity check: the wrapper is written to the user-writable %TEMP% and
+        // then run elevated. A same-user process could rewrite it between the write
+        // and the UAC-approved start, turning a hardening run into admin code exec.
+        // The guard runs inline via -Command (a command line cannot be rewritten by
+        // another process after creation, unlike a second file in %TEMP%) and uses
+        // Get-FileHash, which exists in Windows PowerShell 5.1 (the launch target).
+        var expectedHash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(wrapperPath)));
+        var guard = BuildIntegrityGuard(wrapperPath, expectedHash);
+
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = FindWindowsPowerShell(),
+            Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command \"{guard}\"",
+            UseShellExecute = true,
+            Verb = "runas",
+            WindowStyle = ProcessWindowStyle.Hidden,
+        };
+
+        try
+        {
+            var process = Process.Start(startInfo)
+                ?? throw new InvalidOperationException("PowerShell did not start.");
+            return new ElevatedPowerShellSession(process, wrapperPath, outputPath);
+        }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) // ERROR_CANCELLED
+        {
+            TryDelete(wrapperPath);
+            TryDelete(outputPath);
+            throw new ElevationCancelledException();
+        }
+    }
+
+    /// <summary>
+    /// Streams complete output lines until the process has exited and the
+    /// file is fully drained. Cancellation stops reading; the elevated
+    /// process cannot be killed from this non elevated one, it just runs
+    /// to completion unobserved.
+    /// </summary>
+    public async IAsyncEnumerable<string> ReadLinesAsync(
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        using var stream = new FileStream(
+            _outputPath,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete);
+
+        Decoder? decoder = null;
+        var pending = new StringBuilder();
+        var byteBuffer = new byte[8192];
+        var bomBuffer = new List<byte>(4);
+
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var exitedBeforeRead = _process.HasExited;
+            int read;
+            while ((read = await stream.ReadAsync(byteBuffer, cancellationToken)) > 0)
+            {
+                var offset = 0;
+                if (decoder is null)
+                {
+                    // Collect up to 4 bytes before committing to an encoding.
+                    while (offset < read && bomBuffer.Count < 4)
+                    {
+                        bomBuffer.Add(byteBuffer[offset++]);
+                    }
+
+                    if (bomBuffer.Count < 4 && !exitedBeforeRead)
+                    {
+                        continue;
+                    }
+
+                    decoder = CreateDecoder(bomBuffer, out var bomLength);
+                    var leftover = bomBuffer.Skip(bomLength).ToArray();
+                    if (leftover.Length > 0)
+                    {
+                        AppendDecoded(decoder, leftover, leftover.Length, pending);
+                    }
+                }
+
+                if (offset < read)
+                {
+                    AppendDecoded(decoder, byteBuffer.AsSpan(offset, read - offset).ToArray(), read - offset, pending);
+                }
+
+                foreach (var line in DrainLines(pending))
+                {
+                    yield return line;
+                }
+            }
+
+            if (exitedBeforeRead)
+            {
+                break;
+            }
+
+            await Task.Delay(PollInterval, cancellationToken);
+        }
+
+        // Flush a trailing line with no newline terminator.
+        var tail = pending.ToString();
+        if (tail.Length > 0)
+        {
+            yield return tail.TrimEnd('\r');
+        }
+
+        await _process.WaitForExitAsync(cancellationToken);
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        _process.Dispose();
+        TryDelete(_wrapperPath);
+        TryDelete(_outputPath);
+        return ValueTask.CompletedTask;
+    }
+
+    public static string EscapeSingleQuoted(string value) => value.Replace("'", "''");
+
+    /// <summary>
+    /// Inline guard run via -Command: recomputes the payload wrapper's SHA-256 and
+    /// only runs it when the content matches what the non-elevated parent wrote.
+    /// A command line cannot be rewritten by another process after creation, so
+    /// inlining keeps the trust anchor out of %TEMP%. Uses Get-FileHash, available
+    /// in Windows PowerShell 5.1. Contains no double quotes so it is safe to embed
+    /// in the ProcessStartInfo "..." argument; the path is single-quote escaped.
+    /// </summary>
+    private static string BuildIntegrityGuard(string wrapperPath, string expectedHash)
+    {
+        var escapedPath = EscapeSingleQuoted(wrapperPath);
+        return
+            "$f='" + escapedPath + "';" +
+            "$e='" + expectedHash + "';" +
+            "if(-not (Test-Path $f)){[Console]::Error.WriteLine('Opsek Security: wrapper missing; aborting.');exit 91};" +
+            "$a=(Get-FileHash -Algorithm SHA256 -Path $f).Hash;" +
+            "if($a -ne $e){[Console]::Error.WriteLine('Opsek Security: wrapper integrity check failed; aborting.');exit 90};" +
+            "& $f;exit $LASTEXITCODE";
+    }
+
+    private static string FindWindowsPowerShell()
+    {
+        var system32 = Environment.GetFolderPath(Environment.SpecialFolder.System);
+        var candidate = Path.Combine(system32, "WindowsPowerShell", "v1.0", "powershell.exe");
+        return File.Exists(candidate) ? candidate : "powershell.exe";
+    }
+
+    private static Decoder CreateDecoder(List<byte> head, out int bomLength)
+    {
+        if (head.Count >= 2 && head[0] == 0xFF && head[1] == 0xFE)
+        {
+            bomLength = 2;
+            return Encoding.Unicode.GetDecoder();
+        }
+
+        if (head.Count >= 3 && head[0] == 0xEF && head[1] == 0xBB && head[2] == 0xBF)
+        {
+            bomLength = 3;
+            return Encoding.UTF8.GetDecoder();
+        }
+
+        bomLength = 0;
+        return Encoding.UTF8.GetDecoder();
+    }
+
+    private static void AppendDecoded(Decoder decoder, byte[] bytes, int count, StringBuilder pending)
+    {
+        var chars = new char[decoder.GetCharCount(bytes, 0, count, flush: false)];
+        var written = decoder.GetChars(bytes, 0, count, chars, 0, flush: false);
+        pending.Append(chars, 0, written);
+    }
+
+    private static IEnumerable<string> DrainLines(StringBuilder pending)
+    {
+        var text = pending.ToString();
+        var lastNewline = text.LastIndexOf('\n');
+        if (lastNewline < 0)
+        {
+            yield break;
+        }
+
+        pending.Clear();
+        pending.Append(text[(lastNewline + 1)..]);
+
+        foreach (var line in text[..lastNewline].Split('\n'))
+        {
+            yield return line.TrimEnd('\r');
+        }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+    }
+}

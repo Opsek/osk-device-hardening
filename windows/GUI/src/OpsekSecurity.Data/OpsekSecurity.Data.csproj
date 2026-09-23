@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Win32.Registry" Version="5.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- White box tests reach internal helpers (IsNewer, BuildBody). -->
+    <InternalsVisibleTo Include="OpsekSecurity.Data.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OpsekSecurity.Domain\OpsekSecurity.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

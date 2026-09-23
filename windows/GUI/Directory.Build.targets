@@ -1,0 +1,19 @@
+<Project>
+  <!--
+    Unpackaged WinUI class libraries embed XBF under Files/<RootNamespace>/...
+    but the XAML compiler emits LoadComponent("ms-appx:///Relative/Path.xaml", Nested).
+    Nested lookup fails at runtime; Application + assembly-prefixed URI matches the PRI
+    (same pattern App.xaml already uses for DesignSystem themes).
+  -->
+  <Target Name="FixUnpackagedXamlResourceUris"
+          AfterTargets="MarkupCompilePass1;MarkupCompilePass2"
+          Condition="'$(EnableMsixTooling)' == 'true' AND '$(OutputType)' == 'Library' AND '$(RootNamespace)' != ''">
+    <PropertyGroup>
+      <_FixXamlUriScript>$([System.IO.Path]::Combine('$(MSBuildThisFileDirectory)', 'fix-unpackaged-xaml-uris.ps1'))</_FixXamlUriScript>
+      <!-- Trailing backslash escapes the closing quote in -IntermediateDir "...\" and drops -RootNamespace. -->
+      <_FixXamlIntermediateDir>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\$(IntermediateOutputPath)').TrimEnd('\'))</_FixXamlIntermediateDir>
+    </PropertyGroup>
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(_FixXamlUriScript)&quot; -IntermediateDir &quot;$(_FixXamlIntermediateDir)&quot; -RootNamespace &quot;$(RootNamespace)&quot;"
+          IgnoreStandardErrorWarningFormat="true" />
+  </Target>
+</Project>

@@ -1,0 +1,642 @@
+<UserControl
+    x:Class="OpsekSecurity.Features.Modules.ModulesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:OpsekSecurity.Features.Modules"
+    xmlns:ds="using:OpsekSecurity.DesignSystem.Controls">
+
+    <!-- Preset selector card up top with the live selection counter and
+         Apply / Clear, a progress banner while an apply runs, then one
+         card per category with the module checklists. -->
+    <Grid Background="{ThemeResource OpsekBackgroundBrush}">
+    <ScrollViewer HorizontalScrollMode="Disabled"
+                  HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Padding="24" Spacing="14">
+
+            <!-- Preset selector card -->
+            <Border Background="{ThemeResource OpsekSurfaceElevatedBrush}"
+                    BorderBrush="{ThemeResource OpsekBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource OpsekRadiusLarge}"
+                    Padding="0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="218" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Preset rows mirror macOS ProfileSelectorCard: full-bleed
+                         cream when active, surface on hover, Custom is status-only
+                         (no system focus underline). -->
+                    <StackPanel Margin="0,7">
+                        <Button Style="{StaticResource OpsekPresetRowButtonStyle}"
+                                Click="OnRecommendedChecked"
+                                IsEnabled="{x:Bind Not(ViewModel.Apply.IsApplying), Mode=OneWay}">
+                            <Grid>
+                                <Border Background="{ThemeResource OpsekAccentWashBrush}"
+                                        Visibility="{x:Bind ToVisibility(ViewModel.IsRecommendedActive), Mode=OneWay}" />
+                                <Grid Padding="22,13" ColumnSpacing="13">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ds:RadioDot VerticalAlignment="Center"
+                                                 IsOn="{x:Bind ViewModel.IsRecommendedActive, Mode=OneWay}" />
+                                    <TextBlock Grid.Column="1"
+                                               Style="{StaticResource OpsekLabelTextStyle}"
+                                               VerticalAlignment="Center"
+                                               Text="{x:Bind PresetRecommendedLabel}" />
+                                    <TextBlock Grid.Column="2"
+                                               Style="{StaticResource OpsekMonoSmallTextStyle}"
+                                               VerticalAlignment="Center"
+                                               Text="{x:Bind RecommendedCount}" />
+                                </Grid>
+                            </Grid>
+                        </Button>
+                        <Rectangle Height="1" Margin="22,0" Fill="{ThemeResource OpsekDividerBrush}" />
+                        <Button Style="{StaticResource OpsekPresetRowButtonStyle}"
+                                Click="OnStrictChecked"
+                                IsEnabled="{x:Bind Not(ViewModel.Apply.IsApplying), Mode=OneWay}">
+                            <Grid>
+                                <Border Background="{ThemeResource OpsekAccentWashBrush}"
+                                        Visibility="{x:Bind ToVisibility(ViewModel.IsStrictActive), Mode=OneWay}" />
+                                <Grid Padding="22,13" ColumnSpacing="13">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ds:RadioDot VerticalAlignment="Center"
+                                                 IsOn="{x:Bind ViewModel.IsStrictActive, Mode=OneWay}" />
+                                    <TextBlock Grid.Column="1"
+                                               Style="{StaticResource OpsekLabelTextStyle}"
+                                               VerticalAlignment="Center"
+                                               Text="{x:Bind PresetStrictLabel}" />
+                                    <TextBlock Grid.Column="2"
+                                               Style="{StaticResource OpsekMonoSmallTextStyle}"
+                                               VerticalAlignment="Center"
+                                               Text="{x:Bind StrictCount}" />
+                                </Grid>
+                            </Grid>
+                        </Button>
+                        <Rectangle Height="1" Margin="22,0" Fill="{ThemeResource OpsekDividerBrush}" />
+                        <!-- Custom is a status, not a button (macOS customRow).
+                             ThemeResource only: code-behind brushes go stale across theme flips. -->
+                        <Grid>
+                            <Border Background="{ThemeResource OpsekAccentWashBrush}"
+                                    CornerRadius="0,0,0,12"
+                                    Visibility="{x:Bind ToVisibility(ViewModel.IsCustomActive), Mode=OneWay}" />
+                            <Grid Padding="22,13" ColumnSpacing="13">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon Glyph="&#xE9E9;"
+                                          FontSize="15"
+                                          Width="16"
+                                          VerticalAlignment="Center"
+                                          Foreground="{ThemeResource OpsekAccentBrush}"
+                                          Visibility="{x:Bind ToVisibility(ViewModel.IsCustomActive), Mode=OneWay}" />
+                                <FontIcon Glyph="&#xE9E9;"
+                                          FontSize="15"
+                                          Width="16"
+                                          VerticalAlignment="Center"
+                                          Foreground="{ThemeResource OpsekTextMutedBrush}"
+                                          Visibility="{x:Bind VisibleWhenFalse(ViewModel.IsCustomActive), Mode=OneWay}" />
+                                <TextBlock Grid.Column="1"
+                                           Style="{StaticResource OpsekLabelTextStyle}"
+                                           Foreground="{ThemeResource OpsekTextPrimaryBrush}"
+                                           VerticalAlignment="Center"
+                                           Text="{x:Bind PresetCustomLabel}"
+                                           Visibility="{x:Bind ToVisibility(ViewModel.IsCustomActive), Mode=OneWay}" />
+                                <TextBlock Grid.Column="1"
+                                           Style="{StaticResource OpsekLabelTextStyle}"
+                                           Foreground="{ThemeResource OpsekTextMutedBrush}"
+                                           VerticalAlignment="Center"
+                                           Text="{x:Bind PresetCustomLabel}"
+                                           Visibility="{x:Bind VisibleWhenFalse(ViewModel.IsCustomActive), Mode=OneWay}" />
+                                <TextBlock Grid.Column="2"
+                                           Style="{StaticResource OpsekMonoSmallTextStyle}"
+                                           Foreground="{ThemeResource OpsekTextPrimaryBrush}"
+                                           VerticalAlignment="Center"
+                                           Text="{x:Bind ViewModel.CustomCountText, Mode=OneWay}"
+                                           Visibility="{x:Bind ToVisibility(ViewModel.IsCustomActive), Mode=OneWay}" />
+                                <TextBlock Grid.Column="2"
+                                           Style="{StaticResource OpsekMonoSmallTextStyle}"
+                                           VerticalAlignment="Center"
+                                           Text="{x:Bind ViewModel.CustomCountText, Mode=OneWay}"
+                                           Visibility="{x:Bind VisibleWhenFalse(ViewModel.IsCustomActive), Mode=OneWay}" />
+                            </Grid>
+                        </Grid>
+                    </StackPanel>
+
+                    <Rectangle Grid.Column="1" Width="1" Fill="{ThemeResource OpsekLine08Brush}" />
+
+                    <!-- Selection panel -->
+                    <Border Grid.Column="2" Background="{ThemeResource OpsekSurfaceBrush}"
+                            CornerRadius="0,12,12,0"
+                            Padding="22,18">
+                        <StackPanel Spacing="10" VerticalAlignment="Center">
+                            <StackPanel Spacing="4">
+                                <TextBlock Style="{StaticResource OpsekStatNumeralTextStyle}"
+                                           Text="{x:Bind ViewModel.SelectionCountText, Mode=OneWay}" />
+                                <TextBlock Style="{StaticResource OpsekKickerTextStyle}"
+                                           Text="{x:Bind SelectedKicker}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <Button Style="{StaticResource OpsekPrimaryButtonStyle}"
+                                        Content="{x:Bind ApplyLabel}"
+                                        Click="OnApplyClicked"
+                                        IsEnabled="{x:Bind CanApply(ViewModel.HasSelection, ViewModel.Apply.IsApplying), Mode=OneWay}" />
+                                <Button Style="{StaticResource OpsekTextButtonStyle}"
+                                        VerticalAlignment="Center"
+                                        Content="{x:Bind ClearLabel}"
+                                        Command="{x:Bind ViewModel.ClearSelectionCommand}"
+                                        Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}"
+                                        IsEnabled="{x:Bind Not(ViewModel.Apply.IsApplying), Mode=OneWay}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- Progress banner while applying -->
+            <Border Style="{StaticResource OpsekInkBannerStyle}"
+                    Padding="0"
+                    Visibility="{x:Bind ViewModel.Apply.IsApplying, Mode=OneWay}">
+                <StackPanel>
+                    <Grid Padding="20,18" ColumnSpacing="13">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ProgressRing IsActive="{x:Bind ViewModel.Apply.IsApplying, Mode=OneWay}"
+                                      Width="15" Height="15"
+                                      Foreground="{StaticResource OpsekAccentBrush}" />
+                        <TextBlock Grid.Column="1"
+                                   VerticalAlignment="Center"
+                                   FontFamily="{StaticResource OpsekUiBoldFontFamily}"
+                                   FontSize="14" FontWeight="Bold"
+                                   Foreground="{StaticResource OpsekTextOnChromeBrush}"
+                                   Text="{x:Bind ViewModel.RunTitle, Mode=OneWay}" />
+                        <TextBlock Grid.Column="2"
+                                   VerticalAlignment="Center"
+                                   FontFamily="{StaticResource OpsekMonoFontFamily}"
+                                   FontSize="11"
+                                   Foreground="{StaticResource OpsekTextOnChromeBrush}"
+                                   Opacity="0.5"
+                                   Text="{x:Bind ViewModel.Apply.ProgressLabel, Mode=OneWay}" />
+                    </Grid>
+                    <ProgressBar Value="{x:Bind Percent100(ViewModel.Apply.Progress), Mode=OneWay}"
+                                 Maximum="100"
+                                 MinHeight="2"
+                                 Foreground="{StaticResource OpsekAccentBrush}"
+                                 Background="Transparent" />
+                </StackPanel>
+            </Border>
+
+            <!-- Restore point notice -->
+            <Border CornerRadius="{StaticResource OpsekRadiusMedium}"
+                    Background="{ThemeResource OpsekAccentWashBrush}"
+                    Padding="14,12"
+                    Visibility="{x:Bind ViewModel.Apply.HasRestorePointNotice, Mode=OneWay}">
+                <TextBlock Style="{StaticResource OpsekCaptionTextStyle}"
+                           Text="{x:Bind ViewModel.Apply.RestorePointNotice, Mode=OneWay}" />
+            </Border>
+
+            <!-- Completion / error banners -->
+            <Border CornerRadius="{StaticResource OpsekRadiusMedium}"
+                    Background="{ThemeResource OpsekSuccessWash10Brush}"
+                    Padding="14,12"
+                    Visibility="{x:Bind ViewModel.Apply.HasCompletionMessage, Mode=OneWay}">
+                <StackPanel Orientation="Horizontal" Spacing="9">
+                    <FontIcon Glyph="&#xE73E;" FontSize="14"
+                              Foreground="{ThemeResource OpsekSuccessBrush}" />
+                    <TextBlock Style="{StaticResource OpsekBodyTextStyle}"
+                               Foreground="{ThemeResource OpsekTextEmphasisBrush}"
+                               Text="{x:Bind ViewModel.Apply.CompletionMessage, Mode=OneWay}" />
+                </StackPanel>
+            </Border>
+            <Border CornerRadius="{StaticResource OpsekRadiusMedium}"
+                    Background="{ThemeResource OpsekDangerWash10Brush}"
+                    Padding="14,12"
+                    Visibility="{x:Bind ViewModel.Apply.HasError, Mode=OneWay}">
+                <TextBlock Style="{StaticResource OpsekBodyTextStyle}"
+                           Foreground="{ThemeResource OpsekDangerBrush}"
+                           Text="{x:Bind ViewModel.Apply.Error, Mode=OneWay}" />
+            </Border>
+
+            <!-- Category sections -->
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Groups}"
+                          IsEnabled="{x:Bind Not(ViewModel.Apply.IsApplying), Mode=OneWay}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="14" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="local:ModuleGroupViewModel">
+                        <Border Background="{ThemeResource OpsekSurfaceElevatedBrush}"
+                                BorderBrush="{ThemeResource OpsekBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="{StaticResource OpsekRadiusLarge}"
+                                Padding="0">
+                            <StackPanel>
+                                <!-- Card header on the secondary surface -->
+                                <Border Background="{ThemeResource OpsekSurfaceBrush}"
+                                        CornerRadius="12,12,0,0"
+                                        Padding="16,11">
+                                    <Grid ColumnSpacing="9">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="{x:Bind Glyph}"
+                                                  FontSize="15"
+                                                  Foreground="{ThemeResource OpsekTextSecondaryBrush}" />
+                                        <TextBlock Grid.Column="1"
+                                                   Style="{StaticResource OpsekKickerTextStyle}"
+                                                   Foreground="{ThemeResource OpsekTextSecondaryBrush}"
+                                                   VerticalAlignment="Center"
+                                                   Text="{x:Bind Title}" />
+                                        <TextBlock Grid.Column="2"
+                                                   Style="{StaticResource OpsekMonoSmallTextStyle}"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{ThemeResource OpsekTextSecondaryBrush}"
+                                                   Text="{x:Bind CountLabel, Mode=OneWay}" />
+                                    </Grid>
+                                </Border>
+                                <Rectangle Height="1" Fill="{ThemeResource OpsekDividerBrush}" />
+
+                                <!-- Rows -->
+                                <ItemsControl Margin="7" ItemsSource="{x:Bind Items}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="1" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="local:ModuleItemViewModel">
+                                            <Grid ColumnSpacing="8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <ToggleButton Style="{StaticResource OpsekModuleRowStyle}"
+                                                              IsChecked="{x:Bind IsSelected, Mode=TwoWay}"
+                                                              IsEnabled="{x:Bind IsInteractive, Mode=OneWay}"
+                                                              IsHitTestVisible="{x:Bind IsInteractive, Mode=OneWay}">
+                                                    <Grid ColumnSpacing="11">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <ds:CheckDot Margin="0,2,0,0"
+                                                                     VerticalAlignment="Top"
+                                                                     IsOn="{x:Bind IsSelected, Mode=OneWay}" />
+                                                        <StackPanel Grid.Column="1" Spacing="3">
+                                                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                                                <TextBlock Style="{StaticResource OpsekLabelSmallTextStyle}"
+                                                                           Text="{x:Bind Title}" />
+                                                                <ds:DashChip VerticalAlignment="Center"
+                                                                             Compact="True"
+                                                                             Text="{x:Bind TierTag}"
+                                                                             Tone="{x:Bind TierTone}" />
+                                                                <ds:DashChip VerticalAlignment="Center"
+                                                                             Compact="True"
+                                                                             Text="{x:Bind CheckOnlyTag}"
+                                                                             Tone="Quiet"
+                                                                             Visibility="{x:Bind CheckOnlyVisibility}" />
+                                                                <ds:DashChip VerticalAlignment="Center"
+                                                                             Compact="True"
+                                                                             Text="{x:Bind AppliedTag}"
+                                                                             Tone="Success"
+                                                                             Visibility="{x:Bind AppliedVisibility, Mode=OneWay}" />
+                                                            </StackPanel>
+                                                            <TextBlock Style="{StaticResource OpsekCaptionTextStyle}"
+                                                                       Foreground="{ThemeResource OpsekTextSecondaryBrush}"
+                                                                       Text="{x:Bind Summary}" />
+                                                            <TextBlock Style="{StaticResource OpsekCaptionTextStyle}"
+                                                                       Foreground="{ThemeResource OpsekWarningBrush}"
+                                                                       Text="{x:Bind EditionNote}"
+                                                                       Visibility="{x:Bind HasEditionNote}" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </ToggleButton>
+                                                <StackPanel Grid.Column="1"
+                                                            Orientation="Horizontal"
+                                                            Spacing="8"
+                                                            VerticalAlignment="Center">
+                                                    <Button Style="{StaticResource OpsekSecondaryButtonStyle}"
+                                                            Content="{x:Bind OpenDocsLabel}"
+                                                            Tag="{x:Bind DocsUri}"
+                                                            Visibility="{x:Bind DocsActionVisibility}"
+                                                            Click="OnOpenModuleDocs" />
+                                                    <Button Style="{StaticResource OpsekSecondaryButtonStyle}"
+                                                            Content="{x:Bind OpenSettingsLabel}"
+                                                            Tag="{x:Bind SettingsUri}"
+                                                            Visibility="{x:Bind SettingsActionVisibility}"
+                                                            Click="OnOpenModuleSettings" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+        </StackPanel>
+    </ScrollViewer>
+
+    <!-- In window modal overlay -->
+    <Grid Background="{ThemeResource OpsekScrimBrush}"
+          Visibility="{x:Bind ViewModel.HasModal, Mode=OneWay}">
+
+        <!-- Strict friction gate: type the word to unlock -->
+        <Border Width="540"
+                HorizontalAlignment="Center" VerticalAlignment="Center"
+                Background="{ThemeResource OpsekSurfaceElevatedBrush}"
+                BorderBrush="{ThemeResource OpsekBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource OpsekRadiusModal}"
+                Padding="24"
+                Visibility="{x:Bind ViewModel.IsStrictGateOpen, Mode=OneWay}">
+            <StackPanel Spacing="12">
+                <TextBlock Style="{StaticResource OpsekTitleMediumTextStyle}"
+                           Text="{x:Bind GateTitle}" />
+                <TextBlock Style="{StaticResource OpsekBodyTextStyle}"
+                           Foreground="{ThemeResource OpsekTextSecondaryBrush}"
+                           Text="{x:Bind GateBody}" />
+                <TextBox Text="{x:Bind ViewModel.StrictGateText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         PlaceholderText="{x:Bind GatePlaceholder}"
+                         FontFamily="{StaticResource OpsekMonoFontFamily}"
+                         Background="{ThemeResource OpsekFieldBrush}"
+                         CornerRadius="9" />
+                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+                    <Button Style="{StaticResource OpsekGhostButtonStyle}"
+                            Content="{x:Bind CancelLabel}" Click="OnGateCancel" />
+                    <Button Style="{StaticResource OpsekDestructiveButtonStyle}"
+                            Content="{x:Bind GateConfirmLabel}"
+                            IsEnabled="{x:Bind ViewModel.IsStrictGateUnlocked, Mode=OneWay}"
+                            Click="OnGateConfirm" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Step 1: create a restore point? -->
+        <Border Width="560"
+                HorizontalAlignment="Center" VerticalAlignment="Center"
+                Background="{ThemeResource OpsekSurfaceElevatedBrush}"
+                BorderBrush="{ThemeResource OpsekBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource OpsekRadiusModal}"
+                Padding="24"
+                Visibility="{x:Bind ViewModel.IsRestoreStepOpen, Mode=OneWay}">
+            <StackPanel Spacing="12">
+                <TextBlock Style="{StaticResource OpsekTitleMediumTextStyle}"
+                           Text="{x:Bind RestoreStepTitle}" />
+                <TextBlock Style="{StaticResource OpsekBodyTextStyle}"
+                           Foreground="{ThemeResource OpsekTextSecondaryBrush}"
+                           Text="{x:Bind RestoreStepBody}" />
+                <CheckBox Content="{x:Bind DontAskLabel}"
+                          IsChecked="{x:Bind ViewModel.DontAskRestorePoint, Mode=TwoWay}" />
+                <Grid>
+                    <Button Style="{StaticResource OpsekGhostButtonStyle}"
+                            HorizontalAlignment="Left"
+                            Content="{x:Bind CancelLabel}" Click="OnRestoreCancel" />
+                    <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+                        <Button Style="{StaticResource OpsekSecondaryButtonStyle}"
+                                Content="{x:Bind SkipLabel}" Click="OnRestoreSkip" />
+                        <Button Style="{StaticResource OpsekPrimaryButtonStyle}"
+                                Content="{x:Bind CreatePointLabel}" Click="OnRestoreCreate" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Step 2: the facts and the actions -->
+        <Border Width="560"
+                HorizontalAlignment="Center" VerticalAlignment="Center"
+                Background="{ThemeResource OpsekSurfaceElevatedBrush}"
+                BorderBrush="{ThemeResource OpsekBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource OpsekRadiusModal}"
+                Padding="24"
+                Visibility="{x:Bind ViewModel.IsConfirmStepOpen, Mode=OneWay}">
+            <StackPanel Spacing="14">
+                <TextBlock Style="{StaticResource OpsekTitleMediumTextStyle}"
+                           Text="{x:Bind ViewModel.PendingTitle, Mode=OneWay}" />
+                <Border Background="{ThemeResource OpsekSurfaceBrush}"
+                        CornerRadius="{StaticResource OpsekRadiusMedium}"
+                        Padding="14,10">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource OpsekKickerTextStyle}"
+                                       VerticalAlignment="Center"
+                                       Text="{x:Bind AppliesKicker}" />
+                            <TextBlock Grid.Column="1"
+                                       Style="{StaticResource OpsekBodyTextStyle}"
+                                       FontFamily="{StaticResource OpsekMonoFontFamily}"
+                                       FontSize="11"
+                                       TextAlignment="Right"
+                                       Text="{x:Bind ViewModel.PendingAppliesSummary, Mode=OneWay}" />
+                        </Grid>
+                        <Rectangle Height="1" Fill="{ThemeResource OpsekDividerBrush}" />
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource OpsekKickerTextStyle}"
+                                       VerticalAlignment="Center"
+                                       Text="{x:Bind RestorePointKicker}" />
+                            <TextBlock Grid.Column="1"
+                                       Style="{StaticResource OpsekBodyTextStyle}"
+                                       FontFamily="{StaticResource OpsekMonoFontFamily}"
+                                       FontSize="11"
+                                       TextAlignment="Right"
+                                       Text="{x:Bind ViewModel.PendingRestorePointFact, Mode=OneWay}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+                    <Button Style="{StaticResource OpsekGhostButtonStyle}"
+                            Content="{x:Bind CancelLabel}" Click="OnConfirmCancel" />
+                    <Button Style="{StaticResource OpsekSecondaryButtonStyle}"
+                            Content="{x:Bind PreviewLabel}" Click="OnConfirmPreview" />
+                    <Button Style="{StaticResource OpsekPrimaryButtonStyle}"
+                            Content="{x:Bind ApplyLabel}" Click="OnConfirmApply" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Operation result -->
+        <Border Width="600"
+                HorizontalAlignment="Center" VerticalAlignment="Center"
+                Background="{ThemeResource OpsekSurfaceElevatedBrush}"
+                BorderBrush="{ThemeResource OpsekBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource OpsekRadiusModal}"
+                Padding="24"
+                Visibility="{x:Bind ViewModel.IsResultOpen, Mode=OneWay}">
+            <StackPanel Spacing="12">
+                <StackPanel Orientation="Horizontal" Spacing="9">
+                    <FontIcon FontSize="21"
+                              VerticalAlignment="Center"
+                              Glyph="{x:Bind ResultIcon(ViewModel.RunResult), Mode=OneWay}"
+                              Foreground="{x:Bind ResultIconBrush(ViewModel.RunResult), Mode=OneWay}" />
+                    <TextBlock Style="{StaticResource OpsekTitleMediumTextStyle}"
+                               VerticalAlignment="Center"
+                               Text="{x:Bind ResultTitle(ViewModel.RunResult), Mode=OneWay}" />
+                </StackPanel>
+                <TextBlock Style="{StaticResource OpsekBodyTextStyle}"
+                           Foreground="{ThemeResource OpsekTextSecondaryBrush}"
+                           Text="{x:Bind ResultMessage(ViewModel.RunResult), Mode=OneWay}" />
+                <Border Background="{ThemeResource OpsekSurfaceBrush}"
+                        CornerRadius="{StaticResource OpsekRadiusMedium}"
+                        Padding="14,10">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource OpsekKickerTextStyle}" Text="{x:Bind FactProfileKicker}" />
+                            <TextBlock Grid.Column="1" Style="{StaticResource OpsekBodyTextStyle}"
+                                       FontFamily="{StaticResource OpsekMonoFontFamily}"
+                                       FontSize="11" TextAlignment="Right"
+                                       Text="{x:Bind ResultProfile(ViewModel.RunResult), Mode=OneWay}" />
+                        </Grid>
+                        <Rectangle Height="1" Fill="{ThemeResource OpsekDividerBrush}" />
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource OpsekKickerTextStyle}" Text="{x:Bind FactModulesKicker}" />
+                            <TextBlock Grid.Column="1" Style="{StaticResource OpsekBodyTextStyle}"
+                                       FontFamily="{StaticResource OpsekMonoFontFamily}"
+                                       FontSize="11" TextAlignment="Right"
+                                       Text="{x:Bind ResultModules(ViewModel.RunResult), Mode=OneWay}" />
+                        </Grid>
+                        <Rectangle Height="1" Fill="{ThemeResource OpsekDividerBrush}" />
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource OpsekKickerTextStyle}" Text="{x:Bind RestorePointKicker}" />
+                            <TextBlock Grid.Column="1" Style="{StaticResource OpsekBodyTextStyle}"
+                                       FontFamily="{StaticResource OpsekMonoFontFamily}"
+                                       FontSize="11" TextAlignment="Right"
+                                       Text="{x:Bind ResultRestorePoint(ViewModel.RunResult), Mode=OneWay}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- A partial apply is a warning, not a failure: orange, not
+                     red, so the one red element per screen rule holds. -->
+                <Border Background="{ThemeResource OpsekSurfaceBrush}"
+                        CornerRadius="{StaticResource OpsekRadiusMedium}"
+                        Padding="14,10"
+                        Visibility="{x:Bind ResultHasFailed(ViewModel.RunResult), Mode=OneWay}">
+                    <StackPanel Spacing="6" MaxHeight="160">
+                        <TextBlock Style="{StaticResource OpsekKickerTextStyle}"
+                                   Foreground="{ThemeResource OpsekWarningBrush}"
+                                   Text="{x:Bind FailedKicker}" />
+                        <ItemsControl ItemsSource="{x:Bind ResultFailedSteps(ViewModel.RunResult), Mode=OneWay}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Grid ColumnSpacing="7" Margin="0,2,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE7BA;" FontSize="12"
+                                                  VerticalAlignment="Top"
+                                                  Foreground="{ThemeResource OpsekWarningBrush}" />
+                                        <TextBlock Grid.Column="1"
+                                                   Style="{StaticResource OpsekCaptionTextStyle}"
+                                                   Foreground="{ThemeResource OpsekTextSecondaryBrush}"
+                                                   Text="{x:Bind}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ToggleButton x:Name="LogToggle"
+                                  Style="{StaticResource OpsekModuleRowStyle}"
+                                  Padding="6,4"
+                                  HorizontalAlignment="Left">
+                        <TextBlock Style="{StaticResource OpsekLabelSmallTextStyle}"
+                                   Foreground="{ThemeResource OpsekTextSecondaryBrush}"
+                                   Text="{x:Bind ShowLogLabel}" />
+                    </ToggleButton>
+                    <Button Grid.Column="1"
+                            Style="{StaticResource OpsekSecondarySmallButtonStyle}"
+                            Content="{x:Bind CopyLogLabel}"
+                            Click="OnCopyLogClicked"
+                            Visibility="{x:Bind ToVisibility(LogToggle.IsChecked), Mode=OneWay}" />
+                    <Button Grid.Column="2"
+                            Style="{StaticResource OpsekGhostButtonStyle}"
+                            Content="{x:Bind OpenLogLabel}"
+                            Click="OnOpenLogClicked"
+                            Visibility="{x:Bind ResultHasLogPath(ViewModel.RunResult), Mode=OneWay}" />
+                </Grid>
+                <Border Background="{ThemeResource OpsekInkCardBrush}"
+                        CornerRadius="{StaticResource OpsekRadiusMedium}"
+                        Padding="12"
+                        MaxHeight="220"
+                        Visibility="{x:Bind ToVisibility(LogToggle.IsChecked), Mode=OneWay}">
+                    <ScrollViewer>
+                        <StackPanel Spacing="8">
+                            <TextBlock FontFamily="{StaticResource OpsekMonoFontFamily}"
+                                       FontSize="11"
+                                       TextWrapping="Wrap"
+                                       IsTextSelectionEnabled="True"
+                                       Foreground="{StaticResource OpsekTextOnChromeSecondaryBrush}"
+                                       Text="{x:Bind ResultLog(ViewModel.RunResult), Mode=OneWay}" />
+                            <TextBlock FontFamily="{StaticResource OpsekMonoFontFamily}"
+                                       FontSize="10"
+                                       TextWrapping="Wrap"
+                                       IsTextSelectionEnabled="True"
+                                       Foreground="{StaticResource OpsekTextOnChromeMutedBrush}"
+                                       Text="{x:Bind ResultLogPath(ViewModel.RunResult), Mode=OneWay}"
+                                       Visibility="{x:Bind ResultHasLogPath(ViewModel.RunResult), Mode=OneWay}" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+
+                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+                    <Button Style="{StaticResource OpsekGhostButtonStyle}"
+                            Content="{x:Bind DoneLabel}" Click="OnResultDone" />
+                    <Button Style="{StaticResource OpsekPrimaryButtonStyle}"
+                            Content="{x:Bind ApplyNowLabel}"
+                            Visibility="{x:Bind ResultIsPreview(ViewModel.RunResult), Mode=OneWay}"
+                            Click="OnResultApplyNow" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+    </Grid>
+</UserControl>
