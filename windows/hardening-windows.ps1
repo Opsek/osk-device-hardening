@@ -512,9 +512,27 @@ function Check-MemoryIntegrity {
     try {
         $v = Get-ItemProperty -Path $key -Name Enabled -ErrorAction SilentlyContinue
         if ($v.Enabled -eq 1) {
+            # The registry value only asks for HVCI. Windows reports whether it
+            # really runs: SecurityServicesRunning contains 2 when HVCI runs.
+            $dg = $null
+            try {
+                $dg = Get-CimInstance -Namespace root\Microsoft\Windows\DeviceGuard -ClassName Win32_DeviceGuard -ErrorAction Stop
+            } catch { }
+            if ($null -eq $dg) {
+                return @{
+                    Status  = "WARN"
+                    Message = "Memory Integrity (HVCI) is turned on, but Windows did not report if it runs"
+                }
+            }
+            if (@($dg.SecurityServicesRunning) -contains 2) {
+                return @{
+                    Status  = "OK"
+                    Message = "Memory Integrity (HVCI) is enabled and running"
+                }
+            }
             return @{
-                Status  = "OK"
-                Message = "Memory Integrity (HVCI) is enabled"
+                Status  = "WARN"
+                Message = "Memory Integrity (HVCI) is turned on but does not run. Restart the PC. If it still does not run, the CPU virtualization or a driver blocks it."
             }
         } else {
             return @{
