@@ -793,7 +793,8 @@ function Apply-ScreenTimeout {
 function Check-LSAProtection {
     try {
         $lsa = Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Lsa" -Name RunAsPPL -ErrorAction SilentlyContinue
-        if ($lsa.RunAsPPL -eq 1) {
+        # 1 = on with a UEFI lock, 2 = on without the lock (Windows 11 default).
+        if ($lsa.RunAsPPL -eq 1 -or $lsa.RunAsPPL -eq 2) {
             return @{
                 Status  = "OK"
                 Message = "LSA Protection (RunAsPPL) is enabled"

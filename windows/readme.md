@@ -69,7 +69,7 @@ powershell -NoProfile -ExecutionPolicy Bypass
 | `reg add ... DeviceGuard / LsaCfgFlags` | Enable **Credential Guard** (with CPU check) | Protects credentials from theft (Mimikatz, etc.) | **Pro+** (Home: skipped) |
 | `reg add ... VBAWarnings=4` | Disable Office Word macros | Blocks macro-based malware | All |
 | `powercfg /change monitor-timeout-ac 1` | Set screen timeout to 1 min | Reduces risk from unattended sessions | All |
-| `reg add ... RunAsPPL=1` | Enable **LSA Protection** | Protects LSASS from credential dumping | All |
+| `reg add ... RunAsPPL=1` | Enable **LSA Protection** (the check also accepts `2`, the Windows 11 default) | Protects LSASS from credential dumping | All |
 | `Set-ItemProperty ... fDenyTSConnections=1` | Disable Remote Desktop | Prevents RDP brute force attacks | All |
 | `Disable-WindowsOptionalFeature -FeatureName SMB1Protocol` | Disable SMBv1 | Blocks exploitation via WannaCry/EternalBlue | All |
 | `Confirm-SecureBootUEFI` | Check Secure Boot (UEFI only) | Protects boot chain from tampering | **UEFI systems** |
