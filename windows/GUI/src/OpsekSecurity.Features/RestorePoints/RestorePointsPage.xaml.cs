@@ -60,6 +60,9 @@ public sealed partial class RestorePointsPage : UserControl
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
+            // Dialogs live in the popup layer, outside the themed RootGrid:
+            // without this they follow the Windows theme, not the app theme.
+            RequestedTheme = ActualTheme,
             Title = InfoTitle,
             Content = new TextBlock
             {
@@ -92,6 +95,9 @@ public sealed partial class RestorePointsPage : UserControl
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
+            // Dialogs live in the popup layer, outside the themed RootGrid:
+            // without this they follow the Windows theme, not the app theme.
+            RequestedTheme = ActualTheme,
             Title = RestoreConfirmTitle,
             Content = new TextBlock
             {

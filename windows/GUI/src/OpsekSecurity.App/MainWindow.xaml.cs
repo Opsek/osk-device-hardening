@@ -174,6 +174,9 @@ public sealed partial class MainWindow : Window
         var dialog = new ContentDialog
         {
             XamlRoot = RootGrid.XamlRoot,
+            // Follow the app theme, not the Windows theme. Copy the theme that
+            // ApplyTheme set: the root grid's ActualTheme does not report it.
+            RequestedTheme = RootGrid.RequestedTheme,
             Title = Loc.T("settings.restartTitle"),
             Content = Loc.T("settings.restartBody"),
             PrimaryButtonText = Loc.T("settings.restartNow"),
