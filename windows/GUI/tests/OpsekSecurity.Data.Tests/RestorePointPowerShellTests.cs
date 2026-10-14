@@ -17,6 +17,17 @@ public class RestorePointPowerShellTests
     }
 
     [Fact]
+    public void QueryProtection_ReadsTheProtectedVolumesList()
+    {
+        var body = RestorePointPowerShell.QueryProtectionBody;
+
+        Assert.Contains("SPP\\Clients", body);
+        Assert.Contains("{09F7EDC5-294E-4180-AF6A-FB0E6A0E9513}", body);
+        Assert.Contains("(C%3A", body);
+        Assert.Contains("DisableSR", body);
+    }
+
+    [Fact]
     public void Restore_ValidatesTargetAndSchedulesRequiredRestart()
     {
         var body = RestorePointPowerShell.RestoreBody(42);

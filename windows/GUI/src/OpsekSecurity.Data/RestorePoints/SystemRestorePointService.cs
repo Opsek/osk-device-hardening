@@ -46,16 +46,8 @@ public sealed class SystemRestorePointService : IRestorePointService
     public async Task<RestorePointInventory> ListWithProtectionAsync(CancellationToken cancellationToken = default)
     {
         const string body =
+            RestorePointPowerShell.QueryProtectionBody +
             """
-            $enabled = $false
-            try {
-                $key = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore'
-                $disableSr = (Get-ItemProperty -Path $key -Name DisableSR -ErrorAction SilentlyContinue).DisableSR
-                if ($disableSr -ne 1) {
-                    $enabled = $true
-                }
-            } catch { }
-            Write-Output ('{"event":"restoreprotection","enabled":' + ($(if ($enabled) { 'true' } else { 'false' })) + '}')
 
             $points = @(Get-ComputerRestorePoint | ForEach-Object {
                 @{

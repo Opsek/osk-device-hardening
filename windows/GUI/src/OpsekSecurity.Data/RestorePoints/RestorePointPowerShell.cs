@@ -15,8 +15,11 @@ internal static class RestorePointPowerShell
         """;
 
     /// <summary>
-    /// DisableSR=1 means off. Otherwise treat as on: GetSystemState is unreliable
-    /// and false-negatives even when restore points already exist.
+    /// DisableSR=1 (policy) means off. Otherwise System Restore lists each
+    /// protected volume under SPP\Clients, for example
+    /// "\\?\Volume{...}\:(C%3A)", and removes the entry when protection is
+    /// turned off. Windows 11 does not set DisableSR for that, and
+    /// GetSystemState is unreliable, so the SPP entry decides.
     /// </summary>
     internal const string QueryProtectionBody =
         """
@@ -25,7 +28,9 @@ internal static class RestorePointPowerShell
             $key = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore'
             $disableSr = (Get-ItemProperty -Path $key -Name DisableSR -ErrorAction SilentlyContinue).DisableSR
             if ($disableSr -ne 1) {
-                $enabled = $true
+                $spp = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SPP\Clients'
+                $volumes = (Get-ItemProperty -Path $spp -ErrorAction SilentlyContinue).'{09F7EDC5-294E-4180-AF6A-FB0E6A0E9513}'
+                $enabled = [bool](@($volumes) -match '\(C%3A\)')
             }
         } catch { }
         Write-Output ('{"event":"restoreprotection","enabled":' + ($(if ($enabled) { 'true' } else { 'false' })) + '}')
