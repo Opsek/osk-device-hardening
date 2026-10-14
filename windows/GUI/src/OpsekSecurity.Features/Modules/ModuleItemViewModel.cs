@@ -11,9 +11,9 @@ public sealed partial class ModuleItemViewModel(HardeningModule module) : Observ
 {
     public HardeningModule Module { get; } = module;
 
-    public string Title => Module.Title;
+    public string Title => ModuleText.Title(Module);
 
-    public string Summary => Module.Summary;
+    public string Summary => ModuleText.Summary(Module);
 
     public string TierTag => Module.Tier == ModuleTier.Recommended
         ? Loc.T("modules.tagRecommended")
@@ -83,7 +83,7 @@ public sealed partial class ModuleItemViewModel(HardeningModule module) : Observ
                 return Loc.T("modules.diskEncryption.homeNote");
             }
 
-            return Module.EditionNote;
+            return ModuleText.EditionNote(Module) ?? "";
         }
     }
 

@@ -15,7 +15,7 @@ public sealed partial class CheckRowViewModel : ObservableObject
     public CheckRowViewModel(SecurityCheckResult result)
     {
         Status = result.Status;
-        Title = ModuleCatalog.ByScriptName(result.ModuleName)?.Title ?? result.ModuleName;
+        Title = ModuleText.TitleForScriptName(result.ModuleName);
         LocationText = result.Message;
         CategoryText = result.Group is { } g ? Labels.ForGroup(g).ToUpperInvariant() : "";
         if (Status == CheckStatus.Ok)

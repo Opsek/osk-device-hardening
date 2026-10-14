@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using Microsoft.UI.Xaml;
-using OpsekSecurity.Localization;
 
 namespace OpsekSecurity.App;
 
@@ -28,7 +27,6 @@ public partial class App : Application
         try
         {
             var container = new AppDependencyContainer();
-            Loc.Configure(container.Settings.Load().Language);
 
             _window = new MainWindow(container);
             _window.Activate();

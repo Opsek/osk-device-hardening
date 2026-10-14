@@ -11,6 +11,7 @@ using OpsekSecurity.Features.Dashboard;
 using OpsekSecurity.Features.Modules;
 using OpsekSecurity.Features.RestorePoints;
 using OpsekSecurity.Features.Settings;
+using OpsekSecurity.Localization;
 
 namespace OpsekSecurity.App;
 
@@ -32,6 +33,9 @@ public sealed class AppDependencyContainer
     public AppDependencyContainer()
     {
         Settings = new JsonSettingsStore();
+        // View models read strings in their constructors, so the language
+        // must be set before any of them is created.
+        Loc.Configure(Settings.Load().Language);
         DeviceInfo = new WindowsDeviceInfoService();
 
         var auditService = new HardeningScriptAuditService();

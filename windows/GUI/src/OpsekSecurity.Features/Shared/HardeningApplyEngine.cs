@@ -110,7 +110,7 @@ public sealed partial class HardeningApplyEngine : ObservableObject
                         ProgressLabel = string.Format(
                             Loc.T("modules.progressSteps"),
                             (int)Math.Round(Progress * 100), completed, modules.Count);
-                        log.Add($"{StatusWord(row.Result.Status)}  {row.Result.Module?.Title ?? row.Result.ModuleName}: {row.Result.Message}");
+                        log.Add($"{StatusWord(row.Result.Status)}  {ModuleText.TitleForScriptName(row.Result.ModuleName)}: {row.Result.Message}");
                         break;
 
                     case AuditEvent.Applied appliedEvt:

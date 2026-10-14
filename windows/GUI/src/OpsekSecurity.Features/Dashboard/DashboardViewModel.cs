@@ -434,7 +434,7 @@ public sealed partial class DashboardViewModel : ObservableObject
             case AuditEvent.Row row:
                 Rows.Add(new CheckRowViewModel(row.Result));
                 _completedCount++;
-                CurrentCheckLabel = row.Result.Module?.Title ?? row.Result.ModuleName;
+                CurrentCheckLabel = ModuleText.TitleForScriptName(row.Result.ModuleName);
                 StreamToTile(row.Result);
                 UpdateLiveProgress();
                 RaiseBoardChanged();

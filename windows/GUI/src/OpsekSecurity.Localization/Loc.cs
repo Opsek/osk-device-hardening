@@ -43,6 +43,11 @@ public static class Loc
         return StringTables.English.TryGetValue(key, out var english) ? english : key;
     }
 
+    /// <summary>Returns the string of the active language, or <paramref name="fallback"/>
+    /// when that language has no entry. For text whose English lives outside the tables.</summary>
+    public static string TOr(string key, string fallback) =>
+        _active.TryGetValue(key, out var value) ? value : fallback;
+
     private static AppLanguage FromSystem()
     {
         var two = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
