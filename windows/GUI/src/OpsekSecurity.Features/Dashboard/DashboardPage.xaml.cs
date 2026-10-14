@@ -88,7 +88,7 @@ public sealed partial class DashboardPage : UserControl
     public string ResultsAfterScanText { get; } = Loc.T("dashboard.resultsAfterScan");
     public string PassedWord { get; } = Loc.T("dashboard.passedWord");
     public string HeaderCheck { get; } = Loc.T("dashboard.tableCheck").ToUpperInvariant();
-    public string HeaderLocation { get; } = Loc.T("dashboard.tableLocation").ToUpperInvariant();
+    public string HeaderResult { get; } = Loc.T("dashboard.tableResult").ToUpperInvariant();
     public string HeaderCategory { get; } = Loc.T("dashboard.tableCategory").ToUpperInvariant();
     public string HeaderImportance { get; } = Loc.T("dashboard.tableImportance").ToUpperInvariant();
 

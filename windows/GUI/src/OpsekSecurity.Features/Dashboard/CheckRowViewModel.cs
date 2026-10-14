@@ -6,7 +6,7 @@ using OpsekSecurity.Localization;
 namespace OpsekSecurity.Features.Dashboard;
 
 /// <summary>
-/// One row of the results table: Check, Location (the script's own words),
+/// One row of the results table: Check, Result (the script's own words),
 /// Category and the Importance pill. Live rows are binary PASS / FAIL; once
 /// the scan settles the pill promotes to the severity ladder.
 /// </summary>

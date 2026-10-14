@@ -277,7 +277,7 @@
                         <ColumnDefinition Width="96" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource OpsekTableHeaderTextStyle}" VerticalAlignment="Center" Text="{x:Bind HeaderCheck}" />
-                    <TextBlock Grid.Column="1" Style="{StaticResource OpsekTableHeaderTextStyle}" VerticalAlignment="Center" Text="{x:Bind HeaderLocation}" />
+                    <TextBlock Grid.Column="1" Style="{StaticResource OpsekTableHeaderTextStyle}" VerticalAlignment="Center" Text="{x:Bind HeaderResult}" />
                     <TextBlock Grid.Column="2" Style="{StaticResource OpsekTableHeaderTextStyle}" VerticalAlignment="Center" Text="{x:Bind HeaderCategory}" />
                     <TextBlock Grid.Column="3" Style="{StaticResource OpsekTableHeaderTextStyle}" VerticalAlignment="Center" HorizontalAlignment="Center" Text="{x:Bind HeaderImportance}" />
                 </Grid>
