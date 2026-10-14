@@ -23,6 +23,10 @@ public sealed partial class RestorePointsViewModel(ManageRestorePointsUseCase us
     [ObservableProperty]
     private bool _isBusy;
 
+    /// <summary>True only while a point is being created, for the button label.</summary>
+    [ObservableProperty]
+    private bool _isCreating;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasStatusMessage))]
     private string? _statusMessage;
@@ -154,6 +158,7 @@ public sealed partial class RestorePointsViewModel(ManageRestorePointsUseCase us
         }
 
         IsBusy = true;
+        IsCreating = true;
         StatusMessage = null;
         StatusIsError = false;
         try
@@ -202,6 +207,7 @@ public sealed partial class RestorePointsViewModel(ManageRestorePointsUseCase us
         }
         finally
         {
+            IsCreating = false;
             IsBusy = false;
         }
     }
@@ -256,7 +262,9 @@ public sealed partial class RestorePointsViewModel(ManageRestorePointsUseCase us
         }
 
         IsBusy = true;
-        StatusMessage = null;
+        // Windows prepares the restore before the restart is scheduled, and
+        // that can take a while. Tell the user at once.
+        StatusMessage = Loc.T("restore.restoring");
         StatusIsError = false;
         try
         {

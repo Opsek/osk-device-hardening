@@ -49,7 +49,7 @@
                                 VerticalAlignment="Center"
                                 Padding="12,18,20,18">
                         <Button Style="{StaticResource OpsekPrimaryButtonStyle}"
-                                Content="{x:Bind CreateButtonLabel(ViewModel.IsBusy), Mode=OneWay}"
+                                Content="{x:Bind CreateButtonLabel(ViewModel.IsCreating), Mode=OneWay}"
                                 Command="{x:Bind ViewModel.CreatePointCommand}"
                                 ToolTipService.ToolTip="{x:Bind CreateHint}"
                                 IsEnabled="{x:Bind Not(ViewModel.IsBusy), Mode=OneWay}" />

@@ -44,8 +44,8 @@ public sealed partial class RestorePointsPage : UserControl
     // bound to a Visibility property trips an x:Bind code generation bug.
     public Visibility VisibleWhenFalse(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 
-    public string CreateButtonLabel(bool busy) =>
-        busy ? Loc.T("restore.creating") : CreateLabel;
+    public string CreateButtonLabel(bool creating) =>
+        creating ? Loc.T("restore.creating") : CreateLabel;
 
     public Brush StatusBg(bool isError) =>
         ThemeBrushes.Get(this, isError ? "OpsekDangerWash10Brush" : "OpsekSuccessWash10Brush");
