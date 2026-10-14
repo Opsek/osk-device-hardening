@@ -140,7 +140,8 @@ public static class ModuleCatalog
             Title: "OneDrive",
             Summary: "Disables or removes OneDrive so files stay on the device.",
             Group: ModuleGroup.Privacy,
-            Tier: ModuleTier.StrictOnly),
+            Tier: ModuleTier.StrictOnly,
+            EditionNote: "A System Restore does not install OneDrive again. Install it from Microsoft if you need it."),
         new(
             Id: "DiskEncryption",
             ScriptName: "Disk Encryption (BitLocker / Device Encryption)",
