@@ -449,21 +449,15 @@ function Check-WindowsUpdate {
     try {
         $svc = Get-Service -Name wuauserv -ErrorAction Stop
         
-        # Check if service is running
-        $isRunning = ($svc.Status -eq "Running")
-        
-        # Check startup type - accept both "Automatic" and "AutomaticDelayedStart"
+        # Check startup type - accept both "Automatic" and "AutomaticDelayedStart".
+        # The running state is not checked: Windows stops this service when it
+        # is idle and starts it again when needed.
         $startupTypeOk = ($svc.StartType -eq "Automatic") -or ($svc.StartType -eq "AutomaticDelayedStart")
-        
-        if ($isRunning -and $startupTypeOk) {
+
+        if ($startupTypeOk) {
             return @{
                 Status  = "OK"
-                Message = "Windows Update service is running and set to Automatic (StartType: $($svc.StartType))"
-            }
-        } elseif ($startupTypeOk -and -not $isRunning) {
-            return @{
-                Status  = "WARN"
-                Message = "Windows Update service is set to Automatic but currently not running (Status: $($svc.Status)). To fix manually: Services > Windows Update > Start"
+                Message = "Windows Update service is set to Automatic (StartType: $($svc.StartType))"
             }
         } else {
             return @{
