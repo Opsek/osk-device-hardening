@@ -48,10 +48,6 @@ dotnet test tests/OpsekSecurity.Features.Tests -p:Platform=x64 -r win-x64
 `CatalogScriptIntegrityTests` fails if the GUI catalog drifts from the
 script `$Modules` registry.
 
-The `ci` workflow (`.github/workflows/ci.yml`) runs the three test
-projects and builds the app on every pull request to `main`. It is the
-status check `main` requires before a merge.
-
 ## App icon and file Properties
 
 Unpackaged WinUI needs both MSBuild PE metadata and a runtime window icon
