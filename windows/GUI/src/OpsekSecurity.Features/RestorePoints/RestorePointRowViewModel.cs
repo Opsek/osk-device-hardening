@@ -19,16 +19,16 @@ public sealed class RestorePointRowViewModel(RestorePoint point)
 
     public bool IsOpsekPoint { get; } = point.IsOpsekPoint;
 
-    /// <summary>Kind chip text.</summary>
+    /// <summary>Kind chip text. Manual and before hardening points share the
+    /// restore point type, so the description decides.</summary>
     public string ChipText { get; } = point.IsOpsekPoint
-        ? point.Kind == RestorePointKind.ModifySettings
+        ? point.IsBeforeHardeningPoint
             ? Loc.T("restore.chip.beforeHardening")
             : Loc.T("restore.chip.manual")
         : Loc.T("restore.chip.windows");
 
     /// <summary>Warning tone for pre hardening points, quiet otherwise.</summary>
-    public string ChipTone { get; } =
-        point.IsOpsekPoint && point.Kind == RestorePointKind.ModifySettings ? "Warning" : "Quiet";
+    public string ChipTone { get; } = point.IsBeforeHardeningPoint ? "Warning" : "Quiet";
 
     private static string FormatTitle(DateTimeOffset createdAt)
     {

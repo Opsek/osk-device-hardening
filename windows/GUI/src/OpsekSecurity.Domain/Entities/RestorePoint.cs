@@ -9,9 +9,25 @@ public sealed record RestorePoint(
     DateTimeOffset CreatedAt,
     RestorePointKind Kind)
 {
-    /// <summary>True when this point was created by the app.</summary>
+    /// <summary>Description of the point the app creates before an apply.</summary>
+    public const string BeforeHardeningDescription = "Opsek Security before hardening";
+
+    /// <summary>Description of the point the user creates on the Restore points screen.</summary>
+    public const string ManualDescription = "Opsek Security manual point";
+
+    /// <summary>Product name that starts the description of every point the app creates.</summary>
+    private const string AppDescriptionPrefix = "Opsek Security";
+
+    /// <summary>True when this point was created by the app. The full product
+    /// name keeps a look-alike description ("Opsektweak …") out.</summary>
     public bool IsOpsekPoint =>
-        Description.StartsWith("Opsek", StringComparison.OrdinalIgnoreCase);
+        Description.Trim().StartsWith(AppDescriptionPrefix, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>True for the point the app created before an apply. Both kinds use
+    /// the MODIFY_SETTINGS type, so only the description tells them apart. The
+    /// description is trimmed: the WMI read path returns it as stored.</summary>
+    public bool IsBeforeHardeningPoint =>
+        string.Equals(Description.Trim(), BeforeHardeningDescription, StringComparison.OrdinalIgnoreCase);
 }
 
 public sealed record RestorePointInventory(

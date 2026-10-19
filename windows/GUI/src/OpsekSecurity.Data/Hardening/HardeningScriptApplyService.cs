@@ -96,7 +96,7 @@ public sealed class HardeningScriptApplyService : IHardeningApplyService
             // Verified restore point: the 24h throttle surfaces as a WARNING, not
             // an error, so Checkpoint-Computer alone can't be trusted. Creation is
             // only reported after re-checking for a new point.
-            const string description = "Opsek Security before hardening";
+            const string description = RestorePoint.BeforeHardeningDescription;
             var escaped = ElevatedPowerShellSession.EscapeSingleQuoted(description);
             body.AppendLine($"$description = '{escaped}'");
             body.AppendLine($"$marker = '{escaped}'");

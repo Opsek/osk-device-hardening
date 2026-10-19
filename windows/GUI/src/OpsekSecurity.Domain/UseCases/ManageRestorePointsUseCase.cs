@@ -12,7 +12,7 @@ public sealed class ManageRestorePointsUseCase(IRestorePointService restorePoint
         restorePoints.ListWithProtectionAsync(ct);
 
     public Task<string?> CreateAsync(CancellationToken ct = default) =>
-        restorePoints.CreateAsync("Opsek Security manual point", ct);
+        restorePoints.CreateAsync(RestorePoint.ManualDescription, ct);
 
     public Task OpenRestoreWizardAsync() => restorePoints.OpenSystemRestoreUiAsync();
 
