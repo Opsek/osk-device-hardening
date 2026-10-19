@@ -60,17 +60,22 @@ public sealed class SystemRestorePointService : IRestorePointService
             Write-Output ('{"event":"restorepoints","points":' + (ConvertTo-Json @($points) -Compress) + '}')
 
             try {
-                $wmi = Get-WmiObject -List -Namespace root\default -Class SystemRestore
-                $result = $wmi.GetLastRestoreStatus()
-                $code = -1
-                if ($result -is [int] -or $result -is [long] -or $result -is [uint32]) {
-                    $code = [int]$result
-                } elseif ($null -ne $result.ReturnValue) {
-                    $code = [int]$result.ReturnValue
-                }
+                # GetLastRestoreStatus returns 0 (failed) when no restore ever
+                # ran. Windows writes RestoreStatusResult only after a restore,
+                # so report a result only when that value exists.
                 $registry = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' -ErrorAction SilentlyContinue
-                $detail = "$($registry.RestoreErrorContext)" -replace '[\\\r\n\t"]', ' '
-                Write-Output ('{"event":"lastrestore","code":' + $code + ',"detail":"' + $detail + '"}')
+                if ($null -ne $registry.RestoreStatusResult) {
+                    $wmi = Get-WmiObject -List -Namespace root\default -Class SystemRestore
+                    $result = $wmi.GetLastRestoreStatus()
+                    $code = -1
+                    if ($result -is [int] -or $result -is [long] -or $result -is [uint32]) {
+                        $code = [int]$result
+                    } elseif ($null -ne $result.ReturnValue) {
+                        $code = [int]$result.ReturnValue
+                    }
+                    $detail = "$($registry.RestoreErrorContext)" -replace '[\\\r\n\t"]', ' '
+                    Write-Output ('{"event":"lastrestore","code":' + $code + ',"detail":"' + $detail + '"}')
+                }
             } catch { }
             """;
 
