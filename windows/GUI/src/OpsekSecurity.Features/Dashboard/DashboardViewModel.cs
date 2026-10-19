@@ -185,7 +185,8 @@ public sealed partial class DashboardViewModel : ObservableObject
 
     public string ScannedAtLabel => Summary is null
         ? ""
-        : string.Format(Loc.T("dashboard.scannedAt"), Summary.CompletedAt.ToLocalTime().ToString("t", CultureInfo.CurrentCulture));
+        // The app language's time format, like the rest of the app, not the Windows one.
+        : string.Format(Loc.T("dashboard.scannedAt"), Summary.CompletedAt.ToLocalTime().ToString("t", Loc.Culture));
 
     public string PassedChipText => string.Format(Loc.T("dashboard.passedChip"), Summary?.OkCount ?? 0);
 

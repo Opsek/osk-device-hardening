@@ -88,9 +88,16 @@ public sealed partial class ModulesPage : UserControl
             return "";
         }
 
-        return run.WasDryRun
-            ? string.Format(Loc.T("modules.result.previewBody"), run.ModuleCount)
-            : string.Format(Loc.T("modules.result.appliedBody"), run.AppliedCount, run.ModuleCount);
+        if (run.WasDryRun)
+        {
+            return run.ModuleCount == 1
+                ? Loc.T("modules.result.previewBodyOne")
+                : string.Format(Loc.T("modules.result.previewBody"), run.ModuleCount);
+        }
+
+        return string.Format(
+            Loc.T(run.ModuleCount == 1 ? "modules.result.appliedBodyOne" : "modules.result.appliedBody"),
+            run.AppliedCount, run.ModuleCount);
     }
 
     public string ResultProfile(ApplyRunResult? run) => run?.ProfileName ?? "";

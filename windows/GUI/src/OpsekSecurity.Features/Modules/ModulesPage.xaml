@@ -440,7 +440,7 @@
                     <StackPanel Spacing="8">
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Style="{StaticResource OpsekKickerTextStyle}"
@@ -456,7 +456,7 @@
                         <Rectangle Height="1" Fill="{ThemeResource OpsekDividerBrush}" />
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Style="{StaticResource OpsekKickerTextStyle}"
@@ -510,7 +510,7 @@
                     <StackPanel Spacing="8">
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Style="{StaticResource OpsekKickerTextStyle}" Text="{x:Bind FactProfileKicker}" />
@@ -522,7 +522,7 @@
                         <Rectangle Height="1" Fill="{ThemeResource OpsekDividerBrush}" />
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Style="{StaticResource OpsekKickerTextStyle}" Text="{x:Bind FactModulesKicker}" />
@@ -534,7 +534,7 @@
                         <Rectangle Height="1" Fill="{ThemeResource OpsekDividerBrush}" />
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Style="{StaticResource OpsekKickerTextStyle}" Text="{x:Bind RestorePointKicker}" />

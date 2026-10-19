@@ -3,6 +3,7 @@ using OpsekSecurity.Domain.Abstractions;
 using OpsekSecurity.Domain.Entities;
 using OpsekSecurity.Domain.UseCases;
 using OpsekSecurity.Features.Modules;
+using OpsekSecurity.Localization;
 using Xunit;
 
 namespace OpsekSecurity.Features.Tests;
@@ -74,6 +75,32 @@ public class ModulesViewModelTests
         viewModel.PreselectFailing(new[] { checkOnly.Module.Id });
 
         Assert.False(checkOnly.IsSelected);
+    }
+
+    [Fact]
+    public void BeginApply_UsesTheSingular_ForOneCustomModule()
+    {
+        var viewModel = CreateViewModel();
+        var remediable = viewModel.AllItems.Where(i => !i.Module.IsCheckOnly && !i.Module.EnterpriseOnly).ToList();
+
+        viewModel.PreselectFailing(new[] { remediable[0].Module.Id });
+        viewModel.BeginApply();
+
+        Assert.Equal(Loc.T("modules.confirmCustomOne"), viewModel.PendingTitle);
+        Assert.Equal(Loc.T("modules.appliesSummaryOne"), viewModel.PendingAppliesSummary);
+    }
+
+    [Fact]
+    public void BeginApply_KeepsThePlural_ForTwoCustomModules()
+    {
+        var viewModel = CreateViewModel();
+        var remediable = viewModel.AllItems.Where(i => !i.Module.IsCheckOnly && !i.Module.EnterpriseOnly).ToList();
+
+        viewModel.PreselectFailing(new[] { remediable[0].Module.Id, remediable[1].Module.Id });
+        viewModel.BeginApply();
+
+        Assert.Equal(string.Format(Loc.T("modules.confirmCustom"), 2), viewModel.PendingTitle);
+        Assert.Equal(string.Format(Loc.T("modules.appliesSummary"), 2), viewModel.PendingAppliesSummary);
     }
 
     private static ModulesViewModel CreateViewModel() =>

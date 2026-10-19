@@ -150,8 +150,12 @@ public sealed partial class ModulesViewModel : ObservableObject
             ? Loc.T("modules.confirmRecommended")
             : IsStrictActive
                 ? Loc.T("modules.confirmStrict")
-                : string.Format(Loc.T("modules.confirmCustom"), plan.Modules.Count);
-        PendingAppliesSummary = string.Format(Loc.T("modules.appliesSummary"), plan.Modules.Count);
+                : plan.Modules.Count == 1
+                    ? Loc.T("modules.confirmCustomOne")
+                    : string.Format(Loc.T("modules.confirmCustom"), plan.Modules.Count);
+        PendingAppliesSummary = plan.Modules.Count == 1
+            ? Loc.T("modules.appliesSummaryOne")
+            : string.Format(Loc.T("modules.appliesSummary"), plan.Modules.Count);
 
         // The strict friction gate comes first: any selection covering the
         // whole Strict set must be typed through.

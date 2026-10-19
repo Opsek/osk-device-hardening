@@ -150,7 +150,7 @@ public sealed partial class HardeningApplyEngine : ObservableObject
                 // message does not ask the user to run one.
                 CompletionMessage = string.Format(
                     Loc.T(modules.Count == 1 ? "modules.completionOne" : "modules.completion"),
-                    profileName, applied, modules.Count, DateTime.Now.ToString("HH:mm", Loc.Culture));
+                    profileName, applied, modules.Count, DateTime.Now.ToString("t", Loc.Culture));
             }
 
             LastRun = new ApplyRunResult(
