@@ -2,13 +2,16 @@ namespace OpsekSecurity.Domain.Entities;
 
 /// <summary>
 /// Result state of one hardening check, as reported by
-/// windows/hardening-windows.ps1 ("OK" / "WARN" / "FAIL").
+/// windows/hardening-windows.ps1 ("OK" / "WARN" / "FAIL" / "NA").
 /// </summary>
 public enum CheckStatus
 {
     Ok,
     Warn,
     Fail,
+
+    /// <summary>The control does not exist on this Windows edition. Not scored.</summary>
+    NotApplicable,
 }
 
 public static class CheckStatusParser
@@ -19,6 +22,7 @@ public static class CheckStatusParser
         "OK" => CheckStatus.Ok,
         "WARN" => CheckStatus.Warn,
         "FAIL" => CheckStatus.Fail,
+        "NA" or "N/A" => CheckStatus.NotApplicable,
         _ => null,
     };
 }

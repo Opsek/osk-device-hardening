@@ -45,6 +45,41 @@ public class SecurityAuditSummaryTests
     }
 
     [Fact]
+    public void Score_LeavesOutNotApplicable()
+    {
+        var summary = new SecurityAuditSummary(
+            [
+                Result(CheckStatus.Ok),
+                Result(CheckStatus.Fail),
+                Result(CheckStatus.NotApplicable),
+            ],
+            DateTimeOffset.Now,
+            null);
+
+        Assert.Equal(3, summary.Total);
+        Assert.Equal(2, summary.ScoredTotal);
+        Assert.Equal(1, summary.NotApplicableCount);
+        Assert.Equal(50, summary.Score);
+    }
+
+    [Fact]
+    public void CategoryBreakdown_LeavesOutNotApplicable()
+    {
+        var summary = new SecurityAuditSummary(
+            [
+                Result(CheckStatus.Ok, ModuleGroup.AccessControl, "a"),
+                Result(CheckStatus.NotApplicable, ModuleGroup.AccessControl, "b"),
+            ],
+            DateTimeOffset.Now,
+            null);
+
+        var tile = summary.CategoryBreakdowns.Single(b => b.Group == ModuleGroup.AccessControl);
+        Assert.Equal(1, tile.Total);
+        Assert.Equal(1, tile.OkCount);
+        Assert.Equal(2, tile.AllResults.Count);
+    }
+
+    [Fact]
     public void Score_IsZeroWithNoResults()
     {
         var summary = new SecurityAuditSummary([], DateTimeOffset.Now, null);

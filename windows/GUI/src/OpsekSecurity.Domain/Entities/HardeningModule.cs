@@ -15,6 +15,7 @@ namespace OpsekSecurity.Domain.Entities;
 /// <param name="EditionNote">Optional caveat about Windows editions or firmware.</param>
 /// <param name="SettingsUri">Optional native Windows settings page for manual remediation.</param>
 /// <param name="OffersMicrosoftDocs">True when the GUI should offer a localized Microsoft Support link.</param>
+/// <param name="EnterpriseOnly">True when Windows supports the control only on Enterprise and Education.</param>
 public sealed record HardeningModule(
     string Id,
     string ScriptName,
@@ -25,4 +26,5 @@ public sealed record HardeningModule(
     bool IsCheckOnly = false,
     string? EditionNote = null,
     string? SettingsUri = null,
-    bool OffersMicrosoftDocs = false);
+    bool OffersMicrosoftDocs = false,
+    bool EnterpriseOnly = false);

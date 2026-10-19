@@ -14,6 +14,7 @@ namespace OpsekSecurity.Features.Dashboard;
 public sealed partial class CategoryTileViewModel : ObservableObject
 {
     private readonly List<int> _liveTicks = [];
+    private readonly int _catalogTotal;
     private int _expectedTotal;
     private int _livePassed;
     private bool _scanning;
@@ -22,7 +23,8 @@ public sealed partial class CategoryTileViewModel : ObservableObject
     public CategoryTileViewModel(ModuleGroup group)
     {
         Group = group;
-        _expectedTotal = ModuleCatalog.All.Count(m => m.Group == group);
+        _catalogTotal = ModuleCatalog.All.Count(m => m.Group == group);
+        _expectedTotal = _catalogTotal;
         ResetIdle();
     }
 
@@ -75,6 +77,7 @@ public sealed partial class CategoryTileViewModel : ObservableObject
     /// <summary>A scan just started: every cell goes quiet and queued.</summary>
     public void BeginScan()
     {
+        _expectedTotal = _catalogTotal;
         _scanning = true;
         _isActive = false;
         _liveTicks.Clear();
@@ -94,10 +97,18 @@ public sealed partial class CategoryTileViewModel : ObservableObject
             return;
         }
 
-        _liveTicks.Add(status == CheckStatus.Ok ? 1 : 2);
-        if (status == CheckStatus.Ok)
+        if (status == CheckStatus.NotApplicable)
         {
-            _livePassed++;
+            // Not scored: the check gives back its slot in the cell.
+            _expectedTotal = System.Math.Max(_liveTicks.Count, _expectedTotal - 1);
+        }
+        else
+        {
+            _liveTicks.Add(status == CheckStatus.Ok ? 1 : 2);
+            if (status == CheckStatus.Ok)
+            {
+                _livePassed++;
+            }
         }
 
         var total = System.Math.Max(_expectedTotal, _liveTicks.Count);

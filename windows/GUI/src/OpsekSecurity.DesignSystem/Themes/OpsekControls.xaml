@@ -347,9 +347,11 @@
                                         <Setter Target="Root.Background" Value="{ThemeResource OpsekSurfaceBrush}" />
                                     </VisualState.Setters>
                                 </VisualState>
+                                <!-- Unchecked and disabled: a control this Windows edition
+                                     cannot run. Dim it; applied rows use CheckedDisabled. -->
                                 <VisualState x:Name="Disabled">
                                     <VisualState.Setters>
-                                        <Setter Target="Root.Background" Value="{ThemeResource OpsekSuccessWash10Brush}" />
+                                        <Setter Target="Root.Opacity" Value="0.55" />
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="Checked">

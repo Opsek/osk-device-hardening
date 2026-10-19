@@ -10,6 +10,8 @@ public class CheckStatusParserTests
     [InlineData("ok", CheckStatus.Ok)]
     [InlineData(" WARN ", CheckStatus.Warn)]
     [InlineData("FAIL", CheckStatus.Fail)]
+    [InlineData("NA", CheckStatus.NotApplicable)]
+    [InlineData("N/A", CheckStatus.NotApplicable)]
     public void Parse_KnownValues(string raw, CheckStatus expected)
     {
         Assert.Equal(expected, CheckStatusParser.Parse(raw));

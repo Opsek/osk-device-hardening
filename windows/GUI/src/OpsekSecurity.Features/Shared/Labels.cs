@@ -13,6 +13,7 @@ public static class Labels
         CheckStatus.Ok => Loc.T("status.ok"),
         CheckStatus.Warn => Loc.T("status.warn"),
         CheckStatus.Fail => Loc.T("status.fail"),
+        CheckStatus.NotApplicable => Loc.T("status.na"),
         _ => "",
     };
 

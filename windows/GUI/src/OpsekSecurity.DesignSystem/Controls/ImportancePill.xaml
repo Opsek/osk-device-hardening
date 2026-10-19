@@ -7,7 +7,7 @@
     <!-- The results table's Importance pill: every badge spans the same
          fixed width so the column reads as a rail of equal chips.
          Tones: Success (PASS), Warning (live FAIL), Medium, Danger
-         (HIGH), Critical. -->
+         (HIGH), Critical, Quiet (N/A). -->
     <Border x:Name="Pill"
             Width="96"
             CornerRadius="11"
@@ -32,6 +32,12 @@
                     <VisualState.Setters>
                         <Setter Target="Pill.Background" Value="{ThemeResource OpsekDangerWash10Brush}" />
                         <Setter Target="Label.Foreground" Value="{ThemeResource OpsekDangerBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Quiet">
+                    <VisualState.Setters>
+                        <Setter Target="Pill.Background" Value="{ThemeResource OpsekFill06Brush}" />
+                        <Setter Target="Label.Foreground" Value="{ThemeResource OpsekTextSecondaryBrush}" />
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="Critical">

@@ -171,7 +171,7 @@ public sealed partial class ModulesViewModel : ObservableObject
             .Select(i => i.Module.Id)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         return ModuleCatalog.StrictSelection
-            .Where(m => !m.IsCheckOnly)
+            .Where(ModuleAvailability.CanApply)
             .All(m => selected.Contains(m.Id));
     }
 
@@ -306,7 +306,7 @@ public sealed partial class ModulesViewModel : ObservableObject
         // Applied rows stay lit and locked but are never re-run, so the plan
         // only carries the selection that has not been applied yet.
         var selected = AllItems
-            .Where(i => i.IsSelected && !i.IsApplied && !i.Module.IsCheckOnly)
+            .Where(i => i.IsSelected && !i.IsApplied && ModuleAvailability.CanApply(i.Module))
             .Select(i => i.Module)
             .ToList();
         var policy = _settingsStore.Load().RestorePoints;
@@ -389,7 +389,7 @@ public sealed partial class ModulesViewModel : ObservableObject
     private void SetSelection(IReadOnlyList<HardeningModule> modules)
     {
         var wanted = modules
-            .Where(m => !m.IsCheckOnly)
+            .Where(ModuleAvailability.CanApply)
             .Select(m => m.Id)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var item in AllItems)
@@ -428,7 +428,7 @@ public sealed partial class ModulesViewModel : ObservableObject
 
     private static HashSet<string> RemediableIds(IEnumerable<HardeningModule> modules) =>
         modules
-            .Where(m => !m.IsCheckOnly)
+            .Where(ModuleAvailability.CanApply)
             .Select(m => m.Id)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 }

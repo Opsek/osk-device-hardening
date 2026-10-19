@@ -33,10 +33,10 @@ public sealed partial class ModulesPage : UserControl
     public string SelectedKicker { get; } = Loc.T("modules.selectedKicker").ToUpperInvariant();
 
     public string RecommendedCount { get; } =
-        ModuleCatalog.RecommendedSelection.Count(m => !m.IsCheckOnly).ToString();
+        ModuleCatalog.RecommendedSelection.Count(ModuleAvailability.CanApply).ToString();
 
     public string StrictCount { get; } =
-        ModuleCatalog.StrictSelection.Count(m => !m.IsCheckOnly).ToString();
+        ModuleCatalog.StrictSelection.Count(ModuleAvailability.CanApply).ToString();
 
     // Modal copy
     public string GateTitle { get; } = Loc.T("modules.gate.title");

@@ -182,6 +182,7 @@ public sealed partial class HardeningApplyEngine : ObservableObject
     {
         CheckStatus.Ok => "Pass",
         CheckStatus.Warn => "Warn",
+        CheckStatus.NotApplicable => "N/A",
         _ => "Fail",
     };
 }

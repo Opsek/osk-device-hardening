@@ -207,10 +207,14 @@ public sealed partial class DashboardViewModel : ObservableObject
                 return [];
             }
 
-            var ticks = Rows.Select(r => r.Status == CheckStatus.Ok ? 1 : 2).ToList();
+            // Not applicable checks are not scored, so they get no tick.
+            var ticks = Rows
+                .Where(r => r.Status != CheckStatus.NotApplicable)
+                .Select(r => r.Status == CheckStatus.Ok ? 1 : 2)
+                .ToList();
             if (IsRunning)
             {
-                var pending = ExpectedCheckCount - ticks.Count;
+                var pending = ExpectedCheckCount - Rows.Count;
                 for (var i = 0; i < pending; i++)
                 {
                     ticks.Add(i == 0 ? 3 : 0);
@@ -232,7 +236,9 @@ public sealed partial class DashboardViewModel : ObservableObject
 
             if (Summary is { Total: > 0 })
             {
-                return string.Format(Loc.T("dashboard.checksCaption"), Summary.Total.ToString("00"), Summary.Total);
+                // Same denominator as AllPassedText: not applicable checks get no tick.
+                var scored = Summary.ScoredTotal;
+                return string.Format(Loc.T("dashboard.checksCaption"), scored.ToString("00"), scored);
             }
 
             return string.Format(Loc.T("dashboard.checksCaption"), "00", ExpectedCheckCount);
@@ -249,7 +255,7 @@ public sealed partial class DashboardViewModel : ObservableObject
 
     public bool AllPassed => HasSummary && Summary is { Total: > 0 } && ToFixCount == 0;
 
-    public string AllPassedText => string.Format(Loc.T("dashboard.allPassed"), Summary?.Total ?? 0);
+    public string AllPassedText => string.Format(Loc.T("dashboard.allPassed"), Summary?.ScoredTotal ?? 0);
 
     /// <summary>The footer shows exactly one affordance at a time.</summary>
     public bool FixVisible => !IsRunning && !AllPassed;
@@ -269,7 +275,7 @@ public sealed partial class DashboardViewModel : ObservableObject
             ? []
             : Summary.Results
                 .Where(r => r.Status == CheckStatus.Fail
-                    && r.Module is { IsCheckOnly: false })
+                    && r.Module is { } m && ModuleAvailability.CanApply(m))
                 .Select(r => r.Module!.Id)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
@@ -302,7 +308,8 @@ public sealed partial class DashboardViewModel : ObservableObject
 
     public IReadOnlyList<HardeningModule> RecommendedModules => ModuleCatalog.RecommendedSelection;
 
-    public IReadOnlyList<HardeningModule> ParanoidModules => ModuleCatalog.StrictSelection;
+    public IReadOnlyList<HardeningModule> ParanoidModules =>
+        ModuleCatalog.StrictSelection.Where(ModuleAvailability.IsAvailable).ToList();
 
     /// <summary>The Recommended preset still has at least one fixable failing or warning control.</summary>
     public bool CanApplyRecommended => HasFixable(RecommendedModules);
@@ -349,7 +356,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         }
 
         var ids = preset
-            .Where(m => !m.IsCheckOnly)
+            .Where(ModuleAvailability.CanApply)
             .Select(m => m.Id)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
@@ -508,7 +515,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         // scan owns the final number, not the extrapolation.
         var okSoFar = Rows.Count(r => r.Status == CheckStatus.Ok);
         var warnSoFar = Rows.Count(r => r.Status == CheckStatus.Warn);
-        var scored = Rows.Count;
+        var scored = Rows.Count(r => r.Status != CheckStatus.NotApplicable);
         if (scored > 0)
         {
             ScorePercent = Math.Min(99,

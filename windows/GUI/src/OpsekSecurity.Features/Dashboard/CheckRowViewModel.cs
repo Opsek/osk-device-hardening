@@ -8,7 +8,8 @@ namespace OpsekSecurity.Features.Dashboard;
 /// <summary>
 /// One row of the results table: Check, Result (the script's own words),
 /// Category and the Importance pill. Live rows are binary PASS / FAIL; once
-/// the scan settles the pill promotes to the severity ladder.
+/// the scan settles the pill promotes to the severity ladder. Not applicable
+/// rows show a quiet N/A pill and are not scored.
 /// </summary>
 public sealed partial class CheckRowViewModel : ObservableObject
 {
@@ -18,7 +19,12 @@ public sealed partial class CheckRowViewModel : ObservableObject
         Title = ModuleText.TitleForScriptName(result.ModuleName);
         LocationText = result.Message;
         CategoryText = result.Group is { } g ? Labels.ForGroup(g).ToUpperInvariant() : "";
-        if (Status == CheckStatus.Ok)
+        if (Status == CheckStatus.NotApplicable)
+        {
+            _importanceText = Loc.T("dashboard.pill.na");
+            _importanceTone = "Quiet";
+        }
+        else if (Status == CheckStatus.Ok)
         {
             _importanceText = Loc.T("dashboard.pill.pass");
             _importanceTone = "Success";
@@ -56,6 +62,10 @@ public sealed partial class CheckRowViewModel : ObservableObject
             case CheckStatus.Warn:
                 ImportanceText = Loc.T("dashboard.pill.medium");
                 ImportanceTone = "Medium";
+                break;
+            case CheckStatus.NotApplicable:
+                ImportanceText = Loc.T("dashboard.pill.na");
+                ImportanceTone = "Quiet";
                 break;
             default:
                 ImportanceText = Loc.T("dashboard.pill.high");

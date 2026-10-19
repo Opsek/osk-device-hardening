@@ -92,6 +92,7 @@ function Write-JsonSummary {
         ok    = @($results | Where-Object { $_.Status -eq "OK" }).Count
         warn  = @($results | Where-Object { $_.Status -eq "WARN" }).Count
         fail  = @($results | Where-Object { $_.Status -eq "FAIL" }).Count
+        na    = @($results | Where-Object { $_.Status -eq "NA" }).Count
         total = $results.Count
         log   = $LogFile
     }
@@ -114,7 +115,13 @@ if (-not $isAdmin) {
 # =========================
 $os = Get-CimInstance Win32_OperatingSystem
 $osEdition = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion").EditionID
+if (-not $osEdition) { $osEdition = "unknown" }
 $isUEFI = Test-Path "HKLM:\System\CurrentControlSet\Control\SecureBoot\State"
+# Microsoft supports Credential Guard only on Enterprise and Education
+# (https://learn.microsoft.com/windows/security/identity-protection/credential-guard/).
+# Pro Education and SE are not supported.
+$supportsCredentialGuard = ($osEdition -match '^(Enterprise|Education|IoTEnterprise|ServerRdsh)') -or
+    ($os.ProductType -ne 1)
 
 Write-Log "Mode: $Global:RunMode"
 Write-Log "OS: $($os.Caption) ($osEdition)"
@@ -152,6 +159,9 @@ function Invoke-Module {
             }
             "WARN" {
                 Write-Host "  $($r.Message)" -ForegroundColor Yellow
+            }
+            "NA" {
+                Write-Host "  $($r.Message)" -ForegroundColor DarkGray
             }
             "FAIL" {
                 Write-Host "  $($r.Message)" -ForegroundColor Red
@@ -580,10 +590,10 @@ function Apply-MemoryIntegrity {
 
 function Check-CredentialGuard {
 
-    if ($osEdition -eq "Core") {
+    if (-not $supportsCredentialGuard) {
         return @{
-            Status  = "WARN"
-            Message = "Credential Guard not available on Home edition"
+            Status  = "NA"
+            Message = "Not available on this edition ($osEdition). Credential Guard needs Windows Enterprise or Education."
         }
     }
 
@@ -621,8 +631,8 @@ function Check-CredentialGuard {
 
 function Apply-CredentialGuard {
 
-    if ($osEdition -eq "Core") {
-        Write-Log "Credential Guard not supported on Home edition, skipping"
+    if (-not $supportsCredentialGuard) {
+        Write-Log "Credential Guard is not supported on this edition ($osEdition), skipping"
         return $false
     }
 

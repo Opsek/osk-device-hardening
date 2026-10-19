@@ -22,12 +22,15 @@ public sealed partial class ModuleItemViewModel(HardeningModule module) : Observ
     /// <summary>Chip tone: green for Recommended, warm orange for Strict only.</summary>
     public string TierTone => Module.Tier == ModuleTier.Recommended ? "Success" : "Warning";
 
-    public bool ShowCheckOnlyTag => Module.IsCheckOnly;
+    public bool ShowCheckOnlyTag => Module.IsCheckOnly || !IsAvailable;
 
     public Visibility CheckOnlyVisibility =>
-        Module.IsCheckOnly ? Visibility.Visible : Visibility.Collapsed;
+        ShowCheckOnlyTag ? Visibility.Visible : Visibility.Collapsed;
 
-    public string CheckOnlyTag => Loc.T("modules.tagCheckOnly");
+    /// <summary>CHECK ONLY, or NOT AVAILABLE when this edition cannot run the control.</summary>
+    public string CheckOnlyTag => IsAvailable
+        ? Loc.T("modules.tagCheckOnly")
+        : Loc.T("modules.tagNotAvailable");
 
     public bool HasSettingsAction
     {
@@ -98,7 +101,10 @@ public sealed partial class ModuleItemViewModel(HardeningModule module) : Observ
     [NotifyPropertyChangedFor(nameof(AppliedVisibility))]
     private bool _isApplied;
 
-    public bool IsInteractive => !IsApplied;
+    /// <summary>False for Enterprise only controls on Home and Pro.</summary>
+    public bool IsAvailable => ModuleAvailability.IsAvailable(Module);
+
+    public bool IsInteractive => !IsApplied && IsAvailable;
 
     public Visibility AppliedVisibility =>
         IsApplied ? Visibility.Visible : Visibility.Collapsed;

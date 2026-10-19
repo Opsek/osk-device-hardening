@@ -66,7 +66,7 @@ powershell -NoProfile -ExecutionPolicy Bypass
 | `Set-Service wuauserv ...` | Ensure Windows Update is enabled | Protects against known vulnerabilities | All |
 | `New-ItemProperty ... HypervisorEnforcedCodeIntegrity` | Enable **Memory Integrity** | Prevents kernel-level tampering | **Pro+** |
 | `Get-BitLockerVolume` | Audit system-volume encryption, progress and protection state | Detects unprotected data at rest | All (Home: Device Encryption, Pro+: BitLocker) |
-| `reg add ... DeviceGuard / LsaCfgFlags` | Enable **Credential Guard** (with CPU check) | Protects credentials from theft (Mimikatz, etc.) | **Pro+** (Home: skipped) |
+| `reg add ... DeviceGuard / LsaCfgFlags` | Enable **Credential Guard** (with CPU check) | Protects credentials from theft (Mimikatz, etc.) | **Enterprise / Education** (Home and Pro: reported as N/A and not applied) |
 | `reg add ... VBAWarnings=4` | Disable Office Word macros | Blocks macro-based malware | All |
 | `powercfg /change monitor-timeout-ac 1` | Set screen timeout to 1 min | Reduces risk from unattended sessions | All |
 | `reg add ... RunAsPPL=1` | Enable **LSA Protection** (the check also accepts `2`, the Windows 11 default) | Protects LSASS from credential dumping | All |
@@ -126,7 +126,7 @@ The following changes require a **system reboot** to take effect:
 
 ### Credential Guard doesn't enable
 - Check if CPU virtualization is enabled in BIOS
-- Verify Windows edition is Pro or Enterprise
+- Verify Windows edition is Enterprise or Education. Microsoft does not support Credential Guard on Pro or Home.
 - Run: `systeminfo | findstr /C:"Hyper-V"`
 
 ## 📚 References

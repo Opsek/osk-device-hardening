@@ -47,7 +47,7 @@ public sealed partial class ImportancePill : UserControl
 
     private void ApplyTone()
     {
-        var state = Tone is "Warning" or "Medium" or "Danger" or "Critical" ? Tone : "Success";
+        var state = Tone is "Warning" or "Medium" or "Danger" or "Critical" or "Quiet" ? Tone : "Success";
         VisualStateManager.GoToState(this, state, useTransitions: false);
     }
 }

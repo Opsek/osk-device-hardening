@@ -67,7 +67,8 @@ public static class ModuleCatalog
             Summary: "Isolates domain credentials behind virtualization based security.",
             Group: ModuleGroup.AccessControl,
             Tier: ModuleTier.StrictOnly,
-            EditionNote: "Not available on Windows Home editions."),
+            EditionNote: "Windows Enterprise and Education only. Protects work (domain) accounts.",
+            EnterpriseOnly: true),
         new(
             Id: "WordMacros",
             ScriptName: "Disable Office Word Macros (All Users)",
