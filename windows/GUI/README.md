@@ -14,7 +14,8 @@ event stream. It does not reimplement checks.
 | `src/OpsekSecurity.DesignSystem` | `net8.0-windows` | Tokens, type scale, control styles |
 | `src/OpsekSecurity.Features` | `net8.0-windows` | Dashboard, Modules, Restore points and Settings (MVVM) |
 | `src/OpsekSecurity.App` | `net8.0-windows` | Shell, title bar, composition root |
-| `tests/*` | `net8.0` | xUnit suites for Domain and Data (any OS) |
+| `tests/OpsekSecurity.Domain.Tests`, `tests/OpsekSecurity.Data.Tests` | `net8.0` | xUnit suites for Domain and Data (any OS) |
+| `tests/OpsekSecurity.Features.Tests` | `net8.0-windows` | xUnit suites for the view models (Windows) |
 
 ## Build
 
@@ -38,8 +39,18 @@ dotnet test tests/OpsekSecurity.Domain.Tests
 dotnet test tests/OpsekSecurity.Data.Tests
 ```
 
+The view model tests need Windows:
+
+```powershell
+dotnet test tests/OpsekSecurity.Features.Tests -p:Platform=x64 -r win-x64
+```
+
 `CatalogScriptIntegrityTests` fails if the GUI catalog drifts from the
 script `$Modules` registry.
+
+The `ci` workflow (`.github/workflows/ci.yml`) runs the three test
+projects and builds the app on every pull request to `main`. It is the
+status check `main` requires before a merge.
 
 ## App icon and file Properties
 
