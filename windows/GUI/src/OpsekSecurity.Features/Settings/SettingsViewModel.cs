@@ -156,7 +156,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         try
         {
             var result = await _checkForUpdates.ExecuteAsync();
-            if (result.UpdateAvailable)
+            if (result.NoReleasePublished)
+            {
+                UpdateResultLabel = string.Format(Loc.T("settings.noRelease"), InstalledVersion);
+                IsUpToDate = true;
+            }
+            else if (result.UpdateAvailable)
             {
                 UpdateResultLabel = $"{Loc.T("settings.updateAvailable")} {result.LatestVersion}";
                 ReleaseUrl = result.ReleaseUrl;
@@ -171,7 +176,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            UpdateResultLabel = ex.Message;
+            // Network and HTTP errors are not useful to the user as raw text,
+            // but keep them for debugging.
+            System.Diagnostics.Debug.WriteLine($"Update check failed: {ex}");
+            UpdateResultLabel = Loc.T("settings.updateFailed");
             UpdateCheckFailed = true;
         }
         finally

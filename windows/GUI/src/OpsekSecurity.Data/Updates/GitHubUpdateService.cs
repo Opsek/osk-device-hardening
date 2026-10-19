@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using OpsekSecurity.Domain.Abstractions;
 using OpsekSecurity.Domain.Entities;
@@ -22,6 +23,18 @@ public sealed class GitHubUpdateService(
         request.Headers.Accept.ParseAdd("application/vnd.github+json");
 
         using var response = await httpClient.SendAsync(request, cancellationToken);
+        // GitHub answers 404 on releases/latest while the repository has no
+        // published release. That is not an error for the user.
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return new UpdateCheckResult(
+                InstalledVersion: installedVersion,
+                LatestVersion: "",
+                UpdateAvailable: false,
+                ReleaseUrl: null,
+                NoReleasePublished: true);
+        }
+
         response.EnsureSuccessStatusCode();
 
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));

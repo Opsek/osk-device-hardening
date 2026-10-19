@@ -1,3 +1,4 @@
+using System.Net;
 using OpsekSecurity.Data.Updates;
 using Xunit;
 
@@ -22,5 +23,32 @@ public class GitHubUpdateServiceTests
         Assert.True(GitHubUpdateService.IsNewer("2026-07-release", "1.0.0"));
         Assert.False(GitHubUpdateService.IsNewer("", "1.0.0"));
         Assert.False(GitHubUpdateService.IsNewer("v1.0.0", "V1.0.0"));
+    }
+
+    [Fact]
+    public async Task Check_NoReleasePublished_IsNotAnError()
+    {
+        using var client = new HttpClient(new StatusHandler(HttpStatusCode.NotFound));
+        var service = new GitHubUpdateService(client, "Opsek/OSs-security", "1.0.0");
+
+        var result = await service.CheckAsync();
+
+        Assert.True(result.NoReleasePublished);
+        Assert.False(result.UpdateAvailable);
+    }
+
+    [Fact]
+    public async Task Check_ServerError_Throws()
+    {
+        using var client = new HttpClient(new StatusHandler(HttpStatusCode.InternalServerError));
+        var service = new GitHubUpdateService(client, "Opsek/OSs-security", "1.0.0");
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => service.CheckAsync());
+    }
+
+    private sealed class StatusHandler(HttpStatusCode status) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(status));
     }
 }
