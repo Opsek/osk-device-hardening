@@ -133,12 +133,16 @@ function Invoke-Module {
 
     try {
         $r = & $Check
+        $final = $r
 
-        $Global:AuditResults += [PSCustomObject]@{
+        # Register the module before applying the fix so an exception in
+        # $Apply cannot drop it from the console and JSON summaries.
+        $entry = [PSCustomObject]@{
             Module  = $Name
             Status  = $r.Status
             Message = $r.Message
         }
+        $Global:AuditResults += $entry
 
         Write-JsonEvent @{ event="result"; module=$Name; status=$r.Status; message=$r.Message }
 
@@ -161,11 +165,23 @@ function Invoke-Module {
                         module  = $Name
                         changed = $changed
                     })
+                    # Only re-check when the apply reported a change, so the
+                    # log and the summary show the state after the fix.
+                    if ($changed) {
+                        try { $final = & $Check } catch { }
+                    }
                 }
             }
         }
 
-        Log-Event "$Name : $($r.Status) - $($r.Message)"
+        $entry.Status = $final.Status
+        $entry.Message = $final.Message
+
+        if ($final.Status -ne $r.Status) {
+            Log-Event "$Name : $($r.Status) -> $($final.Status) - $($final.Message)"
+        } else {
+            Log-Event "$Name : $($final.Status) - $($final.Message)"
+        }
     }
     catch {
         Log-Event "$Name failed: ${_}" "ERROR"
