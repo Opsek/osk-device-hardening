@@ -217,6 +217,7 @@ public sealed partial class MainWindow : Window
     /// </summary>
     private void UpdateTitleBarButtons()
     {
+        UpdateSystemTitleBarTheme();
         if (!ExtendsContentIntoTitleBar || !AppWindowTitleBar.IsCustomizationSupported())
         {
             return;
@@ -226,15 +227,7 @@ public sealed partial class MainWindow : Window
         titleBar.ButtonBackgroundColor = Colors.Transparent;
         titleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
 
-        var theme = RootGrid.ActualTheme;
-        if (theme == ElementTheme.Default)
-        {
-            theme = Application.Current.RequestedTheme == ApplicationTheme.Dark
-                ? ElementTheme.Dark
-                : ElementTheme.Light;
-        }
-
-        if (theme == ElementTheme.Light)
+        if (ResolveTheme() == ElementTheme.Light)
         {
             // Near Opsek text primary so glyphs read on the light strip.
             var ink = Color.FromArgb(255, 0x20, 0x27, 0x28);
@@ -257,6 +250,45 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
+    /// The window keeps the standard Windows title bar, which DWM paints
+    /// light unless the window asks for dark mode. Follow the app theme.
+    /// </summary>
+    private void UpdateSystemTitleBarTheme()
+    {
+        // Windows 11 (the minimum version) supports the attribute. A failure
+        // comes back as an HRESULT and leaves the title bar light.
+        var hwnd = WindowNative.GetWindowHandle(this);
+        var useDark = ResolveTheme() == ElementTheme.Dark ? 1 : 0;
+        var hr = DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref useDark, sizeof(int));
+        if (hr != 0)
+        {
+            System.Diagnostics.Debug.WriteLine($"DwmSetWindowAttribute(DWMWA_USE_IMMERSIVE_DARK_MODE) failed: 0x{hr:X8}");
+        }
+    }
+
+    /// <summary>
+    /// The theme the window shows: the root grid's theme, or the application
+    /// theme while the grid still reports Default.
+    /// </summary>
+    private ElementTheme ResolveTheme()
+    {
+        var theme = RootGrid.ActualTheme;
+        if (theme == ElementTheme.Default)
+        {
+            theme = Application.Current.RequestedTheme == ApplicationTheme.Dark
+                ? ElementTheme.Dark
+                : ElementTheme.Light;
+        }
+
+        return theme;
+    }
+
+    private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    /// <summary>
     /// Kept for compatibility; live Composition scaling is disabled because
     /// it fail-fasts on VMware SVGA (with or without 3D acceleration).
     /// </summary>
@@ -276,12 +308,16 @@ public sealed partial class MainWindow : Window
     /// A maximized window sits with its top resize border above the monitor
     /// edge, which clips the extended title bar and the first row of the shell.
     /// Pad the shell down by that border while maximized so nothing is lost, and
-    /// drop the padding again when the window is restored.
+    /// drop the padding again when the window is restored. The standard caption
+    /// keeps the client area below it, so without an extended title bar there
+    /// is nothing to recover and the padding would only show as a strip between
+    /// the caption and the shell.
     /// </summary>
     private void UpdateMaximizeInset()
     {
         var inset = 0.0;
-        if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized })
+        if (ExtendsContentIntoTitleBar
+            && AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized })
         {
             var hwnd = WindowNative.GetWindowHandle(this);
             var dpi = GetDpiForWindow(hwnd);
