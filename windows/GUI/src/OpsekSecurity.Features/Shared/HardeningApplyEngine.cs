@@ -146,10 +146,11 @@ public sealed partial class HardeningApplyEngine : ObservableObject
             }
             else
             {
-                var noun = modules.Count == 1 ? "control" : "controls";
-                CompletionMessage =
-                    $"{profileName} applied. {applied} of {modules.Count} {noun} remediated at {DateTime.Now:HH:mm}. " +
-                    Loc.T("dashboard.reRunHint");
+                // The shell starts a new scan after every real apply, so the
+                // message does not ask the user to run one.
+                CompletionMessage = string.Format(
+                    Loc.T(modules.Count == 1 ? "modules.completionOne" : "modules.completion"),
+                    profileName, applied, modules.Count, DateTime.Now.ToString("HH:mm", Loc.Culture));
             }
 
             LastRun = new ApplyRunResult(

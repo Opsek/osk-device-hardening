@@ -364,9 +364,9 @@ public sealed partial class ModulesViewModel : ObservableObject
     }
 
     private string ActivePresetName =>
-        IsRecommendedActive ? "Recommended"
-        : IsStrictActive ? "Strict"
-        : "Selected modules";
+        IsRecommendedActive ? Loc.T("modules.presetRecommended")
+        : IsStrictActive ? Loc.T("modules.presetStrict")
+        : Loc.T("modules.presetCustom");
 
     /// <summary>
     /// The dashboard's "Fix N findings" action selects exactly the failing

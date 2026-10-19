@@ -349,10 +349,10 @@ public sealed partial class DashboardViewModel : ObservableObject
         _settingsStore.Load().RestorePoints != RestorePointPolicy.Never;
 
     public Task ApplyRecommendedAsync(bool createRestorePoint) =>
-        Apply.RunAsync("Recommended", RecommendedModules, createRestorePoint);
+        Apply.RunAsync(Loc.T("modules.presetRecommended"), RecommendedModules, createRestorePoint);
 
     public Task ApplyParanoidAsync(bool createRestorePoint) =>
-        Apply.RunAsync("Paranoid Mode", ParanoidModules, createRestorePoint);
+        Apply.RunAsync(Loc.T("dashboard.paranoid"), ParanoidModules, createRestorePoint);
 
     /// <summary>
     /// A preset is fixable when at least one remediable module (not check-only)
