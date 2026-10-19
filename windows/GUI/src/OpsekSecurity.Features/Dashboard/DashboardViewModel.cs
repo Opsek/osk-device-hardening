@@ -260,14 +260,23 @@ public sealed partial class DashboardViewModel : ObservableObject
     /// <summary>The footer shows exactly one affordance at a time.</summary>
     public bool FixVisible => !IsRunning && !AllPassed;
 
-    public string FixButtonText => ToFixCount switch
+    /// <summary>Findings an apply can fix: the failing modules that are not
+    /// check only. Warnings and check only findings need manual steps.</summary>
+    public int FixableCount => FailingModuleIds.Count;
+
+    /// <summary>The "to fix" chip counts every finding. When some need manual
+    /// steps the button names that total too ("8 to fix", "Fix 7 of 8
+    /// findings"), so the two numbers read as one.</summary>
+    public string FixButtonText => FixableCount switch
     {
         0 => Loc.T("dashboard.fixFindings"),
+        _ when FixableCount < ToFixCount =>
+            string.Format(Loc.T("dashboard.fixSomeFindings"), FixableCount, ToFixCount),
         1 => Loc.T("dashboard.fixOneFinding"),
-        _ => string.Format(Loc.T("dashboard.fixNFindings"), ToFixCount),
+        _ => string.Format(Loc.T("dashboard.fixNFindings"), FixableCount),
     };
 
-    public bool IsFixEnabled => HasSummary && ToFixCount > 0;
+    public bool IsFixEnabled => HasSummary && FixableCount > 0;
 
     /// <summary>Catalog ids of remediable modules currently failing (Fix CTA).</summary>
     public IReadOnlyCollection<string> FailingModuleIds =>
@@ -297,6 +306,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         OnPropertyChanged(nameof(AllPassed));
         OnPropertyChanged(nameof(AllPassedText));
         OnPropertyChanged(nameof(FixVisible));
+        OnPropertyChanged(nameof(FixableCount));
         OnPropertyChanged(nameof(FixButtonText));
         OnPropertyChanged(nameof(IsFixEnabled));
     }

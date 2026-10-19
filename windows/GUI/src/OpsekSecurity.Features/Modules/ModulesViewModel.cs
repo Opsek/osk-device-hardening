@@ -370,18 +370,21 @@ public sealed partial class ModulesViewModel : ObservableObject
 
     /// <summary>
     /// The dashboard's "Fix N findings" action selects exactly the failing
-    /// modules so the user lands here with the fix set ready to apply.
+    /// modules so the user lands here with the fix set ready to apply. The
+    /// scan that sent them is newer than this session's applied marks, so
+    /// those marks are cleared: a module that fails again can be applied again.
+    /// An applied row must stay selected (it renders as locked and checked),
+    /// so keeping the mark on a passing module would either leave a locked
+    /// row unchecked or count it in the selection.
     /// </summary>
     public void PreselectFailing(IReadOnlyCollection<string> moduleIds)
     {
         var wanted = moduleIds.ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var item in AllItems)
         {
-            // Applied rows stay lit: union them into the selection so a
-            // locked row never loses its check dot on a selection rewrite.
             // Check-only modules are never part of an apply plan.
-            item.IsSelected = item.IsApplied
-                || (!item.Module.IsCheckOnly && wanted.Contains(item.Module.Id));
+            item.IsApplied = false;
+            item.IsSelected = !item.Module.IsCheckOnly && wanted.Contains(item.Module.Id);
         }
         RefreshDerivedState();
     }
