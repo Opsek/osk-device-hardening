@@ -12,19 +12,39 @@ final class MDMViewModelTests: XCTestCase {
     // MARK: - Catalog contract
 
     func testCatalogCountsMatchTheProfileFlavors() {
-        XCTAssertEqual(MDMPayloadCatalog.all.count, 14)
-        XCTAssertEqual(MDMPayloadCatalog.recommendedIDs.count, 8)
-        XCTAssertEqual(MDMPayloadCatalog.allIDs.count, 14)
+        XCTAssertEqual(MDMPayloadCatalog.all.count, 13)
+        XCTAssertEqual(MDMPayloadCatalog.recommendedIDs.count, 7)
+        XCTAssertEqual(MDMPayloadCatalog.allIDs.count, 13)
     }
 
     func testCatalogPrefixesCoverTheParanoidPayloadsExactlyOnce() {
         let prefixes = MDMPayloadCatalog.all.flatMap(\.identifierPrefixes)
 
-        // policies.sh emits 16 payload dictionaries for the paranoid
+        // policies.sh emits 15 payload dictionaries for the paranoid
         // flavor; two catalog rows carry two of them each.
-        XCTAssertEqual(prefixes.count, 16)
-        XCTAssertEqual(Set(prefixes).count, 16, "A prefix owned by two rows would double-select payloads")
+        XCTAssertEqual(prefixes.count, 15)
+        XCTAssertEqual(Set(prefixes).count, 15, "A prefix owned by two rows would double-select payloads")
         XCTAssertTrue(prefixes.allSatisfy { $0.hasPrefix("com.security.") && $0.hasSuffix(".") })
+    }
+
+    /// The catalog must list exactly the payloads policies.sh can emit. A row
+    /// whose prefix the script never stamps shows a setting no profile
+    /// enforces, and makes Custom generation fail ("Payloads missing").
+    func testCatalogPrefixesMatchPoliciesScript() throws {
+        // From macos/GUI/Packages/Features/Tests/MDMFeatureTests/ back to macos/.
+        let macos = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let script = try String(contentsOf: macos.appendingPathComponent("modules/mdm/policies.sh"), encoding: .utf8)
+
+        let regex = try NSRegularExpression(pattern: #"(com\.security\.[a-z.]+\.)\$\(generate_uuid\)"#)
+        let range = NSRange(script.startIndex..., in: script)
+        let stamped = Set(regex.matches(in: script, range: range).compactMap {
+            Range($0.range(at: 1), in: script).map { String(script[$0]) }
+        })
+
+        XCTAssertFalse(stamped.isEmpty, "Could not read any payload prefixes from policies.sh")
+        XCTAssertEqual(Set(MDMPayloadCatalog.all.flatMap(\.identifierPrefixes)), stamped)
     }
 
     // MARK: - Selection and mode

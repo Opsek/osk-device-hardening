@@ -10367,31 +10367,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Firewall + stealth mode"
+            "value": "Firewall (stealth mode in Strict and Custom)"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pare-feu + mode furtif"
+            "value": "Pare-feu (mode furtif en Strict et Personnalisé)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cortafuegos + modo sigiloso"
+            "value": "Cortafuegos (modo sigiloso en Strict y Personalizado)"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Firewall + modo furtivo"
+            "value": "Firewall (modo furtivo em Strict e Personalizado)"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Firewall + Tarnmodus"
+            "value": "Firewall (Tarnmodus bei Strict und Benutzerdefiniert)"
           }
         }
       }
@@ -10497,41 +10497,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gast + Auto-Login aus"
-          }
-        }
-      }
-    },
-    "mdm.payload.remoteLogin": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remote Login (SSH) off"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connexion à distance (SSH) désactivée"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inicio de sesión remoto (SSH) desactivado"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Início de sessão remoto (SSH) desligado"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fernzugriff (SSH) aus"
           }
         }
       }

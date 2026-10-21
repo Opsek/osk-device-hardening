@@ -422,7 +422,6 @@ public enum L {
             public static let gatekeeper = r("mdm.payload.gatekeeper")
             public static let updates = r("mdm.payload.updates")
             public static let guestAutoLogin = r("mdm.payload.guestAutoLogin")
-            public static let remoteLogin = r("mdm.payload.remoteLogin")
             public static let dns = r("mdm.payload.dns")
             public static let airdrop = r("mdm.payload.airdrop")
             public static let diagnostics = r("mdm.payload.diagnostics")
@@ -855,7 +854,6 @@ public enum LocalizedKeyRegistry {
         "mdm.payload.gatekeeper",
         "mdm.payload.updates",
         "mdm.payload.guestAutoLogin",
-        "mdm.payload.remoteLogin",
         "mdm.payload.dns",
         "mdm.payload.airdrop",
         "mdm.payload.diagnostics",

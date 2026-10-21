@@ -11,8 +11,13 @@ import Localization
 /// policy function stamps on its `PayloadIdentifier` (the trailing part is
 /// a per-run UUID). Custom generation keeps the payloads matching the
 /// selected rows' prefixes. Two rows fan out to two shell payloads each
-/// ("Guest + auto-login off" and the AirDrop row), so the 14 rows cover
-/// the paranoid profile's 16 payload dictionaries.
+/// ("Guest + auto-login off" and the AirDrop row), so the 13 rows cover
+/// the paranoid profile's 15 payload dictionaries.
+///
+/// There is no Remote Login (SSH) row: Apple has no configuration profile
+/// payload for sshd, so policies.sh does not emit one (SSH stays a
+/// Modules-tab control). The firewall row is on in every flavor, but only
+/// the paranoid payload, which Custom profiles are cut from, sets stealth.
 enum MDMPayloadCatalog {
     struct Payload: Identifiable, Hashable {
         let name: String
@@ -31,7 +36,6 @@ enum MDMPayloadCatalog {
             case "Gatekeeper, strict": return L.MDM.Payload.gatekeeper
             case "Automatic security updates": return L.MDM.Payload.updates
             case "Guest + auto-login off": return L.MDM.Payload.guestAutoLogin
-            case "Remote Login (SSH) off": return L.MDM.Payload.remoteLogin
             case "DNS over HTTPS": return L.MDM.Payload.dns
             case "AirDrop, Siri + Handoff off": return L.MDM.Payload.airdrop
             case "Diagnostics + Spotlight telemetry off": return L.MDM.Payload.diagnostics
@@ -58,8 +62,6 @@ enum MDMPayloadCatalog {
               identifierPrefixes: ["com.security.updates."]),
         .init(name: "Guest + auto-login off", payloadType: "com.apple.loginwindow", strictOnly: false,
               identifierPrefixes: ["com.security.login.", "com.security.autologin."]),
-        .init(name: "Remote Login (SSH) off", payloadType: "com.apple.sshd", strictOnly: false,
-              identifierPrefixes: ["com.security.ssh."]),
         .init(name: "DNS over HTTPS", payloadType: "com.apple.dnsSettings.managed", strictOnly: true,
               identifierPrefixes: ["com.security.dns."]),
         .init(name: "AirDrop, Siri + Handoff off", payloadType: "com.apple.applicationaccess", strictOnly: true,
