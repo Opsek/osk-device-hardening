@@ -6,8 +6,9 @@ using OpsekSecurity.Localization;
 namespace OpsekSecurity.Features.Dashboard;
 
 /// <summary>
-/// One row of the results table: Check, Result (the script's own words),
-/// Category and the Importance pill. Live rows are binary PASS / FAIL; once
+/// One row of the results table: Check, Result (the script's own words, in
+/// the app language when ScriptMessages knows them), Category and the
+/// Importance pill. Live rows are binary PASS / FAIL; once
 /// the scan settles the pill promotes to the severity ladder. Not applicable
 /// rows show a quiet N/A pill and are not scored.
 /// </summary>
@@ -17,7 +18,7 @@ public sealed partial class CheckRowViewModel : ObservableObject
     {
         Status = result.Status;
         Title = ModuleText.TitleForScriptName(result.ModuleName);
-        LocationText = result.Message;
+        LocationText = ScriptMessages.Localize(result.Message);
         CategoryText = result.Group is { } g ? Labels.ForGroup(g).ToUpperInvariant() : "";
         if (Status == CheckStatus.NotApplicable)
         {
