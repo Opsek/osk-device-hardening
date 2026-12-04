@@ -19,11 +19,11 @@ namespace OpsekSecurity.Data.Hardening;
 /// </summary>
 public sealed class HardeningScriptApplyService : IHardeningApplyService
 {
-    private readonly Func<string> _scriptPathProvider;
+    private readonly Func<HardeningScript> _scriptProvider;
 
-    public HardeningScriptApplyService(Func<string>? scriptPathProvider = null)
+    public HardeningScriptApplyService(Func<HardeningScript>? scriptProvider = null)
     {
-        _scriptPathProvider = scriptPathProvider ?? ScriptLocator.LocateHardeningScript;
+        _scriptProvider = scriptProvider ?? ScriptLocator.ReadHardeningScript;
     }
 
     public async IAsyncEnumerable<AuditEvent> ApplyAsync(
@@ -32,8 +32,7 @@ public sealed class HardeningScriptApplyService : IHardeningApplyService
         bool dryRun = false,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        var scriptPath = _scriptPathProvider();
-        var body = BuildBody(scriptPath, modules, createRestorePoint, dryRun);
+        var body = BuildBody(_scriptProvider(), modules, createRestorePoint, dryRun);
 
         var rows = new List<SecurityCheckResult>();
         string? logPath = null;
@@ -82,14 +81,12 @@ public sealed class HardeningScriptApplyService : IHardeningApplyService
     }
 
     internal static string BuildBody(
-        string scriptPath,
+        HardeningScript script,
         IReadOnlyList<HardeningModule> modules,
         bool createRestorePoint,
         bool dryRun = false)
     {
-        var escapedScript = ElevatedPowerShellSession.EscapeSingleQuoted(scriptPath);
         var body = new StringBuilder();
-        body.AppendLine("$ErrorActionPreference = 'Continue'");
 
         if (createRestorePoint && !dryRun)
         {
@@ -110,15 +107,17 @@ public sealed class HardeningScriptApplyService : IHardeningApplyService
         // of the batch short. The child is resolved from $PSHOME, not from PATH,
         // which the elevated process inherits from the user's environment. It
         // inherits the module path the guard reset, and the script resets it
-        // again before its first cmdlet.
+        // again before its first cmdlet. Every child runs the staged copy of
+        // the bytes the guard verified, never a user writable path.
         var mode = dryRun ? "-Audit" : "-Harden";
         var force = dryRun ? "" : " -Force";
         foreach (var module in modules)
         {
             var alias = ElevatedPowerShellSession.EscapeSingleQuoted(module.Id);
-            body.AppendLine($"& \"$PSHOME\\powershell.exe\" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File '{escapedScript}' {mode} -Module '{alias}' -Json{force}");
+            body.AppendLine($"& \"$PSHOME\\powershell.exe\" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File {HardeningScript.PathVariable} {mode} -Module '{alias}' -Json{force}");
         }
 
-        return body.ToString();
+        // Staging runs first, so a failed check aborts before the restore point.
+        return "$ErrorActionPreference = 'Continue'\r\n" + script.WrapRun(body.ToString());
     }
 }

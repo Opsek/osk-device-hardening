@@ -47,14 +47,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The audited script ships next to the executable; ScriptLocator
-         finds it there first. -->
-    <None Include="..\..\..\hardening-windows.ps1"
-          Link="hardening-windows.ps1"
-          CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
-
-  <ItemGroup>
     <!-- Brand fonts, the same TTFs the macOS app embeds. -->
     <Content Include="Assets\Fonts\*.ttf">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

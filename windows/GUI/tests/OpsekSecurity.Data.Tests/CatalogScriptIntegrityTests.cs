@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using OpsekSecurity.Data.PowerShell;
 using OpsekSecurity.Domain.Entities;
 using Xunit;
 
@@ -22,7 +21,7 @@ public partial class CatalogScriptIntegrityTests
 
     private static Dictionary<string, List<string>> ReadScriptModules()
     {
-        var scriptPath = ScriptLocator.LocateHardeningScript();
+        var scriptPath = RepoScript.Path;
         var text = File.ReadAllText(scriptPath);
         var start = text.IndexOf("$Modules = @(", StringComparison.Ordinal);
         Assert.True(start >= 0, "Could not find the $Modules array in the script.");

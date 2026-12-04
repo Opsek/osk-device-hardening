@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using OpsekSecurity.Data.PowerShell;
 using OpsekSecurity.Localization;
 using Xunit;
 
@@ -44,7 +43,7 @@ public partial class ScriptMessageCoverageTests
 
     private static List<(string Function, string Segment)> ScriptSegments()
     {
-        var script = File.ReadAllText(ScriptLocator.LocateHardeningScript());
+        var script = File.ReadAllText(RepoScript.Path);
         var functions = CheckFunctionRegex().Matches(script);
         Assert.True(functions.Count >= 20, $"Found only {functions.Count} Check-* functions in the script.");
 

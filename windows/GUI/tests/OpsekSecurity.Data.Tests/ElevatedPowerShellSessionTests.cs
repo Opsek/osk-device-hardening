@@ -19,8 +19,8 @@ public class ElevatedPowerShellSessionTests
 
         Assert.StartsWith(ElevatedPowerShellSession.SystemModulePathCommand, guard);
         var reset = guard.IndexOf("$env:PSModulePath=", StringComparison.Ordinal);
-        Assert.True(reset < guard.IndexOf("Test-Path", StringComparison.Ordinal));
-        Assert.True(reset < guard.IndexOf("Get-FileHash", StringComparison.Ordinal));
+        Assert.True(reset < guard.IndexOf("ReadAllBytes", StringComparison.Ordinal));
+        Assert.True(reset < guard.IndexOf("[scriptblock]::Create", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -38,6 +38,23 @@ public class ElevatedPowerShellSessionTests
     }
 
     [Fact]
+    public void Guard_ReadsTheWrapperOnceAndRunsThoseBytes()
+    {
+        // Hash-then-run on the file opens it twice, which an oplock holder can
+        // answer with different content. The guard must open it once.
+        var guard = ElevatedPowerShellSession.BuildIntegrityGuard(@"C:\Temp\opsek_run.ps1", Hash);
+
+        // $f is assigned, then read once; nothing else touches the file.
+        Assert.Equal(2, CountOccurrences(guard, "$f"));
+        Assert.Contains("[IO.File]::ReadAllBytes($f)", guard);
+        Assert.DoesNotContain("Get-FileHash", guard);
+        Assert.DoesNotContain("& $f", guard);
+        Assert.Contains("[scriptblock]::Create([Text.Encoding]::UTF8.GetString($b))", guard);
+        var check = guard.IndexOf("if($a -ne $e)", StringComparison.Ordinal);
+        Assert.True(check >= 0 && check < guard.IndexOf("[scriptblock]::Create", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Guard_HasNoDoubleQuotes()
     {
         // It is embedded in the -Command "..." argument of the runas launch.
@@ -51,7 +68,7 @@ public class ElevatedPowerShellSessionTests
     public void Script_ResetsModulePathBeforeItsFirstCmdlet()
     {
         // CLI runs and the GUI's per-module children start the script directly.
-        var text = File.ReadAllText(ScriptLocator.LocateHardeningScript());
+        var text = File.ReadAllText(RepoScript.Path);
 
         var reset = text.IndexOf("$env:PSModulePath =", StringComparison.Ordinal);
         Assert.True(reset >= 0, "The script must reset PSModulePath.");

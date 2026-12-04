@@ -1,4 +1,5 @@
 using OpsekSecurity.Data.Hardening;
+using OpsekSecurity.Data.PowerShell;
 using OpsekSecurity.Domain.Entities;
 using Xunit;
 
@@ -8,12 +9,13 @@ public class HardeningScriptApplyServiceTests
 {
     private static readonly HardeningModule Uac = ModuleCatalog.ById("UAC")!;
     private static readonly HardeningModule Firewall = ModuleCatalog.ById("Firewall")!;
+    private static readonly HardeningScript Script = new("Write-Output 'test script'"u8.ToArray());
 
     [Fact]
     public void BuildBody_InvokesScriptOncePerModule()
     {
         var body = HardeningScriptApplyService.BuildBody(
-            @"C:\repo\hardening-windows.ps1", [Uac, Firewall], createRestorePoint: false);
+            Script, [Uac, Firewall], createRestorePoint: false);
 
         Assert.Contains("-Harden -Module 'UAC' -Json -Force", body);
         Assert.Contains("-Harden -Module 'Firewall' -Json -Force", body);
@@ -29,10 +31,11 @@ public class HardeningScriptApplyServiceTests
     public void BuildBody_DryRun_UsesAuditWithoutForce()
     {
         var body = HardeningScriptApplyService.BuildBody(
-            @"C:\repo\hardening-windows.ps1", [Uac], createRestorePoint: false, dryRun: true);
+            Script, [Uac], createRestorePoint: false, dryRun: true);
 
         Assert.Contains("-Audit -Module 'UAC' -Json", body);
-        Assert.DoesNotContain("-Force", body);
+        // No -Force on the module line (the staging cleanup uses Remove-Item -Force).
+        Assert.DoesNotContain("-Json -Force", body);
         Assert.DoesNotContain("-Harden", body);
     }
 
@@ -40,7 +43,7 @@ public class HardeningScriptApplyServiceTests
     public void BuildBody_WithRestorePoint_VerifiesCreationInsteadOfTrustingCheckpoint()
     {
         var body = HardeningScriptApplyService.BuildBody(
-            @"C:\repo\hardening-windows.ps1", [Uac], createRestorePoint: true);
+            Script, [Uac], createRestorePoint: true);
 
         Assert.Contains("Checkpoint-Computer", body);
         var checkpointIndex = body.IndexOf("Checkpoint-Computer", StringComparison.Ordinal);
@@ -56,11 +59,24 @@ public class HardeningScriptApplyServiceTests
     }
 
     [Fact]
-    public void BuildBody_EscapesSingleQuotesInPaths()
+    public void BuildBody_RunsTheStagedCopyOnly()
     {
-        var body = HardeningScriptApplyService.BuildBody(
-            @"C:\O'Brien\hardening-windows.ps1", [Uac], createRestorePoint: false);
+        var body = HardeningScriptApplyService.BuildBody(Script, [Uac, Firewall], createRestorePoint: false);
 
-        Assert.Contains(@"C:\O''Brien\hardening-windows.ps1", body);
+        Assert.Contains($"-File {HardeningScript.PathVariable} -Harden -Module 'UAC'", body);
+        Assert.Contains($"-File {HardeningScript.PathVariable} -Harden -Module 'Firewall'", body);
+        Assert.DoesNotContain(ScriptLocator.ScriptFileName + "' -Harden", body);
+    }
+
+    [Fact]
+    public void BuildBody_StagesBeforeTheRestorePointAndCleansUpAfter()
+    {
+        var body = HardeningScriptApplyService.BuildBody(Script, [Uac], createRestorePoint: true);
+
+        var staging = body.IndexOf("WriteAllBytes", StringComparison.Ordinal);
+        var checkpoint = body.IndexOf("Checkpoint-Computer", StringComparison.Ordinal);
+        var cleanup = body.LastIndexOf("Remove-Item -LiteralPath $opsekStage", StringComparison.Ordinal);
+        Assert.True(staging >= 0 && staging < checkpoint, "Staging must come before the restore point.");
+        Assert.True(cleanup > body.IndexOf("-Harden -Module", StringComparison.Ordinal));
     }
 }

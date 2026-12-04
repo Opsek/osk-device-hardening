@@ -15,18 +15,17 @@ namespace OpsekSecurity.Data.Audit;
 /// </summary>
 public sealed class HardeningScriptAuditService : ISecurityAuditService
 {
-    private readonly Func<string> _scriptPathProvider;
+    private readonly Func<HardeningScript> _scriptProvider;
 
-    public HardeningScriptAuditService(Func<string>? scriptPathProvider = null)
+    public HardeningScriptAuditService(Func<HardeningScript>? scriptProvider = null)
     {
-        _scriptPathProvider = scriptPathProvider ?? ScriptLocator.LocateHardeningScript;
+        _scriptProvider = scriptProvider ?? ScriptLocator.ReadHardeningScript;
     }
 
     public async IAsyncEnumerable<AuditEvent> RunAuditAsync(
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        var scriptPath = _scriptPathProvider();
-        var body = $"& '{ElevatedPowerShellSession.EscapeSingleQuoted(scriptPath)}' -Audit -Json";
+        var body = BuildBody(_scriptProvider());
 
         var rows = new List<SecurityCheckResult>();
         string? logPath = null;
@@ -62,4 +61,8 @@ public sealed class HardeningScriptAuditService : ISecurityAuditService
         yield return new AuditEvent.Finished(
             new SecurityAuditSummary(rows, DateTimeOffset.Now, logPath));
     }
+
+    /// <summary>Runs the verified, staged copy of the script; see <see cref="HardeningScript"/>.</summary>
+    internal static string BuildBody(HardeningScript script) =>
+        script.WrapRun($"& {HardeningScript.PathVariable} -Audit -Json");
 }

@@ -17,4 +17,12 @@
     <ProjectReference Include="..\OpsekSecurity.Domain\OpsekSecurity.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The audited script is embedded and read from this assembly, never
+         from a file in a user writable folder (ScriptLocator). -->
+    <EmbeddedResource Include="..\..\..\hardening-windows.ps1"
+                      Link="hardening-windows.ps1"
+                      LogicalName="OpsekSecurity.Data.hardening-windows.ps1" />
+  </ItemGroup>
+
 </Project>

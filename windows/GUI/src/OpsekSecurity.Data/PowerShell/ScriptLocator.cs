@@ -1,40 +1,25 @@
 namespace OpsekSecurity.Data.PowerShell;
 
 /// <summary>
-/// Finds windows/hardening-windows.ps1. The deployed app carries the
-/// script next to the executable; a dev build falls back to walking up
-/// to the repository layout.
+/// Provides windows/hardening-windows.ps1. The script is embedded in this
+/// assembly at build time and read from there, never from a file on disk:
+/// every folder the app runs from (beside the exe, a dev checkout) can be
+/// written by the logged-in user, so a file there could be replaced before
+/// an elevated run.
 /// </summary>
 public static class ScriptLocator
 {
     public const string ScriptFileName = "hardening-windows.ps1";
 
-    public static string LocateHardeningScript()
+    /// <summary>LogicalName of the EmbeddedResource in OpsekSecurity.Data.csproj.</summary>
+    internal const string ResourceName = "OpsekSecurity.Data." + ScriptFileName;
+
+    public static HardeningScript ReadHardeningScript()
     {
-        var baseDir = AppContext.BaseDirectory;
-
-        var candidates = new List<string>
-        {
-            Path.Combine(baseDir, ScriptFileName),
-            Path.Combine(baseDir, "Scripts", ScriptFileName),
-        };
-
-        // Dev layout: windows/GUI/src/<proj>/bin/<cfg>/<tfm>/ up to windows/.
-        var dir = new DirectoryInfo(baseDir);
-        for (var i = 0; i < 8 && dir is not null; i++, dir = dir.Parent)
-        {
-            candidates.Add(Path.Combine(dir.FullName, ScriptFileName));
-            candidates.Add(Path.Combine(dir.FullName, "windows", ScriptFileName));
-        }
-
-        var found = candidates.FirstOrDefault(File.Exists);
-        if (found is null)
-        {
-            throw new FileNotFoundException(
-                $"Could not locate {ScriptFileName}. Deploy it next to the app executable " +
-                "or run from within the repository.");
-        }
-
-        return Path.GetFullPath(found);
+        using var stream = typeof(ScriptLocator).Assembly.GetManifestResourceStream(ResourceName)
+            ?? throw new InvalidOperationException($"{ScriptFileName} is not embedded in this build.");
+        using var buffer = new MemoryStream();
+        stream.CopyTo(buffer);
+        return new HardeningScript(buffer.ToArray());
     }
 }

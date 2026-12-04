@@ -54,15 +54,17 @@ public sealed class ElevatedPowerShellSession : IAsyncDisposable
             "& {\r\n" +
             scriptBody + "\r\n" +
             $"}} *>> '{EscapeSingleQuoted(outputPath)}'\r\n";
-        File.WriteAllText(wrapperPath, wrapper, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        // No BOM: the guard decodes these bytes itself and never runs the file.
+        var wrapperBytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(wrapper);
+        File.WriteAllBytes(wrapperPath, wrapperBytes);
 
         // Integrity check: the wrapper is written to the user-writable %TEMP% and
         // then run elevated. A same-user process could rewrite it between the write
         // and the UAC-approved start, turning a hardening run into admin code exec.
+        // The hash is taken from the bytes in memory, not from a re-read of the file.
         // The guard runs inline via -Command (a command line cannot be rewritten by
-        // another process after creation, unlike a second file in %TEMP%) and uses
-        // Get-FileHash, which exists in Windows PowerShell 5.1 (the launch target).
-        var expectedHash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(wrapperPath)));
+        // another process after creation, unlike a second file in %TEMP%).
+        var expectedHash = Convert.ToHexString(SHA256.HashData(wrapperBytes));
         var guard = BuildIntegrityGuard(wrapperPath, expectedHash);
 
         var startInfo = new ProcessStartInfo
@@ -190,12 +192,15 @@ public sealed class ElevatedPowerShellSession : IAsyncDisposable
 
     /// <summary>
     /// Inline guard run via -Command: resets the module path before any cmdlet
-    /// runs, then recomputes the payload wrapper's SHA-256 and only runs it
-    /// when the content matches what the non-elevated parent wrote.
+    /// runs, reads the wrapper ONCE, checks the SHA-256 of those bytes against
+    /// what the non-elevated parent wrote, and runs those same bytes from
+    /// memory. Hashing a file and then running it opens it twice, and a
+    /// same-user process holding an oplock can serve different content to each
+    /// open; here the file is never opened again after the check.
     /// A command line cannot be rewritten by another process after creation, so
-    /// inlining keeps the trust anchor out of %TEMP%. Uses Get-FileHash, available
-    /// in Windows PowerShell 5.1. Contains no double quotes so it is safe to embed
-    /// in the ProcessStartInfo "..." argument; the path is single-quote escaped.
+    /// inlining keeps the trust anchor out of %TEMP%. Contains no double quotes
+    /// so it is safe to embed in the ProcessStartInfo "..." argument; the path
+    /// is single-quote escaped.
     /// </summary>
     internal static string BuildIntegrityGuard(string wrapperPath, string expectedHash)
     {
@@ -204,10 +209,10 @@ public sealed class ElevatedPowerShellSession : IAsyncDisposable
             SystemModulePathCommand +
             "$f='" + escapedPath + "';" +
             "$e='" + expectedHash + "';" +
-            "if(-not (Test-Path $f)){[Console]::Error.WriteLine('Opsek Security: wrapper missing; aborting.');exit 91};" +
-            "$a=(Get-FileHash -Algorithm SHA256 -Path $f).Hash;" +
+            "try{$b=[IO.File]::ReadAllBytes($f)}catch{[Console]::Error.WriteLine('Opsek Security: wrapper missing; aborting.');exit 91};" +
+            "$a=[BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($b)).Replace('-','');" +
             "if($a -ne $e){[Console]::Error.WriteLine('Opsek Security: wrapper integrity check failed; aborting.');exit 90};" +
-            "& $f;exit $LASTEXITCODE";
+            "& ([scriptblock]::Create([Text.Encoding]::UTF8.GetString($b)));exit $LASTEXITCODE";
     }
 
     private static string FindWindowsPowerShell()

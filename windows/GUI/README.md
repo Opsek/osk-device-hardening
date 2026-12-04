@@ -72,7 +72,14 @@ Hardening still goes through `ElevatedPowerShellSession` and
 1. The session writes a wrapper `.ps1` that redirects streams to a temp
    file, then starts Windows PowerShell. Live output is tailed every 120 ms
    (elevated child stdout cannot be redirected to the parent when launched
-   with `ShellExecute`).
+   with `ShellExecute`). An inline guard resets `PSModulePath` to the system
+   module folders, reads the wrapper once, checks its SHA-256 and runs
+   those bytes from memory.
+   The script is embedded in `OpsekSecurity.Data` at build time and is not
+   copied next to the exe. The wrapper carries its bytes, covered by the
+   guard's check of the wrapper; the elevated side writes them to a new folder under
+   `%WINDIR%\SystemTemp` (or `%WINDIR%\Temp`) that only Administrators and
+   SYSTEM can write, runs that copy and deletes the folder afterwards.
 2. `-Json` adds machine-readable event lines (`start`, `result`, `applied`,
    `error`, `summary`). `AuditJsonParser` keeps only JSON object lines.
 3. Applying N modules uses one session: optional `Checkpoint-Computer`,
