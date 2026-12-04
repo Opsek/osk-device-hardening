@@ -31,6 +31,17 @@ public struct ScriptLocator: Sendable {
             .first(where: { FileManager.default.fileExists(atPath: $0.path) })
     }
 
+    /// main.sh inside the root-owned tree elevated runs use. The file need not
+    /// exist yet: the shell service installs the source tree there before an
+    /// elevated command that uses it (see `ScriptTreeInstall`). Nil when the app
+    /// has no source tree to install.
+    public func locateElevatedMainScript(
+        installedRoot: URL = ScriptTreeInstall.defaultInstalledRoot
+    ) -> URL? {
+        guard locateMainScript() != nil else { return nil }
+        return installedRoot.appendingPathComponent("main.sh")
+    }
+
     public func locateScriptTreeRoot() -> URL? {
         if let override = settings?.scriptPathOverride {
             return override.deletingLastPathComponent()

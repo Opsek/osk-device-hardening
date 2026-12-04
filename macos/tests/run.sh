@@ -29,6 +29,7 @@ echo "### Opsek shell test suite"
 echo
 
 run_suite "roundtrip_test.sh" "$DIR/roundtrip_test.sh"
+run_suite "trust_test.sh" "$DIR/trust_test.sh"
 
 if [[ "$rc" -eq 0 ]]; then
     echo "### ALL SUITES GREEN"

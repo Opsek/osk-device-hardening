@@ -111,3 +111,87 @@ final class DefaultShellExecutionServiceTests: XCTestCase {
         }
     }
 }
+
+final class DefaultShellExecutionServiceInstallTests: XCTestCase {
+    private func makeSourceTree() throws -> URL {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("opsek-src-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try "#!/bin/bash\n".write(to: root.appendingPathComponent("main.sh"), atomically: true, encoding: .utf8)
+        return root
+    }
+
+    func testElevatedRunFromInstalledTreeInstallsFirstAndDropsWorkingDirectory() throws {
+        let source = try makeSourceTree()
+        defer { try? FileManager.default.removeItem(at: source) }
+        let install = ScriptTreeInstall(sourceRoot: source)
+        let service = DefaultShellExecutionService(scriptTree: install)
+        let invocation = ScriptInvocation(
+            executable: URL(fileURLWithPath: "/Library/Opsek/macos/main.sh"),
+            arguments: ["--checks-only", "--yes"],
+            workingDirectory: URL(fileURLWithPath: "/Library/Opsek/macos"),
+            elevated: true
+        )
+
+        let effective = try service.effectiveProcess(for: invocation)
+
+        XCTAssertEqual(effective.executable.path, "/usr/bin/osascript")
+        XCTAssertNil(effective.workingDirectory, "the installed directory may not exist before the install step")
+        let script = effective.arguments.last ?? ""
+        XCTAssertTrue(script.contains("/bin/mv"), "install step missing: \(script)")
+        XCTAssertTrue(script.contains("cd /Library/Opsek/macos"))
+        XCTAssertTrue(script.contains("/Library/Opsek/macos/main.sh --checks-only --yes"))
+    }
+
+    func testElevatedRunWithoutSourceTreeThrowsScriptNotFound() {
+        let missing = URL(fileURLWithPath: "/nonexistent/opsek-src")
+        let service = DefaultShellExecutionService(scriptTree: ScriptTreeInstall(sourceRoot: missing))
+        let invocation = ScriptInvocation(
+            executable: URL(fileURLWithPath: "/Library/Opsek/macos/main.sh"),
+            elevated: true
+        )
+        XCTAssertThrowsError(try service.effectiveProcess(for: invocation)) { error in
+            guard case ShellExecutionError.scriptNotFound(let url) = error else {
+                return XCTFail("Unexpected error: \(error)")
+            }
+            XCTAssertEqual(url.path, "/nonexistent/opsek-src/main.sh")
+        }
+    }
+
+    func testElevatedRunOutsideTheTreeIsUnchanged() throws {
+        let service = DefaultShellExecutionService(scriptTree: ScriptTreeInstall(sourceRoot: URL(fileURLWithPath: "/tmp")))
+        let invocation = ScriptInvocation(
+            executable: URL(fileURLWithPath: "/bin/rm"),
+            arguments: ["-rf", "/var/backups/macos_hardening/backup_20260101_010101"],
+            elevated: true
+        )
+        let effective = try service.effectiveProcess(for: invocation)
+        let script = effective.arguments.last ?? ""
+        XCTAssertFalse(script.contains("/bin/mv"), "no install step for commands that do not use the tree")
+    }
+
+    func testUnelevatedRunIsNeverWrapped() throws {
+        let service = DefaultShellExecutionService(scriptTree: ScriptTreeInstall(sourceRoot: URL(fileURLWithPath: "/tmp")))
+        let invocation = ScriptInvocation(executable: URL(fileURLWithPath: "/bin/echo"), arguments: ["hi"])
+        let effective = try service.effectiveProcess(for: invocation)
+        XCTAssertEqual(effective.executable.path, "/bin/echo")
+        XCTAssertEqual(effective.arguments, ["hi"])
+    }
+}
+
+final class ScriptLocatorElevatedTests: XCTestCase {
+    func testElevatedMainScriptIsInstalledCopyWhenSourceExists() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("opsek-loc-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try "#!/bin/bash\n".write(to: root.appendingPathComponent("main.sh"), atomically: true, encoding: .utf8)
+        let locator = ScriptLocator(bundleURL: nil, debugFallbackURL: root)
+
+        XCTAssertEqual(locator.locateMainScript()?.path, root.appendingPathComponent("main.sh").path)
+        XCTAssertEqual(locator.locateElevatedMainScript()?.path, "/Library/Opsek/macos/main.sh")
+    }
+
+    func testElevatedMainScriptIsNilWithoutSourceTree() {
+        let locator = ScriptLocator(bundleURL: nil, debugFallbackURL: nil)
+        XCTAssertNil(locator.locateElevatedMainScript())
+    }
+}

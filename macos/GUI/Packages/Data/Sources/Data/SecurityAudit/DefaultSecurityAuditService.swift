@@ -23,7 +23,7 @@ public final class DefaultSecurityAuditService: SecurityAuditing {
     }
 
     public func runAudit() async throws -> SecurityAuditSummary {
-        guard let mainScript = scriptLocator.locateMainScript() else {
+        guard let mainScript = scriptLocator.locateElevatedMainScript() else {
             throw SecurityAuditError.scriptUnavailable
         }
 
@@ -79,7 +79,7 @@ public final class DefaultSecurityAuditService: SecurityAuditing {
     /// authoritative summary (same parse as `runAudit`), so live rows can
     /// never disagree with the final state.
     public func auditStream() -> AsyncThrowingStream<AuditStreamEvent, Error> {
-        guard let mainScript = scriptLocator.locateMainScript() else {
+        guard let mainScript = scriptLocator.locateElevatedMainScript() else {
             return AsyncThrowingStream { continuation in
                 continuation.finish(throwing: SecurityAuditError.scriptUnavailable)
             }

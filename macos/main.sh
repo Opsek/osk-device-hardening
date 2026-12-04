@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 
 # ==============================================================================
 # macOS Security Hardening Script - Opsek (Modular Version)
@@ -25,7 +25,52 @@ IFS=$'\n\t'
 # ==============================================================================
 
 readonly SCRIPT_VERSION="0.1.0"
-readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly SCRIPT_DIR="$(cd "$(/usr/bin/dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+
+# Root-owned copy of this tree, written by install.sh and by the app.
+readonly OPSEK_INSTALL_DIR="/Library/Opsek/macos"
+
+# ==============================================================================
+# TRUSTED TREE CHECK
+# ==============================================================================
+# As root, this script sources every file under utils/, modules/, checks/ and
+# config/. Refuse to do that from a tree another user can change (a clone in a
+# home directory, for example). This runs before anything is sourced and only
+# calls tools by absolute path.
+
+# Prints each path a non-root user could change: every ancestor of the tree
+# root that is not owned by root (or by the expected uid) or that is writable
+# by group or others, then every entry in the tree that is a symlink, is not
+# owned by the expected uid, or is writable by group or others.
+opsek_untrusted_paths() {
+    local root="$1" uid="${2:-0}" dir owner mode
+    dir="$root"
+    while [[ "$dir" != "/" ]]; do
+        dir="$(/usr/bin/dirname "$dir")"
+        owner="$(/usr/bin/stat -f %u "$dir")"
+        mode="$(/usr/bin/stat -f %Lp "$dir")"
+        if [[ "$owner" != 0 && "$owner" != "$uid" ]] || (( 8#$mode & 8#022 )); then
+            echo "$dir"
+        fi
+    done
+    /usr/bin/find "$root" \( -type l -o ! -user "$uid" -o -perm -g+w -o -perm -o+w \) -print
+}
+
+if [[ $EUID -eq 0 ]]; then
+    untrusted="$(opsek_untrusted_paths "$SCRIPT_DIR")"
+    if [[ -n "$untrusted" ]]; then
+        {
+            echo "ERROR: refusing to run as root from $SCRIPT_DIR."
+            echo "A non-root user can change these paths, and this script would run them as root:"
+            echo "$untrusted" | /usr/bin/head -n 10 | /usr/bin/sed 's/^/  /' || true
+            echo "Install a root-owned copy, then run that copy:"
+            echo "  sudo $SCRIPT_DIR/install.sh"
+            echo "  sudo $OPSEK_INSTALL_DIR/main.sh"
+        } >&2
+        exit 1
+    fi
+    unset untrusted
+fi
 
 # Configuration
 PROFILE="recommended"

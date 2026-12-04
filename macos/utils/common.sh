@@ -4,11 +4,26 @@
 # Common utility functions for macOS hardening script
 # ==============================================================================
 
+# Refuse to source, as root, a file a non-root user could change. main.sh checks
+# its whole tree up front; this also covers callers that source utils directly
+# (the app's custom module wrapper, for example).
+require_trusted_file() {
+    local file="$1" owner mode
+    [[ $EUID -eq 0 ]] || return 0
+    owner="$(/usr/bin/stat -f %u "$file")"
+    mode="$(/usr/bin/stat -f %Lp "$file")"
+    if [[ -L "$file" || "$owner" != 0 ]] || (( 8#$mode & 8#022 )); then
+        echo "ERROR: refusing to source $file as root: it is not root-owned or others can write it. Run the copy install.sh puts in /Library/Opsek/macos." >&2
+        exit 1
+    fi
+}
+
 # Load configuration
 load_config() {
     local config_dir="$(dirname "${BASH_SOURCE[0]}")/../config"
     
     if [[ -f "$config_dir/settings.conf" ]]; then
+        require_trusted_file "$config_dir/settings.conf"
         source "$config_dir/settings.conf"
     else
         error "Configuration file not found: $config_dir/settings.conf"
@@ -230,6 +245,7 @@ load_module() {
     
     if [[ -f "$module_path" ]]; then
         debug "Loading module: $module_path"
+        require_trusted_file "$module_path"
         source "$module_path"
         return 0
     else
@@ -412,6 +428,7 @@ init_environment() {
     
     # Load profiles
     if [[ -f "$script_dir/../config/profiles.conf" ]]; then
+        require_trusted_file "$script_dir/../config/profiles.conf"
         source "$script_dir/../config/profiles.conf"
     fi
 }

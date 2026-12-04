@@ -23,11 +23,20 @@ Before running the script:
 
 ```bash
 git clone <repository-url>
-cd macos-hardening
-chmod +x main.sh
+cd macos-hardening/macos
+sudo ./install.sh
 ```
 
-Review `config/settings.conf` before execution to adjust default policy settings.
+`install.sh` copies the scripts to `/Library/Opsek/macos`, owned by `root:wheel` and
+not writable by other users. Run the hardening from that copy. `main.sh` refuses to run
+as root from a tree another user can change (such as a clone in your home folder),
+because it would then execute, as root, any file a process running as you dropped into
+`modules/` or `config/`. Run `sudo ./install.sh` again after every update of the clone.
+
+To adjust default policy settings, edit `config/settings.conf` in the clone, then run
+`sudo ./install.sh`. Each install replaces the whole copy in `/Library/Opsek/macos`,
+including its `config/`, and the app installs its own copy before each elevated run, so
+edits made directly in the installed copy do not last.
 
 ---
 
@@ -40,19 +49,19 @@ The script provides different security profiles depending on your security needs
 
 ```bash
 # Default recommended profile
-sudo ./main.sh
+sudo /Library/Opsek/macos/main.sh
 
 # Test mode (no changes applied)
-sudo ./main.sh --dry-run
+sudo /Library/Opsek/macos/main.sh --dry-run
 
 # Apply hardening, then run the CIS/Opsek compliance checks
-sudo ./main.sh --checks
+sudo /Library/Opsek/macos/main.sh --checks
 
 # Run the compliance checks only, applying nothing (read-only audit)
-sudo ./main.sh --checks-only
+sudo /Library/Opsek/macos/main.sh --checks-only
 
 # Maximum restrictions (may affect usability)
-sudo ./main.sh --paranoid
+sudo /Library/Opsek/macos/main.sh --paranoid
 ```
 
 ![Demo](assets/macos_howto.gif)
@@ -142,7 +151,8 @@ Apple's documentation.
 
 ### 🚀 Usage
 
-Generate MDM profiles that can be installed through **System Settings > General > Device Management**:
+Generate MDM profiles that can be installed through **System Settings > General > Device Management**.
+Generation needs no root, so run it from your clone as your normal user:
 
 ```bash
 # Generate recommended MDM profile

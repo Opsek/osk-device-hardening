@@ -29,7 +29,7 @@ public final class DefaultHardeningService: HardeningApplying {
     }
 
     public func createSnapshot() async throws {
-        guard let mainScript = scriptLocator.locateMainScript() else {
+        guard let mainScript = scriptLocator.locateElevatedMainScript() else {
             throw HardeningError.scriptUnavailable
         }
         let invocation = ScriptInvocation(
@@ -75,7 +75,7 @@ public final class DefaultHardeningService: HardeningApplying {
     }
 
     private func buildCustomInvocation(for request: CustomHardeningRequest) throws -> ScriptInvocation {
-        guard let mainScript = scriptLocator.locateMainScript() else {
+        guard let mainScript = scriptLocator.locateElevatedMainScript() else {
             throw HardeningError.scriptUnavailable
         }
         let scriptTreeRoot = mainScript.deletingLastPathComponent()
@@ -87,7 +87,7 @@ public final class DefaultHardeningService: HardeningApplying {
     }
 
     private func buildInvocation(for request: HardeningRequest) throws -> ScriptInvocation {
-        guard let mainScript = scriptLocator.locateMainScript() else {
+        guard let mainScript = scriptLocator.locateElevatedMainScript() else {
             throw HardeningError.scriptUnavailable
         }
         let scriptTreeRoot = mainScript.deletingLastPathComponent()

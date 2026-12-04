@@ -20,8 +20,14 @@ private final class StreamTextBuffer {
 /// `osascript "do shell script ... with administrator privileges"`.
 public final class DefaultShellExecutionService: ShellExecuting {
     private let logger = AppLogger(category: .shell)
+    private let scriptTree: ScriptTreeInstall?
 
-    public init() {}
+    /// - Parameter scriptTree: where elevated runs install the script tree
+    ///   before using it (see `ScriptTreeInstall`). Nil disables the install
+    ///   step, for tests and callers that never run the tree.
+    public init(scriptTree: ScriptTreeInstall? = ScriptTreeInstall.fromDefaultLocator()) {
+        self.scriptTree = scriptTree
+    }
 
     // MARK: - One-shot
 
@@ -211,23 +217,40 @@ public final class DefaultShellExecutionService: ShellExecuting {
         }
     }
 
-    private func effectiveProcess(
+    func effectiveProcess(
         for invocation: ScriptInvocation
     ) throws -> (executable: URL, arguments: [String], workingDirectory: URL?, environment: [String: String]) {
-        guard FileManager.default.fileExists(atPath: invocation.executable.path) else {
-            throw ShellExecutionError.scriptNotFound(invocation.executable)
+        // An elevated run from the installed tree installs it first, so the
+        // installed files may not exist yet: check the source tree instead.
+        let install = invocation.elevated ? scriptTree.flatMap { $0.isNeeded(for: invocation) ? $0 : nil } : nil
+        if let install {
+            let sourceMain = install.sourceRoot.appendingPathComponent("main.sh")
+            guard FileManager.default.fileExists(atPath: sourceMain.path) else {
+                throw ShellExecutionError.scriptNotFound(sourceMain)
+            }
+        } else {
+            guard FileManager.default.fileExists(atPath: invocation.executable.path) else {
+                throw ShellExecutionError.scriptNotFound(invocation.executable)
+            }
         }
 
         if invocation.elevated {
-            let shellCommand = OsascriptEscaper.joinShellCommand(
+            var shellCommand = OsascriptEscaper.joinShellCommand(
                 executable: invocation.executable,
                 arguments: invocation.arguments
             )
+            var workingDirectory = invocation.workingDirectory
+            if let install {
+                // The installed working directory may not exist before the
+                // install step, so the elevated shell enters it afterwards.
+                shellCommand = install.wrap(shellCommand: shellCommand, workingDirectory: workingDirectory)
+                workingDirectory = nil
+            }
             let wrapped = OsascriptEscaper.buildAdminInvocation(shellCommand: shellCommand)
             return (
                 executable: wrapped.executable,
                 arguments: wrapped.arguments,
-                workingDirectory: invocation.workingDirectory,
+                workingDirectory: workingDirectory,
                 environment: invocation.environment
             )
         }
