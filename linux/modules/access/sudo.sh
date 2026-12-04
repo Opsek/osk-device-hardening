@@ -31,6 +31,15 @@ EOF
     mv "$tmp_file" "$final_file"
     log_info "Sudo hardening rules safely installed at $final_file"
 
+    # sudo creates its logfile only on first use: create it now so the
+    # ownership and mode below apply to an existing file.
+    if [[ ! -e /var/log/sudo.log ]]; then
+        if [[ "${HARDEN_DRY_RUN:-false}" == "true" ]]; then
+            log_info "[dry-run] create /var/log/sudo.log (root:root 0600)"
+        else
+            install -m 0600 -o root -g root /dev/null /var/log/sudo.log
+        fi
+    fi
     ensure_owner_perm /var/log/sudo.log root root 0600
 }
 
