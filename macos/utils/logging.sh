@@ -121,10 +121,9 @@ MDM EXAMPLES:
     ./main.sh --generate-mdm --mdm-profile paranoid
 
 NOTES:
-    - Hardening script requires root/sudo privileges
-    - MDM profiles do NOT require sudo and are installed via System Settings
-    - MDM is the RECOMMENDED approach for macOS hardening on macOS 26+
-    - MDM profiles are maintainable by Apple and persist through upgrades
+    - Hardening needs sudo. Generating an MDM profile does not.
+    - An MDM profile is installed in System Settings and covers fewer
+      controls than the hardening profiles. Use both for full coverage.
 
 USAGE
 }

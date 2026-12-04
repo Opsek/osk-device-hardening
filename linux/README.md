@@ -1,81 +1,80 @@
-# 🛡️ Linux Hardening Script
+# Opsek Hardening for Linux
 
-A comprehensive Bash script to enhance system security across multiple Linux distributions (Debian/Ubuntu/CentOS/RHEL/Alma/Rocky/Fedora).
-Must run as **root** for full effect.
+Bash scripts that harden Debian, Ubuntu, Fedora and RHEL-family systems
+(CentOS, Alma, Rocky). They run as root.
 
----
+## Before you start
 
-## ⚠️ What cannot be fully automated
-Some hardening steps require **manual user action** and are not included in automation:
-- Setting up **Full Disk Encryption** during OS installation
-- Configuring **BIOS/UEFI passwords** and security settings
-- Implementing physical server security measures
-- Regularly reviewing system and application logs for anomalies
-- Application-specific hardening (e.g., web server, database configurations)
+- **SSH.** Both profiles turn off SSH password login and root login. Set up
+  key-based login for a normal user first, or you will be locked out.
+- **Strict moves SSH.** The Strict profile (`paranoid`) moves SSH to a random
+  port between 20000 and 60000, stored in `/etc/ssh/paranoid_ssh_port`. The
+  firewall allows that port and blocks port 22. Note the port before you
+  disconnect.
+- **Firewall rules are replaced.** On Debian and Ubuntu, UFW is reset, so any
+  rules you added are deleted.
+- **Password expiry.** Every user account (UID 1000 and up) gets a 90-day
+  password expiry. An account whose password is older than that must change
+  it at the next login, which can also block SSH key logins. Check with
+  `sudo chage -l <user>` first.
+- **Routing stops.** IP forwarding is turned off, which breaks Docker
+  networking, VPN servers and routers.
+- **Preview first** with `--dry-run`.
+- **Take a backup or a VM snapshot.** The scripts keep a copy of most
+  configuration files they change, but package upgrades, firewall rules and
+  service states are not saved, and there is no one-step undo.
 
----
+## Install and run
 
-## 🚀 Usage
+```bash
+git clone https://github.com/Opsek/opsek-hardening.git
+cd opsek-hardening/linux
+sudo ./install.sh
+sudo /opt/opsek/linux/main.sh --profile recommended --dry-run
+sudo /opt/opsek/linux/main.sh --profile recommended
+```
 
-### Download, install and run
-1.  Clone the repository:
-    ```bash
-    git clone https://github.com/Opsek/opsek-hardening.git
-    cd opsek-hardening/linux
-    ```
-2.  Install a root-owned copy of the scripts to `/opt/opsek/linux`:
-    ```bash
-    sudo ./install.sh
-    ```
-3.  Run that copy as root:
-    ```bash
-    sudo /opt/opsek/linux/main.sh --profile recommended
-    ```
+`install.sh` copies the scripts to `/opt/opsek/linux`, owned by root. Run
+them from there. `main.sh` refuses to run as root from a folder your user
+account can change, such as the clone, because any program running as you
+could then slip code into a root run. Run `sudo ./install.sh` again after you
+update the clone.
 
-`main.sh` refuses to run as root from a tree another user can change, such as a
-clone in your home folder: it would then run, as root, any file a process
-running as you dropped into `modules/`. Run `sudo ./install.sh` again after
-every update of the clone; each install replaces the whole copy.
+| Option | What it does |
+|---|---|
+| `--profile recommended` | The default profile |
+| `--profile paranoid` | The Strict profile |
+| `--dry-run` | Shows what would change, changes nothing |
+| `-y`, `--yes` | Skips the main confirmation. An upgrade that would remove packages, and opening ports for web servers, still ask |
+| `-v`, `--verbose` | Shows more detail |
 
----
+## What the profiles change
 
-## 🔧 Automated Hardening Commands (Recommended Profile)
-
-| Module | What we are doing | What it protects from |
+| Area | Recommended | Strict adds |
 |---|---|---|
-| `updates.sh` | Ensure system is fully updated | Exploitation of known vulnerabilities |
-| `kernel.sh` | Harden kernel parameters (`sysctl`) | Various network and memory-based attacks |
-| `ssh.sh` | Secure SSH configuration | Brute-force attacks and unauthorized access |
-| `firewall.sh` | Enable and configure `ufw`/`firewalld` | Unauthorized inbound/outbound network traffic |
-| `users.sh` | Enforce strong password policies | Weak or compromised user credentials |
-| `sudo.sh` | Secure `sudo` configuration | Privilege escalation via `sudo` misconfigurations |
-| `filesystem.sh` | Harden filesystem mount options | Execution of unauthorized code from temp dirs |
-| `permissions.sh` | Set secure permissions on critical files | Unauthorized file modification or access |
-| `logging.sh` | Configure system-wide auditing | Helps in detecting and investigating breaches |
-| `banners.sh` | Set legal/warning login banners | Discourages unauthorized access attempts |
-| `network.sh` | Harden TCP/IP stack | Network-level attacks like IP spoofing, SYN floods |
-| `services.sh` | Disable unnecessary services | Reducing the system's attack surface |
-| `cron.sh` | Restrict `cron` and `at` usage | Unauthorized scheduled task execution |
+| Updates | Debian and Ubuntu: installs updates, asks before an upgrade that would remove or replace packages, and turns off `popularity-contest`. Fedora and RHEL: installs all updates without asking | |
+| SSH | No password or root login, 3 login attempts, unresponsive connections dropped after 10 minutes, no forwarding. The new settings are checked with `sshd -t` before SSH reloads | Random SSH port |
+| Firewall | Blocks incoming connections except SSH. UFW (Debian, Ubuntu) also asks whether to open ports for web servers it finds. firewalld (Fedora, RHEL) uses the public zone | UFW only: blocks port 22, rate-limits SSH, logs more |
+| Accounts | Locks system accounts. Existing user passwords expire after 90 days, and new accounts get the same rule | New accounts: passwords expire after 30 days, with at least 21 days between changes |
+| `sudo` | Logs to `/var/log/sudo.log`, needs a terminal, 3 password tries | |
+| Services | Turns off telnet, FTP, xinetd and TFTP | Also turns off Avahi and CUPS (local discovery and printing) |
+| Kernel and network | Safer `sysctl` network and kernel settings. Turns off IP forwarding and ignores IPv6 router advertisements, so addresses from them stop working. Blocks rarely used file systems and network protocols | Turns off IPv6 |
+| File systems | `/tmp` and `/var/tmp` mounted `nodev,nosuid,noexec`, when they have their own line in `/etc/fstab` | |
+| Permissions | Tightens permissions on password, `sudo` and system files | Restricts `/boot`, kernel modules and cron folders to root |
+| Scheduled tasks | Only root can use `cron` and `at`, until you add users to `/etc/cron.allow` and `/etc/at.allow` | |
+| Logging | Keeps system logs on disk (rsyslog or journald) | Fail2ban bans an IP address for 48 hours after 2 failed SSH logins within 5 minutes |
+| Login banner | Replaces `/etc/issue`, `/etc/issue.net` and `/etc/motd` with a short warning | |
 
----
+## Files
 
-## 🧩 Optional Modules (Paranoid Profile)
+| What | Where |
+|---|---|
+| Installed scripts | `/opt/opsek/linux` |
+| Log | `/var/log/linux-harden.log` |
+| Copies of changed files | `/var/backups/linux-harden/` |
 
-| Module | What we are doing | What it protects from |
-|---|---|---|
-| `fail2ban.sh` | Install and configure Fail2ban | Automated brute-force attacks on services (SSH, etc.) |
-| *Stricter Rules* | Apply more restrictive SSH, firewall, and process limits | Advanced threats and determined attackers |
-| *Enhanced Auditing* | Configure more verbose system auditing | Provides deeper insight for forensic analysis |
+## Do these by hand
 
----
-
-## ⚠️ Important Considerations
-
-1.  **Backup**: Always **backup your system** before running the hardening script. Backups are stored in `/var/backups/linux-harden/`.
-2.  **Testing**: Use the `--dry-run` option first to preview changes without applying them.
-    ```bash
-    sudo /opt/opsek/linux/main.sh --profile recommended --dry-run
-    ```
-3.  **System Impact**: Some security measures, especially in the `paranoid` profile, may affect system functionality or application compatibility.
-4.  **Root Access**: The script requires root privileges to apply system-level changes.
-5.  **Recovery**: Review settings carefully. Some changes may be difficult to reverse without restoring from a backup.
+- **Disk encryption** (LUKS) when you install the system.
+- **Firmware password** and Secure Boot in the BIOS or UEFI settings.
+- **Hardening of your own services**, such as web servers and databases.

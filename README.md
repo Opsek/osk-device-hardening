@@ -1,49 +1,56 @@
-# Device hardening & factory reset guides
+# Opsek Hardening
 
-This repository provides **hardening scripts** and **factory reset guides** to help you secure your devices or react quickly if you suspect your device being compromised.
+Opsek Hardening checks the security settings of a computer and fixes the weak
+ones. It runs on macOS, Windows and Linux: as a desktop app on macOS and
+Windows, and as scripts on all three.
 
-⚠️ **Note:** These resources improve security but **cannot prevent you from running malicious code** on your device.
-Always be cautious with the software you install and the commands you execute.
+It makes a lost, stolen or targeted device harder to break into. It cannot
+stop you from running malicious software yourself, so stay careful with what
+you install and run.
 
----
+## Get started
 
-## Contents
+| System | App | Scripts | Factory reset guide |
+|---|---|---|---|
+| macOS 13 or later | [Latest release](https://github.com/Opsek/opsek-hardening/releases/latest) | [macos/](macos/) | [Reset a Mac](macos/factory-reset-macos.md) |
+| Windows 11 | In a later release ([build it yourself](windows/GUI/README.md)) | [windows/](windows/) | [Reset Windows](windows/factory-reset-windows.md) |
+| Linux: Debian, Ubuntu, Fedora, RHEL, CentOS, Alma, Rocky | None | [linux/](linux/) | [Reset Linux](linux/factory-reset-linux.md) |
 
-| OS       | Hardening script                | Factory reset guide                                       |
-|----------|---------------------------------|-----------------------------------------------------------|
-| Linux    | [Hardening Script](./linux/)    | [Factory Reset Guide](./linux/factory-reset-linux.md)     |
-| macOS    | [Hardening Script](./macos/)    | [Factory Reset Guide](./macos/factory-reset-macos.md)     |
-| Windows  | [Hardening Script](./windows/)  | [Factory Reset Guide](./windows/factory-reset-windows.md) |
+## How it works
 
----
+1. **Check.** The app or script reads your settings and shows what passes and
+   what fails. Nothing changes.
+2. **Apply.** Pick a profile. **Recommended** suits most people. **Strict**
+   adds tighter controls that can get in the way of daily use, for people at
+   higher risk. In the apps you can also pick single controls. The macOS and
+   Linux scripts call Strict `paranoid`.
+3. **Undo.** On macOS and Windows the app offers to save a restore point
+   before it changes anything, and you can roll back to it later. The macOS
+   scripts always save one. On Linux the scripts keep a copy of most
+   configuration files they change, but there is no one-step undo.
 
-## 🛡️ Security audits
+Each system's README lists what the profiles change.
 
-This project has been independently audited by **two** security firms:
+## Privacy
 
-| Auditor | Report |
-|---|---|
-| [**Sigma Prime**](https://sigmaprime.io/) | 📄 [View report (PDF)](./audit-report-hardening-scripts.pdf) |
-| [**Coinspect**](https://www.coinspect.com/) | 📄 [View report (PDF)](./Coinspect%20-%20Source%20Code%20Review%20-%20Opsek%20-%20OSs%20Hardening%20Scripts%20-%20v260303.pdf) |
+The apps and scripts collect no telemetry. The apps go online only when you
+click **Check for updates**, and they accept an update only if it matches the
+checksum list signed with the Opsek release key.
 
-### Sigma Prime report preview
+## Security audits
 
-[![Sigma Prime Audit Report Preview](./audit-report-preview.png)](./audit-report-hardening-scripts.pdf)
+| Auditor | Date | Report |
+|---|---|---|
+| [Sigma Prime](https://sigmaprime.io/) | February 2026 | [PDF](audits/2026-02-sigma-prime.pdf) |
 
-*Click the image to view the full Sigma Prime audit report.*
+## Contributing and reporting problems
 
----
-
-## Contributing
-
-Pull requests and improvements are welcome!
-
----
+Pull requests are welcome. [SECURITY.md](SECURITY.md) explains how changes
+are reviewed and signed, and how to report a vulnerability privately. Open a
+regular issue for anything else.
 
 ## License
 
-Copyright (C) 2025-2026 Opsek
-
-This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
-
-This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the [GNU General Public License](./LICENSE) for more details.
+Copyright (C) 2025-2026 Opsek. Free software under the
+[GNU General Public License v3](LICENSE) or any later version, with no
+warranty.

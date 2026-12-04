@@ -1,23 +1,45 @@
-# How to factory reset your Windows 11 
+# Factory reset Windows 11
 
-## Why & when 
+A factory reset erases the PC and gives you a clean Windows. It is the surest
+way to remove malware you suspect is there. Doing it twice a year also proves
+that your backups work. Plan for about 90 minutes.
 
-**Factory resetting your device is the only way to make sure your device isn't infected and will clear any doubts you have.** 
-Moreover, it’s recommended to do this step twice a year. 
+## 1. Before you wipe
 
-👍 You know your new device is clean, you test your backups.   
-👎 It can take up to 90 minutes. 
+- **Password manager:** everything you need is in it, and you can log in from
+  another device.
+- **Two-factor:** codes must not live only on this PC. Use hardware keys,
+  with two registered per account. Keep recovery codes on an encrypted drive.
+- **Keys and secrets:** SSH keys, API tokens, `.env` files, VPN profiles.
+  Copy them to an encrypted drive, never to a plain cloud folder.
+- **Files:** documents and photos are in your cloud drive or backup. Open the
+  backup on another device to check it.
+- **BitLocker:** if the drive is encrypted, save the recovery key from
+  [your Microsoft account](https://account.microsoft.com/devices/recoverykey)
+  or from Settings first.
+- **Licenses:** sign out of apps that limit the number of devices.
 
-**Back up your data!**  
+For help with keys and two-factor, see the
+[Opsek key management guide](https://opsek.github.io/holy-opsek/).
 
-This guide shows how to fully erase a Windows and reinstall the operating system, it doesn’t include the backup steps.
+## 2. Erase and reinstall
 
-## Steps  
+1. Open Settings > System > Recovery and click **Reset PC**.
+2. Choose **Remove everything**.
+3. Choose **Cloud download**. It installs a fresh copy of Windows from
+   Microsoft instead of reusing the files on this PC.
+4. Under **Change settings**, turn on **Clean data**. **Delete files from all
+   drives** also erases the PC's other internal drives, so turn it on only if
+   nothing there needs to stay.
+5. Confirm. The PC restarts several times and ends at the Windows setup
+   screen.
 
-| What to do                               | Why this is important                                                                 | Windows 11                                                                                                                                    |
-|------------------------------------------|----------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
-| Sign out of Microsoft & cloud services   | Prevents sync issues and disconnects the device from your account                      | **Settings** → **Accounts** → **Your info** → Sign out of Microsoft account<br>In **OneDrive app** → **Settings** → **Unlink this PC**        |
-| Use built-in secure erase (Reset PC)     | Ensures all personal files, apps, and settings are securely erased so they can’t be recovered | **Settings** → **System** → **Recovery** → Under *Recovery options* click **Reset PC**<br>Choose **Remove everything** → then select:<br>• **Cloud download** (fresh image)<br>• **Local reinstall** (uses local files) |
-| Configure additional erase settings      | Makes sure files are fully wiped from all drives, not just deleted                     | In *Change settings* select:<br>• **Clean data? → Yes** (secure wipe)<br>• **Delete files from all drives** (if multiple partitions exist)     |
-| Confirm reset                            | Starts the secure erase process                                                        | Follow prompts → confirm reset                                                                                                                 |
-| Wait for reinstall & verify              | Confirms that no personal data remains; system is ready for new user                   | PC reboots and shows the initial Windows setup screen once reset completes (takes 30–90 minutes depending on hardware and internet)            |
+## 3. After the wipe
+
+Don't restore a full system image: it would bring back whatever you were
+trying to remove.
+
+1. Install Opsek Hardening and apply the Recommended profile.
+2. Install your password manager and register your hardware keys.
+3. Install apps when you need them, not all at once.
+4. Copy back files when you need them.

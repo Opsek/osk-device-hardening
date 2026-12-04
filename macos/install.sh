@@ -131,16 +131,12 @@ show_post_install_info() {
     success "Installation completed successfully!"
     echo
     info "Next steps:"
-    echo "1. Review the configuration files in $INSTALL_DIR/config/"
-    echo "2. Run a dry-run test: sudo $INSTALL_DIR/main.sh --dry-run"
-    echo "3. Apply hardening: sudo $INSTALL_DIR/main.sh"
+    echo "1. Preview the changes: sudo $INSTALL_DIR/main.sh --dry-run"
+    echo "2. Apply the recommended profile: sudo $INSTALL_DIR/main.sh"
     echo
-    info "After updating your clone, run sudo ./install.sh again."
-    echo
-    info "Documentation:"
-    echo "- README.md: General information"
-    echo
-    warn "IMPORTANT: Always test with --dry-run before applying changes!"
+    info "To change settings, edit config/settings.conf in your clone, then run sudo ./install.sh again."
+    info "Run sudo ./install.sh again after every update of your clone."
+    info "Documentation: https://github.com/Opsek/opsek-hardening/tree/main/macos"
 }
 
 # Main function

@@ -1,74 +1,83 @@
 # Changelog
 
-All notable changes to the OPSEK macOS hardening toolkit are documented in this
-file. The format is based on [Keep a Changelog](https://keepachangelog.com), and
-this project follows [Semantic Versioning](https://semver.org).
+Notable changes to Opsek Hardening. The format follows
+[Keep a Changelog](https://keepachangelog.com), and versions follow
+[Semantic Versioning](https://semver.org).
 
-## [1.0.0] - 2026-08-20
+## [1.0.0] - Unreleased
 
-First release of the native macOS app alongside the hardening scripts. This
-release covers macOS only. Linux and Windows are unchanged.
+First public release: the macOS app, and the hardening scripts for macOS,
+Windows and Linux. The Windows app is in the source tree; its signed
+installer comes in a later release.
 
 ### Added
 
-- Native macOS app (OPSEK), built with SwiftUI and a Clean Architecture split
-  into Domain, Data, DesignSystem and Features packages.
-  - Dashboard status board with a live security scan and an animated security
-    score.
-  - Audit results table grouped by category, with pass, warn and fail counts.
-  - Hardening actions on the dashboard: Apply Recommended and Paranoid Mode,
-    each with a confirmation step, a full screen applying overlay and a
-    completion summary.
-  - A system snapshot taken before every apply, plus a Restore points screen to
-    list snapshots and roll back.
-  - Modules screen for granular, per control selection.
-  - MDM screen that generates a `.mobileconfig` configuration profile.
-  - Settings organized into General, Behavior and About, with English and French
-    localization and a System, Light or Dark theme picker.
-  - Onboarding flow that surfaces "Run security check" before anything runs.
-  - OPSEK design system: brand tokens mirrored from opsek.io, vector logo
-    assets and a fixed typography scale.
-- macOS test suite: 249 unit tests across 32 files, plus a shell round trip
-  harness under `macos/tests/`.
-- CI workflow that packages a signed and notarized DMG
-  (`.github/workflows/build-dmg.yml`).
-
-### Changed
-
-- Hardening scripts simplified and hardened: dead functions removed, the sealed
-  system volume is no longer scanned, MDM policy and profile generation reworked,
-  and backup and restore behavior centralized.
-- Backup and snapshot retention now actually runs. It was configured before but
-  never invoked.
-- macOS README refreshed for the toolkit.
-
-### Fixed
-
-- Accurate audit checks on modern macOS, safe password policy handling and a
-  reliable rollback path.
-- Per user settings applied correctly, including ByHost (`-currentHost`) plists
-  on restore.
-- Firewall revert made reliable, with faithful snapshot restore and exhaustive
-  revert coverage.
-- Boot arguments are no longer clobbered, and the sudo timeout check no longer
-  reports a false failure under dry run.
-- Correctness fixes for Full Disk Access, MDM over SSH, install and apply status.
-- GUI: security score accuracy, applied state tracking, the language picker now
-  takes effect, version and commit link stamping, and audit reentrancy with
-  stale result marking.
+- **macOS app:**
+  - security scan and score;
+  - Recommended, Strict and custom hardening;
+  - restore points with one-click restore;
+  - MDM profile builder;
+  - menu bar status.
+- **Windows app:**
+  - security scan and score;
+  - Recommended, Strict and custom hardening;
+  - System Restore points with in-app restore.
+- **Both apps:**
+  - English, French, Spanish, Portuguese and German;
+  - an update is accepted only if it matches the checksum list signed with
+    the Opsek release key.
+- **Linux:** `install.sh` installs a root-owned copy of the scripts in
+  `/opt/opsek/linux`.
 
 ### Security
 
-- Closed a root TOCTOU and a PATH hijack in the elevated apply path.
-- Destructive actions use the reserved danger color only. Primary actions are
-  never red.
-- Accessibility: WCAG AA contrast on primary buttons, VoiceOver labels and
-  Dynamic Type support.
+These fix the findings of the Auditware audit, and three issues found while
+fixing them.
 
-### Removed
+- **macOS and Windows apps:**
+  - The macOS app starts elevated runs from an empty environment. The
+    Windows app loads only system PowerShell modules and ignores .NET
+    startup hooks.
+  - Both apps run only the scripts they ship with, from folders only an
+    administrator can change.
+  - Audit results come from the elevated process itself. A user process can
+    no longer forge them.
+- **macOS app restore:** a restore runs only rollback scripts from root-owned
+  restore points.
+- **macOS app MDM:** a generated profile comes straight from the generator, not
+  from a file another process could swap.
+- **macOS and Linux scripts:** they refuse to run as root from a folder a user
+  can change. `install.sh` creates a root-owned copy to run instead.
+- **Linux SSH:**
+  - sshd started by `ssh.socket` is detected.
+  - The firewall and Fail2ban cover every port sshd listens on.
+  - New settings are checked with `sshd -t` before sshd reloads.
+  - Distribution drop-in files can no longer override them.
+- **Windows script:** it exits with `1` when a module fails. An ASLR check
+  that cannot run is reported as a warning instead of a pass.
+- **Updates:** both apps download the installer themselves and refuse it
+  unless it matches the signed checksum list.
+- **Repository:** commits are signed and pull requests are reviewed, as
+  described in [SECURITY.md](SECURITY.md).
 
-- The Lockdown Mode script option and its toggle. macOS handles this natively.
-- Committed AppleDouble (`._*`) artifacts and the MDM output directory.
-- Dead design system, Core and Domain code.
+### Fixed
+
+- **macOS:**
+  - The firewall stealth check reads the wording used by current macOS.
+  - The MDM profile no longer claims to turn FileVault on. It only prevents
+    turning it off.
+- **Linux:**
+  - Fail2ban starts with the Strict jail.
+  - The Strict SSH port keeps its value across runs and gets the SELinux
+    `ssh_port_t` label.
+  - Missing Strict directories are skipped instead of failing.
+  - `/var/log/sudo.log` is created before its owner and mode are set.
+  - `--dry-run` no longer changes the SSH port cache or `sudoers`.
+- **Windows:** the screen timeout check reads the real `powercfg` values.
+
+### Changed
+
+- The apps are now called **Opsek Hardening** (formerly Opsek Security). The
+  repository moved to [Opsek/opsek-hardening](https://github.com/Opsek/opsek-hardening).
 
 [1.0.0]: https://github.com/Opsek/opsek-hardening/releases/tag/v1.0.0

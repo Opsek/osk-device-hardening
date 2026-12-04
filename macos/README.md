@@ -1,339 +1,177 @@
-# 🛡️ macOS Hardening Script
+# Opsek Hardening for macOS
 
-This project provides a comprehensive security hardening solution for macOS systems, integrating both CIS (Center for Internet Security) benchmarks and Opsek-specific security measures. It is designed to enhance the security posture of macOS machines through automated configuration and hardening processes. 
+Checks and hardens the security settings of a Mac running macOS 13 or later.
+Use the app, or run the same scripts from Terminal. The app runs these
+scripts and does not add checks of its own.
 
-> **Requires Administrator privileges** for full effect.
+## The app
 
----
+1. Download the DMG from the
+   [latest release](https://github.com/Opsek/opsek-hardening/releases/latest)
+   and drag **Opsek Hardening** into Applications.
+2. Give it **Full Disk Access** in System Settings > Privacy & Security, so it
+   can read the hardening logs and restore points. The app shows you how if
+   access is missing.
+3. Click **Run security scan**. The scan only reads settings.
+4. On **Modules**, pick **Recommended**, **Strict** or your own selection, then
+   apply. macOS asks for an administrator password. Before applying, the app
+   offers to save a restore point. The default is to ask every time; you can
+   change it in **Settings**.
+5. To undo, open **Restore points** and restore the point saved before the
+   apply.
 
-## ⚠️ Important Warnings
+The **MDM** tab builds a configuration profile (see [MDM profiles](#mdm-profiles)).
+The app goes online only when you click **Check for updates**. It downloads
+a new version only if it matches the checksum list signed with the Opsek
+release key, then hands you the installer.
 
-Before running the script:
+## The scripts
 
-1. **Backup your system**: some actions may be difficult to revert
-2. **Test first using** `--dry-run` to preview changes
-3. **Expect behavior changes**: strict security measures may impact applications
-4. **Requires root access**: run with `sudo`
-5. **Manual configuration may still be required** for certain protections (e.g. FileVault, full Lockdown Mode)
-6. **Application compatibility** is not guaranteed under highly restricted profiles
-
----
-
-## Installation
+### Install
 
 ```bash
-git clone <repository-url>
-cd macos-hardening/macos
+git clone https://github.com/Opsek/opsek-hardening.git
+cd opsek-hardening/macos
 sudo ./install.sh
 ```
 
-`install.sh` copies the scripts to `/Library/Opsek/macos`, owned by `root:wheel` and
-not writable by other users. Run the hardening from that copy. `main.sh` refuses to run
-as root from a tree another user can change (such as a clone in your home folder),
-because it would then execute, as root, any file a process running as you dropped into
-`modules/` or `config/`. Run `sudo ./install.sh` again after every update of the clone.
+`install.sh` copies the scripts to `/Library/Opsek/macos`, owned by root. Run
+them from there. `main.sh` refuses to run as root from a folder your user
+account can change, such as the clone, because any program running as you
+could then slip code into a root run.
 
-To adjust default policy settings, edit `config/settings.conf` in the clone, then run
-`sudo ./install.sh`. Each install replaces the whole copy in `/Library/Opsek/macos`,
-including its `config/`, and the app installs its own copy before each elevated run, so
-edits made directly in the installed copy do not last.
+Run `sudo ./install.sh` again after you update the clone. To change settings,
+edit `config/settings.conf` in the clone, then install again: each install
+replaces the whole copy.
 
----
+### Run
 
-## 🚀 Hardening Configuration (Traditional Approach)
+| Command | What it does |
+|---|---|
+| `sudo /Library/Opsek/macos/main.sh --checks-only` | Runs the security checks and changes nothing |
+| `sudo /Library/Opsek/macos/main.sh --dry-run` | Shows what the Recommended profile would change |
+| `sudo /Library/Opsek/macos/main.sh` | Applies the Recommended profile, after asking you to confirm |
+| `sudo /Library/Opsek/macos/main.sh --paranoid` | Applies the Strict profile (called `paranoid` in the scripts) |
+| `sudo /Library/Opsek/macos/main.sh --checks` | Applies, then checks |
+| `sudo /Library/Opsek/macos/main.sh --snapshot-only` | Saves a restore point and changes nothing |
 
+Add `--yes` to skip the confirmation. `--help` lists every option.
 
-### 🚀 Usage
+## What the profiles change
 
-The script provides different security profiles depending on your security needs:
+**Recommended**
 
-```bash
-# Default recommended profile
-sudo /Library/Opsek/macos/main.sh
+| Area | What changes |
+|---|---|
+| Updates | Automatic checks, downloads and security updates for macOS and App Store apps |
+| Sharing | Turns off Remote Apple Events, Internet Sharing, Printer Sharing and Bonjour advertising. Turning off Printer Sharing also stops the local print service, so printing can stop working |
+| Firewall | Turns on the macOS firewall |
+| Apps | Keeps Gatekeeper on and shows all file extensions. Safari stops opening downloaded files automatically, blocks pop-ups and Java, and warns about fraudulent sites |
+| Login and lock | Screen saver after 20 minutes, no automatic login, no guest account, no password hints, login window message |
+| Passwords | At least 14 characters with letters and numbers. The login keychain locks after 6 hours and on sleep |
+| Disk and memory | Checks that FileVault is on. When the Mac sleeps for 2 hours, memory is written to disk and powered off |
+| Privacy | Turns off Siri, dictation and sending diagnostics to Apple |
+| Accounts and files | Root account stays disabled. Home folders become private to their owner |
+| Logging and time | Turns on security auditing and network time |
+| Certificates | Checks certificate revocation (OCSP and CRL) |
 
-# Test mode (no changes applied)
-sudo /Library/Opsek/macos/main.sh --dry-run
+**Strict adds**
 
-# Apply hardening, then run the CIS/Opsek compliance checks
-sudo /Library/Opsek/macos/main.sh --checks
+> **Before you apply Strict:** it turns off Wi-Fi and Bluetooth. A Mac that
+> uses a Bluetooth keyboard or mouse, or reaches the network only over Wi-Fi,
+> loses them. Keep a wired keyboard, mouse or network cable at hand to undo it.
 
-# Run the compliance checks only, applying nothing (read-only audit)
-sudo /Library/Opsek/macos/main.sh --checks-only
+| Area | What changes |
+|---|---|
+| Remote access | Turns off Screen Sharing, File Sharing, Remote Management, Remote Login (SSH), Wake for network access, and the HTTP and NFS servers |
+| Firewall | Blocks all incoming connections. This breaks AirDrop and sharing |
+| Wireless | Turns off Wi-Fi, Bluetooth and AirDrop |
+| Login | Name-and-password login window, no fast user switching, admin password for system-wide settings, `sudo` asks for the password every time |
+| Files | Other users can no longer write to files under `/usr/local` and `/Applications`. The guest home folder is removed |
+| Privacy | Turns off Location Services, Spotlight suggestions and unneeded background services |
+| Network | Turns off IPv6 on network interfaces |
+| Logging | Keeps audit logs for 60 days or 10 GB, and logs package installs |
+| Memory | Removes the FileVault key from memory on standby. Shows boot messages (verbose boot) |
 
-# Maximum restrictions (may affect usability)
-sudo /Library/Opsek/macos/main.sh --paranoid
-```
+## Undo
 
-![Demo](assets/macos_howto.gif)
-
-
-### Available Hardening Profiles
-
-| Profile         | Type       | Description                                                 |
-| --------------- | ---------- | ----------------------------------------------------------- |
-| **recommended** | Traditional| Balanced security for most users                            |
-| **paranoid**    | Traditional| Maximum hardening for high-risk environments                |
-
-
----
-
-### 🔧 Hardening Capabilities (Traditional)
-
-#### 🖥️ System Security
-
-| Command                    | What we do                         | What it protects                               |
-| -------------------------- | ---------------------------------- | ---------------------------------------------- |
-| `update_system`            | Keep system and packages updated   | Prevents exploitation of known vulnerabilities |
-| `enable_gatekeeper`        | Enforce app signing/notarization   | Blocks malicious or unauthorized apps          |
-| `configure_hibernate_mode` | Secure sleep/hibernation states    | Stops data exposure from RAM or sleep image    |
-| `harden_kernel`            | Apply kernel security parameters   | Hardens against kernel exploitation            |
-| `fix_system_permissions`   | Repair system file permissions     | Prevents privilege escalation                  |
-| `fix_library_permissions`  | Secure user & system library paths | Stops code injection & abuse                   |
-
----
-
-#### 🌐 Network Security
-
-| Command                       | What we do                           | What it protects                   |
-| ----------------------------- | ------------------------------------ | ---------------------------------- |
-| `enable_firewall`             | Enable & enforce macOS firewall      | Blocks unauthorized network access |
-| `disable_internet_sharing`    | Disable hotspot and sharing features | Prevents rogue access              |
-| `disable_remote_apple_events` | Block remote AppleScript control     | Avoids remote code execution       |
-| `disable_bonjour`             | Disable mDNS where not required      | Reduces network exposure radius    |
-| `disable_wake_on_lan`         | Disable remote wake                  | Stops remote manipulation          |
-| `disable_ipv6_on_interfaces`  | Disable IPv6 on unused interfaces    | Mitigates IPv6-based attacks       |
-
----
-
-#### 🔐 Access Control
-
-| Command                      | What we do                       | What it protects                          |
-| ---------------------------- | -------------------------------- | ----------------------------------------- |
-| `disable_automatic_login`    | Require login on boot            | Prevents local unauthorized access        |
-| `require_password_wake`      | Password required after sleep    | Protects against physical access          |
-| `configure_password_policy`  | Enforce strong password rules    | Stops weak password compromise            |
-| `disable_guest_account`      | Disable guest login              | Prevents anonymous access                 |
-| `disable_root_account`       | Lock root user                   | Prevents root login abuse                 |
-| `configure_sudo_timeout`     | Reduce sudo session lifetime     | Limits privilege escalation               |
-| `require_admin_system_prefs` | Admin needed for system settings | Prevents unauthorized system modification |
-
----
-
-#### 🧭 Privacy & Data Protection
-
-> ⚠️ **FileVault must be enabled manually** (System Settings → Privacy & Security → FileVault)
-
-| Command                         | What we do                    | What it protects                 |
-| ------------------------------- | ----------------------------- | -------------------------------- |
-| `secure_home_folders`           | Secure access permissions     | Prevent cross-user data exposure |
-| `configure_privacy_settings`    | Harden privacy preferences    | Minimize tracking & data leakage |
-| `disable_location_services`     | Restrict geolocation services | Block location-based tracking    |
-| `disable_spotlight_suggestions` | Disable online Suggestions    | Stop data sent externally        |
-| `disable_diagnostics`           | Disable analytics upload      | Prevent telemetry exfiltration   |
-
----
-
-#### 🧩 Lockdown Mode Protection (macOS 13+)
-
-Lockdown Mode is a system-level Apple protection. It cannot be toggled from the
-command line or by this script. To enable it, open **System Settings → Privacy &
-Security → Lockdown Mode**, turn it on, and restart your Mac.
-
-The Opsek GUI lists Lockdown Mode under **Manual protections** with a link to
-Apple's documentation.
-
----
-
-
-## MDM Hardening Profile Generation (Recommended for macOS 26+)
-
-**As of macOS 26, MDM profiles are the recommended approach for hardening.** Apple maintains these policies through system upgrades, making them more sustainable than direct configuration changes.
-
-### 🚀 Usage
-
-Generate MDM profiles that can be installed through **System Settings > General > Device Management**.
-Generation needs no root, so run it from your clone as your normal user:
+Every apply saves a restore point in
+`/var/backups/macos_hardening/backup_<time>/`, with a rollback script inside.
+Restore it from the app's **Restore points** tab, or run the script:
 
 ```bash
-# Generate recommended MDM profile
-./main.sh --generate-mdm
-
-# Generate specific MDM profile (recommended, paranoid)
-./main.sh --generate-mdm --mdm-profile paranoid
+sudo /var/backups/macos_hardening/backup_<time>/rollback_hardening_<time>.sh
 ```
 
-**Installation:**
-1. Run the MDM generation command above
-2. Open the generated `.mobileconfig` file (macOS will open System Settings)
-3. Navigate to **Settings > General > Device Management**
-4. Review and click **Install**
-5. Authenticate with your password
+The rollback writes back the saved files and settings, then switches the
+services and toggles back to how they were. A point saved with
+`--snapshot-only` (**Create a point** in the app) records services and
+toggles only, not settings files. Three things stay as they are, because
+undoing them would weaken the Mac: the root account stays disabled,
+tightened file permissions stay, and a removed guest home folder is not
+created again. Restore points older than 30 days are deleted.
 
-**Benefits of MDM Approach:**
-- ✅ Apple-supported and maintained policies
-- ✅ Persists through system upgrades
-- ✅ Easy to modify or remove via System Settings
-- ✅ No need for root/sudo privileges
-- ✅ Recommended by Apple for organizational hardening
+## Do these by hand
 
+Apple offers no way for a script to turn these on:
 
-![Demo MDM](assets/macos_mdm.gif)
+- **FileVault**: System Settings > Privacy & Security > FileVault. Keep the
+  recovery key somewhere safe.
+- **Lock screen password**: in System Settings > Lock Screen, set "Require
+  password after screen saver begins or display is turned off" to
+  **Immediately**.
+- **Lockdown Mode**: System Settings > Privacy & Security > Lockdown Mode, then
+  restart. Useful if you may be targeted by spyware.
+- **Advanced Data Protection** for iCloud: System Settings > your name >
+  iCloud.
 
+## MDM profiles
 
-While not all configurations implemented by the current iteration of hardening scripts can be covered by MDM profiles, this can help provide a baseline security posture that most critically is supported by Apple, will be maintained through system upgrades and is trivial to later perform policy changes.
+A configuration profile is a file that macOS enforces until you remove it.
+It covers fewer controls than the scripts, so use both.
 
+**Create one** in the app's **MDM** tab, or from your clone, without `sudo`:
 
-
-### 🔧 Hardening Capabilities (MDM)
-
-#### Recommended Profile
-
-| Policy                   | What we do                              | What it protects                      |
-| ------------------------ | --------------------------------------- | ------------------------------------- |
-| **Password Policy**      | Min 12 chars, 1 complex, 5 fail lockout | Weak credential attacks               |
-| **Screen Lock**          | Lock screen after 600 seconds (10 min)  | Unauthorized physical access          |
-| **FileVault**            | Prevent turning FileVault off (does not turn it on; enable it first) | Keeps an encrypted disk encrypted |
-| **Firewall**             | Enable with stealth mode off            | Blocks unauthorized network access    |
-| **Gatekeeper**           | Strict app validation required          | Blocks malicious unsigned apps        |
-| **Auto Updates**         | Enable critical & security updates      | Closes known vulnerabilities          |
-| **Login Window**         | Disable guest account & FDE auto-login  | Prevents anonymous access             |
-| **SSH**                  | Disable remote SSH access               | Prevents remote code execution        |
-
-#### Paranoid Profile
-
-All **Recommended** policies **plus:**
-
-| Policy                        | What we do                              | What it protects                                   |
-| ----------------------------- | --------------------------------------- | -------------------------------------------------- |
-| **Password Policy**           | Min 16 chars, 2 complex, 3 fail lockout | Extremely strong credential enforcement            |
-| **Screen Lock**               | Lock screen after 60 seconds (1 min)    | Immediate protection against physical access      |
-| **Firewall**                  | Enable with stealth mode ON             | Hides system from network reconnaissance           |
-| **Auto-Login Disable**        | Prevent any automatic login             | Forces password authentication on every boot       |
-| **Core Restrictions**         | Disable AirDrop, Bluetooth mods, Siri   | Blocks lateral movement & unauthorized features   |
-| **Remote Access Block**       | Disable screen sharing & remote events  | Prevents remote control & AppleScript abuse        |
-| **Safari Hardening**          | Disable autofill, unsafe downloads      | Protects against credential theft & drive-by exec |
-| **DNS over HTTPS (DoH)**      | Force Cloudflare DoH protection         | Prevents DNS hijacking & ISP-level tracking        |
-| **Sharing Restrictions**      | Disable AirDrop, content caching, media | Blocks exfiltration vectors                       |
-
----
-
-## Audit / Checks Coverage
-
-`--checks` (after hardening) and `--checks-only` (read-only audit, used by the GUI)
-run the CIS and Opsek compliance checks. The audit now flags, in addition to the
-original controls:
-
-- Firewall stealth mode (firewall on/off and stealth are detected across macOS 13
-  through current; the `socketfilterfw` output strings changed on macOS 15+ and the
-  checks now match every variant). "Block all incoming" is detected when present but
-  is no longer required by the recommended profile (it breaks AirDrop and sharing),
-  so it is reported as informational unless the paranoid profile turned it on.
-- Pending macOS / app software updates (from the cached update count)
-- Lock screen: the password requirement is read from `sysadminctl -screenLock status`,
-  the authoritative source on macOS 13+, instead of the inert `com.apple.screensaver`
-  defaults keys that System Settings no longer uses.
-- Administrator password required for system-wide settings
-- Show all filename extensions
-- AirDrop, Handoff and the AirPlay receiver, graded from the live OS state
-  (`com.apple.sharingd DiscoverableMode` for AirDrop, `useractivityd` for Handoff,
-  `com.apple.controlcenter` for the AirPlay receiver), so toggling the real setting
-  in System Settings is reflected on the next scan.
-
-All compliance checks run on every audit. A failing CIS check no longer aborts the
-run before the Opsek checks (Bluetooth, Wi-Fi, AirDrop, keyboard), so
-those always appear. Failed critical controls (FileVault, firewall, Gatekeeper) are
-reported as failures rather than warnings, so they weigh fully in the GUI security
-score instead of being half-credited.
-
-Per-user settings are read from and written to the logged-in user's account, not
-root. Running the hardening under `sudo` previously wrote screen lock, Finder,
-Safari, AirDrop and similar per-user preferences into root's domain, so they never
-took effect for the actual user. They now apply to the login user.
-
-## Known limitations (require manual action or a restart)
-
-Some controls cannot be fully set from a script because Apple provides no supported
-command-line interface:
-
-- **FileVault** cannot be enabled non-interactively (it needs a login password and a
-  recovery key). Turn it on in System Settings, Privacy & Security, FileVault. The
-  audit flags it as a failure until it is on.
-- **Lockdown Mode** has no command-line toggle and is not applied by this script.
-  Enable it manually in System Settings, Privacy and Security, Lockdown Mode, then
-  restart. The GUI lists it under Manual protections.
-- **Advanced Data Protection** for iCloud is an account-side setting with no local
-  API, so it cannot be enabled or reliably detected by the tool.
-- **Screen lock password (CIS 5.9)** cannot be set non-interactively on macOS 13+:
-  `sysadminctl -screenLock` requires the user's password and the old
-  `com.apple.screensaver` defaults keys are inert. The script detects the current
-  state and guides the user to set Require password to Immediately in System Settings,
-  Lock Screen; the MDM profile can enforce it as a managed preference.
-- Some controls (kernel boot-args under SIP) only take effect after a
-  **logout or restart**. The GUI remediation details note this.
-
-### Snapshots and the GUI
-
-Snapshots are written under `/var/backups/macos_hardening/backup_<timestamp>/`. That
-tree ships as `700 root:wheel`, so the non-root GUI could not list it and the
-Snapshots tab looked empty. The installer and every hardening Apply now relax the
-parent to `711` (traverse-only) and the hardening root to `755` (listable), while each
-`backup_<timestamp>/` directory stays `700` so snapshot contents remain root-only. A
-small world-readable `backup_<timestamp>.meta` sidecar (restorable change count, size,
-rollback name) lets the GUI show snapshot details without elevation. Existing installs
-self-heal on the next Apply, or by re-running `sudo ./install.sh`.
-
-**Restore reverts system toggles, not just files.** Hardening changes two kinds of
-state: configuration files (backed up and restored from the snapshot) and live system
-toggles such as the firewall, Gatekeeper, Remote Apple Events, sharing services, network
-time, power settings, and (in Paranoid) Wi-Fi, IPv6 and Bluetooth. Every Apply now also
-writes a `revert_state.sh` journal that records each toggle's pre-Apply value before it
-is changed. The generated `rollback_hardening_<timestamp>.sh` restores the files,
-re-applies the firewall from the snapshot, then replays the journal, and finishes with a
-summary line `OPSEK_ROLLBACK_OK` (the GUI uses that sentinel to confirm a real restore
-rather than reporting a silent success). The Snapshots tab count is the number of
-restorable changes (config files plus captured reverts). A few steps are intentionally
-not reverted because undoing them would weaken the Mac or cannot be undone safely: the
-root account stays disabled, tightened file permissions stay in place, and a removed
-Guest home is not recreated. Some changes take full effect only after a restart.
-
-## Repository Structure
-
-```
-macos-hardening/
-├── README.md
-├── main.sh
-├── config/
-│   ├── profiles.conf
-│   └── settings.conf
-├── modules/
-│   ├── cis/
-│   │   ├── system.sh
-│   │   ├── network.sh
-│   │   ├── services.sh
-│   │   ├── permissions.sh
-│   │   └── users.sh
-│   ├── internals/
-│   │   ├── bluetooth.sh
-│   │   ├── wifi.sh
-│   │   ├── privacy.sh
-│   │   └── kernel.sh
-│   └── mdm/
-│       ├── profile_generator.sh
-│       ├── policies.sh
-│       └── README.md
-├── utils/
-│   ├── common.sh
-│   ├── logging.sh
-│   └── backup.sh
-└── checks/
-    ├── cis_checks.sh
-    └── opsek_checks.sh
+```bash
+./main.sh --generate-mdm                         # recommended
+./main.sh --generate-mdm --mdm-profile paranoid  # strict
 ```
 
----
+The file lands in `./mdm_profiles/`.
 
-## Support
+**Install it:** double-click the file, then open System Settings > General >
+Device Management (on macOS 13: Privacy & Security > Profiles), check the
+profile, and click **Install**.
 
-Found a bug? Have a request?
-Please open an issue in the project repository.
+Besides the settings in the app's list, the profile makes passwords expire
+after 90 days and locks the account after 5 failed attempts (3 in Strict).
+Strict also turns off iCloud Drive, iCloud Keychain and iCloud Photos sync.
 
+**Check it before installing.** The app saves profiles in
+`~/Library/Application Support/Opsek Hardening/mdm_profiles/`, and any program
+running under your account could replace the file before you open it. Open it
+right after you create it, and check it in System Settings before you click
+Install:
+
+- Its name is **Opsek Hardening (recommended)**, **(paranoid)** or **(custom)**.
+- It contains only these kinds of settings: passwords, screen lock, FileVault,
+  firewall, Gatekeeper, software updates, login window, restrictions (such as
+  AirDrop, Bluetooth and Siri), Safari, and, in Strict, Cloudflare DNS over
+  HTTPS.
+- It never contains certificates, VPN or proxy settings. If you see any,
+  don't install it.
+
+macOS marks the profile as unverified because it isn't signed. That is
+expected.
+
+**Remove it** in System Settings > General > Device Management. macOS asks for
+an administrator password.
+
+## Files
+
+| What | Where |
+|---|---|
+| Installed scripts | `/Library/Opsek/macos` |
+| Restore points | `/var/backups/macos_hardening` |
+| Script logs | `/var/log/macos_hardening_<time>.log` |
+| MDM profiles made by the app | `~/Library/Application Support/Opsek Hardening/mdm_profiles` |

@@ -2,7 +2,7 @@
 
 set_banner_text() {
     log_info "Configuring system login banner"
-    local text="Acces autorise uniquement. Activite surveillee."
+    local text="Authorized access only. Activity is monitored."
     local file="$1"
     log_info "Setting up security warning message in $file"
     

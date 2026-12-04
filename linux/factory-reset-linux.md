@@ -1,21 +1,60 @@
-# How to factory reset your Linux 
+# Factory reset Linux
 
-## Why & when 
+A factory reset erases the computer and gives you a clean system. It is the
+surest way to remove malware you suspect is there. Doing it twice a year also
+proves that your backups work. Plan for about 90 minutes.
 
-**Factory resetting your device is the only way to make sure your device isn't infected and will clear any doubts you have.** 
-Moreover, it’s recommended to do this step twice a year. 
+## 1. Before you wipe
 
-👍 You know your new device is clean, you test your backups.   
-👎 It can take up to 90 minutes. 
+- **Password manager:** everything you need is in it, and you can log in from
+  another device.
+- **Two-factor:** codes must not live only on this computer. Use hardware
+  keys, with two registered per account. Keep recovery codes on an encrypted
+  drive.
+- **Keys and secrets:** `~/.ssh`, `~/.gnupg`, API tokens, `.env` files, VPN
+  configs. Copy them to an encrypted drive, never to a plain cloud folder.
+- **Files:** documents and photos are in your cloud drive or backup. Open the
+  backup on another device to check it.
+- **Code:** every repository is pushed and has a clean `git status`.
+- **Setup:** save your package list and dotfiles.
+- **Sync services:** sign out of Google Drive, Nextcloud, Dropbox and the like.
 
-**Back up your data!**  
+For help with keys and two-factor, see the
+[Opsek key management guide](https://opsek.github.io/holy-opsek/).
 
-This guide shows how to fully erase a Windows and reinstall the operating system, it doesn’t include the backup steps.
+## 2. Erase and reinstall
 
-## Steps  
+1. Download your distribution from its official site
+   ([Ubuntu](https://ubuntu.com/download),
+   [Fedora](https://fedoraproject.org/),
+   [Debian](https://www.debian.org/distrib/)) and check its checksum.
+2. Write it to a USB stick with [balenaEtcher](https://etcher.balena.io/) or
+   `dd`.
+3. Boot from the USB stick and choose **Erase disk and install**. Turn on
+   full-disk encryption (LUKS) with a new passphrase.
 
-| What to do                                   | Why this is important                                                                 | Linux                                                                                                                                                      |
-|----------------------------------------------|----------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Sign out of synced services (Google Drive, Nextcloud, Dropbox, etc.) | Prevents your personal data, credentials, or browsing history from being recovered      | **Google Drive** & more → Log out from all accounts                                                                                                        |
-| Securely wipe all personal data from the drive | Ensures the system is in a clean state before selling, recycling, or handing it off.<br>• **HDDs**: Run the `shred` command **once**; it overwrites the disk multiple times automatically.<br>• **SSDs**: Run **both** `hdparm` commands in sequence (set password, then erase). | Open a terminal and run a secure erase command:<br>• HDD: `sudo shred -vzn 3 /dev/sda`<br>• SSD: <br>`sudo hdparm --user-master u --security-set-pass p /dev/sda`<br>`sudo hdparm --user-master u --security-erase p /dev/sda` |
-| Reinstall Linux from a clean ISO image        | Reduces risk of leaving malware, misconfigurations, or recoverable data behind          | 1. Download a clean ISO from the official site:<br>• [Ubuntu](https://ubuntu.com/download)<br>• [Fedora](https://getfedora.org/)<br>• [Debian](https://www.debian.org/distrib/)<br><br>2. Create a bootable USB:<br>• [Rufus](https://rufus.ie) (Windows)<br>• `dd` (built into Linux)<br>• [balenaEtcher](https://etcher.balena.io/) (Linux/Mac/Windows)<br><br>3. Boot from USB → select **Erase disk and install** during setup. |
+If the old system was encrypted, the new install makes the old data
+unreadable. If it wasn't, or if you will give the computer away, wipe the
+disk first, from the USB stick's live session (not from the installed
+system). Find the disk name with `lsblk`, then:
+
+| Disk type | Command |
+|---|---|
+| NVMe SSD | `sudo nvme format /dev/nvme0n1 --ses=1` (package `nvme-cli`) |
+| SATA SSD | `sudo hdparm --user-master u --security-set-pass p /dev/sdX`, then `sudo hdparm --user-master u --security-erase p /dev/sdX`. If `hdparm -I /dev/sdX` shows "frozen", suspend and wake the computer first |
+| Hard disk | `sudo shred -v -n 1 -z /dev/sdX` |
+
+These commands erase the whole disk. Check the name twice.
+
+## 3. After the wipe
+
+Don't restore a full disk image: it would bring back whatever you were trying
+to remove.
+
+1. Install Opsek Hardening and apply the Recommended profile (see
+   [README.md](README.md)).
+2. Install your password manager and register your hardware keys.
+3. Install packages when you need them, not all at once.
+4. Copy back files when you need them.
+5. Restore keys only where needed, with tight permissions (`chmod 600` for
+   SSH private keys).
