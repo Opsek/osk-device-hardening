@@ -48,14 +48,20 @@ get_paranoid_ssh_port() {
     local max_attempts=20
     local attempt=0
 
-    # If a port was previously selected, return it if free
+    # If a port was previously selected, keep it while it is free or held
+    # by SSH itself. After a first paranoid run sshd (or systemd, for
+    # ssh.socket) listens on it, and treating that as "in use" moved SSH to
+    # a new random port on every run.
     if [[ -f "$port_file" ]]; then
         port=$(cat "$port_file")
         if ! ss -ltn | awk '{print $4}' | grep -q ":$port$"; then
             echo "$port"
             return 0
+        elif ss -ltnpH "sport = :$port" 2>/dev/null | grep -Eq 'users:\(\("(sshd|systemd)"'; then
+            echo "$port"
+            return 0
         else
-            log_warn "Stored SSH port $port is in use — selecting a new port"
+            log_warn "Stored SSH port $port is used by another service: selecting a new port"
         fi
     fi
 
