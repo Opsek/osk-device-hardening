@@ -60,6 +60,10 @@ if ($Audit -and $Harden) {
 $Global:RunMode = if ($Audit) { "AUDIT" } else { "HARDEN" }
 $Global:AuditResults = @()
 
+# Modules that threw or whose remediation failed. Any entry makes the run
+# exit 1, so a scripted run (CI, scheduled task) cannot read it as success.
+$Global:FailedModules = @()
+
 function Is-Audit { $Global:RunMode -eq "AUDIT" }
 
 # =========================
@@ -187,6 +191,13 @@ function Invoke-Module {
                     if ($changed) {
                         try { $final = & $Check } catch { }
                     }
+
+                    # A remediation failed when Apply returned $false, or when
+                    # it reported a change that the re-check does not confirm.
+                    $refused = @($applyResult | Where-Object { $_ -is [bool] -and -not $_ }).Count -gt 0
+                    if ((-not $changed -and $refused) -or ($changed -and $final.Status -eq "FAIL")) {
+                        $Global:FailedModules += $Name
+                    }
                 }
             }
         }
@@ -201,9 +212,19 @@ function Invoke-Module {
         }
     }
     catch {
+        $Global:FailedModules += $Name
         Log-Event "$Name failed: ${_}" "ERROR"
         Write-JsonEvent @{ event="error"; module=$Name; message="${_}" }
     }
+}
+
+# Exit code of the run: 1 when any module threw or failed its remediation,
+# 0 otherwise. The failed modules are logged next to the per-module lines.
+function Get-RunExitCode {
+    $failed = @($Global:FailedModules | Select-Object -Unique)
+    if ($failed.Count -eq 0) { return 0 }
+    Log-Event "Failed modules ($($failed.Count)): $($failed -join ', ')" "ERROR"
+    return 1
 }
 
 
@@ -324,10 +345,10 @@ function Check-ASLR {
         }
         
     } catch {
-        # ASLR is enabled by default on Windows 10/11, so if check fails, assume it's enabled
+        # A check that could not run must not read as a pass
         return @{
-            Status  = "OK"
-            Message = "Unable to verify ASLR status, but it is enabled by default on Windows 10/11"
+            Status  = "WARN"
+            Message = "Unable to verify ASLR status"
         }
     }
 }
@@ -1687,7 +1708,7 @@ if ($Module) {
     }
 
     Write-JsonSummary
-    exit 0
+    exit (Get-RunExitCode)
 }
 
 # =========================
@@ -1714,5 +1735,7 @@ if (Is-Audit) {
 
 Write-JsonSummary
 
+$exitCode = Get-RunExitCode
 Write-Log "Execution completed"
 Write-Host "Log file: $LogFile" -ForegroundColor Yellow
+exit $exitCode

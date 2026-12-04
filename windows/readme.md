@@ -31,6 +31,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\hardening-windows.ps1 -Aud
 - `-Harden`: Applies remediation for modules reporting `FAIL`. Modules that require confirmation still prompt the user unless `-Force` is set.
 - `-Force`: With `-Harden`, auto-answers Yes to confirmation prompts. The Opsek Security GUI passes `-Force` only after its own confirmation sheet.
 - `-Module <NameOrAlias>`: Filters modules by exact Name or Alias (case-insensitive).
+- Exit code: `0` when every module ran and every remediation held, `1` when a module failed with an error or its remediation did not take effect. The failed modules are listed at the end of the log.
 
 
 ```powershell
