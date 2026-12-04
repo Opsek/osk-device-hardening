@@ -182,7 +182,7 @@ While not all configurations implemented by the current iteration of hardening s
 | ------------------------ | --------------------------------------- | ------------------------------------- |
 | **Password Policy**      | Min 12 chars, 1 complex, 5 fail lockout | Weak credential attacks               |
 | **Screen Lock**          | Lock screen after 600 seconds (10 min)  | Unauthorized physical access          |
-| **FileVault**            | Enforce disk encryption                 | Prevents data theft from lost drives  |
+| **FileVault**            | Prevent turning FileVault off (does not turn it on; enable it first) | Keeps an encrypted disk encrypted |
 | **Firewall**             | Enable with stealth mode off            | Blocks unauthorized network access    |
 | **Gatekeeper**           | Strict app validation required          | Blocks malicious unsigned apps        |
 | **Auto Updates**         | Enable critical & security updates      | Closes known vulnerabilities          |

@@ -71,9 +71,16 @@ EOF
 }
 
 ############################
-# FILEVAULT (ENFORCE)
+# FILEVAULT (KEEP ON)
 ############################
-# Configure FileVault encryption - Using custom settings
+# dontAllowFDEDisable only stops a user from turning FileVault off. It does not
+# turn FileVault on: a Mac without it stays unencrypted after the profile is
+# installed. Turning it on needs the FileVault payload (com.apple.MCX.FileVault2)
+# and a recovery key that someone keeps, which in a fleet means escrow to the
+# MDM server (com.apple.security.FDERecoveryKeyEscrow). This generator has no
+# server to escrow to, so it does not emit those payloads rather than leave the
+# key only on the user's screen. Turn FileVault on first, by hand or through
+# your MDM's own FileVault setting with escrow, then this payload keeps it on.
 add_filevault_policy() {
     cat << EOF
         <dict>
@@ -86,7 +93,7 @@ add_filevault_policy() {
             <key>PayloadUUID</key>
             <string>$(generate_uuid)</string>
             <key>PayloadDisplayName</key>
-            <string>FileVault Configuration</string>
+            <string>FileVault: prevent turning off</string>
             <key>dontAllowFDEDisable</key>
             <true/>
         </dict>

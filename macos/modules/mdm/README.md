@@ -55,7 +55,7 @@ Fundamental security controls for all users.
 - Password policy enforcement
 - Automatic login disabled
 - Gatekeeper enabled (app security)
-- FileVault requirement
+- FileVault cannot be turned off (the profile does not turn it on)
 
 
 ### Recommended Profile (Default)
@@ -88,7 +88,7 @@ Each profile consists of multiple payloads targeting specific hardening areas:
 | **Password Policy**                  | Enforce password requirements                     |
 | **Login Policy**                     | Disable automatic login                           |
 | **Gatekeeper**                       | Enforce app signing verification                  |
-| **FileVault Encryption**             | Require full-disk encryption                      |
+| **FileVault (keep on)**              | Prevent turning FileVault off. It does not turn FileVault on: enable it first, or use your MDM's FileVault setting with recovery key escrow |
 | **Restrictions**                     | Disable remote access (SSH, file sharing)         |
 | **Security & Privacy**               | Harden privacy settings                           |
 | **Automatic Updates**                | Force security update installation                |
