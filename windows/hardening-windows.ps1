@@ -769,49 +769,72 @@ function Apply-WordMacros {
 # Screen Timeout Policy
 # =========================
 
+# Effective monitor timeout (VIDEOIDLE) of the active power scheme, in
+# seconds, as reported by powercfg: @{ AC = <int64>; DC = <int64> }, or
+# $null when it cannot be read. The registry is not a reliable source: a
+# value is stored under User\PowerSchemes only once it was changed, and the
+# value in force otherwise does not always match the documented defaults.
+# powercfg prints the possible minimum, maximum and increment, then the
+# current AC and DC indexes, each as 0x hex. The labels are localized, so
+# only the order is used: the last two hex values are AC, then DC.
+function Get-VideoIdleSetting {
+    $output = & powercfg /query SCHEME_CURRENT 7516b95f-f776-4464-8c53-06167f40cc99 3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e 2>$null
+    if ($LASTEXITCODE -ne 0 -or $null -eq $output) {
+        return $null
+    }
+    $values = @([regex]::Matches(($output -join "`n"), '0x([0-9a-fA-F]{1,8})') | ForEach-Object {
+        [Convert]::ToInt64($_.Groups[1].Value, 16)
+    })
+    if ($values.Count -lt 2) {
+        return $null
+    }
+    return @{ AC = $values[-2]; DC = $values[-1] }
+}
+
 function Check-ScreenTimeout {
     try {
-        # Registry path for active power scheme
-        $powerKey = "HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes"
-        
-        # Get active power scheme GUID
-        $activeSchemePath = "HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes"
-        $activeScheme = (Get-ItemProperty -Path $activeSchemePath -Name "ActivePowerScheme" -ErrorAction Stop).ActivePowerScheme
-        
-        # Construct path to video timeout settings
-        # SUB_VIDEO = 7516b95f-f776-4464-8c53-06167f40cc99
-        # VIDEOIDLE = 3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e
-        $videoPath = "$powerKey\$activeScheme\7516b95f-f776-4464-8c53-06167f40cc99\3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e"
-        
-        if (-not (Test-Path $videoPath)) {
-            throw "Video timeout registry path not found"
+        $setting = Get-VideoIdleSetting
+        if ($null -eq $setting) {
+            throw "powercfg did not report the monitor timeout of the active power scheme"
         }
-        
-        # Read AC and DC values (in seconds)
-        $acValue = (Get-ItemProperty -Path $videoPath -Name "ACSettingIndex" -ErrorAction Stop).ACSettingIndex
-        $dcValue = (Get-ItemProperty -Path $videoPath -Name "DCSettingIndex" -ErrorAction Stop).DCSettingIndex
-        
-        # Convert to minutes for display
+        $acValue = $setting.AC
+        $dcValue = $setting.DC
+
+        # The DC (battery) value only applies to a machine with a battery.
+        # On desktops and most VMs it is never used, so it is not checked.
+        $hasBattery = @(Get-CimInstance -ClassName Win32_Battery -ErrorAction SilentlyContinue).Count -gt 0
+
+        # Minutes, as the results table shows them; 0 means never.
         $acMinutes = [math]::Round($acValue / 60, 1)
-        $dcMinutes = [math]::Round($dcValue / 60, 1)
-        
-        # Check if both are set to 60 seconds (1 minute)
-        if ($acValue -eq 60 -and $dcValue -eq 60) {
-            return @{
-                Status  = "OK"
-                Message = "Screen timeout set to 1 minute for AC and DC"
+        if ($hasBattery) {
+            $dcMinutes = [math]::Round($dcValue / 60, 1)
+            if ($acValue -eq 60 -and $dcValue -eq 60) {
+                return @{
+                    Status  = "OK"
+                    Message = "Screen timeout set to 1 minute for AC and DC"
+                }
             }
-        } else {
             return @{
                 Status  = "FAIL"
                 Message = "Screen timeout not set to 1 minute (AC: $acMinutes min, DC: $dcMinutes min)"
             }
         }
-        
+
+        if ($acValue -eq 60) {
+            return @{
+                Status  = "OK"
+                Message = "Screen timeout set to 1 minute (no battery, so only the AC value applies)"
+            }
+        }
+        return @{
+            Status  = "FAIL"
+            Message = "Screen timeout not set to 1 minute (AC: $acMinutes min; no battery, so only the AC value applies)"
+        }
+
     } catch {
         return @{
             Status  = "FAIL"
-            Message = "Unable to check screen timeout via registry: ${_}"
+            Message = "Unable to check screen timeout: ${_}"
         }
     }
 }
