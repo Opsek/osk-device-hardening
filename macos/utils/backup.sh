@@ -102,15 +102,18 @@ snapshot_system_state() {
         fw_global="$("$fw" --getglobalstate 2>/dev/null || true)"
         fw_stealth="$("$fw" --getstealthmode 2>/dev/null || true)"
         fw_block="$("$fw" --getblockall 2>/dev/null || true)"
-        # "(State = 0)" is the only off state; 1 and 2 are both on. "disabled"
-        # never contains the substring "enabled", so -i is safe for the others.
+        # "(State = 0)" is the only off state; 1 and 2 are both on.
         echo "$fw_global"  | grep -q  "State = 0" && g=off || g=on
-        echo "$fw_stealth" | grep -qi "enabled"   && s=on  || s=off
-        echo "$fw_block"   | grep -qi "enabled"   && b=on  || b=off
+        # The stealth and block-all wording changed across macOS releases
+        # ("Stealth mode enabled" before, "Firewall stealth mode is on" now).
+        # A state that cannot be read is left out of the restore rather than
+        # guessed, so restore never turns a protection off by mistake.
+        s="$(_fw_switch_state "$fw_stealth")"
+        b="$(_fw_switch_state "$fw_block")"
         # Global state last: if it ends up off, stealth/blockall are moot anyway.
         {
-            printf "'%s' --setstealthmode %s\n" "$fw" "$s"
-            printf "'%s' --setblockall %s\n"    "$fw" "$b"
+            [[ -n "$s" ]] && printf "'%s' --setstealthmode %s\n" "$fw" "$s"
+            [[ -n "$b" ]] && printf "'%s' --setblockall %s\n"    "$fw" "$b"
             printf "'%s' --setglobalstate %s\n" "$fw" "$g"
         } > "$fw_target" 2>/dev/null || true
         chmod 600 "$fw_target" 2>/dev/null || true
@@ -484,4 +487,21 @@ restore_from_backup() {
         warn "Backup not found: $backup_dir$file"
         return 1
     fi
+}
+
+# Reads a socketfilterfw stealth or block-all answer and prints "on", "off",
+# or nothing when the wording is not recognised. Known shapes:
+#   "Firewall stealth mode is on" / "is off"          (current releases)
+#   "Stealth mode enabled" / "Stealth mode disabled"  (older releases)
+#   "Firewall has block all state set to enabled." / "... disabled."
+#   "Firewall is set to block all non-essential incoming connections"
+# Off words are tested first: "disabled" contains "abled", never the reverse.
+_fw_switch_state() {
+    local text
+    text="$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')"
+    case "$text" in
+        *disabled*|*" is off"*|*" mode off"*) echo off ;;
+        *enabled*|*" is on"*|*" mode on"*|*"block all non-essential"*|*"blocking all non-essential"*) echo on ;;
+        *) ;;
+    esac
 }

@@ -324,6 +324,37 @@ systemsetup(){ case "$1" in -getremoteappleevents) echo "Remote Apple Events: $(
 
 # =============================================================================
 echo
+echo "=== TEST B2: firewall stealth/block-all read from every known wording ==="
+# Current macOS prints "Firewall stealth mode is on". The snapshot used to look
+# for "enabled" only, so it recorded stealth as off and restore turned it off.
+fw_case() { # <stealth output> <blockall output> <expected stealth> <expected blockall>
+  local snap; snap="$(mktemp -d)/backup_b2"; mkdir -p "$snap"
+  CURRENT_BACKUP="$snap"; REVERT_JOURNAL="$snap/revert_state.sh"
+  FW_STEALTH_OUT="$1"; FW_BLOCK_OUT="$2"
+  init_revert_journal
+  snapshot_system_state recommended
+  local f="$snap/firewall_restore.sh" got_s got_b
+  got_s="$(grep -o -- '--setstealthmode [a-z]*' "$f" 2>/dev/null | awk '{print $2}')"
+  got_b="$(grep -o -- '--setblockall [a-z]*' "$f" 2>/dev/null | awk '{print $2}')"
+  [[ "$got_s" == "$3" ]] && ok "stealth '$1' -> '${3:-not restored}'" || no "stealth '$1' -> '$got_s', expected '${3:-not restored}'"
+  [[ "$got_b" == "$4" ]] && ok "block all '$2' -> '${4:-not restored}'" || no "block all '$2' -> '$got_b', expected '${4:-not restored}'"
+  grep -q -- '--setglobalstate on' "$f" && ok "global state still restored" || no "global state line missing"
+}
+socketfilterfw(){ case "$1" in
+  --getglobalstate) echo "Firewall is enabled. (State = 1)";;
+  --getstealthmode) echo "$FW_STEALTH_OUT";;
+  --getblockall)    echo "$FW_BLOCK_OUT";;
+  esac; return 0; }
+STATE_KEYS=(); STATE_VALS=(); kv_set STATE gatekeeper enabled
+fw_case "Firewall stealth mode is on"  "Firewall has block all state set to disabled." on  off
+fw_case "Firewall stealth mode is off" "Firewall has block all state set to enabled."  off on
+fw_case "Stealth mode enabled"         "Firewall is set to block all non-essential incoming connections" on on
+fw_case "Stealth mode disabled"        "Block all DISABLED!" off off
+# Unreadable output: leave the setting alone instead of guessing "off".
+fw_case "" "" "" ""
+
+# =============================================================================
+echo
 echo "=== TEST C: static lint of the rollback contract ==="
 BK="$REPO/utils/backup.sh"
 grep -q "! -name 'revert_state.sh'" "$BK" && ok "restore loop excludes revert_state.sh" || no "restore loop does NOT exclude revert_state.sh (would copy journal to /)"
