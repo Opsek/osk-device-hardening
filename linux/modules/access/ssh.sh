@@ -24,6 +24,63 @@ is_ssh_installed() {
     esac
 }
 
+selinux_enabled() {
+    if command -v selinuxenabled >/dev/null 2>&1; then
+        selinuxenabled
+    else
+        [[ -r /sys/fs/selinux/enforce ]]
+    fi
+}
+
+# With SELinux enabled, sshd may only bind ports labeled ssh_port_t
+# (only 22 by default): label a non default port before sshd reloads.
+label_ssh_port_selinux() {
+    local port="$1"
+    local pkg="policycoreutils-python-utils"
+
+    if [[ "$port" == "22" ]]; then
+        return 0
+    fi
+    if ! selinux_enabled; then
+        log_info "SELinux not enabled - no port label needed for SSH port $port"
+        return 0
+    fi
+
+    log_info "SELinux enabled - labeling TCP port $port as ssh_port_t"
+    if ! command -v semanage >/dev/null 2>&1; then
+        case "$PLATFORM_FAMILY" in
+            rhel)
+                # RHEL/CentOS 7 ship semanage in policycoreutils-python
+                if [[ "${PLATFORM_VERSION%%.*}" == "7" ]]; then
+                    pkg="policycoreutils-python"
+                fi
+                ;;
+            debian|fedora)
+                ;;
+            *)
+                log_warn "Unknown family $PLATFORM_FAMILY; cannot install semanage"
+                ;;
+        esac
+        pkg_install "$pkg" || {
+            log_error "Failed to install $pkg (needed for semanage)"
+            return 1
+        }
+    fi
+
+    if [[ "${HARDEN_DRY_RUN:-false}" == "true" ]]; then
+        log_info "[dry-run] semanage port -a -t ssh_port_t -p tcp $port (or -m if already defined)"
+        return 0
+    fi
+
+    # -a fails when the port already has a label: modify it instead
+    if ! semanage port -a -t ssh_port_t -p tcp "$port" 2>/dev/null &&
+       ! semanage port -m -t ssh_port_t -p tcp "$port"; then
+        log_error "Failed to label TCP port $port as ssh_port_t; sshd cannot bind it"
+        return 1
+    fi
+    log_info "TCP port $port labeled ssh_port_t"
+}
+
 configure_ssh_security() {
     # First check if SSH is installed
     if ! is_ssh_installed; then
@@ -46,6 +103,9 @@ configure_ssh_security() {
     
     # Basic SSH protocol and authentication settings from profile
     ensure_sshd_conf Protocol 2
+    # Label first: if labeling fails the run stops before sshd_config names a
+    # port that SELinux would not let sshd bind.
+    label_ssh_port_selinux "$ssh_port"
     ensure_sshd_conf Port "$ssh_port"
     ensure_sshd_conf PermitRootLogin "$permit_root_login"
     ensure_sshd_conf PasswordAuthentication "$password_auth"
