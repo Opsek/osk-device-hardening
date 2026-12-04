@@ -63,7 +63,12 @@ get_paranoid_ssh_port() {
     while (( attempt < max_attempts )); do
         port=$(shuf -i 20000-60000 -n 1)
         if ! ss -ltn | awk '{print $4}' | grep -q ":$port$"; then
-            echo "$port" | tee "$port_file"
+            if [[ "${HARDEN_DRY_RUN:-false}" == "true" ]]; then
+                log_info "[dry-run] would save SSH port $port to $port_file"
+                echo "$port"
+            else
+                echo "$port" | tee "$port_file"
+            fi
             return 0
         fi
         ((attempt++))

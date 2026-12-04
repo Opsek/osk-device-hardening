@@ -10,6 +10,11 @@ configure_sudo_defaults() {
 
     log_info "Configuring sudo using drop-in file"
 
+    if [[ "${HARDEN_DRY_RUN:-false}" == "true" ]]; then
+        log_info "[dry-run] would write $final_file (0440, checked with visudo: logfile=/var/log/sudo.log, passwd_tries=3, requiretty, use_pty) and set /var/log/sudo.log to root:root 0600"
+        return 0
+    fi
+
     mkdir -p /etc/sudoers.d
     chmod 0750 /etc/sudoers.d
 
