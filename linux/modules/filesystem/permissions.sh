@@ -16,6 +16,19 @@ secure_sudo_configuration() {
     ensure_owner_perm /etc/sudoers root root 0440
 }
 
+# Not every paranoid target exists on every system (no /var/crash on
+# Debian, no /boot or /etc/cron.* in minimal and container images). A
+# missing path has nothing to restrict: log it and move on instead of
+# letting ensure_owner_perm fail and stop the run under set -e.
+secure_path_if_present() {
+    local path="$1"; shift
+    if [[ ! -e "$path" ]]; then
+        log_info "Skipping $path: not present on this system"
+        return 0
+    fi
+    ensure_owner_perm "$path" "$@"
+}
+
 secure_critical_directories() {
     log_info "Applying secure permissions to critical system directories"
     # Base directories security
@@ -30,24 +43,24 @@ secure_critical_directories() {
         log_info "Applying paranoid-level directory restrictions"
         log_info "Setting strict permissions on system binaries and configuration directories"
         # Restrict access to system binaries
-        ensure_owner_perm /usr/local/bin root root 0755
-        ensure_owner_perm /usr/local/sbin root root 0755
+        secure_path_if_present /usr/local/bin root root 0755
+        secure_path_if_present /usr/local/sbin root root 0755
         
         # Secure boot files
-        ensure_owner_perm /boot root root 0700
+        secure_path_if_present /boot root root 0700
         
         # Restrict access to core dumps
-        ensure_owner_perm /var/crash root root 0700
+        secure_path_if_present /var/crash root root 0700
         
         # Secure kernel module directory
-        ensure_owner_perm /lib/modules root root 0700
+        secure_path_if_present /lib/modules root root 0700
         
         # Restrict access to cron
-        ensure_owner_perm /etc/cron.d root root 0700
-        ensure_owner_perm /etc/cron.daily root root 0700
-        ensure_owner_perm /etc/cron.hourly root root 0700
-        ensure_owner_perm /etc/cron.weekly root root 0700
-        ensure_owner_perm /etc/cron.monthly root root 0700
+        secure_path_if_present /etc/cron.d root root 0700
+        secure_path_if_present /etc/cron.daily root root 0700
+        secure_path_if_present /etc/cron.hourly root root 0700
+        secure_path_if_present /etc/cron.weekly root root 0700
+        secure_path_if_present /etc/cron.monthly root root 0700
     fi
 }
 
