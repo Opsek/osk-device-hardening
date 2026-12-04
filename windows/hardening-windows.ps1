@@ -133,6 +133,9 @@ $isUEFI = Test-Path "HKLM:\System\CurrentControlSet\Control\SecureBoot\State"
 # Pro Education and SE are not supported.
 $supportsCredentialGuard = ($osEdition -match '^(Enterprise|Education|IoTEnterprise|ServerRdsh)') -or
     ($os.ProductType -ne 1)
+# RunAsPPL=2 turns LSA protection on without the UEFI lock. Windows enforces
+# it from Windows 11 22H2 (build 22621); older builds only honour 1.
+$lsaWithoutLockSupported = ([int]$os.BuildNumber -ge 22621)
 
 Write-Log "Mode: $Global:RunMode"
 Write-Log "OS: $($os.Caption) ($osEdition)"
@@ -637,7 +640,8 @@ function Check-CredentialGuard {
         $vbs = Get-ItemProperty -Path "HKLM:\System\CurrentControlSet\Control\DeviceGuard" -Name EnableVirtualizationBasedSecurity -ErrorAction SilentlyContinue
         $lsa = Get-ItemProperty -Path "HKLM:\System\CurrentControlSet\Control\Lsa" -Name LsaCfgFlags -ErrorAction SilentlyContinue
 
-        if ($vbs.EnableVirtualizationBasedSecurity -eq 1 -and $lsa.LsaCfgFlags -eq 1) {
+        # LsaCfgFlags: 1 = on with a UEFI lock, 2 = on without the lock.
+        if ($vbs.EnableVirtualizationBasedSecurity -eq 1 -and ($lsa.LsaCfgFlags -eq 1 -or $lsa.LsaCfgFlags -eq 2)) {
             return @{
                 Status  = "OK"
                 Message = "Credential Guard configured (reboot may be required)"
@@ -674,7 +678,8 @@ function Apply-CredentialGuard {
         # Enable Credential Guard
         reg add "HKLM\System\CurrentControlSet\Control\DeviceGuard" /v EnableVirtualizationBasedSecurity /t REG_DWORD /d 1 /f | Out-Null
         reg add "HKLM\System\CurrentControlSet\Control\DeviceGuard" /v RequirePlatformSecurityFeatures /t REG_DWORD /d 1 /f | Out-Null
-        reg add "HKLM\System\CurrentControlSet\Control\Lsa" /v LsaCfgFlags /t REG_DWORD /d 1 /f | Out-Null
+        # 2 = on without the UEFI lock, so System Restore can undo it.
+        reg add "HKLM\System\CurrentControlSet\Control\Lsa" /v LsaCfgFlags /t REG_DWORD /d 2 /f | Out-Null
         Log-Event "Credential Guard policy set (reboot required)" "SUCCESS"
         return $true
     } catch {
@@ -864,8 +869,8 @@ function Apply-ScreenTimeout {
 function Check-LSAProtection {
     try {
         $lsa = Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Lsa" -Name RunAsPPL -ErrorAction SilentlyContinue
-        # 1 = on with a UEFI lock, 2 = on without the lock (Windows 11 default).
-        if ($lsa.RunAsPPL -eq 1 -or $lsa.RunAsPPL -eq 2) {
+        # 1 = on with a UEFI lock, 2 = on without the lock (enforced from 22H2).
+        if ($lsa.RunAsPPL -eq 1 -or ($lsa.RunAsPPL -eq 2 -and $lsaWithoutLockSupported)) {
             return @{
                 Status  = "OK"
                 Message = "LSA Protection (RunAsPPL) is enabled"
@@ -886,7 +891,10 @@ function Check-LSAProtection {
 
 function Apply-LSAProtection {
     try {
-        reg add "HKLM\SYSTEM\CurrentControlSet\Control\Lsa" /v RunAsPPL /t REG_DWORD /d 1 /f | Out-Null
+        # Without the UEFI lock where Windows enforces it, so System Restore can
+        # undo it. Windows 11 21H2 honours only 1, which also sets the lock.
+        $value = if ($lsaWithoutLockSupported) { 2 } else { 1 }
+        reg add "HKLM\SYSTEM\CurrentControlSet\Control\Lsa" /v RunAsPPL /t REG_DWORD /d $value /f | Out-Null
         Log-Event "LSA Protection (RunAsPPL) enabled" "SUCCESS"
         return $true
     } catch {

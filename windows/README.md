@@ -72,8 +72,8 @@ The log lists those modules at the end. Logs go to
 | Module (`-Module` name) | What it does |
 |---|---|
 | Memory integrity (`HVCI`) | Protects the kernel against untrusted drivers. Needs virtualization support, and old drivers can block it |
-| Credential Guard (`CredentialGuard`) | Isolates work (domain) credentials. Enterprise and Education only. Locked in the firmware: System Restore can't undo it |
-| LSA protection (`LSAProtection`) | Runs the Windows login process as a protected process. Locked in the firmware: System Restore can't undo it |
+| Credential Guard (`CredentialGuard`) | Isolates work (domain) credentials. Enterprise and Education only |
+| LSA protection (`LSAProtection`) | Runs the Windows login process as a protected process. On Windows 11 21H2 it is locked in the firmware, and System Restore can't undo it |
 | Word macros (`WordMacros`) | Turns off Word macros for every user |
 | Screen timeout (`ScreenTimeout`) | Turns the screen off after one minute |
 | OneDrive (`OneDrive`) | Turns off OneDrive sync, and asks before uninstalling it. Files kept only online stay in OneDrive but can't be opened from this PC. A System Restore does not reinstall it |
