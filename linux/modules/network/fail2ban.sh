@@ -14,7 +14,9 @@ install_fail2ban() {
     # Install fail2ban based on distribution
     case "$PLATFORM_FAMILY" in
         debian)
-            pkg_install fail2ban python3-pyinotify || {
+            # python3-systemd is needed by "backend = systemd" in jail.local
+            # (Debian 12 and Ubuntu 24.04 have no /var/log/auth.log by default).
+            pkg_install fail2ban python3-pyinotify python3-systemd || {
                 log_error "Failed to install fail2ban packages"
                 return 1
             }
@@ -98,27 +100,44 @@ configure_fail2ban() {
         return 1
     }
     
-    # Get SSH port from profile for fail2ban configuration
+    # Watch every port sshd listens on (a drop-in can add one, and the firewall
+    # opens them all). The profile port when sshd's own view is not available.
     local ssh_port
     ssh_port=$(get_profile_setting "SSH_PORT")
+    if declare -F sshd_config_ports >/dev/null; then
+        local ports
+        ports=$(sshd_config_ports)
+        if [[ -n "$ports" ]]; then
+            ssh_port=$(paste -sd, - <<<"$ports")
+        fi
+    fi
     
+    # fail2ban does not strip trailing "# ..." comments from values: keep
+    # every comment on its own line or the value (maxretry, port) is invalid
+    # and fail2ban-server exits at startup.
     cat > "$jail" <<JAIL
 [DEFAULT]
 # More aggressive settings for paranoid mode
-bantime = 24h        # Ban for 24 hours
-findtime = 5m        # Look back time reduced to 5 minutes
-maxretry = 3         # Less retries allowed
+# Ban for 24 hours
+bantime = 24h
+# Look back time reduced to 5 minutes
+findtime = 5m
+# Less retries allowed
+maxretry = 3
 backend = systemd
 banaction = iptables-multiport
 chain = INPUT
 
 [sshd]
 enabled = true
-port = $ssh_port     # Using SSH port from profile
+# Every port sshd listens on
+port = $ssh_port
 filter = sshd
 logpath = %(sshd_log)s
-maxretry = 2         # Even stricter for SSH
-bantime = 48h        # Longer ban time for SSH attempts
+# Even stricter for SSH
+maxretry = 2
+# Longer ban time for SSH attempts
+bantime = 48h
 JAIL
 }
 
@@ -133,11 +152,11 @@ enable_fail2ban_service() {
     fi
 
     if [[ "${HARDEN_DRY_RUN:-false}" == "true" ]]; then
-        log_info "[dry-run] would enable and start fail2ban service"
+        log_info "[dry-run] would enable and restart fail2ban service"
         return 0
     fi
     
-    log_info "Enabling and starting Fail2ban service"
+    log_info "Enabling and restarting Fail2ban service"
 
     # Copy default configuration if it doesn't exist
     if [[ ! -f /etc/fail2ban/jail.local ]]; then
@@ -147,29 +166,35 @@ enable_fail2ban_service() {
         }
     fi
 
-    # Enable and start the service
+    # Enable the service and restart it so it loads jail.local
     systemctl enable fail2ban.service || {
         log_error "Failed to enable fail2ban.service"
         return 1
     }
 
-    systemctl start fail2ban.service || {
-        log_error "Failed to start fail2ban.service"
+    systemctl restart fail2ban.service || {
+        log_error "Failed to restart fail2ban.service"
         systemctl status fail2ban.service
         return 1
     }
 
     # Verify service is running
     if ! systemctl is-active fail2ban.service >/dev/null 2>&1; then
-        log_error "fail2ban service is not running after start attempt"
+        log_error "fail2ban service is not running after restart attempt"
         return 1
     fi
 
-    # Test configuration
-    if ! fail2ban-client ping >/dev/null 2>&1; then
-        log_error "fail2ban service is not responding to client ping"
-        return 1
-    fi
+    # Test configuration. The server needs a moment after "systemctl restart"
+    # to load the jails and open its socket: retry before giving up.
+    local tries=0
+    until fail2ban-client ping >/dev/null 2>&1; do
+        tries=$((tries + 1))
+        if (( tries >= 15 )); then
+            log_error "fail2ban service is not responding to client ping"
+            return 1
+        fi
+        sleep 1
+    done
 
     log_info "Fail2ban is now active and monitoring for suspicious activities"
 }
