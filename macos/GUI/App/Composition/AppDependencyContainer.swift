@@ -39,11 +39,10 @@ public final class AppDependencyContainer {
         let mdm = DefaultMDMGenerationService(shell: shell)
         let updates = GitHubReleaseUpdateService()
 
-        // Apply the persisted backup root override, if any; nil falls back
-        // to the service's standard /var/backups root.
-        let backupRoot = Self.readBackupRootOverride(from: settings)
-            ?? DefaultBackupService.defaultBackupRoot
-        let backup = DefaultBackupService(backupRoot: backupRoot, shell: shell)
+        // Restore runs the rollback found under this root as root, so it is
+        // pinned to the root-owned default. No user-writable setting can
+        // choose it.
+        let backup = DefaultBackupService(backupRoot: DefaultBackupService.defaultBackupRoot, shell: shell)
 
         self.shellService = shell
         self.backupService = backup
@@ -71,17 +70,6 @@ public final class AppDependencyContainer {
             updater: updates,
             installedVersionProvider: { installed }
         )
-    }
-
-    /// Returns the persisted backup root override, or nil if absent/invalid.
-    private static func readBackupRootOverride(from store: UserDefaultsSettingsStore) -> URL? {
-        guard let data = UserDefaults.standard.data(forKey: UserDefaultsSettingsStore.storageKey) else {
-            return nil
-        }
-        guard let settings = try? JSONDecoder().decode(AppSettings.self, from: data) else {
-            return nil
-        }
-        return settings.backupRootOverride
     }
 
     /// App version from Info.plist (exposed here to keep Bundle.main out of view models).

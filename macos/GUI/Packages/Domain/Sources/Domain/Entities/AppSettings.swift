@@ -30,9 +30,10 @@ public struct AppSettings: Sendable, Equatable, Codable {
     public var telemetryEnabled: Bool
     public var crashReportsEnabled: Bool
 
-    // MARK: - Advanced
-    public var scriptPathOverride: URL?
-    public var backupRootOverride: URL?
+    // No path setting lives here: this blob sits in the user-writable
+    // defaults domain, and paths that elevated runs execute (script tree,
+    // backup root) must never come from it. Older blobs that still carry
+    // scriptPathOverride or backupRootOverride decode with those keys ignored.
 
     /// Current schema version. Bump when adding non-optional fields that
     /// cannot be migrated by simple defaulting.
@@ -52,9 +53,7 @@ public struct AppSettings: Sendable, Equatable, Codable {
         logRetentionDays: 30,
         snapshotRetentionDays: 30,
         telemetryEnabled: false,
-        crashReportsEnabled: false,
-        scriptPathOverride: nil,
-        backupRootOverride: nil
+        crashReportsEnabled: false
     )
 
     public init(
@@ -71,9 +70,7 @@ public struct AppSettings: Sendable, Equatable, Codable {
         logRetentionDays: Int,
         snapshotRetentionDays: Int,
         telemetryEnabled: Bool,
-        crashReportsEnabled: Bool,
-        scriptPathOverride: URL?,
-        backupRootOverride: URL?
+        crashReportsEnabled: Bool
     ) {
         self.language = language
         self.theme = theme
@@ -89,7 +86,5 @@ public struct AppSettings: Sendable, Equatable, Codable {
         self.snapshotRetentionDays = snapshotRetentionDays
         self.telemetryEnabled = telemetryEnabled
         self.crashReportsEnabled = crashReportsEnabled
-        self.scriptPathOverride = scriptPathOverride
-        self.backupRootOverride = backupRootOverride
     }
 }

@@ -2,9 +2,10 @@ import Foundation
 import Domain
 
 /// Resolves the on-disk location of the macos hardening script tree.
-/// Strategy is layered: an explicit user override wins, then a sibling
-/// directory next to the app bundle (release builds), then the dev-time
-/// path computed from #filePath (debug builds run from Xcode).
+/// Strategy is layered: a sibling directory next to the app bundle (release
+/// builds), then the dev-time path computed from #filePath (debug builds run
+/// from Xcode). The tree runs elevated, so no user-writable setting can
+/// point it elsewhere; `settings` no longer affects the result.
 public struct ScriptLocator: Sendable {
     private let settings: AppSettings?
     private let bundleURL: URL?
@@ -22,7 +23,6 @@ public struct ScriptLocator: Sendable {
 
     public func locateMainScript() -> URL? {
         let candidates: [URL?] = [
-            settings?.scriptPathOverride,
             siblingScriptTreeMainScript(),
             debugFallbackURL.map { $0.appendingPathComponent("main.sh") }
         ]
@@ -43,9 +43,6 @@ public struct ScriptLocator: Sendable {
     }
 
     public func locateScriptTreeRoot() -> URL? {
-        if let override = settings?.scriptPathOverride {
-            return override.deletingLastPathComponent()
-        }
         if let sibling = siblingScriptTreeRoot() {
             return sibling
         }

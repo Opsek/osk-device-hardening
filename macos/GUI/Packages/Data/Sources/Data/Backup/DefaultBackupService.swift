@@ -60,24 +60,17 @@ public final class DefaultBackupService: BackupServicing {
     }
 
     public func restore(_ snapshot: Snapshot) async throws {
-        guard let rollback = snapshot.rollbackScriptPath else {
+        guard snapshot.rollbackScriptPath != nil else {
             throw BackupError.missingRollbackScript(snapshot.id)
         }
-        if rollbackProvablyMissing(rollback, in: snapshot.id) {
+        let rollback = try trustedRollback(for: snapshot)
+        if rollbackProvablyMissing(rollback, in: rollback.deletingLastPathComponent()) {
             throw BackupError.missingRollbackScript(rollback)
         }
 
         logger.info("Restoring snapshot \(snapshot.id.path) via \(rollback.path)")
 
-        // Do NOT set the working directory to the snapshot dir: it is 700
-        // root-owned, so the non-root GUI process cannot chdir into it and the
-        // launch fails with ShellExecutionError.launchFailed. The rollback script
-        // resolves its own directory via BASH_SOURCE, so the cwd does not matter.
-        let invocation = ScriptInvocation(
-            executable: URL(fileURLWithPath: "/bin/bash"),
-            arguments: [rollback.path],
-            elevated: true
-        )
+        let invocation = Self.restoreInvocation(rollback: rollback, backupRoot: backupRoot)
 
         do {
             let result = try await shell.run(invocation)
@@ -95,25 +88,25 @@ public final class DefaultBackupService: BackupServicing {
 
     public func restoreStreaming(_ snapshot: Snapshot) -> AsyncThrowingStream<ScriptOutputChunk, Error> {
         AsyncThrowingStream { continuation in
-            guard let rollback = snapshot.rollbackScriptPath else {
+            guard snapshot.rollbackScriptPath != nil else {
                 continuation.finish(throwing: BackupError.missingRollbackScript(snapshot.id))
                 return
             }
-            if self.rollbackProvablyMissing(rollback, in: snapshot.id) {
+            let rollback: URL
+            do {
+                rollback = try self.trustedRollback(for: snapshot)
+            } catch {
+                continuation.finish(throwing: error)
+                return
+            }
+            if self.rollbackProvablyMissing(rollback, in: rollback.deletingLastPathComponent()) {
                 continuation.finish(throwing: BackupError.missingRollbackScript(rollback))
                 return
             }
 
             self.logger.info("Restoring snapshot \(snapshot.id.path) (stream) via \(rollback.path)")
 
-            // No working directory: the snapshot dir is 700 root-owned and the
-            // non-root GUI cannot chdir into it, which would fail the launch.
-            // The rollback finds its own dir via BASH_SOURCE.
-            let invocation = ScriptInvocation(
-                executable: URL(fileURLWithPath: "/bin/bash"),
-                arguments: [rollback.path],
-                elevated: true
-            )
+            let invocation = Self.restoreInvocation(rollback: rollback, backupRoot: self.backupRoot)
 
             let underlying = self.shell.stream(invocation)
             let task = Task {
@@ -317,6 +310,59 @@ public final class DefaultBackupService: BackupServicing {
             return URL(fileURLWithPath: candidate)
         }
     }
+
+    // MARK: - Restore guard
+
+    /// Rebuilds the rollback path from the backup root and the snapshot's
+    /// directory name, so nothing but the `backup_YYYYMMDD_HHMMSS` name is
+    /// taken from the snapshot value. Throws when the snapshot does not sit
+    /// directly under the backup root.
+    func trustedRollback(for snapshot: Snapshot) throws -> URL {
+        let name = snapshot.id.lastPathComponent
+        let parent = snapshot.id.deletingLastPathComponent()
+        let sameParent = parent.standardizedFileURL.path == backupRoot.standardizedFileURL.path
+            || parent.resolvingSymlinksInPath().path == backupRoot.resolvingSymlinksInPath().path
+        guard sameParent, let (datePart, timePart) = Self.parseSnapshotName(name) else {
+            logger.warning("Refusing to restore snapshot outside backup root: \(snapshot.id.path)")
+            throw BackupError.restoreFailed(message: "Snapshot is not under the backup root.")
+        }
+        return backupRoot
+            .appendingPathComponent(name, isDirectory: true)
+            .appendingPathComponent("rollback_hardening_\(datePart)_\(timePart).sh")
+    }
+
+    /// The rollback runs as root. Before executing it, the root shell checks
+    /// in its own context that the backup root, the snapshot directory and
+    /// the rollback are owned by `owner` (always 0 in production), of the
+    /// expected type (a symlink fails), and not writable by group or others.
+    /// A same-user process can then neither plant nor swap what root runs.
+    ///
+    /// No working directory: the snapshot dir is 700 root-owned and the
+    /// non-root GUI cannot chdir into it, which would fail the launch. The
+    /// rollback resolves its own directory via BASH_SOURCE.
+    static func restoreInvocation(rollback: URL, backupRoot: URL, owner: uid_t = 0) -> ScriptInvocation {
+        ScriptInvocation(
+            executable: URL(fileURLWithPath: "/bin/sh"),
+            arguments: ["-c", rollbackGuardScript, "opsek-restore", String(owner), backupRoot.path, rollback.path],
+            elevated: true
+        )
+    }
+
+    /// `sh -c` body for `restoreInvocation`. Arguments: owner uid, backup
+    /// root, rollback path. Kept on one line because it travels inside an
+    /// AppleScript string literal. `stat -f` uses lstat, so a symlink reports
+    /// its own type and fails the check.
+    static let rollbackGuardScript = [
+        "owner=$1; root=$2; rollback=$3; snapshot=${rollback%/*}",
+        "fail() { echo \"Refusing to restore: $1\" >&2; exit 97; }",
+        "locked() { info=$(/usr/bin/stat -f '%u 0%p' \"$1\") || return 1; uid=${info% *}; mode=${info#* };"
+            + " [ \"$uid\" = \"$owner\" ] && [ $((mode & 0170000)) -eq $(($2)) ] && [ $((mode & 022)) -eq 0 ]; }",
+        "[ \"${snapshot%/*}\" = \"$root\" ] || fail \"$rollback is not inside $root\"",
+        "locked \"$root\" 0040000 || fail \"$root is not a directory owned by root and closed to other users\"",
+        "locked \"$snapshot\" 0040000 || fail \"$snapshot is not a directory owned by root and closed to other users\"",
+        "locked \"$rollback\" 0100000 || fail \"$rollback is not a file owned by root and closed to other users\"",
+        "exec /bin/bash \"$rollback\""
+    ].joined(separator: "; ")
 
     // MARK: - Internals
 

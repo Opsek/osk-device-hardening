@@ -25,6 +25,21 @@ final class CapturingShellService: ShellExecuting, @unchecked Sendable {
     }
 }
 
+/// Records the streamed invocation and finishes immediately.
+final class RecordingStreamShell: ShellExecuting, @unchecked Sendable {
+    private(set) var lastInvocation: ScriptInvocation?
+
+    func run(_ invocation: ScriptInvocation) async throws -> ScriptResult {
+        lastInvocation = invocation
+        return ScriptResult(exitCode: 0, stdout: "", stderr: "", duration: .zero)
+    }
+
+    func stream(_ invocation: ScriptInvocation) -> AsyncThrowingStream<ScriptOutputChunk, Error> {
+        lastInvocation = invocation
+        return AsyncThrowingStream { $0.finish() }
+    }
+}
+
 final class DefaultBackupServiceTests: XCTestCase {
     private var fixtureRoot: URL!
     private var shell: CapturingShellService!
@@ -260,13 +275,152 @@ final class DefaultBackupServiceTests: XCTestCase {
         try await service.restore(snapshot)
 
         let invocation = try XCTUnwrap(shell.lastInvocation)
-        XCTAssertEqual(invocation.executable.path, "/bin/bash")
-        XCTAssertEqual(invocation.arguments, [rollback.path])
+        // Root runs the ownership guard, which then execs /bin/bash on the
+        // rollback; the owner is always root (uid 0).
+        XCTAssertEqual(invocation.executable.path, "/bin/sh")
+        XCTAssertEqual(invocation.arguments, [
+            "-c", DefaultBackupService.rollbackGuardScript, "opsek-restore",
+            "0", fixtureRoot.path, rollback.path
+        ])
         // The working directory must NOT be the snapshot dir: it is 700
         // root-owned, so the non-root GUI cannot chdir into it and the process
         // launch would fail. The rollback resolves its own dir via BASH_SOURCE.
         XCTAssertNil(invocation.workingDirectory)
         XCTAssertTrue(invocation.elevated)
+    }
+
+    func testRestoreStreamingUsesTheSameGuard() async throws {
+        let snapshotDir = try makeSnapshot(name: "backup_20260101_120000", withRollback: true)
+        let rollback = snapshotDir.appendingPathComponent("rollback_hardening_20260101_120000.sh")
+        let snapshot = Snapshot(
+            id: snapshotDir, timestamp: .now, fileCount: 1, totalSizeBytes: 0, rollbackScriptPath: rollback
+        )
+        let streamShell = RecordingStreamShell()
+        let streamingService = DefaultBackupService(backupRoot: fixtureRoot, shell: streamShell)
+
+        for try await _ in streamingService.restoreStreaming(snapshot) {}
+
+        let invocation = try XCTUnwrap(streamShell.lastInvocation)
+        XCTAssertEqual(invocation.executable.path, "/bin/sh")
+        XCTAssertEqual(invocation.arguments.last, rollback.path)
+        XCTAssertTrue(invocation.elevated)
+    }
+
+    func testRestoreRefusesASnapshotOutsideTheBackupRoot() async throws {
+        // A snapshot value pointing somewhere else (for example a planted
+        // directory) never reaches the elevated shell.
+        let elsewhere = FileManager.default.temporaryDirectory
+            .appendingPathComponent("planted-\(UUID().uuidString)/backup_20260101_120000")
+        let snapshot = Snapshot(
+            id: elsewhere,
+            timestamp: .now,
+            fileCount: 1,
+            totalSizeBytes: 0,
+            rollbackScriptPath: elsewhere.appendingPathComponent("rollback_hardening_20260101_120000.sh")
+        )
+
+        do {
+            try await service.restore(snapshot)
+            XCTFail("Expected restoreFailed")
+        } catch BackupError.restoreFailed {
+            // expected
+        }
+        XCTAssertNil(shell.lastInvocation)
+    }
+
+    func testRestoreIgnoresTheRollbackPathCarriedBySnapshot() async throws {
+        let snapshotDir = try makeSnapshot(name: "backup_20260101_120000", withRollback: true)
+        let snapshot = Snapshot(
+            id: snapshotDir,
+            timestamp: .now,
+            fileCount: 1,
+            totalSizeBytes: 0,
+            rollbackScriptPath: URL(fileURLWithPath: "/tmp/payload.sh")
+        )
+
+        try await service.restore(snapshot)
+
+        let invocation = try XCTUnwrap(shell.lastInvocation)
+        XCTAssertEqual(
+            invocation.arguments.last,
+            snapshotDir.appendingPathComponent("rollback_hardening_20260101_120000.sh").path
+        )
+    }
+
+    // MARK: - Rollback guard (runs the real sh body, as the current user)
+
+    /// Runs the guard script the way root would, with `owner` standing in
+    /// for uid 0. Returns exit code and stderr.
+    private func runGuard(owner: uid_t, root: URL, rollback: URL) throws -> (Int32, String) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = ["-c", DefaultBackupService.rollbackGuardScript, "opsek-restore",
+                             String(owner), root.path, rollback.path]
+        let stderr = Pipe()
+        process.standardError = stderr
+        process.standardOutput = Pipe()
+        try process.run()
+        process.waitUntilExit()
+        let text = String(data: stderr.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        return (process.terminationStatus, text)
+    }
+
+    private func makeGuardFixture() throws -> URL {
+        let dir = try makeSnapshot(name: "backup_20260101_120000", withRollback: false)
+        let rollback = dir.appendingPathComponent("rollback_hardening_20260101_120000.sh")
+        try "#!/bin/bash\nexit 42\n".write(to: rollback, atomically: true, encoding: .utf8)
+        for (path, mode) in [(fixtureRoot.path, 0o755), (dir.path, 0o700), (rollback.path, 0o755)] {
+            try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: path)
+        }
+        return rollback
+    }
+
+    func testGuardRunsTheRollbackWhenTheChainIsLocked() throws {
+        let rollback = try makeGuardFixture()
+        let (status, stderr) = try runGuard(owner: getuid(), root: fixtureRoot, rollback: rollback)
+        XCTAssertEqual(status, 42, stderr)
+    }
+
+    func testGuardRefusesFilesNotOwnedByTheExpectedOwner() throws {
+        let rollback = try makeGuardFixture()
+        // The fixtures belong to the test user, not root.
+        let (status, stderr) = try runGuard(owner: 0, root: fixtureRoot, rollback: rollback)
+        XCTAssertEqual(status, 97)
+        XCTAssertTrue(stderr.contains("Refusing to restore"), stderr)
+    }
+
+    func testGuardRefusesAWritableSnapshotDirectory() throws {
+        let rollback = try makeGuardFixture()
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0o777], ofItemAtPath: rollback.deletingLastPathComponent().path)
+        let (status, _) = try runGuard(owner: getuid(), root: fixtureRoot, rollback: rollback)
+        XCTAssertEqual(status, 97)
+    }
+
+    func testGuardRefusesAGroupWritableRollback() throws {
+        let rollback = try makeGuardFixture()
+        try FileManager.default.setAttributes([.posixPermissions: 0o775], ofItemAtPath: rollback.path)
+        let (status, _) = try runGuard(owner: getuid(), root: fixtureRoot, rollback: rollback)
+        XCTAssertEqual(status, 97)
+    }
+
+    func testGuardRefusesASymlinkedRollback() throws {
+        let rollback = try makeGuardFixture()
+        let payload = fixtureRoot.appendingPathComponent("payload.sh")
+        try "#!/bin/bash\nexit 0\n".write(to: payload, atomically: true, encoding: .utf8)
+        try FileManager.default.removeItem(at: rollback)
+        try FileManager.default.createSymbolicLink(at: rollback, withDestinationURL: payload)
+        let (status, _) = try runGuard(owner: getuid(), root: fixtureRoot, rollback: rollback)
+        XCTAssertEqual(status, 97)
+    }
+
+    func testGuardRefusesARollbackOutsideTheRoot() throws {
+        let rollback = try makeGuardFixture()
+        let otherRoot = fixtureRoot.appendingPathComponent("other", isDirectory: true)
+        try FileManager.default.createDirectory(at: otherRoot, withIntermediateDirectories: true)
+        let (status, stderr) = try runGuard(owner: getuid(), root: otherRoot, rollback: rollback)
+        XCTAssertEqual(status, 97)
+        XCTAssertTrue(stderr.contains("is not inside"), stderr)
     }
 
     func testRestoreProceedsWhenSnapshotDirNotReadable() async throws {
@@ -287,7 +441,7 @@ final class DefaultBackupServiceTests: XCTestCase {
         try await service.restore(snapshot)
 
         let invocation = try XCTUnwrap(shell.lastInvocation)
-        XCTAssertEqual(invocation.arguments, [rollback.path])
+        XCTAssertEqual(invocation.arguments.last, rollback.path)
         XCTAssertTrue(invocation.elevated)
     }
 

@@ -19,14 +19,29 @@ final class AppSettingsCodableTests: XCTestCase {
         settings.theme = .dark
         settings.backupAskBeforeApply = false
         settings.backupDefaultBehavior = .skipSnapshot
-        settings.scriptPathOverride = URL(fileURLWithPath: "/opt/custom/main.sh")
 
         let data = try JSONEncoder().encode(settings)
         let decoded = try JSONDecoder().decode(AppSettings.self, from: data)
 
         XCTAssertEqual(decoded, settings)
         XCTAssertEqual(decoded.language, .french)
-        XCTAssertEqual(decoded.scriptPathOverride?.path, "/opt/custom/main.sh")
+    }
+
+    func testLegacyPathOverridesDecodeAndAreDropped() throws {
+        // Blobs written before AW-H-05 carry the two path overrides. They
+        // must still load, and the paths must not survive a re-encode.
+        var object = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: JSONEncoder().encode(AppSettings.default)) as? [String: Any]
+        )
+        object["scriptPathOverride"] = "file:///tmp/evil/main.sh"
+        object["backupRootOverride"] = "file:///tmp/evil/"
+        let legacy = try JSONSerialization.data(withJSONObject: object)
+
+        let decoded = try AppSettings.decodeWithMigration(from: legacy)
+        XCTAssertEqual(decoded, AppSettings.default)
+
+        let reencoded = try XCTUnwrap(String(data: JSONEncoder().encode(decoded), encoding: .utf8))
+        XCTAssertFalse(reencoded.contains("Override"))
     }
 
     func testSchemaVersionIsCurrentByDefault() {
