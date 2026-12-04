@@ -94,6 +94,7 @@ SNAPSHOT_ONLY=false
 GENERATE_MDM=false
 MDM_PROFILE="recommended"
 MDM_OUTPUT_DIR="$SCRIPT_DIR/mdm_profiles"
+MDM_STDOUT=false
 
 # ==============================================================================
 # INITIALIZATION
@@ -202,6 +203,7 @@ while [[ ${#} -gt 0 ]]; do
         --verbose) VERBOSE=true; shift ;;
         --generate-mdm) GENERATE_MDM=true; shift ;;
         --mdm-profile) MDM_PROFILE="$2"; shift 2 ;;
+        --mdm-stdout) MDM_STDOUT=true; shift ;;
         --help) show_help; exit 0 ;;
         -h) show_help; exit 0 ;;
         *) error "Unknown option: $1"; show_help; exit 1 ;;
@@ -244,6 +246,10 @@ main() {
             *) error "Invalid MDM profile: $MDM_PROFILE (use: recommended, paranoid)"; exit 1 ;;
         esac
         
+        if [[ "$MDM_STDOUT" == true ]]; then
+            generate_mdm_profile_stdout "$MDM_PROFILE"
+            exit 0
+        fi
         generate_mdm_profile "$MDM_PROFILE" "$MDM_OUTPUT_DIR"
         
         exit 0

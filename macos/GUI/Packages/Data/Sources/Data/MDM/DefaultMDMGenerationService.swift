@@ -2,16 +2,31 @@ import Foundation
 import Core
 import Domain
 
-/// Calls `main.sh --generate-mdm` without elevation, verifies success, then
-/// returns the produced `.mobileconfig` from `mdm_profiles/`.
+/// Calls `main.sh --generate-mdm --mdm-stdout` without elevation, verifies
+/// success, then stores and returns the `.mobileconfig` that run produced.
+///
+/// The generator writes no file: it prints the profile on its stdout between
+/// two marker lines, and the app reads it from the pipe it owns. No file
+/// exists that another process could swap before it is read, and the run
+/// gets an empty environment (PATH only), so variables set with
+/// `launchctl setenv` (BASH_ENV) cannot change what the generator prints.
+/// The printed profile must parse as a profile of the requested flavor.
 public final class DefaultMDMGenerationService: MDMGenerating {
     private let shell: ShellExecuting
     private let scriptLocator: ScriptLocator
+    /// Where finished profiles are stored. nil means
+    /// `~/Library/Application Support/Opsek Security/mdm_profiles`.
+    private let outputDirectory: URL?
     private let logger = AppLogger(category: .general)
 
-    public init(shell: ShellExecuting, scriptLocator: ScriptLocator = ScriptLocator()) {
+    public convenience init(shell: ShellExecuting, scriptLocator: ScriptLocator = ScriptLocator()) {
+        self.init(shell: shell, scriptLocator: scriptLocator, outputDirectory: nil)
+    }
+
+    init(shell: ShellExecuting, scriptLocator: ScriptLocator, outputDirectory: URL?) {
         self.shell = shell
         self.scriptLocator = scriptLocator
+        self.outputDirectory = outputDirectory
     }
 
     public func generate(profile: MDMProfile) async throws -> MDMGenerationResult {
@@ -22,42 +37,68 @@ public final class DefaultMDMGenerationService: MDMGenerating {
                 message: "Custom profiles are assembled from the paranoid output, not by the script."
             )
         }
-        guard let bundleMainScript = scriptLocator.locateMainScript() else {
+
+        let generated = try await runGenerator(profile: profile)
+        let stored = try store(generated.data, named: generated.fileName)
+
+        logger.info("MDM profile generated at \(stored.path)")
+        return MDMGenerationResult(
+            profile: profile,
+            mobileconfigURL: stored,
+            generatedAt: generated.startedAt
+        )
+    }
+
+    public func generateCustom(payloadIdentifierPrefixes: Set<String>) async throws -> MDMGenerationResult {
+        guard !payloadIdentifierPrefixes.isEmpty else {
+            throw MDMGenerationError.generationFailed(message: "No payloads selected.")
+        }
+
+        // The audited generator stays the single source of payload content:
+        // produce the full paranoid profile, keep the selected payloads.
+        // The intermediate paranoid profile only lives in memory, so only
+        // the custom one is stored.
+        let paranoid = try await runGenerator(profile: .paranoid)
+        let custom = try Self.subsetMobileconfig(paranoid.data, keepingPrefixes: payloadIdentifierPrefixes)
+
+        let stamp = Self.outputStampFormatter.string(from: paranoid.startedAt)
+        let stored = try store(custom, named: "macos_hardening_custom_\(stamp).mobileconfig")
+
+        logger.info("Custom MDM profile generated at \(stored.path)")
+        return MDMGenerationResult(
+            profile: .custom,
+            mobileconfigURL: stored,
+            generatedAt: paranoid.startedAt
+        )
+    }
+
+    // MARK: - Generator run
+
+    private struct GeneratedProfile {
+        let data: Data
+        let fileName: String
+        let startedAt: Date
+    }
+
+    /// Runs `main.sh --generate-mdm --mdm-stdout` and returns the profile
+    /// it printed.
+    private func runGenerator(profile: MDMProfile) async throws -> GeneratedProfile {
+        guard let mainScript = scriptLocator.locateMainScript() else {
             throw MDMGenerationError.scriptUnavailable
         }
-        let bundleScriptRoot = bundleMainScript.deletingLastPathComponent()
 
-        // The shipped .app bundle is read-only and code-signed. Mirror the script
-        // tree to a user-writable scratch directory under Application Support when
-        // running from the bundle; dev runs keep writing next to main.sh.
-        let scriptRoot: URL
-        let mainScript: URL
-        if Self.isBundleEmbedded(bundleScriptRoot) {
-            do {
-                scriptRoot = try syncWritableScriptTree(from: bundleScriptRoot)
-            } catch {
-                throw MDMGenerationError.generationFailed(message: "Could not prepare writable script tree: \(error.localizedDescription)")
-            }
-            mainScript = scriptRoot.appendingPathComponent("main.sh")
-        } else {
-            scriptRoot = bundleScriptRoot
-            mainScript = bundleMainScript
-        }
-
-        let outputDir = scriptRoot.appendingPathComponent("mdm_profiles", isDirectory: true)
-        try? FileManager.default.createDirectory(at: outputDir, withIntermediateDirectories: true)
-
-        // Snapshot directory contents before the run so we can identify the new
-        // file even if the timestamp naming in profile_generator.sh changes.
-        let before = listMobileconfigs(in: outputDir)
         let startedAt = Date()
-
         logger.info("Generating MDM profile \(profile.rawValue) via \(mainScript.path)")
 
         let invocation = ScriptInvocation(
             executable: mainScript,
-            arguments: ["--generate-mdm", "--mdm-profile", profile.rawValue],
-            workingDirectory: scriptRoot,
+            arguments: [
+                "--generate-mdm",
+                "--mdm-profile", profile.rawValue,
+                "--mdm-stdout"
+            ],
+            workingDirectory: mainScript.deletingLastPathComponent(),
+            environment: Self.generatorEnvironment,
             elevated: false
         )
 
@@ -77,45 +118,89 @@ public final class DefaultMDMGenerationService: MDMGenerating {
             throw MDMGenerationError.generationFailed(message: message)
         }
 
-        let after = listMobileconfigs(in: outputDir)
-        guard let produced = newestFile(among: after, excluding: before, profile: profile) else {
-            throw MDMGenerationError.outputMissing(expectedDirectory: outputDir)
-        }
-
-        logger.info("MDM profile generated at \(produced.path)")
-        return MDMGenerationResult(
-            profile: profile,
-            mobileconfigURL: produced,
-            generatedAt: startedAt
+        let data = try Self.extractProfile(stdout: result.stdout, profile: profile)
+        let stamp = Self.outputStampFormatter.string(from: startedAt)
+        return GeneratedProfile(
+            data: data,
+            fileName: "macos_hardening_\(profile.rawValue)_\(stamp).mobileconfig",
+            startedAt: startedAt
         )
     }
 
-    public func generateCustom(payloadIdentifierPrefixes: Set<String>) async throws -> MDMGenerationResult {
-        guard !payloadIdentifierPrefixes.isEmpty else {
-            throw MDMGenerationError.generationFailed(message: "No payloads selected.")
+    /// The whole environment of a generator run. A non-empty environment
+    /// replaces the app's, so nothing inherited (BASH_ENV, ENV, CDPATH)
+    /// reaches the generator's bash.
+    static let generatorEnvironment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin"]
+
+    /// Lines profile_generator.sh prints around the profile in --mdm-stdout mode.
+    static let beginMarker = "-----BEGIN OPSEK MOBILECONFIG-----"
+    static let endMarker = "-----END OPSEK MOBILECONFIG-----"
+
+    /// Takes the profile from between the marker lines. Each marker must
+    /// appear exactly once, in order, and the text between them must parse
+    /// as a configuration profile of the requested flavor. Anything else
+    /// means the output is not what the generator prints, and nothing is
+    /// presented.
+    static func extractProfile(stdout: String, profile: MDMProfile) throws -> Data {
+        let lines = stdout.components(separatedBy: "\n")
+        let begins = lines.indices.filter { lines[$0] == beginMarker }
+        let ends = lines.indices.filter { lines[$0] == endMarker }
+        guard !begins.isEmpty || !ends.isEmpty else {
+            throw MDMGenerationError.generationFailed(message: "The generator printed no profile.")
         }
+        guard begins.count == 1, ends.count == 1, let begin = begins.first, let end = ends.first, begin < end else {
+            throw MDMGenerationError.generationFailed(
+                message: "The generator output holds more or less than one profile, so it was not used."
+            )
+        }
+        let body = lines[(begin + 1)..<end].joined(separator: "\n") + "\n"
+        let data = Data(body.utf8)
+        guard isConfigurationProfile(data, flavor: profile) else {
+            throw MDMGenerationError.generationFailed(
+                message: "The generated profile is not a \(profile.rawValue) configuration profile."
+            )
+        }
+        return data
+    }
 
-        // The audited generator stays the single source of payload content:
-        // produce the full paranoid profile, keep the selected payloads,
-        // and drop the intermediate file so only the custom one remains.
-        let paranoid = try await generate(profile: .paranoid)
-        defer { try? FileManager.default.removeItem(at: paranoid.mobileconfigURL) }
+    /// True when `data` is a Configuration profile whose identifier carries
+    /// the generator's `com.security.hardening.<flavor>.` prefix.
+    static func isConfigurationProfile(_ data: Data, flavor: MDMProfile) -> Bool {
+        guard let parsed = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil),
+              let root = parsed as? [String: Any],
+              root["PayloadType"] as? String == "Configuration",
+              root["PayloadContent"] is [[String: Any]],
+              let identifier = root["PayloadIdentifier"] as? String else {
+            return false
+        }
+        return identifier.hasPrefix("com.security.hardening.\(flavor.rawValue).")
+    }
 
-        let source = try Data(contentsOf: paranoid.mobileconfigURL)
-        let custom = try Self.subsetMobileconfig(source, keepingPrefixes: payloadIdentifierPrefixes)
+    // MARK: - Output
 
-        let stamp = Self.outputStampFormatter.string(from: paranoid.generatedAt)
-        let outputURL = paranoid.mobileconfigURL
-            .deletingLastPathComponent()
-            .appendingPathComponent("macos_hardening_custom_\(stamp).mobileconfig")
-        try custom.write(to: outputURL, options: .atomic)
+    private func store(_ data: Data, named fileName: String) throws -> URL {
+        do {
+            let directory = try outputDirectory ?? Self.defaultOutputDirectory()
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let url = directory.appendingPathComponent(fileName)
+            // Atomic: written beside the target then renamed over it, so a
+            // symlink planted at that name is replaced, not followed.
+            try data.write(to: url, options: .atomic)
+            return url
+        } catch {
+            throw MDMGenerationError.generationFailed(message: "Could not save the profile: \(error.localizedDescription)")
+        }
+    }
 
-        logger.info("Custom MDM profile generated at \(outputURL.path)")
-        return MDMGenerationResult(
-            profile: .custom,
-            mobileconfigURL: outputURL,
-            generatedAt: paranoid.generatedAt
+    private static func defaultOutputDirectory() throws -> URL {
+        try FileManager.default.url(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask,
+            appropriateFor: nil,
+            create: true
         )
+        .appendingPathComponent("Opsek Security", isDirectory: true)
+        .appendingPathComponent("mdm_profiles", isDirectory: true)
     }
 
     // MARK: - Custom subsetting
@@ -166,96 +251,5 @@ public final class DefaultMDMGenerationService: MDMGenerating {
         root["PayloadDescription"] = "macOS Security Hardening Profile - custom"
 
         return try PropertyListSerialization.data(fromPropertyList: root, format: .xml, options: 0)
-    }
-
-    // MARK: - Writable script tree
-
-    /// True when the script root is inside a signed .app bundle.
-    private static func isBundleEmbedded(_ url: URL) -> Bool {
-        let p = url.path
-        return p.contains(".app/Contents/Resources/") || p.contains(".app/Contents/")
-    }
-
-    /// Mirrors the read-only script tree into a writable Application Support
-    /// scratch directory so MDM output can land next to main.sh.
-    ///
-    /// Re-copies on every call to stay in sync with the installed version.
-    private func syncWritableScriptTree(from bundleRoot: URL) throws -> URL {
-        let fm = FileManager.default
-        let support = try fm.url(
-            for: .applicationSupportDirectory,
-            in: .userDomainMask,
-            appropriateFor: nil,
-            create: true
-        )
-        let scratch = support
-            .appendingPathComponent("Opsek Security", isDirectory: true)
-            .appendingPathComponent("scripts", isDirectory: true)
-
-        // Remove and recreate the scratch tree, preserving mdm_profiles/ across runs.
-        let preservedProfiles = scratch.appendingPathComponent("mdm_profiles", isDirectory: true)
-        let backupProfiles: URL?
-        if fm.fileExists(atPath: preservedProfiles.path) {
-            let stash = support.appendingPathComponent("Opsek Security/.scripts-stash-\(UUID().uuidString)", isDirectory: true)
-            try fm.moveItem(at: preservedProfiles, to: stash)
-            backupProfiles = stash
-        } else {
-            backupProfiles = nil
-        }
-
-        try? fm.removeItem(at: scratch)
-        try fm.createDirectory(at: scratch, withIntermediateDirectories: true)
-
-        for entry in ["main.sh", "utils", "modules", "checks", "config"] {
-            let src = bundleRoot.appendingPathComponent(entry)
-            let dst = scratch.appendingPathComponent(entry)
-            guard fm.fileExists(atPath: src.path) else { continue }
-            try fm.copyItem(at: src, to: dst)
-        }
-
-        if let backup = backupProfiles {
-            try? fm.moveItem(at: backup, to: scratch.appendingPathComponent("mdm_profiles", isDirectory: true))
-        }
-
-        return scratch
-    }
-
-    // MARK: - Helpers
-
-    private func listMobileconfigs(in directory: URL) -> Set<URL> {
-        let fm = FileManager.default
-        guard fm.fileExists(atPath: directory.path) else { return [] }
-        let urls = (try? fm.contentsOfDirectory(
-            at: directory,
-            includingPropertiesForKeys: [.contentModificationDateKey],
-            options: [.skipsHiddenFiles]
-        )) ?? []
-        return Set(urls.filter { $0.pathExtension.lowercased() == "mobileconfig" })
-    }
-
-    private func newestFile(
-        among after: Set<URL>,
-        excluding before: Set<URL>,
-        profile: MDMProfile
-    ) -> URL? {
-        let candidates = after.subtracting(before)
-        // Prefer the just-added file matching the profile name.
-        if let match = candidates.first(where: { $0.lastPathComponent.lowercased().contains(profile.rawValue.lowercased()) }) {
-            return match
-        }
-        if let any = candidates.first { return any }
-
-        // Fallback: the script may have overwritten an existing file in place.
-        // Pick the most recently modified file matching the profile name.
-        let pool = after.filter { $0.lastPathComponent.lowercased().contains(profile.rawValue.lowercased()) }
-        return pool
-            .compactMap { url -> (URL, Date)? in
-                guard let date = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate else {
-                    return nil
-                }
-                return (url, date)
-            }
-            .max(by: { $0.1 < $1.1 })
-            .map(\.0)
     }
 }

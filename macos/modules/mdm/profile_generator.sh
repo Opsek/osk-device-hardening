@@ -265,3 +265,27 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     fi
     generate_mdm_profile "$1"
 fi
+
+# Marker lines around the profile printed by --mdm-stdout.
+MDM_STDOUT_BEGIN="-----BEGIN OPSEK MOBILECONFIG-----"
+MDM_STDOUT_END="-----END OPSEK MOBILECONFIG-----"
+
+# Prints the profile on stdout between the two marker lines and writes no
+# file. The app reads the profile from its own pipe, so no other process of
+# the same user can swap a file before the app reads it.
+generate_mdm_profile_stdout() {
+    local profile_type
+    profile_type="$(echo "${1:-}" | tr '[:upper:]' '[:lower:]')"
+    local generator
+    case "$profile_type" in
+        recommended) generator=generate_recommended_profile ;;
+        paranoid) generator=generate_paranoid_profile ;;
+        *)
+            echo "Error: Invalid profile type '${1:-}'" >&2
+            return 1
+            ;;
+    esac
+    echo "$MDM_STDOUT_BEGIN"
+    "$generator" /dev/stdout
+    echo "$MDM_STDOUT_END"
+}

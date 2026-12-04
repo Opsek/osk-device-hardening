@@ -106,6 +106,7 @@ HARDENING OPTIONS:
 MDM PROFILE GENERATION:
     --generate-mdm      Generate an MDM profile for installation via System Settings
     --mdm-profile PROF  Specify MDM profile: recommended (default), paranoid
+    --mdm-stdout        Print the profile to stdout between marker lines, write no file
 
 GENERAL:
     --help, -h          Show this help
