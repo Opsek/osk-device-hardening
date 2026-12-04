@@ -133,8 +133,8 @@ public enum L {
             public static let productName = r("settings.updates.productName")
             public static let check = r("settings.updates.check")
             public static let checking = r("settings.updates.checking")
-            public static let downloadDmg = r("settings.updates.downloadDmg")
-            public static let openRelease = r("settings.updates.openRelease")
+            public static let downloadVerify = r("settings.updates.downloadVerify")
+            public static let verifying = r("settings.updates.verifying")
 
             public static func version(version: String, build: String) -> LocalizedStringResource {
                 r("settings.updates.version", defaultValue: "Version \(version) (\(build))")
@@ -156,6 +156,20 @@ public enum L {
 
             public static func current(_ version: String) -> LocalizedStringResource {
                 r("settings.updates.current", defaultValue: "Your version is current (\(version)).")
+            }
+
+            public static func verifiedSaved(_ path: String) -> LocalizedStringResource {
+                r("settings.updates.verifiedSaved", defaultValue: "Verified installer saved to \(path).")
+            }
+
+            public static let notConfigured = r("settings.updates.notConfigured")
+            public static let unsigned = r("settings.updates.unsigned")
+            public static let badSignature = r("settings.updates.badSignature")
+            public static let assetNotListed = r("settings.updates.assetNotListed")
+            public static let checksumMismatch = r("settings.updates.checksumMismatch")
+
+            public static func downloadFailed(_ message: String) -> LocalizedStringResource {
+                r("settings.updates.downloadFailed", defaultValue: "Could not download the update: \(message)")
             }
         }
 
@@ -692,14 +706,21 @@ public enum LocalizedKeyRegistry {
         "settings.updates.productName",
         "settings.updates.check",
         "settings.updates.checking",
-        "settings.updates.downloadDmg",
-        "settings.updates.openRelease",
+        "settings.updates.downloadVerify",
+        "settings.updates.verifying",
         "settings.updates.version",
         "settings.updates.versionOpenParen",
         "settings.updates.versionCloseParen",
         "settings.updates.openCommit",
         "settings.updates.newVersion",
         "settings.updates.current",
+        "settings.updates.verifiedSaved",
+        "settings.updates.notConfigured",
+        "settings.updates.unsigned",
+        "settings.updates.badSignature",
+        "settings.updates.assetNotListed",
+        "settings.updates.checksumMismatch",
+        "settings.updates.downloadFailed",
         "settings.about.audits",
         "settings.about.privacy",
         "settings.about.github",

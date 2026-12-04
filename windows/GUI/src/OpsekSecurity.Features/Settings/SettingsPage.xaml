@@ -172,13 +172,27 @@
                                        VerticalAlignment="Center"
                                        Foreground="{x:Bind ResultBrush(ViewModel.IsUpToDate, ViewModel.UpdateCheckFailed), Mode=OneWay}"
                                        Text="{x:Bind ViewModel.UpdateResultLabel, Mode=OneWay}" />
+                            <!-- The app downloads and verifies the installer itself and
+                                 shows only the verified local file, never the feed's URL. -->
                             <Button Grid.Column="2"
                                     VerticalAlignment="Center"
                                     Style="{StaticResource OpsekPrimaryButtonStyle}"
                                     MinHeight="30" FontSize="13" Padding="12,0" CornerRadius="15"
-                                    Content="{x:Bind OpenReleaseLabel}"
-                                    Command="{x:Bind ViewModel.OpenReleaseCommand}"
+                                    Content="{x:Bind DownloadLabel(ViewModel.IsDownloading), Mode=OneWay}"
+                                    Command="{x:Bind ViewModel.DownloadVerifiedCommand}"
+                                    IsEnabled="{x:Bind Not(ViewModel.IsDownloading), Mode=OneWay}"
                                     Visibility="{x:Bind ViewModel.HasReleaseUrl, Mode=OneWay}" />
+                        </Grid>
+                        <Rectangle Height="1" Fill="{ThemeResource OpsekDividerBrush}"
+                                   Visibility="{x:Bind ViewModel.HasDownloadStatus, Mode=OneWay}" />
+                        <Grid Margin="17,12" ColumnSpacing="12"
+                              Visibility="{x:Bind ViewModel.HasDownloadStatus, Mode=OneWay}">
+                            <TextBlock Style="{StaticResource OpsekBodyTextStyle}"
+                                       VerticalAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       IsTextSelectionEnabled="True"
+                                       Foreground="{x:Bind DownloadBrush(ViewModel.DownloadSucceeded, ViewModel.DownloadBlocked), Mode=OneWay}"
+                                       Text="{x:Bind ViewModel.DownloadStatusLabel, Mode=OneWay}" />
                         </Grid>
                     </StackPanel>
                 </Border>

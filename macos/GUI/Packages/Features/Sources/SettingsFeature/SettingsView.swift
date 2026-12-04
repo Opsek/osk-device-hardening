@@ -236,6 +236,9 @@ public struct SettingsView: View {
             if let result = aboutViewModel.lastResult {
                 rowDivider
                 updateResultRow(result)
+                if result.isUpdateAvailable {
+                    downloadStatusRow()
+                }
             }
             if let error = aboutViewModel.lastError {
                 rowDivider
@@ -294,15 +297,22 @@ public struct SettingsView: View {
                     .opsekFont(.bodyMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
                 Spacer()
-                if let asset = result.latest.assetURL {
-                    PrimaryButton(String(localized: L.Settings.Updates.downloadDmg), size: .sm) {
-                        NSWorkspace.shared.open(asset)
-                    }
-                } else {
-                    SecondaryButton(String(localized: L.Settings.Updates.openRelease), size: .sm) {
-                        NSWorkspace.shared.open(result.latest.pageURL)
+                // The app downloads and verifies the installer itself and opens
+                // only the verified local file, never the feed's URL. A release
+                // with no signed installer is refused with a message, never a link.
+                PrimaryButton(
+                    aboutViewModel.isDownloading
+                        ? String(localized: L.Settings.Updates.verifying)
+                        : String(localized: L.Settings.Updates.downloadVerify),
+                    size: .sm
+                ) {
+                    Task {
+                        if let file = await aboutViewModel.downloadVerified(result.latest) {
+                            NSWorkspace.shared.open(file)
+                        }
                     }
                 }
+                .disabled(aboutViewModel.isDownloading)
             } else {
                 Image(systemName: "checkmark.seal")
                     .foregroundStyle(OpsekColors.success)
@@ -315,6 +325,46 @@ public struct SettingsView: View {
         }
         .padding(.horizontal, 17)
         .padding(.vertical, OpsekSpacing.md)
+    }
+
+    /// Outcome of "Download and verify". A blocked release (unsigned or
+    /// tampered) is a danger line with no way forward from the app.
+    @ViewBuilder
+    private func downloadStatusRow() -> some View {
+        if let file = aboutViewModel.verifiedFile {
+            rowDivider
+            Text(L.Settings.Updates.verifiedSaved(file.path))
+                .opsekFont(.bodyMedium)
+                .foregroundStyle(OpsekColors.success)
+                .padding(.horizontal, 17)
+                .padding(.vertical, OpsekSpacing.md)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else if let failure = aboutViewModel.downloadFailure {
+            rowDivider
+            Text(Self.message(for: failure))
+                .opsekFont(.bodyMedium)
+                .foregroundStyle(failure.isTamperSignal ? OpsekColors.danger : OpsekColors.textMuted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 17)
+                .padding(.vertical, OpsekSpacing.md)
+        }
+    }
+
+    private static func message(for failure: UpdateDownloadError) -> String {
+        switch failure {
+        case .verificationNotConfigured:
+            return String(localized: L.Settings.Updates.notConfigured)
+        case .unsignedRelease:
+            return String(localized: L.Settings.Updates.unsigned)
+        case .badSignature:
+            return String(localized: L.Settings.Updates.badSignature)
+        case .assetNotListed:
+            return String(localized: L.Settings.Updates.assetNotListed)
+        case .checksumMismatch:
+            return String(localized: L.Settings.Updates.checksumMismatch)
+        case .network(let message), .fileSystem(let message):
+            return String(localized: L.Settings.Updates.downloadFailed(message))
+        }
     }
 
     // MARK: - About
@@ -456,5 +506,9 @@ private struct AboutLinkButton: View {
 private struct UnavailableUpdater: UpdateChecking {
     func fetchLatest() async throws -> AppRelease {
         throw UpdateCheckError.noPublishedRelease
+    }
+
+    func downloadVerified(_ release: AppRelease) async throws -> URL {
+        throw UpdateDownloadError.verificationNotConfigured
     }
 }

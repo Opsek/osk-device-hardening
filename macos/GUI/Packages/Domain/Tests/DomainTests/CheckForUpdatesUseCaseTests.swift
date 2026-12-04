@@ -7,9 +7,15 @@ private final class StubUpdater: UpdateChecking, @unchecked Sendable {
         pageURL: URL(string: "https://example.com")!
     )
     var stubbedError: Error?
+    var downloadResult: Result<URL, Error> = .failure(UpdateDownloadError.verificationNotConfigured)
+    private(set) var downloadedRelease: AppRelease?
     func fetchLatest() async throws -> AppRelease {
         if let stubbedError { throw stubbedError }
         return stubbedRelease
+    }
+    func downloadVerified(_ release: AppRelease) async throws -> URL {
+        downloadedRelease = release
+        return try downloadResult.get()
     }
 }
 
@@ -75,5 +81,42 @@ final class CheckForUpdatesUseCaseTests: XCTestCase {
         XCTAssertFalse(CheckForUpdatesUseCase.isVersion("1.0", newerThan: "1.0.0"))
         XCTAssertFalse(CheckForUpdatesUseCase.isVersion("0.9", newerThan: "1.0"))
         XCTAssertTrue(CheckForUpdatesUseCase.isVersion("1.0.1", newerThan: "1.0"))
+    }
+
+    // MARK: - Verified download
+
+    func testDownloadPassesTheReleaseToTheUpdater() async throws {
+        let updater = StubUpdater()
+        let file = URL(fileURLWithPath: "/tmp/OSsSecurity-0.2.0.dmg")
+        updater.downloadResult = .success(file)
+        let release = AppRelease(version: "0.2.0", pageURL: URL(string: "https://example.com")!)
+
+        let local = try await DownloadVerifiedUpdateUseCase(updater: updater)(release)
+
+        XCTAssertEqual(local, file)
+        XCTAssertEqual(updater.downloadedRelease, release)
+    }
+
+    func testDownloadPropagatesVerificationFailure() async {
+        let updater = StubUpdater()
+        updater.downloadResult = .failure(UpdateDownloadError.checksumMismatch)
+        let release = AppRelease(version: "0.2.0", pageURL: URL(string: "https://example.com")!)
+
+        do {
+            _ = try await DownloadVerifiedUpdateUseCase(updater: updater)(release)
+            XCTFail("Expected checksum mismatch")
+        } catch let error as UpdateDownloadError {
+            XCTAssertEqual(error, .checksumMismatch)
+            XCTAssertTrue(error.isTamperSignal)
+        } catch {
+            XCTFail("Unexpected: \(error)")
+        }
+    }
+
+    func testUnsignedReleasesAreBlockedLikeTamperedOnes() {
+        XCTAssertFalse(UpdateDownloadError.verificationNotConfigured.isTamperSignal)
+        XCTAssertTrue(UpdateDownloadError.unsignedRelease.isTamperSignal)
+        XCTAssertTrue(UpdateDownloadError.badSignature.isTamperSignal)
+        XCTAssertTrue(UpdateDownloadError.assetNotListed.isTamperSignal)
     }
 }

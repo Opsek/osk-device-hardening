@@ -25,41 +25,68 @@ final class GitHubReleaseUpdateServiceTests: XCTestCase {
         XCTAssertNotNil(release.publishedAt)
     }
 
-    func testDecodePrefersDMGAsset() throws {
+    func testDecodePicksDMGAndSignedChecksums() throws {
         let json = """
         {
           "tag_name": "0.3.0",
           "html_url": "https://example.com/release",
           "assets": [
-            { "browser_download_url": "https://example.com/release/source.tar.gz" },
-            { "browser_download_url": "https://example.com/release/OSsSecurity.dmg" },
-            { "browser_download_url": "https://example.com/release/OSsSecurity.dmg.sha256" }
+            { "name": "source.tar.gz", "browser_download_url": "https://example.com/release/source.tar.gz" },
+            { "name": "OSsSecurity-0.3.0.dmg", "browser_download_url": "https://example.com/release/OSsSecurity-0.3.0.dmg" },
+            { "name": "SHA256SUMS", "browser_download_url": "https://example.com/release/SHA256SUMS" },
+            { "name": "SHA256SUMS.sig", "browser_download_url": "https://example.com/release/SHA256SUMS.sig" }
           ]
         }
         """.data(using: .utf8)!
 
         let release = try GitHubReleaseUpdateService.decode(json, owner: owner, repo: repo)
-        XCTAssertEqual(release.assetURL?.absoluteString, "https://example.com/release/OSsSecurity.dmg")
+        XCTAssertEqual(release.assetURL?.absoluteString, "https://example.com/release/OSsSecurity-0.3.0.dmg")
+        XCTAssertEqual(release.assetName, "OSsSecurity-0.3.0.dmg")
+        XCTAssertEqual(release.checksumsURL?.absoluteString, "https://example.com/release/SHA256SUMS")
+        XCTAssertEqual(release.signatureURL?.absoluteString, "https://example.com/release/SHA256SUMS.sig")
     }
 
-    func testDecodeFallsBackToFirstAssetWhenNoDMG() throws {
+    func testDecodeOffersNoInstallerWhenNoDMG() throws {
         let json = """
         {
           "tag_name": "0.3.0",
-          "html_url": "https://example.com/release",
           "assets": [
-            { "browser_download_url": "https://example.com/release/source.tar.gz" }
+            { "name": "source.tar.gz", "browser_download_url": "https://example.com/release/source.tar.gz" }
           ]
         }
         """.data(using: .utf8)!
 
         let release = try GitHubReleaseUpdateService.decode(json, owner: owner, repo: repo)
-        XCTAssertEqual(release.assetURL?.absoluteString, "https://example.com/release/source.tar.gz")
+        XCTAssertNil(release.assetURL)
+        XCTAssertNil(release.checksumsURL)
     }
 
-    func testDecodeFallsBackToReleasesPageWhenHTMLURLMissing() throws {
+    func testDecodeIgnoresNonHTTPSAssets() throws {
         let json = """
-        { "tag_name": "0.1.0", "assets": [] }
+        {
+          "tag_name": "0.3.0",
+          "assets": [
+            { "name": "OSsSecurity.dmg", "browser_download_url": "http://example.com/OSsSecurity.dmg" }
+          ]
+        }
+        """.data(using: .utf8)!
+
+        let release = try GitHubReleaseUpdateService.decode(json, owner: owner, repo: repo)
+        XCTAssertNil(release.assetURL)
+    }
+
+    func testDecodeBuildsPageURLFromTagAndIgnoresHTMLURL() throws {
+        let json = """
+        { "tag_name": "v0.4.0", "html_url": "https://attacker.example/phish", "assets": [] }
+        """.data(using: .utf8)!
+
+        let release = try GitHubReleaseUpdateService.decode(json, owner: owner, repo: repo)
+        XCTAssertEqual(release.pageURL.absoluteString, "https://github.com/Opsek/OSs-security/releases/tag/v0.4.0")
+    }
+
+    func testDecodeFallsBackToReleasesPageWhenTagMissing() throws {
+        let json = """
+        { "assets": [] }
         """.data(using: .utf8)!
 
         let release = try GitHubReleaseUpdateService.decode(json, owner: owner, repo: repo)

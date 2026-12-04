@@ -15,15 +15,19 @@ public sealed partial class SettingsViewModel : ObservableObject
 {
     private readonly ISettingsStore _store;
     private readonly CheckForUpdatesUseCase _checkForUpdates;
+    private readonly DownloadVerifiedUpdateUseCase? _downloadUpdate;
+    private ReleaseInstaller? _installer;
     private bool _initializing = true;
 
     public SettingsViewModel(
         ISettingsStore store,
         CheckForUpdatesUseCase checkForUpdates,
-        string installedVersion)
+        string installedVersion,
+        DownloadVerifiedUpdateUseCase? downloadUpdate = null)
     {
         _store = store;
         _checkForUpdates = checkForUpdates;
+        _downloadUpdate = downloadUpdate;
         InstalledVersion = installedVersion;
 
         var settings = store.Load();
@@ -68,9 +72,25 @@ public sealed partial class SettingsViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasUpdateResult))]
     private string? _updateResultLabel;
 
+    /// <summary>Set when a newer release exists; the row then offers Download and verify.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasReleaseUrl))]
     private Uri? _releaseUrl;
+
+    [ObservableProperty]
+    private bool _isDownloading;
+
+    /// <summary>Outcome of Download and verify: the saved path, or why nothing was saved.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDownloadStatus))]
+    private string? _downloadStatusLabel;
+
+    [ObservableProperty]
+    private bool _downloadSucceeded;
+
+    /// <summary>True when the app blocked the release (unsigned or tampered); styles the line as danger.</summary>
+    [ObservableProperty]
+    private bool _downloadBlocked;
 
     /// <summary>True when the last check found the installed version current.</summary>
     [ObservableProperty]
@@ -84,14 +104,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public bool HasReleaseUrl => ReleaseUrl is not null;
 
-    [RelayCommand]
-    private async Task OpenReleaseAsync()
-    {
-        if (ReleaseUrl is not null)
-        {
-            await Windows.System.Launcher.LaunchUriAsync(ReleaseUrl);
-        }
-    }
+    public bool HasDownloadStatus => DownloadStatusLabel is not null;
 
     partial void OnThemeIndexChanged(int value)
     {
@@ -151,6 +164,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         IsCheckingUpdates = true;
         UpdateResultLabel = null;
         ReleaseUrl = null;
+        _installer = null;
+        ClearDownloadStatus();
         IsUpToDate = false;
         UpdateCheckFailed = false;
         try
@@ -165,6 +180,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             {
                 UpdateResultLabel = $"{Loc.T("settings.updateAvailable")} {result.LatestVersion}";
                 ReleaseUrl = result.ReleaseUrl;
+                _installer = result.Installer;
             }
             else
             {
@@ -185,6 +201,89 @@ public sealed partial class SettingsViewModel : ObservableObject
         finally
         {
             IsCheckingUpdates = false;
+        }
+    }
+
+    /// <summary>
+    /// Downloads the installer and keeps it only once it matches the release's
+    /// signed checksums, then shows the verified file in Explorer. The feed's
+    /// URL is never handed to the OS.
+    /// </summary>
+    [RelayCommand]
+    private async Task DownloadVerifiedAsync()
+    {
+        if (IsDownloading)
+        {
+            return;
+        }
+
+        IsDownloading = true;
+        ClearDownloadStatus();
+        try
+        {
+            if (_downloadUpdate is null)
+            {
+                throw new UpdateDownloadException(UpdateDownloadFailure.VerificationNotConfigured);
+            }
+
+            // A release without an installer for this machine cannot be verified either.
+            if (_installer is null)
+            {
+                throw new UpdateDownloadException(UpdateDownloadFailure.UnsignedRelease);
+            }
+
+            var path = await _downloadUpdate.ExecuteAsync(_installer);
+            DownloadStatusLabel = string.Format(Loc.T("settings.verifiedSaved"), path);
+            DownloadSucceeded = true;
+            RevealInExplorer(path);
+        }
+        catch (UpdateDownloadException ex)
+        {
+            DownloadStatusLabel = DownloadFailureMessage(ex);
+            DownloadBlocked = ex.IsTamperSignal;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Update download failed: {ex}");
+            DownloadStatusLabel = string.Format(Loc.T("settings.downloadFailed"), ex.Message);
+        }
+        finally
+        {
+            IsDownloading = false;
+        }
+    }
+
+    internal static string DownloadFailureMessage(UpdateDownloadException ex) => ex.Failure switch
+    {
+        UpdateDownloadFailure.VerificationNotConfigured => Loc.T("settings.notConfigured"),
+        UpdateDownloadFailure.UnsignedRelease => Loc.T("settings.unsigned"),
+        UpdateDownloadFailure.BadSignature => Loc.T("settings.badSignature"),
+        UpdateDownloadFailure.AssetNotListed => Loc.T("settings.assetNotListed"),
+        UpdateDownloadFailure.ChecksumMismatch => Loc.T("settings.checksumMismatch"),
+        _ => string.Format(Loc.T("settings.downloadFailed"), ex.Detail ?? ex.Failure.ToString()),
+    };
+
+    private void ClearDownloadStatus()
+    {
+        DownloadStatusLabel = null;
+        DownloadSucceeded = false;
+        DownloadBlocked = false;
+    }
+
+    private static void RevealInExplorer(string path)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "explorer.exe",
+                Arguments = $"/select,\"{path}\"",
+                UseShellExecute = true,
+            });
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            System.Diagnostics.Debug.WriteLine($"Could not reveal {path}: {ex.Message}");
         }
     }
 

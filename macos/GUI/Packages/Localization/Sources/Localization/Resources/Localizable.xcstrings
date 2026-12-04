@@ -5776,37 +5776,317 @@
         }
       }
     },
-    "settings.updates.downloadDmg": {
+    "settings.updates.downloadVerify": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Download .dmg"
+            "value": "Download and verify"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Télécharger le .dmg"
+            "value": "Télécharger et vérifier"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descargar .dmg"
+            "value": "Descargar y verificar"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descarregar .dmg"
+            "value": "Descarregar e verificar"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": ".dmg herunterladen"
+            "value": "Herunterladen und prüfen"
+          }
+        }
+      }
+    },
+    "settings.updates.verifying": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verifying…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérification…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verificando…"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A validar…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird geprüft…"
+          }
+        }
+      }
+    },
+    "settings.updates.verifiedSaved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verified installer saved to %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installeur vérifié enregistré dans %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalador verificado guardado en %@."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalador verificado guardado em %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geprüftes Installationsprogramm gespeichert unter %@."
+          }
+        }
+      }
+    },
+    "settings.updates.notConfigured": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This build cannot verify downloads, so it did not download the update."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette version de l'app ne peut pas vérifier les téléchargements et n'a donc pas téléchargé la mise à jour."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta compilación no puede verificar descargas, así que no descargó la actualización."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta compilação não consegue verificar transferências, por isso não descarregou a atualização."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Build kann Downloads nicht prüfen und hat das Update daher nicht heruntergeladen."
+          }
+        }
+      }
+    },
+    "settings.updates.unsigned": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This release has no signed installer for this device, so the app did not download it."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette version n'a pas d'installateur signé pour cet appareil, l'app ne l'a donc pas téléchargée."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta versión no tiene un instalador firmado para este dispositivo, así que la app no la descargó."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta versão não tem um instalador assinado para este dispositivo, por isso a app não a descarregou."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Release hat keinen signierten Installer für dieses Gerät, daher hat die App es nicht heruntergeladen."
+          }
+        }
+      }
+    },
+    "settings.updates.badSignature": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The release checksums are not signed with the Opsek release key. The download was blocked."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les sommes de contrôle de cette version ne sont pas signées avec la clé de publication Opsek. Le téléchargement a été bloqué."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las sumas de comprobación de la versión no están firmadas con la clave de publicación de Opsek. Se bloqueó la descarga."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As somas de verificação da versão não estão assinadas com a chave de publicação da Opsek. A transferência foi bloqueada."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Prüfsummen des Releases sind nicht mit dem Opsek-Release-Schlüssel signiert. Der Download wurde blockiert."
+          }
+        }
+      }
+    },
+    "settings.updates.assetNotListed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The installer is not listed in the signed checksums. The download was blocked."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'installeur ne figure pas dans les sommes de contrôle signées. Le téléchargement a été bloqué."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El instalador no figura en las sumas de comprobación firmadas. Se bloqueó la descarga."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O instalador não consta das somas de verificação assinadas. A transferência foi bloqueada."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Installationsprogramm fehlt in den signierten Prüfsummen. Der Download wurde blockiert."
+          }
+        }
+      }
+    },
+    "settings.updates.checksumMismatch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The downloaded installer does not match its signed checksum. It was deleted."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'installeur téléchargé ne correspond pas à sa somme de contrôle signée. Il a été supprimé."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El instalador descargado no coincide con su suma de comprobación firmada. Se eliminó."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O instalador descarregado não corresponde à sua soma de verificação assinada. Foi eliminado."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das heruntergeladene Installationsprogramm stimmt nicht mit seiner signierten Prüfsumme überein. Es wurde gelöscht."
+          }
+        }
+      }
+    },
+    "settings.updates.downloadFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not download the update: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de télécharger la mise à jour : %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo descargar la actualización: %@"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível descarregar a atualização: %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Update konnte nicht heruntergeladen werden: %@"
           }
         }
       }
@@ -5877,41 +6157,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Commit %@ auf GitHub öffnen"
-          }
-        }
-      }
-    },
-    "settings.updates.openRelease": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open release page"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrir la page de version"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir la página de la versión"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir página da versão"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Release-Seite öffnen"
           }
         }
       }

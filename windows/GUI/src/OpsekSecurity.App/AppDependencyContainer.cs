@@ -47,11 +47,12 @@ public sealed class AppDependencyContainer
         var applyModules = new ApplyModulesUseCase(applyService);
         var restorePoints = new ManageRestorePointsUseCase(restorePointService);
         var checkForUpdates = new CheckForUpdatesUseCase(updateService);
+        var downloadUpdate = new DownloadVerifiedUpdateUseCase(updateService);
 
         DashboardViewModel = new DashboardViewModel(runAudit, applyModules, Settings, DeviceInfo.Current);
         ModulesViewModel = new ModulesViewModel(applyModules, Settings);
         RestorePointsViewModel = new RestorePointsViewModel(restorePoints);
-        SettingsViewModel = new SettingsViewModel(Settings, checkForUpdates, InstalledVersion);
+        SettingsViewModel = new SettingsViewModel(Settings, checkForUpdates, InstalledVersion, downloadUpdate);
     }
 
     private static string ReadInformationalVersion()

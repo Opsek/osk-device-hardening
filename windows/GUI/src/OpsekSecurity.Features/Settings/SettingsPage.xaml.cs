@@ -68,7 +68,6 @@ public sealed partial class SettingsPage : UserControl
     public string WeProtectTitle { get; } = Loc.T("settings.weProtect.title");
     public string WeProtectBody { get; } = Loc.T("settings.weProtect.body");
     public string PersistErrorTitle { get; } = Loc.T("settings.persistError.title");
-    public string OpenReleaseLabel { get; } = Loc.T("settings.openRelease");
 
     public string ProductLine { get; } = "Windows hardening";
 
@@ -78,6 +77,17 @@ public sealed partial class SettingsPage : UserControl
 
     public string CheckLabel(bool checking) =>
         checking ? Loc.T("settings.checking") : Loc.T("settings.checkUpdates");
+
+    public string DownloadLabel(bool downloading) =>
+        downloading ? Loc.T("settings.verifying") : Loc.T("settings.downloadVerify");
+
+    /// <summary>Download line tint: success green when verified, danger red when
+    /// verification failed, else secondary (release cannot be verified).</summary>
+    public Brush DownloadBrush(bool succeeded, bool blocked)
+    {
+        var key = succeeded ? "OpsekSuccessBrush" : blocked ? "OpsekDangerBrush" : "OpsekTextSecondaryBrush";
+        return ThemeBrushes.Get(this, key);
+    }
 
     /// <summary>Result line tint: success green, danger red, else primary.</summary>
     public Brush ResultBrush(bool upToDate, bool failed)

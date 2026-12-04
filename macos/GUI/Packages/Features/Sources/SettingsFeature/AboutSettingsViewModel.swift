@@ -12,14 +12,24 @@ public final class AboutSettingsViewModel: ObservableObject {
     @Published public private(set) var lastResult: UpdateCheckResult?
     @Published public private(set) var lastError: String?
 
+    /// Verified download state. `verifiedFile` is the installer the app
+    /// checked against the release's signed checksums; `downloadFailure` says
+    /// why nothing was handed over.
+    @Published public private(set) var isDownloading: Bool = false
+    @Published public private(set) var verifiedFile: URL?
+    @Published public private(set) var downloadFailure: UpdateDownloadError?
+
     private let checkForUpdates: CheckForUpdatesUseCase
+    private let downloadUpdate: DownloadVerifiedUpdateUseCase?
 
     public init(
         checkForUpdates: CheckForUpdatesUseCase,
+        downloadUpdate: DownloadVerifiedUpdateUseCase? = nil,
         installedVersion: String,
         buildNumber: String
     ) {
         self.checkForUpdates = checkForUpdates
+        self.downloadUpdate = downloadUpdate
         self.installedVersion = installedVersion
         self.buildNumber = buildNumber
     }
@@ -42,11 +52,38 @@ public final class AboutSettingsViewModel: ObservableObject {
     public func checkForUpdates() async {
         isChecking = true
         lastError = nil
+        verifiedFile = nil
+        downloadFailure = nil
         defer { isChecking = false }
         do {
             lastResult = try await checkForUpdates()
         } catch {
             lastError = error.localizedDescription
         }
+    }
+
+    /// Downloads the release installer and returns it only once it matches
+    /// the signed checksums. The caller opens the returned file; nothing is
+    /// opened on failure.
+    public func downloadVerified(_ release: AppRelease) async -> URL? {
+        guard !isDownloading else { return nil }
+        isDownloading = true
+        verifiedFile = nil
+        downloadFailure = nil
+        defer { isDownloading = false }
+        guard let downloadUpdate else {
+            downloadFailure = .verificationNotConfigured
+            return nil
+        }
+        do {
+            let file = try await downloadUpdate(release)
+            verifiedFile = file
+            return file
+        } catch let error as UpdateDownloadError {
+            downloadFailure = error
+        } catch {
+            downloadFailure = .network(message: error.localizedDescription)
+        }
+        return nil
     }
 }

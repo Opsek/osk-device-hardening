@@ -51,6 +51,7 @@ final class AppState: ObservableObject {
     )
     private(set) lazy var aboutViewModel = AboutSettingsViewModel(
         checkForUpdates: container.checkForUpdates,
+        downloadUpdate: DownloadVerifiedUpdateUseCase(updater: container.updateService),
         installedVersion: container.installedVersion,
         buildNumber: container.buildNumber
     )

@@ -11,6 +11,12 @@ public struct AppRelease: Sendable, Equatable {
     /// Direct link to the .dmg asset when discoverable; nil when only the
     /// release page is known.
     public let assetURL: URL?
+    /// File name of the .dmg asset, as listed in the release checksums.
+    public let assetName: String?
+    /// `SHA256SUMS` asset of the release, nil when the release has none.
+    public let checksumsURL: URL?
+    /// `SHA256SUMS.sig` asset of the release, nil when the release has none.
+    public let signatureURL: URL?
     /// Free-form release notes / changelog body if the source provides one.
     public let notes: String?
     public let publishedAt: Date?
@@ -19,12 +25,18 @@ public struct AppRelease: Sendable, Equatable {
         version: String,
         pageURL: URL,
         assetURL: URL? = nil,
+        assetName: String? = nil,
+        checksumsURL: URL? = nil,
+        signatureURL: URL? = nil,
         notes: String? = nil,
         publishedAt: Date? = nil
     ) {
         self.version = version
         self.pageURL = pageURL
         self.assetURL = assetURL
+        self.assetName = assetName
+        self.checksumsURL = checksumsURL
+        self.signatureURL = signatureURL
         self.notes = notes
         self.publishedAt = publishedAt
     }
