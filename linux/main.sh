@@ -1,12 +1,53 @@
-#!/usr/bin/env bash
+#!/bin/bash
 set -euo pipefail
+
+# The environment is untrusted when this runs as root: drop the variables that
+# make bash read caller-chosen files, and pin PATH to system directories.
+unset BASH_ENV ENV CDPATH
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
 # Default values
 VERBOSE=false
 
 # Load common helpers
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 MODULES_DIR="$SCRIPT_DIR/modules"
 COMMON_SH="$MODULES_DIR/core/common.sh"
+
+# Root-owned copy of this tree, written by install.sh
+OPSEK_INSTALL_DIR="/opt/opsek/linux"
+
+# As root, this script sources the files under modules/. Refuse to do that from
+# a tree another user can change (a clone in a home directory, for example).
+# Prints each path a non-root user could change: every ancestor of the tree that
+# is not owned by root or is writable by group or others, then every entry in
+# the tree that is a symlink, is not owned by root, or is writable by group or
+# others.
+opsek_untrusted_paths() {
+    local root="$1" dir="$1"
+    while [[ "$dir" != "/" ]]; do
+        dir="$(dirname "$dir")"
+        if [[ "$(stat -c %u "$dir")" != 0 ]] || (( 8#$(stat -c %a "$dir") & 8#022 )); then
+            echo "$dir"
+        fi
+    done
+    find "$root" \( -type l -o ! -user 0 -o -perm -g+w -o -perm -o+w \) -print
+}
+
+if [[ $EUID -eq 0 ]]; then
+    untrusted="$(opsek_untrusted_paths "$SCRIPT_DIR")"
+    if [[ -n "$untrusted" ]]; then
+        {
+            echo "ERROR: refusing to run as root from $SCRIPT_DIR."
+            echo "A non-root user can change these paths, and this script would run them as root:"
+            printf '%s\n' "$untrusted" | head -n 10 | sed 's/^/  /' || true
+            echo "Install a root-owned copy, then run that copy:"
+            echo "  sudo $SCRIPT_DIR/install.sh"
+            echo "  sudo $OPSEK_INSTALL_DIR/main.sh --profile recommended"
+        } >&2
+        exit 1
+    fi
+fi
 
 # ==============================================================================
 # USAGE AND HELP

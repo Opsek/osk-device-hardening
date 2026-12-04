@@ -17,20 +17,25 @@ Some hardening steps require **manual user action** and are not included in auto
 
 ## 🚀 Usage
 
-### Download and run manually
+### Download, install and run
 1.  Clone the repository:
     ```bash
-    git clone https://github.com/yourusername/linux-hardening.git
-    cd linux-hardening
+    git clone https://github.com/Opsek/OSs-security.git
+    cd OSs-security/linux
     ```
-2.  Make the main script executable:
+2.  Install a root-owned copy of the scripts to `/opt/opsek/linux`:
     ```bash
-    chmod +x main.sh
+    sudo ./install.sh
     ```
-3.  Execute the script as root:
+3.  Run that copy as root:
     ```bash
-    sudo ./main.sh --profile recommended
+    sudo /opt/opsek/linux/main.sh --profile recommended
     ```
+
+`main.sh` refuses to run as root from a tree another user can change, such as a
+clone in your home folder: it would then run, as root, any file a process
+running as you dropped into `modules/`. Run `sudo ./install.sh` again after
+every update of the clone; each install replaces the whole copy.
 
 ---
 
@@ -69,7 +74,7 @@ Some hardening steps require **manual user action** and are not included in auto
 1.  **Backup**: Always **backup your system** before running the hardening script. Backups are stored in `/var/backups/linux-harden/`.
 2.  **Testing**: Use the `--dry-run` option first to preview changes without applying them.
     ```bash
-    sudo ./main.sh --profile recommended --dry-run
+    sudo /opt/opsek/linux/main.sh --profile recommended --dry-run
     ```
 3.  **System Impact**: Some security measures, especially in the `paranoid` profile, may affect system functionality or application compatibility.
 4.  **Root Access**: The script requires root privileges to apply system-level changes.
