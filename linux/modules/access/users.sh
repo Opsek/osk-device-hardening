@@ -38,32 +38,10 @@ lock_system_accounts() {
     fi
 }
 
-configure_password_aging() {
-    log_info "Configuring password aging policies for user accounts"
-    if ! command -v chage >/dev/null 2>&1; then
-        log_warn "Password aging tool (chage) not found - skipping configuration"
-        return
-    fi
-
-    local failures=0
-
-    for u in $(awk -F: '$3 >= 1000 && $1 != "nobody" {print $1}' /etc/passwd); do
-        if [[ "${HARDEN_DRY_RUN:-false}" == "true" ]]; then
-            log_info "[dry-run] chage -M 90 -m 1 -W 14 $u"
-        else
-            if ! chage -M 90 -m 1 -W 14 "$u"; then
-                log_error "Failed to configure password aging for user: $u"
-                failures=$((failures + 1))
-            fi
-        fi
-    done
-
-    if (( failures > 0 )); then
-        log_error "Failed to configure password aging for $failures user account(s)"
-        return 1
-    fi
-}
-
+# The aging values in login.defs apply to accounts created afterwards. Existing
+# accounts are left alone: a maximum age set on an account whose password is
+# older than that expires it at once, and SSH key logins to it then fail until
+# the password is changed.
 secure_login_defs() {
     log_info "Setting up system-wide password and login policies"
     log_info "Configuring password expiration and warning periods"

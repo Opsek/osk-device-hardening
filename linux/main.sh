@@ -127,7 +127,6 @@ disable_telemetry() {
 users_groups() {
     source "$MODULES_DIR/access/users.sh"
     lock_system_accounts
-    configure_password_aging
     secure_login_defs
 }
 

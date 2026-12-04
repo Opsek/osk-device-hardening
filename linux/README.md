@@ -13,10 +13,6 @@ Bash scripts that harden Debian, Ubuntu, Fedora and RHEL-family systems
   disconnect.
 - **Firewall rules are replaced.** On Debian and Ubuntu, UFW is reset, so any
   rules you added are deleted.
-- **Password expiry.** Every user account (UID 1000 and up) gets a 90-day
-  password expiry. An account whose password is older than that must change
-  it at the next login, which can also block SSH key logins. Check with
-  `sudo chage -l <user>` first.
 - **Routing stops.** IP forwarding is turned off, which breaks Docker
   networking, VPN servers and routers.
 - **Preview first** with `--dry-run`.
@@ -55,12 +51,12 @@ update the clone.
 | Updates | Debian and Ubuntu: installs updates, asks before an upgrade that would remove or replace packages, and turns off `popularity-contest`. Fedora and RHEL: installs all updates without asking | |
 | SSH | No password or root login, 3 login attempts, unresponsive connections dropped after 10 minutes, no forwarding. The new settings are checked with `sshd -t` before SSH reloads | Random SSH port |
 | Firewall | Blocks incoming connections except SSH. UFW (Debian, Ubuntu) also asks whether to open ports for web servers it finds. firewalld (Fedora, RHEL) uses the public zone | UFW only: blocks port 22, rate-limits SSH, logs more |
-| Accounts | Locks system accounts. Existing user passwords expire after 90 days, and new accounts get the same rule | New accounts: passwords expire after 30 days, with at least 21 days between changes |
+| Accounts | Locks system accounts. New accounts: passwords expire after 90 days, with at least 7 days between changes and a warning 14 days before. Existing accounts keep their password expiry settings | New accounts: passwords expire after 30 days, with at least 21 days between changes |
 | `sudo` | Logs to `/var/log/sudo.log`, needs a terminal, 3 password tries | |
 | Services | Turns off telnet, FTP, xinetd and TFTP | Also turns off Avahi and CUPS (local discovery and printing) |
-| Kernel and network | Safer `sysctl` network and kernel settings. Turns off IP forwarding and ignores IPv6 router advertisements, so addresses from them stop working. Blocks rarely used file systems and network protocols | Turns off IPv6 |
+| Kernel and network | Safer `sysctl` network and kernel settings. Turns off IP forwarding. Turns off the kernel's handling of IPv6 router advertisements (`accept_ra`): where the kernel handles them, as with ifupdown, IPv6 addresses and routes from them stop working. NetworkManager and systemd-networkd handle router advertisements themselves and are not affected. Blocks rarely used file systems and network protocols | Turns off IPv6 |
 | File systems | `/tmp` and `/var/tmp` mounted `nodev,nosuid,noexec`, when they have their own line in `/etc/fstab` | |
-| Permissions | Tightens permissions on password, `sudo` and system files | Restricts `/boot`, kernel modules and cron folders to root |
+| Permissions | `/etc/shadow` and `/etc/gshadow`: `root:shadow 0640` where a `shadow` group exists (Debian, Ubuntu), `root:root 0000` otherwise (Fedora, RHEL). A stricter mode is kept. Tightens permissions on `/etc/passwd`, `/etc/group`, `sudo` and system files | Restricts `/boot`, kernel modules and cron folders to root |
 | Scheduled tasks | Only root can use `cron` and `at`, until you add users to `/etc/cron.allow` and `/etc/at.allow` | |
 | Logging | Keeps system logs on disk (rsyslog or journald) | Fail2ban bans an IP address for 48 hours after 2 failed SSH logins within 5 minutes |
 | Login banner | Replaces `/etc/issue`, `/etc/issue.net` and `/etc/motd` with a short warning | |

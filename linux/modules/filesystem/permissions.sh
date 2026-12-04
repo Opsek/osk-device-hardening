@@ -1,13 +1,38 @@
 #!/usr/bin/env bash
 
+# /etc/shadow and /etc/gshadow hold the password hashes. Where a shadow group
+# exists (Debian, Ubuntu), they belong to root:shadow 0640: unix_chkpwd is
+# setgid shadow and reads /etc/shadow through that group when a process that
+# is not root checks its user's password, as a screen locker does. Elsewhere
+# (Fedora, RHEL) they are root:root 0000 and unix_chkpwd is setuid root.
+# The mode is only ever tightened: bits outside the target are removed, and a
+# file that is already stricter keeps its mode.
+secure_shadow_file() {
+    local path="$1" group mode current
+    if [[ ! -e "$path" ]]; then
+        log_info "Skipping $path: not present on this system"
+        return 0
+    fi
+    if getent group shadow >/dev/null; then
+        group=shadow
+        mode=0640
+    else
+        group=root
+        mode=0000
+    fi
+    current=$(stat -c %a "$path")
+    mode=$(printf '%04o' $(( 8#$current & 8#$mode )))
+    ensure_owner_perm "$path" root "$group" "$mode"
+}
+
 secure_authentication_files() {
     log_info "Securing authentication files with appropriate permissions"
     log_info "Setting restrictive access rights on password and group files"
     # Secure password and group files
     ensure_owner_perm /etc/passwd root root 0644
     ensure_owner_perm /etc/group root root 0644
-    ensure_owner_perm /etc/shadow root root 0640
-    ensure_owner_perm /etc/gshadow root root 0640
+    secure_shadow_file /etc/shadow
+    secure_shadow_file /etc/gshadow
 }
 
 secure_sudo_configuration() {
