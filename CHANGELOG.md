@@ -71,4 +71,4 @@ release covers macOS only. Linux and Windows are unchanged.
 - Committed AppleDouble (`._*`) artifacts and the MDM output directory.
 - Dead design system, Core and Domain code.
 
-[1.0.0]: https://github.com/Opsek/OSs-security/releases/tag/v1.0.0
+[1.0.0]: https://github.com/Opsek/opsek-hardening/releases/tag/v1.0.0

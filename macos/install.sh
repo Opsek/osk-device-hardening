@@ -147,8 +147,7 @@ show_post_install_info() {
 main() {
     echo "╔══════════════════════════════════════════════════════════════════════════════╗"
     echo "║                                                                              ║"
-    echo "║                       macOS Security Hardening Script                        ║"
-    echo "║                              Opsek Integration                               ║"
+    echo "║                          Opsek Hardening for macOS                           ║"
     echo "║                                Installation                                  ║"
     echo "║                                                                              ║"
     echo "╚══════════════════════════════════════════════════════════════════════════════╝"

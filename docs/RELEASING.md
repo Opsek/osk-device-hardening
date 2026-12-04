@@ -42,7 +42,7 @@ openssl ec -in opsek-release-signing.pem -pubout -outform DER | base64
 - Paste the base64 line printed by the last command into **both**:
   - `macos/GUI/Packages/Data/Sources/Data/Updates/ReleaseSigningKey.swift`
     (`publicKeyBase64`)
-  - `windows/GUI/src/OpsekSecurity.Data/Updates/ReleaseSigningKey.cs`
+  - `windows/GUI/src/OpsekHardening.Data/Updates/ReleaseSigningKey.cs`
     (`PublicKeyBase64`)
 - Run both test suites: `PinnedKey_IsEmptyOrAP256Key` (Windows) and
   `testPinnedKeyIsEmptyOrAP256Key` (macOS) fail if the pasted value is not a
@@ -60,8 +60,8 @@ The apps pick assets by name:
 
 | Asset | Name | Picked by |
 |---|---|---|
-| macOS installer | `OSsSecurity-<version>.dmg` | macOS app: first asset ending in `.dmg` |
-| Windows installer | `OpsekSecurity-<version>-win-x64.zip` and `OpsekSecurity-<version>-win-arm64.zip` | Windows app: name contains `win-x64` or `win-arm64` (machine architecture) and ends in `.zip`, `.msix`, `.msi` or `.exe` |
+| macOS installer | `OpsekHardening-<version>.dmg` | macOS app: first asset ending in `.dmg` |
+| Windows installer | `OpsekHardening-<version>-win-x64.zip` and `OpsekHardening-<version>-win-arm64.zip` | Windows app: name contains `win-x64` or `win-arm64` (machine architecture) and ends in `.zip`, `.msix`, `.msi` or `.exe` |
 | Checksums | `SHA256SUMS` | exact name |
 | Signature | `SHA256SUMS.sig` | exact name |
 
@@ -75,9 +75,9 @@ From the folder that holds the built installers:
 ```bash
 VERSION=1.1.0
 shasum -a 256 \
-  "OSsSecurity-$VERSION.dmg" \
-  "OpsekSecurity-$VERSION-win-x64.zip" \
-  "OpsekSecurity-$VERSION-win-arm64.zip" > SHA256SUMS
+  "OpsekHardening-$VERSION.dmg" \
+  "OpsekHardening-$VERSION-win-x64.zip" \
+  "OpsekHardening-$VERSION-win-arm64.zip" > SHA256SUMS
 
 openssl dgst -sha256 -sign opsek-release-signing.pem -out SHA256SUMS.sig SHA256SUMS
 
@@ -93,9 +93,9 @@ Then tag and publish. The tag is signed with the maintainer's personal key
 git tag -s "v$VERSION" -m "v$VERSION"
 git push origin "v$VERSION"
 gh release create "v$VERSION" --verify-tag \
-  "OSsSecurity-$VERSION.dmg" \
-  "OpsekSecurity-$VERSION-win-x64.zip" \
-  "OpsekSecurity-$VERSION-win-arm64.zip" \
+  "OpsekHardening-$VERSION.dmg" \
+  "OpsekHardening-$VERSION-win-x64.zip" \
+  "OpsekHardening-$VERSION-win-arm64.zip" \
   SHA256SUMS SHA256SUMS.sig
 ```
 

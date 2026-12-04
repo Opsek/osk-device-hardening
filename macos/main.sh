@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # ==============================================================================
-# macOS Security Hardening Script - Opsek (Modular Version)
+# Opsek Hardening for macOS
 # ==============================================================================
 # Version: 0.1.0
 # Compatible with: macOS 13+ (Ventura, Sonoma, Sequoia)
@@ -228,7 +228,7 @@ main() {
     OS_VERSION=$(sw_vers -productVersion)
     OS_MAJOR=$(echo "$OS_VERSION" | cut -d. -f1)
 
-    info "macOS Hardening Script started (profile: $PROFILE)"
+    info "Opsek Hardening started (profile: $PROFILE)"
     info "Hostname: $HOSTNAME"
     info "macOS Version: $(sw_vers -productVersion)"
     info "Dry Run: $DRY_RUN"

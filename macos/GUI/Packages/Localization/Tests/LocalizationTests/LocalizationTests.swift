@@ -77,7 +77,7 @@ final class LocalizationCatalogTests: XCTestCase {
     }
 
     func testLanguageOverrideWritesAndReadsBackKey() {
-        let suite = "io.opsek.ossecurity.tests.lang.\(UUID().uuidString)"
+        let suite = "io.opsek.hardening.tests.lang.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
 

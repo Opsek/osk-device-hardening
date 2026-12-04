@@ -19,10 +19,10 @@ final class ReleaseChecksumVerifierTests: XCTestCase {
     }
 
     func testSignedDigestReturnsTheListedDigest() throws {
-        let sums = checksums("\(installerDigest)  OSsSecurity-1.1.0.dmg", "\(String(repeating: "a", count: 64))  other.zip")
+        let sums = checksums("\(installerDigest)  OpsekHardening-1.1.0.dmg", "\(String(repeating: "a", count: 64))  other.zip")
 
         let digest = try ReleaseChecksumVerifier.signedDigest(
-            for: "OSsSecurity-1.1.0.dmg",
+            for: "OpsekHardening-1.1.0.dmg",
             checksums: sums,
             signature: try sign(sums),
             publicKeyDER: key.publicKey.derRepresentation
@@ -32,10 +32,10 @@ final class ReleaseChecksumVerifierTests: XCTestCase {
     }
 
     func testSignedDigestAcceptsBinaryModeMarker() throws {
-        let sums = checksums("\(installerDigest.uppercased()) *OSsSecurity.dmg")
+        let sums = checksums("\(installerDigest.uppercased()) *OpsekHardening.dmg")
 
         let digest = try ReleaseChecksumVerifier.signedDigest(
-            for: "OSsSecurity.dmg",
+            for: "OpsekHardening.dmg",
             checksums: sums,
             signature: try sign(sums),
             publicKeyDER: key.publicKey.derRepresentation
@@ -45,10 +45,10 @@ final class ReleaseChecksumVerifierTests: XCTestCase {
     }
 
     func testSignatureFromAnotherKeyIsRejected() throws {
-        let sums = checksums("\(installerDigest)  OSsSecurity.dmg")
+        let sums = checksums("\(installerDigest)  OpsekHardening.dmg")
 
         XCTAssertThrowsError(try ReleaseChecksumVerifier.signedDigest(
-            for: "OSsSecurity.dmg",
+            for: "OpsekHardening.dmg",
             checksums: sums,
             signature: try sign(sums, with: P256.Signing.PrivateKey()),
             publicKeyDER: key.publicKey.derRepresentation
@@ -56,11 +56,11 @@ final class ReleaseChecksumVerifierTests: XCTestCase {
     }
 
     func testEditedChecksumsAreRejected() throws {
-        let signed = checksums("\(installerDigest)  OSsSecurity.dmg")
-        let edited = checksums("\(String(repeating: "b", count: 64))  OSsSecurity.dmg")
+        let signed = checksums("\(installerDigest)  OpsekHardening.dmg")
+        let edited = checksums("\(String(repeating: "b", count: 64))  OpsekHardening.dmg")
 
         XCTAssertThrowsError(try ReleaseChecksumVerifier.signedDigest(
-            for: "OSsSecurity.dmg",
+            for: "OpsekHardening.dmg",
             checksums: edited,
             signature: try sign(signed),
             publicKeyDER: key.publicKey.derRepresentation
@@ -68,10 +68,10 @@ final class ReleaseChecksumVerifierTests: XCTestCase {
     }
 
     func testGarbageSignatureIsRejected() {
-        let sums = checksums("\(installerDigest)  OSsSecurity.dmg")
+        let sums = checksums("\(installerDigest)  OpsekHardening.dmg")
 
         XCTAssertThrowsError(try ReleaseChecksumVerifier.signedDigest(
-            for: "OSsSecurity.dmg",
+            for: "OpsekHardening.dmg",
             checksums: sums,
             signature: Data("not a signature".utf8),
             publicKeyDER: key.publicKey.derRepresentation
@@ -79,10 +79,10 @@ final class ReleaseChecksumVerifierTests: XCTestCase {
     }
 
     func testInstallerMissingFromChecksumsIsRejected() throws {
-        let sums = checksums("\(installerDigest)  OSsSecurity-1.0.0.dmg")
+        let sums = checksums("\(installerDigest)  OpsekHardening-1.0.0.dmg")
 
         XCTAssertThrowsError(try ReleaseChecksumVerifier.signedDigest(
-            for: "OSsSecurity-1.1.0.dmg",
+            for: "OpsekHardening-1.1.0.dmg",
             checksums: sums,
             signature: try sign(sums),
             publicKeyDER: key.publicKey.derRepresentation
@@ -91,12 +91,12 @@ final class ReleaseChecksumVerifierTests: XCTestCase {
 
     func testInstallerListedTwiceIsRejected() throws {
         let sums = checksums(
-            "\(installerDigest)  OSsSecurity.dmg",
-            "\(String(repeating: "c", count: 64))  OSsSecurity.dmg"
+            "\(installerDigest)  OpsekHardening.dmg",
+            "\(String(repeating: "c", count: 64))  OpsekHardening.dmg"
         )
 
         XCTAssertThrowsError(try ReleaseChecksumVerifier.signedDigest(
-            for: "OSsSecurity.dmg",
+            for: "OpsekHardening.dmg",
             checksums: sums,
             signature: try sign(sums),
             publicKeyDER: key.publicKey.derRepresentation
@@ -159,9 +159,9 @@ final class GitHubReleaseDownloadTests: XCTestCase {
 
     private let release = AppRelease(
         version: "1.1.0",
-        pageURL: URL(string: "https://github.com/Opsek/OSs-security/releases/tag/v1.1.0")!,
-        assetURL: URL(string: "https://dl.example/OSsSecurity-1.1.0.dmg")!,
-        assetName: "OSsSecurity-1.1.0.dmg",
+        pageURL: URL(string: "https://github.com/Opsek/opsek-hardening/releases/tag/v1.1.0")!,
+        assetURL: URL(string: "https://dl.example/OpsekHardening-1.1.0.dmg")!,
+        assetName: "OpsekHardening-1.1.0.dmg",
         checksumsURL: URL(string: "https://dl.example/SHA256SUMS")!,
         signatureURL: URL(string: "https://dl.example/SHA256SUMS.sig")!
     )
@@ -169,7 +169,7 @@ final class GitHubReleaseDownloadTests: XCTestCase {
     private func service(key keyDER: Data?) -> GitHubReleaseUpdateService {
         GitHubReleaseUpdateService(
             owner: "Opsek",
-            repo: "OSs-security",
+            repo: "opsek-hardening",
             urlSession: session,
             signingKeyDER: keyDER,
             downloadsDirectory: downloads
@@ -178,11 +178,11 @@ final class GitHubReleaseDownloadTests: XCTestCase {
 
     private func publish(installerBytes: Data, listedDigestOf listed: Data? = nil) throws {
         let digest = SHA256.hash(data: listed ?? installerBytes).map { String(format: "%02x", $0) }.joined()
-        let sums = Data("\(digest)  OSsSecurity-1.1.0.dmg\n".utf8)
+        let sums = Data("\(digest)  OpsekHardening-1.1.0.dmg\n".utf8)
         StubURLProtocol.responses = [
             "https://dl.example/SHA256SUMS": (200, sums),
             "https://dl.example/SHA256SUMS.sig": (200, try key.signature(for: sums).derRepresentation),
-            "https://dl.example/OSsSecurity-1.1.0.dmg": (200, installerBytes),
+            "https://dl.example/OpsekHardening-1.1.0.dmg": (200, installerBytes),
         ]
     }
 
@@ -195,17 +195,17 @@ final class GitHubReleaseDownloadTests: XCTestCase {
 
         let local = try await service(key: key.publicKey.derRepresentation).downloadVerified(release)
 
-        XCTAssertEqual(local.lastPathComponent, "OSsSecurity-1.1.0.dmg")
+        XCTAssertEqual(local.lastPathComponent, "OpsekHardening-1.1.0.dmg")
         XCTAssertEqual(try Data(contentsOf: local), installer)
     }
 
     func testExistingFileIsNotOverwritten() async throws {
         try publish(installerBytes: installer)
-        try Data("older".utf8).write(to: downloads.appendingPathComponent("OSsSecurity-1.1.0.dmg"))
+        try Data("older".utf8).write(to: downloads.appendingPathComponent("OpsekHardening-1.1.0.dmg"))
 
         let local = try await service(key: key.publicKey.derRepresentation).downloadVerified(release)
 
-        XCTAssertEqual(local.lastPathComponent, "OSsSecurity-1.1.0 (2).dmg")
+        XCTAssertEqual(local.lastPathComponent, "OpsekHardening-1.1.0 (2).dmg")
     }
 
     func testTamperedInstallerIsRejectedAndNothingIsSaved() async throws {

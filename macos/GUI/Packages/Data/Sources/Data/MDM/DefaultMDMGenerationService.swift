@@ -15,7 +15,7 @@ public final class DefaultMDMGenerationService: MDMGenerating {
     private let shell: ShellExecuting
     private let scriptLocator: ScriptLocator
     /// Where finished profiles are stored. nil means
-    /// `~/Library/Application Support/Opsek Security/mdm_profiles`.
+    /// `~/Library/Application Support/Opsek Hardening/mdm_profiles`.
     private let outputDirectory: URL?
     private let logger = AppLogger(category: .general)
 
@@ -164,7 +164,7 @@ public final class DefaultMDMGenerationService: MDMGenerating {
     }
 
     /// True when `data` is a Configuration profile whose identifier carries
-    /// the generator's `com.security.hardening.<flavor>.` prefix.
+    /// the generator's `io.opsek.hardening.<flavor>.` prefix.
     static func isConfigurationProfile(_ data: Data, flavor: MDMProfile) -> Bool {
         guard let parsed = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil),
               let root = parsed as? [String: Any],
@@ -173,7 +173,7 @@ public final class DefaultMDMGenerationService: MDMGenerating {
               let identifier = root["PayloadIdentifier"] as? String else {
             return false
         }
-        return identifier.hasPrefix("com.security.hardening.\(flavor.rawValue).")
+        return identifier.hasPrefix("io.opsek.hardening.\(flavor.rawValue).")
     }
 
     // MARK: - Output
@@ -199,7 +199,7 @@ public final class DefaultMDMGenerationService: MDMGenerating {
             appropriateFor: nil,
             create: true
         )
-        .appendingPathComponent("Opsek Security", isDirectory: true)
+        .appendingPathComponent("Opsek Hardening", isDirectory: true)
         .appendingPathComponent("mdm_profiles", isDirectory: true)
     }
 
@@ -246,9 +246,9 @@ public final class DefaultMDMGenerationService: MDMGenerating {
         let uuid = UUID().uuidString.lowercased()
         root["PayloadContent"] = kept
         root["PayloadUUID"] = uuid
-        root["PayloadIdentifier"] = "com.security.hardening.custom.\(uuid)"
-        root["PayloadDisplayName"] = "Opsek - Security Hardening - custom"
-        root["PayloadDescription"] = "macOS Security Hardening Profile - custom"
+        root["PayloadIdentifier"] = "io.opsek.hardening.custom.\(uuid)"
+        root["PayloadDisplayName"] = "Opsek Hardening (custom)"
+        root["PayloadDescription"] = "macOS security settings from Opsek Hardening, custom profile."
 
         return try PropertyListSerialization.data(fromPropertyList: root, format: .xml, options: 0)
     }

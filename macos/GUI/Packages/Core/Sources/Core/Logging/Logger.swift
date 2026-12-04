@@ -16,7 +16,7 @@ public enum LogCategory: String, Sendable {
 /// subsystem string and so we can swap the backend later (e.g. file sink,
 /// in-memory ring buffer for the live log view) without touching call sites.
 public struct AppLogger: Sendable {
-    public static let subsystem = "io.opsek.ossecurity"
+    public static let subsystem = "io.opsek.hardening"
 
     private let logger: os.Logger
 

@@ -12,9 +12,9 @@
       InformationalVersion, AssemblyTitle map into the Win32 version resource.
     -->
     <Company>Opsek</Company>
-    <Product>Opsek Security</Product>
-    <AssemblyTitle>Opsek Security</AssemblyTitle>
-    <Description>Opsek Security for Windows. Audit and apply OS hardening controls.</Description>
+    <Product>Opsek Hardening</Product>
+    <AssemblyTitle>Opsek Hardening</AssemblyTitle>
+    <Description>Opsek Hardening for Windows: audits and hardens Windows security settings.</Description>
     <Copyright>Copyright (c) Opsek</Copyright>
     <Authors>Opsek</Authors>
     <Version>1.0.0</Version>

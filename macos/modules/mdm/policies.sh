@@ -21,7 +21,7 @@ cat <<EOF
   <key>PayloadVersion</key>
   <integer>1</integer>
   <key>PayloadIdentifier</key>
-  <string>com.security.password.$(generate_uuid)</string>
+  <string>io.opsek.hardening.password.$(generate_uuid)</string>
   <key>PayloadUUID</key>
   <string>$(generate_uuid)</string>
   <key>PayloadDisplayName</key>
@@ -55,7 +55,7 @@ cat <<EOF
   <key>PayloadVersion</key>
   <integer>1</integer>
   <key>PayloadIdentifier</key>
-  <string>com.security.screensaver.$(generate_uuid)</string>
+  <string>io.opsek.hardening.screensaver.$(generate_uuid)</string>
   <key>PayloadUUID</key>
   <string>$(generate_uuid)</string>
   <key>PayloadDisplayName</key>
@@ -89,7 +89,7 @@ add_filevault_policy() {
             <key>PayloadVersion</key>
             <integer>1</integer>
             <key>PayloadIdentifier</key>
-            <string>com.security.hardening.filevault.$(generate_uuid)</string>
+            <string>io.opsek.hardening.filevault.$(generate_uuid)</string>
             <key>PayloadUUID</key>
             <string>$(generate_uuid)</string>
             <key>PayloadDisplayName</key>
@@ -112,7 +112,7 @@ cat <<EOF
   <key>PayloadVersion</key>
   <integer>1</integer>
   <key>PayloadIdentifier</key>
-  <string>com.security.firewall.$(generate_uuid)</string>
+  <string>io.opsek.hardening.firewall.$(generate_uuid)</string>
   <key>PayloadUUID</key>
   <string>$(generate_uuid)</string>
   <key>PayloadDisplayName</key>
@@ -136,7 +136,7 @@ cat <<EOF
   <key>PayloadVersion</key>
   <integer>1</integer>
   <key>PayloadIdentifier</key>
-  <string>com.security.gatekeeper.$(generate_uuid)</string>
+  <string>io.opsek.hardening.gatekeeper.$(generate_uuid)</string>
   <key>PayloadUUID</key>
   <string>$(generate_uuid)</string>
   <key>PayloadDisplayName</key>
@@ -162,7 +162,7 @@ cat <<EOF
   <key>PayloadVersion</key>
   <integer>1</integer>
   <key>PayloadIdentifier</key>
-  <string>com.security.updates.$(generate_uuid)</string>
+  <string>io.opsek.hardening.updates.$(generate_uuid)</string>
   <key>PayloadUUID</key>
   <string>$(generate_uuid)</string>
   <key>PayloadDisplayName</key>
@@ -191,7 +191,7 @@ cat <<EOF
 <key>PayloadVersion</key>
 <integer>1</integer>
 <key>PayloadIdentifier</key>
-<string>com.security.dns.$(generate_uuid)</string>
+<string>io.opsek.hardening.dns.$(generate_uuid)</string>
 <key>PayloadUUID</key>
 <string>$(generate_uuid)</string>
 <key>PayloadDisplayName</key>
@@ -218,7 +218,7 @@ cat <<EOF
   <key>PayloadVersion</key>
   <integer>1</integer>
   <key>PayloadIdentifier</key>
-  <string>com.security.restrictions.$(generate_uuid)</string>
+  <string>io.opsek.hardening.restrictions.$(generate_uuid)</string>
   <key>PayloadUUID</key>
   <string>$(generate_uuid)</string>
   <key>PayloadDisplayName</key>
@@ -254,7 +254,7 @@ cat <<EOF
   <key>PayloadVersion</key>
   <integer>1</integer>
   <key>PayloadIdentifier</key>
-  <string>com.security.privacy.$(generate_uuid)</string>
+  <string>io.opsek.hardening.privacy.$(generate_uuid)</string>
   <key>PayloadUUID</key>
   <string>$(generate_uuid)</string>
   <key>PayloadDisplayName</key>
@@ -278,7 +278,7 @@ cat <<EOF
   <key>PayloadVersion</key>
   <integer>1</integer>
   <key>PayloadIdentifier</key>
-  <string>com.security.bluetooth.$(generate_uuid)</string>
+  <string>io.opsek.hardening.bluetooth.$(generate_uuid)</string>
   <key>PayloadUUID</key>
   <string>$(generate_uuid)</string>
   <key>PayloadDisplayName</key>
@@ -300,7 +300,7 @@ cat <<EOF
   <key>PayloadVersion</key>
   <integer>1</integer>
   <key>PayloadIdentifier</key>
-  <string>com.security.login.$(generate_uuid)</string>
+  <string>io.opsek.hardening.login.$(generate_uuid)</string>
   <key>PayloadUUID</key>
   <string>$(generate_uuid)</string>
   <key>PayloadDisplayName</key>
@@ -330,7 +330,7 @@ cat <<EOF
   <key>PayloadVersion</key>
   <integer>1</integer>
   <key>PayloadIdentifier</key>
-  <string>com.security.safari.$(generate_uuid)</string>
+  <string>io.opsek.hardening.safari.$(generate_uuid)</string>
   <key>PayloadUUID</key>
   <string>$(generate_uuid)</string>
   <key>PayloadDisplayName</key>
@@ -371,7 +371,7 @@ cat <<EOF
 <key>PayloadVersion</key>
 <integer>1</integer>
 <key>PayloadIdentifier</key>
-<string>com.security.remote.$(generate_uuid)</string>
+<string>io.opsek.hardening.remote.$(generate_uuid)</string>
 <key>PayloadUUID</key>
 <string>$(generate_uuid)</string>
 <key>PayloadDisplayName</key>
@@ -396,7 +396,7 @@ cat <<EOF
   <key>PayloadVersion</key>
   <integer>1</integer>
   <key>PayloadIdentifier</key>
-  <string>com.security.sharing.$(generate_uuid)</string>
+  <string>io.opsek.hardening.sharing.$(generate_uuid)</string>
   <key>PayloadUUID</key>
   <string>$(generate_uuid)</string>
   <key>PayloadDisplayName</key>
@@ -425,7 +425,7 @@ cat <<EOF
 <key>PayloadVersion</key>
 <integer>1</integer>
 <key>PayloadIdentifier</key>
-<string>com.security.autologin.$(generate_uuid)</string>
+<string>io.opsek.hardening.autologin.$(generate_uuid)</string>
 <key>PayloadUUID</key>
 <string>$(generate_uuid)</string>
 <key>PayloadDisplayName</key>

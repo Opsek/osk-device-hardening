@@ -9,7 +9,7 @@ final class UserDefaultsSettingsStoreTests: XCTestCase {
 
     override func setUpWithError() throws {
         try super.setUpWithError()
-        suiteName = "io.opsek.ossecurity.tests.\(UUID().uuidString)"
+        suiteName = "io.opsek.hardening.tests.\(UUID().uuidString)"
         defaults = UserDefaults(suiteName: suiteName)
         defaults.removePersistentDomain(forName: suiteName)
         store = UserDefaultsSettingsStore(defaults: defaults)

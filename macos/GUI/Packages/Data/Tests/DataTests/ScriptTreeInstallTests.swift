@@ -3,7 +3,7 @@ import Domain
 @testable import Data
 
 final class ScriptTreeInstallTests: XCTestCase {
-    private let source = URL(fileURLWithPath: "/Applications/Opsek Security.app/Contents/Resources/macos", isDirectory: true)
+    private let source = URL(fileURLWithPath: "/Applications/Opsek Hardening.app/Contents/Resources/macos", isDirectory: true)
     private var install: ScriptTreeInstall { ScriptTreeInstall(sourceRoot: source) }
 
     func testDefaultInstalledRootMatchesInstallScript() {
@@ -72,7 +72,7 @@ final class ScriptTreeInstallTests: XCTestCase {
     }
 
     func testInstallCommandQuotesSourcePathWithSpaces() {
-        XCTAssertTrue(install.installCommand().contains("src='/Applications/Opsek Security.app/Contents/Resources/macos'"))
+        XCTAssertTrue(install.installCommand().contains("src='/Applications/Opsek Hardening.app/Contents/Resources/macos'"))
     }
 
     func testInstallCommandIsSingleLine() {

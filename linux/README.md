@@ -20,8 +20,8 @@ Some hardening steps require **manual user action** and are not included in auto
 ### Download, install and run
 1.  Clone the repository:
     ```bash
-    git clone https://github.com/Opsek/OSs-security.git
-    cd OSs-security/linux
+    git clone https://github.com/Opsek/opsek-hardening.git
+    cd opsek-hardening/linux
     ```
 2.  Install a root-owned copy of the scripts to `/opt/opsek/linux`:
     ```bash

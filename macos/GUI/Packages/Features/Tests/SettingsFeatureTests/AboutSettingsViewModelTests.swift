@@ -6,7 +6,7 @@ private final class StubUpdater: UpdateChecking, @unchecked Sendable {
     var downloadResult: Result<URL, Error> = .failure(UpdateDownloadError.verificationNotConfigured)
 
     func fetchLatest() async throws -> AppRelease {
-        AppRelease(version: "9.9.9", pageURL: URL(string: "https://github.com/Opsek/OSs-security/releases")!)
+        AppRelease(version: "9.9.9", pageURL: URL(string: "https://github.com/Opsek/opsek-hardening/releases")!)
     }
 
     func downloadVerified(_ release: AppRelease) async throws -> URL {
@@ -18,7 +18,7 @@ private final class StubUpdater: UpdateChecking, @unchecked Sendable {
 final class AboutSettingsViewModelTests: XCTestCase {
     private let release = AppRelease(
         version: "9.9.9",
-        pageURL: URL(string: "https://github.com/Opsek/OSs-security/releases")!
+        pageURL: URL(string: "https://github.com/Opsek/opsek-hardening/releases")!
     )
 
     private func makeViewModel(_ updater: StubUpdater, wired: Bool = true) -> AboutSettingsViewModel {
@@ -32,7 +32,7 @@ final class AboutSettingsViewModelTests: XCTestCase {
 
     func testVerifiedFileIsReturnedAndKept() async {
         let updater = StubUpdater()
-        let file = URL(fileURLWithPath: "/tmp/OSsSecurity-9.9.9.dmg")
+        let file = URL(fileURLWithPath: "/tmp/OpsekHardening-9.9.9.dmg")
         updater.downloadResult = .success(file)
         let viewModel = makeViewModel(updater)
 

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Opsek brand color tokens.
 ///
-/// Values mirror the design handoff (`proto/design_handoff_opsek_security_app`)
+/// Values mirror the Opsek design handoff
 /// 1:1, both theme palettes are CSS custom properties there. Tokens are
 /// auto-theme: every surface and text colour resolves at render time to a
 /// light or dark value via `Color(light:dark:)`.

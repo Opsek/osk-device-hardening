@@ -119,7 +119,7 @@ public final class DefaultShellExecutionService: ShellExecuting {
             // readabilityHandler: continuation.finish() running before the
             // last chunks are yielded would silently truncate the tail of the
             // output.
-            let pipeQueue = DispatchQueue(label: "io.opsek.ossecurity.shell.stream")
+            let pipeQueue = DispatchQueue(label: "io.opsek.hardening.shell.stream")
             let alreadyFinished = StreamFinishFlag()
             let stderrBuffer = StreamTextBuffer()
             // A read can split a multibyte character; the decoders carry its

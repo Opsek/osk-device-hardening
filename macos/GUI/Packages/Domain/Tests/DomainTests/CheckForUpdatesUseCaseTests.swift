@@ -87,7 +87,7 @@ final class CheckForUpdatesUseCaseTests: XCTestCase {
 
     func testDownloadPassesTheReleaseToTheUpdater() async throws {
         let updater = StubUpdater()
-        let file = URL(fileURLWithPath: "/tmp/OSsSecurity-0.2.0.dmg")
+        let file = URL(fileURLWithPath: "/tmp/OpsekHardening-0.2.0.dmg")
         updater.downloadResult = .success(file)
         let release = AppRelease(version: "0.2.0", pageURL: URL(string: "https://example.com")!)
 

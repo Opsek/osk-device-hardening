@@ -374,7 +374,7 @@ public struct SettingsView: View {
             AboutLinkButton(
                 title: String(localized: L.Settings.About.audits),
                 systemImage: "globe",
-                url: "https://github.com/Opsek/OSs-security"
+                url: "https://github.com/Opsek/opsek-hardening/tree/main/audits"
             )
             aboutDivider
             AboutLinkButton(
@@ -386,7 +386,7 @@ public struct SettingsView: View {
             AboutLinkButton(
                 title: String(localized: L.Settings.About.github),
                 systemImage: nil,
-                url: "https://github.com/Opsek/OSs-security"
+                url: "https://github.com/Opsek/opsek-hardening"
             )
         }
         .padding(.horizontal, 10)

@@ -1,6 +1,6 @@
-name: OSsSecurity
+name: OpsekHardening
 options:
-  bundleIdPrefix: io.opsek.ossecurity
+  bundleIdPrefix: io.opsek
   deploymentTarget:
     macOS: "13.0"
   createIntermediateGroups: true
@@ -29,7 +29,7 @@ packages:
     path: Packages/Features
 
 targets:
-  OSsSecurity:
+  OpsekHardening:
     type: application
     platform: macOS
     sources:
@@ -46,7 +46,7 @@ targets:
       properties:
         LSMinimumSystemVersion: "13.0"
         NSHumanReadableCopyright: "© Opsek"
-        CFBundleDisplayName: "Opsek Security"
+        CFBundleDisplayName: "Opsek Hardening"
         # Version numbers resolve from build settings so package-dmg.sh can
         # stamp the real marketing version and git short sha at archive time.
         # Defaults live in the target settings below.
@@ -54,12 +54,13 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSApplicationCategoryType: "public.app-category.utilities"
     entitlements:
-      path: App/Resources/OSsSecurity.entitlements
+      path: App/Resources/OpsekHardening.entitlements
       properties:
         com.apple.security.app-sandbox: false
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.opsek.ossecurity.gui
+        PRODUCT_BUNDLE_IDENTIFIER: io.opsek.hardening
+        PRODUCT_NAME: "Opsek Hardening"
         DEVELOPMENT_TEAM: ""
         # Defaults for a plain build. package-dmg.sh overrides both:
         # MARKETING_VERSION from the release version, CURRENT_PROJECT_VERSION
@@ -106,10 +107,10 @@ targets:
           find "$DEST" -name '.DS_Store' -delete
           find "$DEST" -name '._*' -delete
 schemes:
-  OSsSecurity:
+  OpsekHardening:
     build:
       targets:
-        OSsSecurity: all
+        OpsekHardening: all
     run:
       config: Debug
     test:

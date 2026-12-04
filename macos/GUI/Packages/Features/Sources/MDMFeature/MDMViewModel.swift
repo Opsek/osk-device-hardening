@@ -41,9 +41,9 @@ public final class MDMViewModel: ObservableObject {
     /// Reverse-DNS identifier shown on the manifest card header.
     public var bundleID: String {
         switch mode {
-        case .recommended: return "com.opsek.recommended"
-        case .strict: return "com.opsek.strict"
-        case .custom: return "com.opsek.custom"
+        case .recommended: return "io.opsek.hardening.recommended"
+        case .strict: return "io.opsek.hardening.strict"
+        case .custom: return "io.opsek.hardening.custom"
         }
     }
 

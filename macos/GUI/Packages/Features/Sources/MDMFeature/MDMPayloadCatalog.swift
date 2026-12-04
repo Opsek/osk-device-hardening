@@ -7,7 +7,7 @@ import Localization
 /// plist. The Recommended flavor carries every payload that is not
 /// strictOnly; the Strict flavor carries all of them.
 ///
-/// `identifierPrefixes` are the stable `com.security.*.` prefixes each
+/// `identifierPrefixes` are the stable `io.opsek.hardening.*.` prefixes each
 /// policy function stamps on its `PayloadIdentifier` (the trailing part is
 /// a per-run UUID). Custom generation keeps the payloads matching the
 /// selected rows' prefixes. Two rows fan out to two shell payloads each
@@ -49,31 +49,31 @@ enum MDMPayloadCatalog {
 
     static let all: [Payload] = [
         .init(name: "Password policy", payloadType: "com.apple.mobiledevice.passwordpolicy", strictOnly: false,
-              identifierPrefixes: ["com.security.password."]),
+              identifierPrefixes: ["io.opsek.hardening.password."]),
         .init(name: "Screen lock", payloadType: "com.apple.screensaver", strictOnly: false,
-              identifierPrefixes: ["com.security.screensaver."]),
+              identifierPrefixes: ["io.opsek.hardening.screensaver."]),
         .init(name: "FileVault lock-in", payloadType: "com.apple.MCX", strictOnly: false,
-              identifierPrefixes: ["com.security.hardening.filevault."]),
+              identifierPrefixes: ["io.opsek.hardening.filevault."]),
         .init(name: "Firewall + stealth mode", payloadType: "com.apple.security.firewall", strictOnly: false,
-              identifierPrefixes: ["com.security.firewall."]),
+              identifierPrefixes: ["io.opsek.hardening.firewall."]),
         .init(name: "Gatekeeper, strict", payloadType: "com.apple.systempolicy.control", strictOnly: false,
-              identifierPrefixes: ["com.security.gatekeeper."]),
+              identifierPrefixes: ["io.opsek.hardening.gatekeeper."]),
         .init(name: "Automatic security updates", payloadType: "com.apple.SoftwareUpdate", strictOnly: false,
-              identifierPrefixes: ["com.security.updates."]),
+              identifierPrefixes: ["io.opsek.hardening.updates."]),
         .init(name: "Guest + auto-login off", payloadType: "com.apple.loginwindow", strictOnly: false,
-              identifierPrefixes: ["com.security.login.", "com.security.autologin."]),
+              identifierPrefixes: ["io.opsek.hardening.login.", "io.opsek.hardening.autologin."]),
         .init(name: "DNS over HTTPS", payloadType: "com.apple.dnsSettings.managed", strictOnly: true,
-              identifierPrefixes: ["com.security.dns."]),
+              identifierPrefixes: ["io.opsek.hardening.dns."]),
         .init(name: "AirDrop, Siri + Handoff off", payloadType: "com.apple.applicationaccess", strictOnly: true,
-              identifierPrefixes: ["com.security.restrictions.", "com.security.sharing."]),
+              identifierPrefixes: ["io.opsek.hardening.restrictions.", "io.opsek.hardening.sharing."]),
         .init(name: "Diagnostics + Spotlight telemetry off", payloadType: "com.apple.applicationaccess", strictOnly: true,
-              identifierPrefixes: ["com.security.privacy."]),
+              identifierPrefixes: ["io.opsek.hardening.privacy."]),
         .init(name: "Bluetooth modification lock", payloadType: "com.apple.applicationaccess", strictOnly: true,
-              identifierPrefixes: ["com.security.bluetooth."]),
+              identifierPrefixes: ["io.opsek.hardening.bluetooth."]),
         .init(name: "Screen sharing + remote events off", payloadType: "com.apple.applicationaccess", strictOnly: true,
-              identifierPrefixes: ["com.security.remote."]),
+              identifierPrefixes: ["io.opsek.hardening.remote."]),
         .init(name: "Safari hardening", payloadType: "com.apple.Safari", strictOnly: true,
-              identifierPrefixes: ["com.security.safari."])
+              identifierPrefixes: ["io.opsek.hardening.safari."])
     ]
 
     /// IDs of the payloads the Recommended flavor carries.

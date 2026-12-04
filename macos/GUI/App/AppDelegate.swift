@@ -1,7 +1,7 @@
 import AppKit
 
 /// Hosts the menu bar status item. The actual controller is installed by
-/// `OSsSecurityApp` once it has built the `AppState`, since the menu bar
+/// `OpsekHardeningApp` once it has built the `AppState`, since the menu bar
 /// needs access to the app-wide observable state.
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var menuBarController: MenuBarController?

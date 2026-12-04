@@ -1,0 +1,39 @@
+<UserControl
+    x:Class="OpsekHardening.DesignSystem.Controls.CheckDot"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="False">
+
+    <!-- 17pt round checkbox: accent fill and white mark when on, elevated
+         fill with a hairline ring when off. -->
+    <Grid Width="17" Height="17">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="CheckStates">
+                <VisualState x:Name="Off">
+                    <VisualState.Setters>
+                        <Setter Target="Ring.Fill" Value="{ThemeResource OpsekSurfaceElevatedBrush}" />
+                        <Setter Target="Ring.Stroke" Value="{ThemeResource OpsekLine22Brush}" />
+                        <Setter Target="Mark.Opacity" Value="0" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="On">
+                    <VisualState.Setters>
+                        <Setter Target="Ring.Fill" Value="{ThemeResource OpsekAccentBrush}" />
+                        <Setter Target="Ring.Stroke" Value="{ThemeResource OpsekAccentBrush}" />
+                        <Setter Target="Mark.Opacity" Value="1" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+        <Ellipse x:Name="Ring"
+                 Fill="{ThemeResource OpsekSurfaceElevatedBrush}"
+                 Stroke="{ThemeResource OpsekLine22Brush}"
+                 StrokeThickness="1.5" />
+        <FontIcon x:Name="Mark"
+                  Glyph="&#xE73E;"
+                  FontSize="9"
+                  Opacity="0"
+                  Foreground="{StaticResource OpsekTextOnAccentBrush}" />
+    </Grid>
+
+</UserControl>

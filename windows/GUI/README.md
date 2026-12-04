@@ -1,4 +1,4 @@
-# Opsek Security for Windows (GUI)
+# Opsek Hardening for Windows (GUI)
 
 WinUI 3 desktop app that wraps `windows/hardening-windows.ps1`. The script
 remains the audited source of truth: the GUI runs it and renders the `-Json`
@@ -8,14 +8,14 @@ event stream. It does not reimplement checks.
 
 | Project | TFM | Role |
 |---|---|---|
-| `src/OpsekSecurity.Domain` | `net8.0` | Entities, 22 module catalog, use cases, abstractions |
-| `src/OpsekSecurity.Data` | `net8.0` | PowerShell bridge, JSON parser, System Restore, settings, updates |
-| `src/OpsekSecurity.Localization` | `net8.0` | EN/FR/ES/PT/DE string tables (language applies after restart) |
-| `src/OpsekSecurity.DesignSystem` | `net8.0-windows` | Tokens, type scale, control styles |
-| `src/OpsekSecurity.Features` | `net8.0-windows` | Dashboard, Modules, Restore points and Settings (MVVM) |
-| `src/OpsekSecurity.App` | `net8.0-windows` | Shell, title bar, composition root |
-| `tests/OpsekSecurity.Domain.Tests`, `tests/OpsekSecurity.Data.Tests` | `net8.0` | xUnit suites for Domain and Data (any OS) |
-| `tests/OpsekSecurity.Features.Tests` | `net8.0-windows` | xUnit suites for the view models (Windows) |
+| `src/OpsekHardening.Domain` | `net8.0` | Entities, 22 module catalog, use cases, abstractions |
+| `src/OpsekHardening.Data` | `net8.0` | PowerShell bridge, JSON parser, System Restore, settings, updates |
+| `src/OpsekHardening.Localization` | `net8.0` | EN/FR/ES/PT/DE string tables (language applies after restart) |
+| `src/OpsekHardening.DesignSystem` | `net8.0-windows` | Tokens, type scale, control styles |
+| `src/OpsekHardening.Features` | `net8.0-windows` | Dashboard, Modules, Restore points and Settings (MVVM) |
+| `src/OpsekHardening.App` | `net8.0-windows` | Shell, title bar, composition root |
+| `tests/OpsekHardening.Domain.Tests`, `tests/OpsekHardening.Data.Tests` | `net8.0` | xUnit suites for Domain and Data (any OS) |
+| `tests/OpsekHardening.Features.Tests` | `net8.0-windows` | xUnit suites for the view models (Windows) |
 
 ## Build
 
@@ -23,26 +23,26 @@ WinUI projects need a Windows host with the .NET 8 SDK and Windows App SDK
 workloads. Primary target: x64, Windows 11 (build 22000+).
 
 ```powershell
-dotnet build OpsekSecurity.sln -c Release -p:Platform=x64
+dotnet build OpsekHardening.sln -c Release -p:Platform=x64
 
-dotnet publish src/OpsekSecurity.App -c Release -r win-x64 --self-contained true `
+dotnet publish src/OpsekHardening.App -c Release -r win-x64 --self-contained true `
   -p:Platform=x64 -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true `
-  -o "$env:USERPROFILE\Desktop\Opsek Security"
+  -o "$env:USERPROFILE\Desktop\Opsek Hardening"
 
-dotnet run --project src/OpsekSecurity.App -c Release -p:Platform=x64
+dotnet run --project src/OpsekHardening.App -c Release -p:Platform=x64
 ```
 
 Domain, Data, Localization, and tests build on any OS:
 
 ```bash
-dotnet test tests/OpsekSecurity.Domain.Tests
-dotnet test tests/OpsekSecurity.Data.Tests
+dotnet test tests/OpsekHardening.Domain.Tests
+dotnet test tests/OpsekHardening.Data.Tests
 ```
 
 The view model tests need Windows:
 
 ```powershell
-dotnet test tests/OpsekSecurity.Features.Tests -p:Platform=x64 -r win-x64
+dotnet test tests/OpsekHardening.Features.Tests -p:Platform=x64 -r win-x64
 ```
 
 `CatalogScriptIntegrityTests` fails if the GUI catalog drifts from the
@@ -78,7 +78,7 @@ Hardening still goes through `ElevatedPowerShellSession` and
    the wrapper nor add results to the output. An inline guard resets `PSModulePath` to the system
    module folders, reads the wrapper once, checks its SHA-256 and runs
    those bytes from memory.
-   The script is embedded in `OpsekSecurity.Data` at build time and is not
+   The script is embedded in `OpsekHardening.Data` at build time and is not
    copied next to the exe. The wrapper carries its bytes, covered by the
    guard's check of the wrapper; the elevated side writes them to a new folder under
    `%WINDIR%\SystemTemp` (or `%WINDIR%\Temp`) that only Administrators and
@@ -102,8 +102,8 @@ outcome. `rstrui.exe` remains available as the native fallback.
 
 ## Logs and settings
 
-- Logs: `%APPDATA%\Opsek Security\Logs`
-- Settings: `%APPDATA%\Opsek Security\settings.json`
+- Logs: `%APPDATA%\Opsek Hardening\Logs`
+- Settings: `%APPDATA%\Opsek Hardening\settings.json`
 - Existing `%APPDATA%\OPSEK\Security\settings.json` is copied forward on
   first successful app launch.
 

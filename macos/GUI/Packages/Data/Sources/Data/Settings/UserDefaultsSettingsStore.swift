@@ -6,7 +6,7 @@ import Domain
 /// `AppSettings` as a single JSON blob to make migrations atomic and to
 /// avoid scattering keys across the defaults domain.
 public final class UserDefaultsSettingsStore: SettingsStoring, @unchecked Sendable {
-    public static let storageKey = "io.opsek.ossecurity.gui.settings"
+    public static let storageKey = "io.opsek.hardening.settings"
 
     private let defaults: UserDefaults
     private let encoder: JSONEncoder

@@ -7,31 +7,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opsek Security"
+            "value": "Opsek Hardening"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opsek Security"
+            "value": "Opsek Hardening"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opsek Security"
+            "value": "Opsek Hardening"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opsek Security"
+            "value": "Opsek Hardening"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opsek Security"
+            "value": "Opsek Hardening"
           }
         }
       }
@@ -4446,76 +4446,6 @@
         }
       }
     },
-    "root.placeholder.body": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This area becomes interactive in a future iteration. The foundations are in place: services, persistence, design tokens and permission checks are wired and ready."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cette section arrive bientôt."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta sección llegará pronto."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta secção chega em breve."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieser Bereich kommt bald."
-          }
-        }
-      }
-    },
-    "root.placeholder.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Coming in a future iteration"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bientôt disponible"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Próximamente"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Em breve"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Demnächst"
-          }
-        }
-      }
-    },
     "root.sidebar.dashboard": {
       "extractionState": "manual",
       "localizations": {
@@ -4767,31 +4697,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Audit PDFs ship in the repository root. The app never sends telemetry; it only reaches the network when you check for updates."
+            "value": "The app sends no telemetry. It only connects to the network to check for updates."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les PDF d’audit se trouvent à la racine du dépôt. L’app n’envoie aucune télémétrie ; elle n’accède au réseau que lorsque vous recherchez des mises à jour."
+            "value": "L’app n’envoie aucune télémétrie. Elle n’accède au réseau que pour rechercher des mises à jour."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los PDF de auditoría están en la raíz del repositorio. La app no envía telemetría; solo usa la red cuando buscas actualizaciones."
+            "value": "La app no envía telemetría. Solo usa la red para buscar actualizaciones."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Os PDFs de auditoria estão na raiz do repositório. A app nunca envia telemetria; só acede à rede quando procura atualizações."
+            "value": "A app não envia telemetria. Só acede à rede para procurar atualizações."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Audit-PDFs liegen im Repository-Stamm. Die App sendet keine Telemetrie; sie greift nur bei der Update-Suche aufs Netzwerk zu."
+            "value": "Die App sendet keine Telemetrie. Sie greift nur für die Update-Suche aufs Netzwerk zu."
           }
         }
       }
@@ -4977,7 +4907,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When enabled, Opsek Security shows a confirmation each time you apply hardening, so you can choose whether to snapshot first."
+            "value": "When enabled, Opsek Hardening shows a confirmation each time you apply hardening, so you can choose whether to snapshot first."
           }
         },
         "fr": {

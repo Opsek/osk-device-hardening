@@ -55,7 +55,7 @@ fi
 
 usage() {
     cat << EOF
-Linux System Hardening Script
+Opsek Hardening for Linux
 
 Usage: $0 [options]
 

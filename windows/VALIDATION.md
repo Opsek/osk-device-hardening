@@ -120,7 +120,7 @@ Post-Harden Home residuals:
 
 Home VM (Win11 Home 25H2, GPU `VMware SVGA 3D`) can fail-fast in `Microsoft.UI.Input.dll` / `Microsoft.ui.xaml.dll` (`c0000602` / `c000027b`) when 3D accel is on.
 
-Workaround: power off VM → VMware Display → disable **Accelerate 3D graphics** → power on → relaunch `Desktop\Opsek Security\OpsekSecurity.exe`.
+Workaround: power off VM → VMware Display → disable **Accelerate 3D graphics** → power on → relaunch `Desktop\Opsek Security\OpsekHardening.exe`.
 
 App skips Mica / custom title bar on detected VMs; that alone is not enough on SVGA 3D. Same unpackaged build runs on Pro (Intel Arc) without this workaround.
 

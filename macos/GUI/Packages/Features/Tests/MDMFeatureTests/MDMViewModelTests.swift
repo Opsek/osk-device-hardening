@@ -24,7 +24,7 @@ final class MDMViewModelTests: XCTestCase {
         // flavor; two catalog rows carry two of them each.
         XCTAssertEqual(prefixes.count, 15)
         XCTAssertEqual(Set(prefixes).count, 15, "A prefix owned by two rows would double-select payloads")
-        XCTAssertTrue(prefixes.allSatisfy { $0.hasPrefix("com.security.") && $0.hasSuffix(".") })
+        XCTAssertTrue(prefixes.allSatisfy { $0.hasPrefix("io.opsek.hardening.") && $0.hasSuffix(".") })
     }
 
     /// The catalog must list exactly the payloads policies.sh can emit. A row
@@ -37,7 +37,7 @@ final class MDMViewModelTests: XCTestCase {
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let script = try String(contentsOf: macos.appendingPathComponent("modules/mdm/policies.sh"), encoding: .utf8)
 
-        let regex = try NSRegularExpression(pattern: #"(com\.security\.[a-z.]+\.)\$\(generate_uuid\)"#)
+        let regex = try NSRegularExpression(pattern: #"(io\.opsek\.hardening\.[a-z.]+\.)\$\(generate_uuid\)"#)
         let range = NSRange(script.startIndex..., in: script)
         let stamped = Set(regex.matches(in: script, range: range).compactMap {
             Range($0.range(at: 1), in: script).map { String(script[$0]) }
@@ -54,7 +54,7 @@ final class MDMViewModelTests: XCTestCase {
 
         XCTAssertEqual(vm.selectedPayloadIDs, MDMPayloadCatalog.recommendedIDs)
         XCTAssertEqual(vm.mode, .recommended)
-        XCTAssertEqual(vm.bundleID, "com.opsek.recommended")
+        XCTAssertEqual(vm.bundleID, "io.opsek.hardening.recommended")
     }
 
     func testSelectStrictSelectsEveryPayload() {
@@ -64,7 +64,7 @@ final class MDMViewModelTests: XCTestCase {
 
         XCTAssertEqual(vm.selectedPayloadIDs, MDMPayloadCatalog.allIDs)
         XCTAssertEqual(vm.mode, .strict)
-        XCTAssertEqual(vm.bundleID, "com.opsek.strict")
+        XCTAssertEqual(vm.bundleID, "io.opsek.hardening.strict")
     }
 
     func testTogglingAPayloadLandsInCustomMode() {
@@ -75,7 +75,7 @@ final class MDMViewModelTests: XCTestCase {
 
         XCTAssertFalse(vm.selectedPayloadIDs.contains(first))
         XCTAssertEqual(vm.mode, .custom)
-        XCTAssertEqual(vm.bundleID, "com.opsek.custom")
+        XCTAssertEqual(vm.bundleID, "io.opsek.hardening.custom")
         XCTAssertTrue(vm.canGenerate, "Custom selections generate through the app-side subset path")
     }
 

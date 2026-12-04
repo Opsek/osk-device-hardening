@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
-# Opsek Security: macOS GUI distribution pipeline.
+# Opsek Hardening: macOS GUI distribution pipeline.
 #
-# End-to-end build of a notarized, ready-to-ship `OSsSecurity.dmg`.
+# End-to-end build of a notarized, ready-to-ship `OpsekHardening.dmg`.
 # Designed to run identically on a developer machine and on a GitHub Actions
 # macOS runner. Every privileged step is gated on env vars: missing
 # credentials produce a warning and stop short rather than failing the
@@ -37,10 +37,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GUI_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 BUILD_DIR="$GUI_DIR/build"
 DIST_DIR="$GUI_DIR/dist"
-ARCHIVE_PATH="$BUILD_DIR/OSsSecurity.xcarchive"
+ARCHIVE_PATH="$BUILD_DIR/OpsekHardening.xcarchive"
 EXPORT_DIR="$BUILD_DIR/export"
-APP_PATH="$EXPORT_DIR/OSsSecurity.app"
-DMG_PATH="$DIST_DIR/OSsSecurity.dmg"
+APP_PATH="$EXPORT_DIR/Opsek Hardening.app"
+DMG_PATH="$DIST_DIR/OpsekHardening.dmg"
 EXPORT_OPTIONS="$SCRIPT_DIR/exportOptions.plist"
 
 # ─── Logging helpers ──────────────────────────────────────────────────────────
@@ -102,8 +102,8 @@ log "Stage 3/8: regenerate xcodeproj via xcodegen"
 # ─── Stage 4: archive ─────────────────────────────────────────────────────────
 log "Stage 4/8: xcodebuild archive"
 ARCHIVE_ARGS=(
-    -project "$GUI_DIR/OSsSecurity.xcodeproj"
-    -scheme OSsSecurity
+    -project "$GUI_DIR/OpsekHardening.xcodeproj"
+    -scheme OpsekHardening
     -configuration Release
     -destination 'generic/platform=macOS'
     -archivePath "$ARCHIVE_PATH"
@@ -149,7 +149,7 @@ else
     # Unsigned dev builds: `xcodebuild -exportArchive` refuses without a
     # team identity, but the archive bundle already contains a complete
     # ad-hoc signed .app. Pull it straight out and skip the re-sign pass.
-    BUILT_APP="$ARCHIVE_PATH/Products/Applications/OSsSecurity.app"
+    BUILT_APP="$ARCHIVE_PATH/Products/Applications/Opsek Hardening.app"
     if [[ ! -d "$BUILT_APP" ]]; then
         fail "Expected $BUILT_APP inside the archive, not found."
     fi
@@ -173,11 +173,11 @@ fi
 # ─── Stage 7: build DMG ───────────────────────────────────────────────────────
 log "Stage 7/8: build DMG"
 create-dmg \
-    --volname "Opsek Security" \
+    --volname "Opsek Hardening" \
     --window-size 540 380 \
     --icon-size 96 \
-    --icon "OSsSecurity.app" 140 190 \
-    --hide-extension "OSsSecurity.app" \
+    --icon "Opsek Hardening.app" 140 190 \
+    --hide-extension "Opsek Hardening.app" \
     --app-drop-link 400 190 \
     "$DMG_PATH" \
     "$EXPORT_DIR"

@@ -1,0 +1,15 @@
+<!--
+  Single entry point for the design system. The App merges just this
+  dictionary; individual token files stay private to the package.
+-->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="ms-appx:///OpsekHardening.DesignSystem/Themes/OpsekTokens.xaml" />
+        <ResourceDictionary Source="ms-appx:///OpsekHardening.DesignSystem/Themes/OpsekTypography.xaml" />
+        <ResourceDictionary Source="ms-appx:///OpsekHardening.DesignSystem/Themes/OpsekControls.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+</ResourceDictionary>

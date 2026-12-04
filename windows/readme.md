@@ -5,7 +5,7 @@ This repository contains `hardening-windows.ps1`, a PowerShell script that audit
 Key points:
 - Two primary modes: **Audit** (non-destructive) and **Harden** (applies fixes).
 - Modules are defined as Check/Apply pairs and registered in a `$Modules` registry.
-- The script writes a timestamped log to `%APPDATA%\Opsek Security\Logs\Windows_Hardening_YYYYMMDD_HHMMSS_mmm.log`.
+- The script writes a timestamped log to `%APPDATA%\Opsek Hardening\Logs\Windows_Hardening_YYYYMMDD_HHMMSS_mmm.log`.
 
 ---
 
@@ -20,7 +20,7 @@ Key points:
 Run PowerShell as Administrator :
 
 ```powershell
-Invoke-WebRequest -Uri "https://raw.githubusercontent.com/Opsek/OSs-security/main/windows/hardening-windows.ps1" -OutFile ".\hardening-windows.ps1"
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/Opsek/opsek-hardening/main/windows/hardening-windows.ps1" -OutFile ".\hardening-windows.ps1"
 powershell -NoProfile -ExecutionPolicy Bypass -File .\hardening-windows.ps1 -Audit
 ```
 ---
@@ -29,7 +29,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\hardening-windows.ps1 -Aud
 
 - `-Audit`: Collects checks and reports statuses. No changes are made.
 - `-Harden`: Applies remediation for modules reporting `FAIL`. Modules that require confirmation still prompt the user unless `-Force` is set.
-- `-Force`: With `-Harden`, auto-answers Yes to confirmation prompts. The Opsek Security GUI passes `-Force` only after its own confirmation sheet.
+- `-Force`: With `-Harden`, auto-answers Yes to confirmation prompts. The Opsek Hardening GUI passes `-Force` only after its own confirmation sheet.
 - `-Module <NameOrAlias>`: Filters modules by exact Name or Alias (case-insensitive).
 - Exit code: `0` when every module ran and every remediation held, `1` when a module failed with an error or its remediation did not take effect. The failed modules are listed at the end of the log.
 

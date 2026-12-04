@@ -23,7 +23,7 @@ $env:PSModulePath = [IO.Path]::Combine([Environment]::GetFolderPath('ProgramFile
 # =========================
 if (-not ($Audit -or $Harden -or $Module)) {
     Write-Host @"
-Windows Hardening Script
+Opsek Hardening for Windows
 
 Usage:
   hardening-windows.ps1 -Audit
@@ -36,7 +36,7 @@ Usage:
         Run specific module (e.g., Firewall, UAC, DefenderHealth)
 
   hardening-windows.ps1 -Force
-        With -Harden, auto-answer Yes to confirmation prompts (used by the Opsek Security GUI)
+        With -Harden, auto-answer Yes to confirmation prompts (used by the Opsek Hardening app)
 
 Examples:
   hardening-windows.ps1 -Audit
@@ -44,7 +44,7 @@ Examples:
   hardening-windows.ps1 -Harden -Force
   hardening-windows.ps1 -Module Firewall
   hardening-windows.ps1 -Audit -Module UAC
-  hardening-windows.ps1 -Audit -Json     (adds machine-readable JSON event lines, used by the Opsek Security GUI)
+  hardening-windows.ps1 -Audit -Json     (adds machine-readable JSON event lines, used by the Opsek Hardening app)
 "@ -ForegroundColor Cyan
     exit 0
 }
@@ -69,11 +69,11 @@ function Is-Audit { $Global:RunMode -eq "AUDIT" }
 # =========================
 # LOGGING
 # =========================
-$LogDirectory = Join-Path $env:APPDATA "Opsek Security\Logs"
+$LogDirectory = Join-Path $env:APPDATA "Opsek Hardening\Logs"
 try {
     New-Item -ItemType Directory -Force -Path $LogDirectory -ErrorAction Stop | Out-Null
 } catch {
-    $LogDirectory = Join-Path $env:TEMP "Opsek Security\Logs"
+    $LogDirectory = Join-Path $env:TEMP "Opsek Hardening\Logs"
     New-Item -ItemType Directory -Force -Path $LogDirectory | Out-Null
 }
 $LogFile = Join-Path $LogDirectory "Windows_Hardening_$(Get-Date -Format 'yyyyMMdd_HHmmss_fff').log"
@@ -1737,7 +1737,7 @@ if ($Module) {
 # =========================
 # EXECUTION
 # =========================
-Write-Host "==== Opsek Security Windows Hardening ====" -ForegroundColor Yellow
+Write-Host "==== Opsek Hardening for Windows ====" -ForegroundColor Yellow
 
 Write-JsonEvent @{ event="start"; mode=$Global:RunMode; os=$os.Caption; edition=$osEdition; moduleCount=$Modules.Count }
 

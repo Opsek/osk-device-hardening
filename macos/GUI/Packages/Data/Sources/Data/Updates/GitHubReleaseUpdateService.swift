@@ -20,7 +20,7 @@ public final class GitHubReleaseUpdateService: UpdateChecking {
 
     public convenience init(
         owner: String = "Opsek",
-        repo: String = "OSs-security",
+        repo: String = "opsek-hardening",
         urlSession: URLSession = .shared
     ) {
         self.init(
@@ -58,7 +58,7 @@ public final class GitHubReleaseUpdateService: UpdateChecking {
 
         var request = URLRequest(url: url)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        request.setValue("Opsek-Security-GUI", forHTTPHeaderField: "User-Agent")
+        request.setValue("OpsekHardening-macOS", forHTTPHeaderField: "User-Agent")
 
         let data: Data
         let response: URLResponse
@@ -189,7 +189,7 @@ public final class GitHubReleaseUpdateService: UpdateChecking {
 
     private func request(_ url: URL) -> URLRequest {
         var request = URLRequest(url: url)
-        request.setValue("Opsek-Security-GUI", forHTTPHeaderField: "User-Agent")
+        request.setValue("OpsekHardening-macOS", forHTTPHeaderField: "User-Agent")
         return request
     }
 
@@ -220,7 +220,7 @@ public final class GitHubReleaseUpdateService: UpdateChecking {
     static func markQuarantined(_ file: URL, from source: URL) {
         var values = URLResourceValues()
         values.quarantineProperties = [
-            kLSQuarantineAgentNameKey as String: "Opsek Security",
+            kLSQuarantineAgentNameKey as String: "Opsek Hardening",
             kLSQuarantineTypeKey as String: kLSQuarantineTypeWebDownload as String,
             kLSQuarantineDataURLKey as String: source,
         ]

@@ -162,7 +162,7 @@ public final class DefaultPermissionService: PermissionChecking {
             explanation: "The macOS hardening app expects its scripts at \(location). The folder is missing or incomplete, which usually means the .app bundle was modified or the install is corrupt.",
             steps: [
                 "Reinstall from the latest .dmg.",
-                "If the app was moved or extracted manually, drag the original OSsSecurity.app into /Applications and try again."
+                "If the app was moved or extracted manually, drag the original Opsek Hardening.app into /Applications and try again."
             ],
             openSettingsURL: nil
         )

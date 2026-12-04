@@ -30,10 +30,10 @@ final class FakeMDMGeneratorShell: ShellExecuting, @unchecked Sendable {
             + DefaultMDMGenerationService.endMarker + "\n"
     }
 
-    static func profile(flavor: String, payloadIdentifier: String = "com.security.firewall.aaaa-1111") -> Data {
+    static func profile(flavor: String, payloadIdentifier: String = "io.opsek.hardening.firewall.aaaa-1111") -> Data {
         let root: [String: Any] = [
             "PayloadType": "Configuration",
-            "PayloadIdentifier": "com.security.hardening.\(flavor).bbbb-2222",
+            "PayloadIdentifier": "io.opsek.hardening.\(flavor).bbbb-2222",
             "PayloadUUID": "bbbb-2222",
             "PayloadContent": [[
                 "PayloadType": "com.apple.security.firewall",
@@ -148,7 +148,7 @@ final class DefaultMDMGenerationServiceTests: XCTestCase {
     }
 
     func testCustomStoresOnlyTheCustomProfile() async throws {
-        let result = try await service.generateCustom(payloadIdentifierPrefixes: ["com.security.firewall."])
+        let result = try await service.generateCustom(payloadIdentifierPrefixes: ["io.opsek.hardening.firewall."])
 
         XCTAssertEqual(result.profile, .custom)
         XCTAssertEqual(outputFiles().count, 1)
@@ -156,7 +156,7 @@ final class DefaultMDMGenerationServiceTests: XCTestCase {
         XCTAssertEqual(shell.invocations[0].arguments.last, "--mdm-stdout")
         let data = try Data(contentsOf: result.mobileconfigURL)
         let root = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
-        XCTAssertTrue((root["PayloadIdentifier"] as? String)?.hasPrefix("com.security.hardening.custom.") == true)
+        XCTAssertTrue((root["PayloadIdentifier"] as? String)?.hasPrefix("io.opsek.hardening.custom.") == true)
     }
 
     /// The real generator, run the way the app runs it: PATH-only

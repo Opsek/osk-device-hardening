@@ -55,13 +55,13 @@ create_profile_footer() {
     cat << EOF
     </array>
     <key>PayloadDescription</key>
-    <string>macOS Security Hardening Profile - ${profile_type}</string>
+    <string>macOS security settings from Opsek Hardening, ${profile_type} profile.</string>
     <key>PayloadDisplayName</key>
-    <string>Opsek - Security Hardening - ${profile_type}</string>
+    <string>Opsek Hardening (${profile_type})</string>
     <key>PayloadIdentifier</key>
-    <string>com.security.hardening.${profile_type}.${profile_uuid}</string>
+    <string>io.opsek.hardening.${profile_type}.${profile_uuid}</string>
     <key>PayloadOrganization</key>
-    <string>Security Team</string>
+    <string>Opsek</string>
     <key>PayloadRemovalDisallowed</key>
     <true/>
     <key>PayloadScope</key>

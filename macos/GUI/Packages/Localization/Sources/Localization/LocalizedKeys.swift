@@ -227,10 +227,6 @@ public enum L {
             public static let mdm = r("root.sidebar.mdm")
             public static let settings = r("root.sidebar.settings")
         }
-        public enum Placeholder {
-            public static let title = r("root.placeholder.title")
-            public static let body = r("root.placeholder.body")
-        }
         public static let deviceHardening = r("root.deviceHardening")
         public static let openOpsek = r("root.openOpsek")
         public static let visitOpsek = r("root.visitOpsek")
@@ -749,8 +745,6 @@ public enum LocalizedKeyRegistry {
         "root.sidebar.snapshots",
         "root.sidebar.mdm",
         "root.sidebar.settings",
-        "root.placeholder.title",
-        "root.placeholder.body",
         "root.deviceHardening",
         "root.openOpsek",
         "root.visitOpsek",
