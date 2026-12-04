@@ -130,6 +130,77 @@ ssh_is_enabled() {
     return 1
 }
 
+# Print the addresses sshd would listen on when none of them can be bound on
+# this host: sshd -t accepts that, a reload then exits with "Cannot bind any
+# address", and a FreeBind socket "listens" where nothing can reach it.
+# Wildcards, loopback and the host's own addresses can be bound. Prints
+# nothing when at least one can, as sshd then still serves on it.
+sshd_unbindable_listen_addresses() {
+    local entry addr host_addrs unbindable=""
+    host_addrs=$(ip -o addr show 2>/dev/null | awk '{ sub(/\/.*/, "", $4); print $4 }')
+    # Read line by line: "[addr]:port" in an unquoted list would be a glob
+    while read -r entry; do
+        addr="${entry%:*}"
+        addr="${addr#[}"
+        addr="${addr%]}"
+        addr="${addr%%\%*}"
+        case "$addr" in
+            0.0.0.0|::|127.*) return 0 ;;
+        esac
+        if grep -qxF -- "$addr" <<<"$host_addrs"; then
+            return 0
+        fi
+        unbindable+="${unbindable:+ }$entry"
+    done < <(sshd -T "$@" 2>/dev/null | awk '$1 == "listenaddress" { print $2 }')
+    echo "$unbindable"
+}
+
+# Check the config sshd is about to load before touching the running daemon.
+# On failure, put the previous sshd_config back so the next start or reboot
+# does not pick up the rejected file.
+validate_sshd_config() {
+    local output unbindable keydir="" valid=false
+    local backup="$HARDEN_BACKUP_DIR_BASE/$RUN_STAMP/etc/ssh/sshd_config"
+    local -a keyarg=()
+
+    # Debian's sshd -t needs its privilege separation directory, which only the
+    # service creates; a socket activated host may never have started it
+    if [[ "$PLATFORM_FAMILY" == "debian" && ! -d /run/sshd ]]; then
+        install -d -m 0755 /run/sshd
+    fi
+
+    # An sshd that never started has no host keys yet (its first start makes
+    # them), and sshd -t stops on that before judging the config: check the
+    # config with a throwaway key instead
+    if ! compgen -G '/etc/ssh/ssh_host_*_key' >/dev/null; then
+        keydir=$(mktemp -d)
+        ssh-keygen -q -t ecdsa -N '' -f "$keydir/key"
+        keyarg=(-h "$keydir/key")
+    fi
+
+    if output=$(sshd -t ${keyarg[@]+"${keyarg[@]}"} 2>&1); then
+        unbindable=$(sshd_unbindable_listen_addresses ${keyarg[@]+"${keyarg[@]}"})
+        if [[ -z "$unbindable" ]]; then
+            valid=true
+        else
+            output="sshd could not listen on any of its addresses ($unbindable): none is an address of this host"
+        fi
+    fi
+    if [[ -n "$keydir" ]]; then
+        rm -f "$keydir/key" "$keydir/key.pub"
+        rmdir "$keydir"
+    fi
+    if [[ "$valid" == true ]]; then
+        return 0
+    fi
+
+    log_error "sshd_config cannot be applied, sshd was not reloaded or restarted: $output"
+    if [[ -f "$backup" ]] && cp -a "$backup" /etc/ssh/sshd_config; then
+        log_error "Restored the previous sshd_config from $backup"
+    fi
+    return 1
+}
+
 # Under socket activation the listener follows sshd_config only after the
 # generator reruns (daemon-reload) and the socket restarts. A service reload
 # keeps the old port.
@@ -139,9 +210,11 @@ restart_ssh_socket() {
     ssh_port=$(sshd_config_port)
 
     if [[ "${HARDEN_DRY_RUN:-false}" == "true" ]]; then
-        log_info "[dry-run] systemctl daemon-reload && systemctl restart $ssh_socket"
+        log_info "[dry-run] sshd -t && systemctl daemon-reload && systemctl restart $ssh_socket"
         return 0
     fi
+
+    validate_sshd_config || return 1
 
     if ! systemctl daemon-reload || ! systemctl restart "$ssh_socket"; then
         log_error "Failed to restart $ssh_socket, SSH may not be listening"
@@ -188,6 +261,17 @@ restart_ssh_service() {
     fi
 
     if [[ "$was_running" != true ]]; then
+        # Not started now, but an enabled sshd starts at the next boot: check
+        # the config it would load, so a rejected value cannot surface after
+        # a reboot. A disabled sshd starts only if someone enables it later:
+        # put back a config it would reject, warn, and carry on.
+        if [[ "${HARDEN_DRY_RUN:-false}" != "true" ]]; then
+            if ssh_is_enabled; then
+                validate_sshd_config || return 1
+            elif ! validate_sshd_config; then
+                log_warn "sshd is disabled, so the run continues without the SSH settings"
+            fi
+        fi
         log_info "SSH service is not running, will not start it (attack surface preserved)"
         return 0
     fi
@@ -200,9 +284,23 @@ restart_ssh_service() {
     fi
 
     if [[ "${HARDEN_DRY_RUN:-false}" == "true" ]]; then
-        log_info "[dry-run] systemctl reload $ssh_service || systemctl restart $ssh_service"
-    else
-        systemctl reload "$ssh_service" 2>/dev/null || systemctl restart "$ssh_service" 2>/dev/null || true
+        log_info "[dry-run] sshd -t && (systemctl reload $ssh_service || systemctl restart $ssh_service)"
+        return 0
+    fi
+
+    validate_sshd_config || return 1
+
+    if ! systemctl reload "$ssh_service" && ! systemctl restart "$ssh_service"; then
+        log_error "Failed to reload or restart $ssh_service"
+        return 1
+    fi
+
+    # A reload returns before sshd has re-read its config, and an sshd that
+    # cannot bind its address exits right after. Wait, then require a listener.
+    sleep 1
+    if ! systemctl is-active --quiet "$ssh_service" || ! wait_for_ssh_listener "$(sshd_config_port)"; then
+        log_error "$ssh_service is not running or not listening after applying the configuration"
+        return 1
     fi
 
     log_info "SSH configuration applied without changing exposure"

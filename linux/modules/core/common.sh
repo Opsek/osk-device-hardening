@@ -379,5 +379,26 @@ ensure_sshd_conf() {
   fi
   log_info "Setting SSH configuration: $key = $value"
   mkdir -p /etc/ssh
-  apply_line "$file" "${key//\//\/}" "$key $value"
+  backup_file "$file"
+  touch "$file"
+  # sshd uses the first value it reads. Put the setting above the first
+  # Include (drop-ins such as 50-cloud-init.conf or 50-redhat.conf would win
+  # otherwise) and above the first Match (most directives are not allowed in a
+  # Match block), or replace the key where it already sits before both. Later
+  # copies in the global section are dropped; Match blocks are left alone.
+  # "Keyword=value" is the same keyword as "Keyword value".
+  local tmp
+  tmp=$(mktemp "$file.XXXXXX")
+  awk -v key="$key" -v line="$key $value" '
+    BEGIN { lkey = tolower(key) }
+    { k = tolower($1); sub(/=.*/, "", k) }
+    !in_match && (k == "include" || k == "match") && !done { print line; done = 1 }
+    k == "match" { in_match = 1 }
+    !in_match && k == lkey { if (!done) { print line; done = 1 }; next }
+    { print }
+    END { if (!done) print line }
+  ' "$file" > "$tmp"
+  # Write through the existing file: keeps its owner, mode and SELinux label
+  cat "$tmp" > "$file"
+  rm -f "$tmp"
 }
