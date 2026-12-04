@@ -37,7 +37,6 @@ disable_printer_sharing() {
     info "CIS 2.4.4 - Disabling Printer Sharing"
     info "Printer Sharing can be disabled by default, skip if command failed"
     execute "cupsctl --no-share-printers"
-    execute "launchctl unload -w /System/Library/LaunchDaemons/org.cups.cupsd.plist 2>/dev/null || true"
 
 }
 

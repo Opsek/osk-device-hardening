@@ -27,7 +27,7 @@ control.
 | update_system | file | SoftwareUpdate.plist |
 | disable_remote_apple_events | journal | launchctl AEServer (FDA-independent); absent on most Macs |
 | disable_internet_sharing | journal | nat (SystemConfiguration) via defaults |
-| disable_printer_sharing | journal | cupsctl + cupsd reload |
+| disable_printer_sharing | journal | cupsctl |
 | enable_firewall | journal | socketfilterfw global/stealth (was the main stuck control) |
 | enable_gatekeeper | journal | spctl |
 | configure_screensaver | file | per-user screensaver/loginwindow |

@@ -266,7 +266,6 @@ kv_set STATE ipv6_Wi-Fi Off
 kv_set STATE cups_share 0
 kv_set STATE launchd_com.apple.screensharing unloaded
 kv_set STATE launchd_com.apple.smbd unloaded
-kv_set STATE launchd_org.cups.cupsd unloaded
 kv_set STATE launchd_com.apple.blued unloaded
 kv_set STATE launchd_com.apple.dhcp6d unloaded
 kv_set STATE launchd_com.apple.bluetoothaudiod unloaded

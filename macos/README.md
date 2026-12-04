@@ -64,7 +64,7 @@ Add `--yes` to skip the confirmation. `--help` lists every option.
 | Area | What changes |
 |---|---|
 | Updates | Automatic checks, downloads and security updates for macOS and App Store apps |
-| Sharing | Turns off Remote Apple Events, Internet Sharing, Printer Sharing and Bonjour advertising. Turning off Printer Sharing also stops the local print service, so printing can stop working |
+| Sharing | Turns off Remote Apple Events, Internet Sharing, Printer Sharing and Bonjour advertising. Printing to your own printers keeps working |
 | Firewall | Turns on the macOS firewall |
 | Apps | Keeps Gatekeeper on and shows all file extensions. Safari stops opening downloaded files automatically, blocks pop-ups and Java, and warns about fraudulent sites |
 | Login and lock | Screen saver after 20 minutes, no automatic login, no guest account, no password hints, login window message |

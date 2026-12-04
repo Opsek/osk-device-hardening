@@ -153,7 +153,6 @@ snapshot_system_state() {
     # Printer sharing (disable_printer_sharing).
     if cupsctl 2>/dev/null | grep -q "_share_printers=1"; then
         record_revert "cupsctl --share-printers"
-        record_revert "launchctl load -w '/System/Library/LaunchDaemons/org.cups.cupsd.plist'"
     fi
 
     # Wake-on-LAN + hibernate (disable_wake_on_lan, configure_hibernate_mode,
