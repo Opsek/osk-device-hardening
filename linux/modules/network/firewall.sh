@@ -1,17 +1,42 @@
 #!/usr/bin/env bash
 
 
-# detect_active_services: detect running SSH and web services along with their listening ports
+# firewall_ssh_ports: print the ports the firewall must keep open for SSH, space
+# separated, empty when SSH neither runs nor starts at boot. An enabled but stopped SSH
+# keeps its rules, or the next boot would start it behind a deny-incoming firewall.
+# A real run reads sshd's configuration (already rewritten by the SSH module), every port
+# it listens on; a dry-run left it untouched, so it reports the profile port the real
+# run would write.
+firewall_ssh_ports() {
+    if ! ssh_is_present && ! ssh_is_enabled; then
+        return 0
+    fi
+    if [[ "${HARDEN_DRY_RUN:-false}" == "true" ]]; then
+        get_profile_setting "SSH_PORT"
+    else
+        local ports
+        ports=$(sshd_config_ports)
+        echo ${ports}
+    fi
+}
+
+# ssh_not_listening: true when SSH runs but nothing listens on one of the ports its allow
+# rules point to. An enabled but stopped SSH has no listener to check until it starts.
+ssh_not_listening() {
+    local port
+    ssh_is_present || return 1
+    for port in "$@"; do
+        if ! wait_for_ssh_listener "$port"; then
+            return 0
+        fi
+    done
+    return 1
+}
+
+# detect_active_services: detect running web services along with their listening ports
 # returns a list of services in the format "name:port"
 detect_active_services() {
     local services=()
-
-    # Check for SSH
-    if is_ssh_installed && systemctl is-active sshd.service >/dev/null 2>&1; then
-        local ssh_port
-        ssh_port=$(get_profile_setting "SSH_PORT")
-        services+=("ssh:$ssh_port")
-    fi
 
     # Check for HTTP/HTTPS (Apache or Nginx)
     local web_services=("apache2" "httpd" "nginx")
@@ -21,7 +46,7 @@ detect_active_services() {
             local ports=($(ss -tlnp | grep -E "$svc" | awk '{gsub(/.*:/,"",$4); print $4}' | sort -u))
             
             if [[ ${#ports[@]} -eq 0 ]]; then
-                log_warn "$svc is active but no listening TCP ports detected — skipping"
+                log_warn "$svc is active but no listening TCP ports detected, skipping"
                 continue
             fi
 
@@ -57,11 +82,22 @@ configure_ufw_firewall() {
         }
     fi
 
+    # Resolve SSH before touching the current rules, so an abort leaves them in place
+    local ssh_ports port
+    ssh_ports=$(firewall_ssh_ports)
+
     if [[ "${HARDEN_DRY_RUN:-false}" == "true" ]]; then
-        log_info "[dry-run] Would configure UFW"
+        log_info "[dry-run] Would configure UFW (SSH allowed on port: ${ssh_ports:-none, SSH neither running nor enabled})"
         return
     fi
-    
+
+    # Never deny incoming while SSH is up but not listening where the allow rules point
+    # shellcheck disable=SC2086 # one port per word
+    if ssh_not_listening $ssh_ports; then
+        log_error "SSH is running but nothing listens on configured port(s) $ssh_ports, not enabling UFW"
+        return 1
+    fi
+
     log_info "Resetting firewall to default state"
     ufw --force reset
 
@@ -69,106 +105,106 @@ configure_ufw_firewall() {
     ufw default deny incoming
     ufw default allow outgoing
 
+    if [[ -n "$ssh_ports" ]]; then
+        for port in $ssh_ports; do
+            ufw allow "$port/tcp" comment 'SSH access'
+        done
+    else
+        log_info "SSH is neither running nor enabled, no inbound SSH rule added"
+    fi
+
     # Get active services that need firewall rules
     local active_services
     active_services=$(detect_active_services)
-    
+
     # Configure rules based on active services
     for service in $active_services; do
         local name="${service%%:*}"
         local port="${service#*:}"
 
         case "$name" in
-            ssh)
-                ufw allow "$port/tcp" comment 'SSH access'
-                ;;
             apache2|httpd|nginx)
                 ufw allow "$port/tcp" comment "$name access"
                 ;;
         esac
     done
-    
-    local ssh_port
-    ssh_port=$(get_profile_setting "SSH_PORT")
 
     # Apply paranoid mode restrictions if enabled
     local profile_name
     profile_name=$(get_profile_setting "PROFILE_NAME")
     if [[ "$profile_name" == "paranoid" ]]; then
         log_info "Applying paranoid mode restrictions"
-        log_info "$ssh_port"
 
-        # Block default SSH port if it's different from the profile port
-        if [[ "$ssh_port" != "22" ]]; then
-            ufw deny 22/tcp comment 'Block default SSH'
+        if [[ -n "$ssh_ports" ]]; then
+            # Block the default SSH port unless sshd is configured to listen on it
+            if [[ " $ssh_ports " != *" 22 "* ]]; then
+                ufw deny 22/tcp comment 'Block default SSH'
+            fi
+
+            # Allow and rate-limit the ports sshd listens on
+            for port in $ssh_ports; do
+                ufw allow "$port/tcp" comment 'Allow hardened SSH port'
+                ufw limit "$port/tcp" comment 'Rate limit hardened SSH'
+            done
         fi
-
-        # Allow and rate-limit only on the hardened port
-        ufw allow "$ssh_port/tcp" comment 'Allow hardened SSH port'
-        ufw limit "$ssh_port/tcp" comment 'Rate limit hardened SSH'
 
         ufw logging high
     else
         ufw logging low
     fi
 
-    # Ensure SSH daemon matches the firewall
-    backup_file /etc/ssh/sshd_config
-    
-    if ! grep -q "^Port $ssh_port" /etc/ssh/sshd_config; then
-        sed -i "s/^#\?Port .*/Port $ssh_port/" /etc/ssh/sshd_config
-    fi
-
     log_info "Enabling UFW firewall"
     ufw --force enable
-    
+
     # Verify UFW is active and configured
-    if ! ufw status >/dev/null 2>&1; then
+    if ! ufw status | grep -q "^Status: active"; then
         log_error "UFW failed to enable properly"
         return 1
     fi
-    
-    log_info "UFW configuration completed successfully"
-}
 
-ssh_service_active() {
-    systemctl list-unit-files | grep -qE '^sshd\.service' &&
-    systemctl is-enabled sshd &>/dev/null &&
-    systemctl is-active sshd &>/dev/null
+    log_info "UFW configuration completed successfully"
 }
 
 
 configure_firewalld() {
     log_info "Setting up FirewallD for network protection"
     pkg_install firewalld || true
-    
+
+    # Resolve SSH before starting FirewallD, so an abort leaves the host reachable
+    local ssh_ports port
+    ssh_ports=$(firewall_ssh_ports)
+
+    # shellcheck disable=SC2086 # one port per word
+    if [[ "${HARDEN_DRY_RUN:-false}" != "true" ]] && ssh_not_listening $ssh_ports; then
+        log_error "SSH is running but nothing listens on configured port(s) $ssh_ports, not configuring FirewallD"
+        return 1
+    fi
+
     log_info "Enabling and starting FirewallD service"
     service_enable_start firewalld
-    
-    # Get SSH port from profile
-    local ssh_port
-    ssh_port=$(get_profile_setting "SSH_PORT")
 
     if [[ "${HARDEN_DRY_RUN:-false}" == "true" ]]; then
-        log_info "[dry-run] Would configure FirewallD with SSH on port $ssh_port"
+        log_info "[dry-run] Would configure FirewallD (SSH allowed on port: ${ssh_ports:-none, SSH neither running nor enabled})"
         return
     fi
 
     log_info "Setting default zone to public"
     firewall-cmd --set-default-zone=public || true
 
-    if ssh_service_active; then
-        log_info "Verified SSH service is active"
+    if [[ -n "$ssh_ports" ]]; then
+        log_info "SSH is running or enabled, keeping it reachable"
 
-        if [[ "$ssh_port" != "22" ]]; then
-            log_info "Allowing SSH on hardened port $ssh_port"
-            firewall-cmd --permanent --add-port="$ssh_port/tcp" || true
-        else
-            log_info "Allowing standard SSH service"
-            firewall-cmd --permanent --add-service=ssh || true
-        fi
+        for port in $ssh_ports; do
+            if [[ "$port" != "22" ]]; then
+                log_info "Allowing SSH on hardened port $port"
+                firewall-cmd --permanent --add-port="$port/tcp" || true
+            else
+                log_info "Allowing standard SSH service"
+                firewall-cmd --permanent --add-service=ssh || true
+            fi
+        done
     else
-        log_warn "SSH service not active — not opening inbound SSH ports"
+        log_warn "SSH is neither running nor enabled, not opening inbound SSH ports"
     fi
 
     firewall-cmd --reload || log_warn "Firewall reload failed"
