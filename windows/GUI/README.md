@@ -69,10 +69,13 @@ The app manifest requests `requireAdministrator`, so UAC runs at launch.
 Hardening still goes through `ElevatedPowerShellSession` and
 `hardening-windows.ps1 -Json`.
 
-1. The session writes a wrapper `.ps1` that redirects streams to a temp
-   file, then starts Windows PowerShell. Live output is tailed every 120 ms
-   (elevated child stdout cannot be redirected to the parent when launched
-   with `ShellExecute`). An inline guard resets `PSModulePath` to the system
+1. The session creates a fresh folder under `%WINDIR%\SystemTemp` (or
+   `%WINDIR%\Temp`) that only Administrators and SYSTEM can read or write,
+   writes there a wrapper `.ps1` that redirects streams to an output file in
+   the same folder, then starts Windows PowerShell. Live output is tailed
+   every 120 ms (elevated child stdout cannot be redirected to the parent
+   when launched with `ShellExecute`). A same-user process can neither swap
+   the wrapper nor add results to the output. An inline guard resets `PSModulePath` to the system
    module folders, reads the wrapper once, checks its SHA-256 and runs
    those bytes from memory.
    The script is embedded in `OpsekSecurity.Data` at build time and is not
@@ -111,7 +114,9 @@ enables BitLocker from bulk Apply.
 
 ## Known v1 limitations
 
-- If UAC is approved as a different admin account than the logged-in user,
-  the temp-file tail can fail (different `%TEMP%`). Same-user elevation is
-  the supported path.
 - No MDM screen: out of scope for v1.
+- The app runs as Administrator with the user's environment. Release builds
+  ignore `DOTNET_STARTUP_HOOKS`, but the .NET runtime still honours its
+  profiler variables (`CORECLR_ENABLE_PROFILING`, `CORECLR_PROFILER_PATH`),
+  so a process of the same user that sets them can load a DLL into the app.
+  Closing that needs a launcher that starts the app with a clean environment.

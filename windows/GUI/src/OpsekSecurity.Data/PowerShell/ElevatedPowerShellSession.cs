@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text;
 using OpsekSecurity.Domain;
 
@@ -12,8 +14,11 @@ namespace OpsekSecurity.Data.PowerShell;
 /// streaming its output live.
 ///
 /// An elevated process launched with ShellExecute cannot hand its stdout
-/// back to a non elevated parent, so the wrapper script redirects every
-/// stream to a temp file which this class tails on a short interval.
+/// back to its parent, so the wrapper script redirects every stream to a
+/// file which this class tails on a short interval. The wrapper and that
+/// file live in a fresh folder only Administrators and SYSTEM can write
+/// (<see cref="CreateRunDirectory"/>): a same-user process can neither swap
+/// the wrapper nor add results the app would show.
 ///
 /// Windows PowerShell 5.1 redirects files as UTF-16LE by default, so the
 /// tailer sniffs the BOM and decodes with a stateful decoder that
@@ -24,12 +29,14 @@ public sealed class ElevatedPowerShellSession : IAsyncDisposable
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(120);
 
     private readonly Process _process;
+    private readonly string _runDirectory;
     private readonly string _wrapperPath;
     private readonly string _outputPath;
 
-    private ElevatedPowerShellSession(Process process, string wrapperPath, string outputPath)
+    private ElevatedPowerShellSession(Process process, string runDirectory, string wrapperPath, string outputPath)
     {
         _process = process;
+        _runDirectory = runDirectory;
         _wrapperPath = wrapperPath;
         _outputPath = outputPath;
     }
@@ -43,9 +50,9 @@ public sealed class ElevatedPowerShellSession : IAsyncDisposable
     /// <exception cref="ElevationCancelledException">User dismissed the UAC prompt.</exception>
     public static ElevatedPowerShellSession Start(string scriptBody)
     {
-        var stamp = Guid.NewGuid().ToString("N");
-        var outputPath = Path.Combine(Path.GetTempPath(), $"opsek_run_{stamp}.log");
-        var wrapperPath = Path.Combine(Path.GetTempPath(), $"opsek_run_{stamp}.ps1");
+        var runDirectory = CreateRunDirectory(Guid.NewGuid().ToString("N"));
+        var outputPath = Path.Combine(runDirectory, "output.log");
+        var wrapperPath = Path.Combine(runDirectory, "wrapper.ps1");
 
         // Pre-create the output file so the tailer can open it immediately.
         File.WriteAllBytes(outputPath, Array.Empty<byte>());
@@ -58,9 +65,9 @@ public sealed class ElevatedPowerShellSession : IAsyncDisposable
         var wrapperBytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(wrapper);
         File.WriteAllBytes(wrapperPath, wrapperBytes);
 
-        // Integrity check: the wrapper is written to the user-writable %TEMP% and
-        // then run elevated. A same-user process could rewrite it between the write
-        // and the UAC-approved start, turning a hardening run into admin code exec.
+        // Integrity check, kept as a second line behind the admin-only folder:
+        // the wrapper runs elevated, so a rewrite between the write and the start
+        // would turn a hardening run into admin code exec.
         // The hash is taken from the bytes in memory, not from a re-read of the file.
         // The guard runs inline via -Command (a command line cannot be rewritten by
         // another process after creation, unlike a second file in %TEMP%).
@@ -80,14 +87,60 @@ public sealed class ElevatedPowerShellSession : IAsyncDisposable
         {
             var process = Process.Start(startInfo)
                 ?? throw new InvalidOperationException("PowerShell did not start.");
-            return new ElevatedPowerShellSession(process, wrapperPath, outputPath);
+            return new ElevatedPowerShellSession(process, runDirectory, wrapperPath, outputPath);
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) // ERROR_CANCELLED
         {
-            TryDelete(wrapperPath);
-            TryDelete(outputPath);
+            DeleteRunFiles(runDirectory, wrapperPath, outputPath);
             throw new ElevationCancelledException();
         }
+    }
+
+    /// <summary>
+    /// A fresh folder for one run's wrapper and output under the Windows
+    /// directory (SystemTemp, else Temp), readable and writable only by
+    /// Administrators and SYSTEM, set at creation with inheritance cut. The app
+    /// runs as Administrator, so it can create and read it; a non elevated
+    /// process of the same user cannot read, change or add to it. Fails closed
+    /// when the folder cannot be created that way.
+    /// </summary>
+    internal static string CreateRunDirectory(string stamp)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            throw new PlatformNotSupportedException("Elevated PowerShell runs need Windows.");
+        }
+
+        // From the known folder, never from %SystemRoot% or another inherited variable.
+        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        var root = Path.Combine(windows, "SystemTemp");
+        if (!Directory.Exists(root))
+        {
+            root = Path.Combine(windows, "Temp");
+        }
+
+        var path = Path.Combine(root, $"opsek_run_{stamp}");
+        var security = new DirectorySecurity();
+        security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+        foreach (var sid in new[] { WellKnownSidType.BuiltinAdministratorsSid, WellKnownSidType.LocalSystemSid })
+        {
+            security.AddAccessRule(new FileSystemAccessRule(
+                new SecurityIdentifier(sid, null),
+                FileSystemRights.FullControl,
+                InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
+                PropagationFlags.None,
+                AccessControlType.Allow));
+        }
+
+        // CreateDirectory with a security descriptor keeps an existing folder
+        // as it is, so never reuse one.
+        if (Directory.Exists(path))
+        {
+            throw new IOException($"Run folder {path} already exists.");
+        }
+
+        security.CreateDirectory(path);
+        return path;
     }
 
     /// <summary>
@@ -172,9 +225,21 @@ public sealed class ElevatedPowerShellSession : IAsyncDisposable
     public ValueTask DisposeAsync()
     {
         _process.Dispose();
-        TryDelete(_wrapperPath);
-        TryDelete(_outputPath);
+        DeleteRunFiles(_runDirectory, _wrapperPath, _outputPath);
         return ValueTask.CompletedTask;
+    }
+
+    private static void DeleteRunFiles(string runDirectory, string wrapperPath, string outputPath)
+    {
+        TryDelete(wrapperPath);
+        TryDelete(outputPath);
+        try
+        {
+            Directory.Delete(runDirectory);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
     }
 
     public static string EscapeSingleQuoted(string value) => value.Replace("'", "''");
