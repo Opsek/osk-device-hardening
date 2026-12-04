@@ -122,29 +122,37 @@ public final class DefaultShellExecutionService: ShellExecuting {
             let pipeQueue = DispatchQueue(label: "io.opsek.ossecurity.shell.stream")
             let alreadyFinished = StreamFinishFlag()
             let stderrBuffer = StreamTextBuffer()
+            // A read can split a multibyte character; the decoders carry its
+            // bytes to the next read instead of dropping the whole read.
+            let stdoutDecoder = UTF8ChunkDecoder()
+            let stderrDecoder = UTF8ChunkDecoder()
 
+            // Each read happens inside the queue, like the termination drain:
+            // a read can then never land after the drain and be thrown away.
             stdoutPipe.fileHandleForReading.readabilityHandler = { handle in
-                let chunk = handle.availableData
-                guard !chunk.isEmpty else {
-                    handle.readabilityHandler = nil
-                    return
-                }
-                pipeQueue.async {
+                pipeQueue.sync {
                     if alreadyFinished.value { return }
-                    if let text = String(data: chunk, encoding: .utf8) {
+                    let chunk = handle.availableData
+                    guard !chunk.isEmpty else {
+                        handle.readabilityHandler = nil
+                        return
+                    }
+                    let text = stdoutDecoder.decode(chunk)
+                    if !text.isEmpty {
                         continuation.yield(.stdout(text))
                     }
                 }
             }
             stderrPipe.fileHandleForReading.readabilityHandler = { handle in
-                let chunk = handle.availableData
-                guard !chunk.isEmpty else {
-                    handle.readabilityHandler = nil
-                    return
-                }
-                pipeQueue.async {
+                pipeQueue.sync {
                     if alreadyFinished.value { return }
-                    if let text = String(data: chunk, encoding: .utf8) {
+                    let chunk = handle.availableData
+                    guard !chunk.isEmpty else {
+                        handle.readabilityHandler = nil
+                        return
+                    }
+                    let text = stderrDecoder.decode(chunk)
+                    if !text.isEmpty {
                         stderrBuffer.value += text
                         continuation.yield(.stderr(text))
                     }
@@ -157,16 +165,16 @@ public final class DefaultShellExecutionService: ShellExecuting {
                 pipeQueue.async {
                     // Drain anything that arrived after the last readabilityHandler
                     // fired but before the process exited.
-                    if let tail = try? stdoutPipe.fileHandleForReading.readToEnd(),
-                       !tail.isEmpty,
-                       let text = String(data: tail, encoding: .utf8) {
-                        continuation.yield(.stdout(text))
+                    let stdoutTail = (try? stdoutPipe.fileHandleForReading.readToEnd()) ?? Data()
+                    let stdoutText = stdoutDecoder.decode(stdoutTail) + stdoutDecoder.flush()
+                    if !stdoutText.isEmpty {
+                        continuation.yield(.stdout(stdoutText))
                     }
-                    if let tail = try? stderrPipe.fileHandleForReading.readToEnd(),
-                       !tail.isEmpty,
-                       let text = String(data: tail, encoding: .utf8) {
-                        stderrBuffer.value += text
-                        continuation.yield(.stderr(text))
+                    let stderrTail = (try? stderrPipe.fileHandleForReading.readToEnd()) ?? Data()
+                    let stderrText = stderrDecoder.decode(stderrTail) + stderrDecoder.flush()
+                    if !stderrText.isEmpty {
+                        stderrBuffer.value += stderrText
+                        continuation.yield(.stderr(stderrText))
                     }
                     alreadyFinished.value = true
                     if invocation.elevated,

@@ -16,10 +16,18 @@ public final class DefaultSecurityAuditService: SecurityAuditing {
     private let shell: ShellExecuting
     private let scriptLocator: ScriptLocator
     private let logger = AppLogger(category: .general)
+    /// Owner the live transcript must have before it is read. Root in
+    /// production; tests substitute their own uid.
+    let tailerOwnerUID: uid_t
 
-    public init(shell: ShellExecuting, scriptLocator: ScriptLocator = ScriptLocator()) {
+    public convenience init(shell: ShellExecuting, scriptLocator: ScriptLocator = ScriptLocator()) {
+        self.init(shell: shell, scriptLocator: scriptLocator, tailerOwnerUID: 0)
+    }
+
+    init(shell: ShellExecuting, scriptLocator: ScriptLocator, tailerOwnerUID: uid_t) {
         self.shell = shell
         self.scriptLocator = scriptLocator
+        self.tailerOwnerUID = tailerOwnerUID
     }
 
     public func runAudit() async throws -> SecurityAuditSummary {
@@ -73,11 +81,14 @@ public final class DefaultSecurityAuditService: SecurityAuditing {
     /// The elevation wrapper (`osascript do shell script`) buffers the
     /// command's stdout and only returns it when the command exits, so
     /// streaming the osascript process directly would deliver everything in
-    /// one final burst. To get genuinely live output the elevated command
-    /// redirects into a user-owned temp file, which this method tails while
-    /// the process runs. On completion the whole file is re-parsed into the
-    /// authoritative summary (same parse as `runAudit`), so live rows can
-    /// never disagree with the final state.
+    /// one final burst. To get live output the elevated command also tees
+    /// into a root-owned transcript (see `AuditTranscript`), which this method
+    /// tails while the process runs.
+    ///
+    /// The authoritative summary is parsed from the process output returned
+    /// through the osascript pipe, never from the transcript file: a file in
+    /// a directory the audited user can write could be swapped before the
+    /// final read and turn a compromised host into an all-pass score.
     public func auditStream() -> AsyncThrowingStream<AuditStreamEvent, Error> {
         guard let mainScript = scriptLocator.locateElevatedMainScript() else {
             return AsyncThrowingStream { continuation in
@@ -85,12 +96,11 @@ public final class DefaultSecurityAuditService: SecurityAuditing {
             }
         }
 
-        let logFile = FileManager.default.temporaryDirectory
-            .appendingPathComponent("opsek-audit-\(UUID().uuidString).log")
-        let innerCommand = OsascriptEscaper.joinShellCommand(
+        let transcript = AuditTranscript()
+        let innerCommand = transcript.elevatedCommand(running: OsascriptEscaper.joinShellCommand(
             executable: mainScript,
             arguments: ["--checks-only", "--yes", "--dry-run"]
-        ) + " > " + OsascriptEscaper.posixQuote(logFile.path) + " 2>&1"
+        ))
 
         let invocation = ScriptInvocation(
             executable: URL(fileURLWithPath: "/bin/sh"),
@@ -100,23 +110,27 @@ public final class DefaultSecurityAuditService: SecurityAuditing {
         )
         let shell = shell
         let logger = logger
+        let tailerOwnerUID = self.tailerOwnerUID
 
         return AsyncThrowingStream { continuation in
             let task = Task {
-                logger.info("Streaming security audit via \(mainScript.path) --checks-only (tail \(logFile.lastPathComponent))")
-                defer { try? FileManager.default.removeItem(at: logFile) }
+                logger.info("Streaming security audit via \(mainScript.path) --checks-only (tail \(transcript.file.path))")
 
-                let tail = LogFileTailer(url: logFile)
+                let tail = LogFileTailer(url: transcript.file, ownerUID: tailerOwnerUID)
+                let output = AuditProcessOutput()
 
-                // Child 1 runs the elevated process to completion and returns
-                // its outcome (`.some(nil)` = clean exit, `.some(error)` =
-                // failed); tick children return nil so the loop drains the
-                // tail file every 120 ms until the process child lands.
+                // Child 1 runs the elevated process to completion, collects
+                // its output, and returns its outcome (`.some(nil)` = clean
+                // exit, `.some(error)` = failed); tick children return nil so
+                // the loop drains the tail file every 120 ms until the process
+                // child lands.
                 var scriptError: Error?
                 await withTaskGroup(of: Error??.self) { group in
                     group.addTask {
                         do {
-                            for try await _ in shell.stream(invocation) {}
+                            for try await chunk in shell.stream(invocation) {
+                                output.append(chunk)
+                            }
                             return .some(nil)
                         } catch {
                             return .some(error)
@@ -152,10 +166,13 @@ public final class DefaultSecurityAuditService: SecurityAuditing {
                     return
                 }
 
-                let transcript = (try? String(contentsOf: logFile, encoding: .utf8)) ?? ""
-                let summary = self.parseSummary(from: transcript)
+                let processOutput = AuditTranscript.normalizeLineEndings(output.stdout)
+                let summary = self.parseSummary(from: processOutput)
                 if summary.isEmpty {
-                    let cleaned = ANSIStripper.strip(transcript).trimmingCharacters(in: .whitespacesAndNewlines)
+                    // Nothing parsable came back: surface osascript's stderr
+                    // too (a refused mkdir lands there).
+                    let combined = processOutput + "\n" + output.stderr
+                    let cleaned = ANSIStripper.strip(combined).trimmingCharacters(in: .whitespacesAndNewlines)
                     continuation.finish(throwing: SecurityAuditError.scriptFailed(
                         exitCode: -1,
                         stderr: cleaned.isEmpty ? "no output" : cleaned
@@ -188,5 +205,20 @@ public final class DefaultSecurityAuditService: SecurityAuditing {
             return String(afterBegin[..<endRange.lowerBound])
         }
         return String(afterBegin)
+    }
+}
+
+/// Collects the elevated process output for the final parse. Only the
+/// process child of the audit task group writes to it, and the final read
+/// happens after that child has returned.
+private final class AuditProcessOutput: @unchecked Sendable {
+    private(set) var stdout = ""
+    private(set) var stderr = ""
+
+    func append(_ chunk: ScriptOutputChunk) {
+        switch chunk {
+        case .stdout(let text): stdout += text
+        case .stderr(let text): stderr += text
+        }
     }
 }
