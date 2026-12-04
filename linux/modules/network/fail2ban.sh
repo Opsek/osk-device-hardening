@@ -38,6 +38,12 @@ install_fail2ban() {
             ;;
     esac
 
+    # In dry-run nothing was installed: there is no binary to verify yet.
+    if [[ "${HARDEN_DRY_RUN:-false}" == "true" ]]; then
+        log_info "[dry-run] would verify fail2ban-client and create /etc/fail2ban/jail.d"
+        return 0
+    fi
+
     # Verify installation
     if ! command -v fail2ban-client >/dev/null 2>&1; then
         log_error "fail2ban-client command not found after installation"
