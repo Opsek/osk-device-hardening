@@ -58,7 +58,7 @@ final class OsascriptEscaperTests: XCTestCase {
         XCTAssertEqual(arguments[0], "-e")
         XCTAssertEqual(
             arguments[1],
-            #"do shell script "/usr/bin/env PATH=/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin /bin/sh -c '/usr/bin/id -u'" with administrator privileges"#
+            #"do shell script "/usr/bin/env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin /bin/sh -c '/usr/bin/id -u'" with administrator privileges"#
         )
     }
 
@@ -68,7 +68,7 @@ final class OsascriptEscaperTests: XCTestCase {
     //   raw arg
     //   -> posixQuote (single-quote wrap, escape embedded quotes)
     //   -> joinShellCommand (space-join)
-    //   -> wrapped into `/usr/bin/env ... /bin/sh -c <posix-quoted command>`
+    //   -> wrapped into `/usr/bin/env -i ... /bin/sh -c <posix-quoted command>`
     //   -> escape() for AppleScript string literal
     //   -> osascript runs `do shell script "..." with administrator privileges`
     //
@@ -173,7 +173,40 @@ final class OsascriptEscaperTests: XCTestCase {
             shellCommand: "$(curl evil)"
         )
         XCTAssertEqual(executable.path, "/usr/bin/osascript")
-        XCTAssertTrue(arguments[1].hasPrefix(#"do shell script "/usr/bin/env PATH=/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin /bin/sh -c "#))
+        XCTAssertTrue(arguments[1].hasPrefix(#"do shell script "/usr/bin/env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin /bin/sh -c "#))
         XCTAssertTrue(arguments[1].hasSuffix(#"" with administrator privileges"#))
+    }
+
+    // MARK: - Elevated environment (AW-H-02)
+
+    func testElevatedPathHasNoUserWritableDirectory() {
+        XCTAssertEqual(OsascriptEscaper.elevatedPath, "/usr/bin:/bin:/usr/sbin:/sbin")
+    }
+
+    /// Runs the exact env prefix the elevated command uses, unprivileged, with
+    /// a planted BASH_ENV in the parent environment: the inner bash must not
+    /// source it and must see only the pinned PATH.
+    func testEnvPrefixDropsInheritedBashEnv() throws {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent("opsek-env-\(UUID().uuidString)")
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: dir) }
+        let marker = dir.appendingPathComponent("sourced")
+        let planted = dir.appendingPathComponent("x.sh")
+        try "touch \(OsascriptEscaper.posixQuote(marker.path))\n".write(to: planted, atomically: true, encoding: .utf8)
+
+        let prefix = OsascriptEscaper.cleanEnvironmentPrefix
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: prefix[0])
+        process.arguments = Array(prefix.dropFirst()) + ["/bin/bash -c 'echo \"$PATH|${BASH_ENV:-unset}|${TMPDIR:-unset}\"'"]
+        process.environment = ["BASH_ENV": planted.path, "TMPDIR": dir.path, "PATH": "/tmp/evil:/usr/bin:/bin"]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        try process.run()
+        process.waitUntilExit()
+        let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+
+        XCTAssertEqual(output, "/usr/bin:/bin:/usr/sbin:/sbin|unset|unset\n")
+        XCTAssertFalse(fm.fileExists(atPath: marker.path), "BASH_ENV was sourced")
     }
 }

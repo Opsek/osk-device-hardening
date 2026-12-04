@@ -20,6 +20,17 @@
 set -euo pipefail
 IFS=$'\n\t'
 
+# The inherited environment is untrusted when this runs as root. Drop the
+# variables that make bash or its tools read caller-chosen files (BASH_ENV and
+# ENV are sourced by every bash this script starts, CDPATH redirects cd, TMPDIR
+# points mktemp at a user directory), drop the test seam for socketfilterfw,
+# and pin PATH to system directories.
+unset BASH_ENV ENV CDPATH OPSEK_SOCKETFILTERFW
+export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+if [[ $EUID -eq 0 ]]; then
+    unset TMPDIR
+fi
+
 # ==============================================================================
 # GLOBAL VARIABLES AND CONSTANTS
 # ==============================================================================

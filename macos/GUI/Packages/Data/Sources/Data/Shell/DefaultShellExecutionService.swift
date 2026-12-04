@@ -246,12 +246,16 @@ public final class DefaultShellExecutionService: ShellExecuting {
                 shellCommand = install.wrap(shellCommand: shellCommand, workingDirectory: workingDirectory)
                 workingDirectory = nil
             }
+            // Elevated commands never receive the caller's environment: the
+            // root shell starts from an empty one with only the pinned PATH,
+            // and osascript itself gets only that PATH too, so nothing from
+            // the app's own environment can reach the root shell.
             let wrapped = OsascriptEscaper.buildAdminInvocation(shellCommand: shellCommand)
             return (
                 executable: wrapped.executable,
                 arguments: wrapped.arguments,
                 workingDirectory: workingDirectory,
-                environment: invocation.environment
+                environment: ["PATH": OsascriptEscaper.elevatedPath]
             )
         }
 

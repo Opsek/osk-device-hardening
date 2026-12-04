@@ -377,5 +377,23 @@ grep -q 'rm -f /etc/sudoers.d/timeout' "$BK" && ok "rollback still removes timeo
 
 # =============================================================================
 echo
+echo "=== TEST E: an inherited OPSEK_SOCKETFILTERFW path is never executed ==="
+# Only a shell function may replace socketfilterfw. A path in the variable (what
+# an attacker could plant with launchctl setenv) must not run now, nor end up
+# in firewall_restore.sh where restore would run it as root. The fallback reads
+# the real firewall state (read-only, no change).
+SNAP3="$(mktemp -d)/backup_e"; mkdir -p "$SNAP3"; CURRENT_BACKUP="$SNAP3"; REVERT_JOURNAL="$SNAP3/revert_state.sh"
+PLANT_DIR="$(mktemp -d)"; MARK="$PLANT_DIR/ran"
+printf '#!/bin/sh\ntouch %s\n' "$MARK" > "$PLANT_DIR/evil"; chmod +x "$PLANT_DIR/evil"
+OPSEK_SOCKETFILTERFW="$PLANT_DIR/evil"
+init_revert_journal
+snapshot_system_state recommended
+[[ ! -e "$MARK" ]] && ok "planted path not executed during capture" || no "planted path executed during capture"
+if grep -q "$PLANT_DIR" "$SNAP3/firewall_restore.sh" 2>/dev/null; then no "planted path written into firewall_restore.sh"; else ok "planted path absent from firewall_restore.sh"; fi
+export OPSEK_SOCKETFILTERFW=socketfilterfw
+rm -rf "$PLANT_DIR"
+
+# =============================================================================
+echo
 echo "Result: $PASS passed, $FAIL failed"
 [[ $FAIL -eq 0 ]] && { echo "ALL GREEN"; exit 0; } || { echo "SOME FAILED"; exit 1; }

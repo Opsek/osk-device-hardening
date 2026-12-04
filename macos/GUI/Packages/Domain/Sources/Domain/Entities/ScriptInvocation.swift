@@ -6,6 +6,9 @@ public struct ScriptInvocation: Sendable, Equatable {
     public let executable: URL
     public let arguments: [String]
     public let workingDirectory: URL?
+    /// Variables for an unelevated command. Ignored when `elevated` is true:
+    /// elevated commands start from an empty environment (AW-H-02) and
+    /// export what they need themselves.
     public let environment: [String: String]
     /// When true, the implementation wraps the command via
     /// `osascript ... with administrator privileges`.

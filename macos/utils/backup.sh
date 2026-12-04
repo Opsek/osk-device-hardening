@@ -94,8 +94,14 @@ snapshot_system_state() {
 
     # Firewall is captured to a dedicated file and applied last. cfprefsd and the
     # firewall daemon must restart first, otherwise a live toggle would be overwritten.
-    # OPSEK_SOCKETFILTERFW lets tests substitute the socketfilterfw binary/function.
-    local fw="${OPSEK_SOCKETFILTERFW:-/usr/libexec/ApplicationFirewall/socketfilterfw}"
+    # Tests replace socketfilterfw with a shell function named in
+    # OPSEK_SOCKETFILTERFW. Only a defined function is honored, never a path:
+    # an inherited value must not choose what root runs now or what the
+    # generated firewall_restore.sh runs at restore time.
+    local fw="/usr/libexec/ApplicationFirewall/socketfilterfw"
+    if [[ -n "${OPSEK_SOCKETFILTERFW:-}" ]] && declare -F "$OPSEK_SOCKETFILTERFW" >/dev/null; then
+        fw="$OPSEK_SOCKETFILTERFW"
+    fi
     local fw_target="$(dirname "$REVERT_JOURNAL")/firewall_restore.sh"
     if command -v "$fw" >/dev/null 2>&1; then
         local fw_global fw_stealth fw_block g s b

@@ -21,34 +21,37 @@ enum OsascriptEscaper {
         return result
     }
 
+    /// The only PATH elevated commands see: system directories, nothing a
+    /// user can write. `/usr/local/bin` is left out, it is user writable on
+    /// Intel Macs with Homebrew and no hardening command lives there.
+    static let elevatedPath = "/usr/bin:/bin:/usr/sbin:/sbin"
+
+    /// Program and arguments in front of every elevated command: an empty
+    /// environment holding only the pinned PATH, then `/bin/sh -c`. Shared
+    /// with the test that runs it, so the test exercises this exact prefix.
+    static let cleanEnvironmentPrefix = ["/usr/bin/env", "-i", "PATH=\(elevatedPath)", "/bin/sh", "-c"]
+
     /// Builds the full `osascript -e 'do shell script "<escaped>" with administrator privileges'`
     /// argv suitable for handing to `/usr/bin/osascript`.
     ///
-    /// `do shell script` inherits a very minimal PATH (essentially `/usr/bin:/bin`).
-    /// macOS hardening commands like `defaults`, `spctl`, `socketfilterfw` live
-    /// across `/usr/bin`, `/usr/sbin` and sometimes `/usr/local/bin`, so we
-    /// need a fuller PATH at runtime.
+    /// `do shell script` hands the root shell the environment of the process
+    /// that ran osascript, so without care the user's whole session would
+    /// cross into root: `BASH_ENV` (sourced by every bash the command starts),
+    /// `TMPDIR`, `PATH` and anything set with `launchctl setenv`. The command
+    /// therefore runs under `/usr/bin/env -i`, which starts from an empty
+    /// environment holding only the pinned `PATH`. Nothing else crosses: an
+    /// elevated command that needs a variable exports it itself.
     ///
-    /// `/usr/local/bin` is placed LAST, after all the system directories.
-    /// On Intel Macs with Homebrew it is world/user writable, so a malicious
-    /// `defaults` or `pmset` planted there would otherwise shadow the real
-    /// system binary and run as root. Keeping it behind `/usr/bin` and
-    /// `/usr/sbin` means the genuine system tools always win.
-    ///
-    /// Uses `/usr/bin/env PATH=... /bin/sh -c <posix-quoted-command>` rather
-    /// than `export PATH && <command>`: the `&&` form concatenates the
-    /// user-controlled `shellCommand` into the outer shell string, so any code
-    /// that lets an untrusted value reach this function would expose the entire
-    /// command line to shell metacharacter interpretation. Here the
-    /// PATH/`/bin/sh` argv is fixed at build time and `shellCommand` is
-    /// posix-quoted into a single argument that `sh -c` parses on its own, so
-    /// adversarial tokens stay inside that argument and cannot influence the
-    /// outer invocation.
+    /// `/usr/bin/env -i PATH=... /bin/sh -c <posix-quoted-command>` also keeps
+    /// the command in a single argument: the env/sh argv is fixed at build
+    /// time and `shellCommand` is posix-quoted into one argument that `sh -c`
+    /// parses on its own, so adversarial tokens stay inside it and cannot
+    /// influence the outer invocation.
     static func buildAdminInvocation(shellCommand: String) -> (
         executable: URL,
         arguments: [String]
     ) {
-        let envWrapped = "/usr/bin/env PATH=/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin /bin/sh -c \(posixQuote(shellCommand))"
+        let envWrapped = (cleanEnvironmentPrefix + [posixQuote(shellCommand)]).joined(separator: " ")
         let escaped = escape(envWrapped)
         let script = "do shell script \"\(escaped)\" with administrator privileges"
         return (

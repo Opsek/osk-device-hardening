@@ -195,3 +195,38 @@ final class ScriptLocatorElevatedTests: XCTestCase {
         XCTAssertNil(locator.locateElevatedMainScript())
     }
 }
+
+final class DefaultShellExecutionServiceEnvironmentTests: XCTestCase {
+    func testElevatedProcessGetsOnlyPinnedPath() throws {
+        let service = DefaultShellExecutionService(scriptTree: nil)
+        let invocation = ScriptInvocation(
+            executable: URL(fileURLWithPath: "/usr/bin/true"),
+            elevated: true
+        )
+        let effective = try service.effectiveProcess(for: invocation)
+        XCTAssertEqual(effective.environment, ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin"])
+        XCTAssertTrue(effective.arguments[1].contains("/usr/bin/env -i "))
+    }
+
+    func testElevatedProcessNeverCarriesCallerVariables() throws {
+        let service = DefaultShellExecutionService(scriptTree: nil)
+        let invocation = ScriptInvocation(
+            executable: URL(fileURLWithPath: "/usr/bin/true"),
+            environment: ["BASH_ENV": "/tmp/x.sh"],
+            elevated: true
+        )
+        let effective = try service.effectiveProcess(for: invocation)
+        XCTAssertEqual(effective.environment, ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin"])
+        XCTAssertFalse(effective.arguments[1].contains("BASH_ENV"))
+    }
+
+    func testUnelevatedProcessEnvironmentIsUnchanged() throws {
+        let service = DefaultShellExecutionService(scriptTree: nil)
+        let invocation = ScriptInvocation(
+            executable: URL(fileURLWithPath: "/usr/bin/true"),
+            environment: ["FOO": "bar"]
+        )
+        let effective = try service.effectiveProcess(for: invocation)
+        XCTAssertEqual(effective.environment, ["FOO": "bar"])
+    }
+}

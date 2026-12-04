@@ -76,9 +76,10 @@ public enum HardeningInvocationBuilder {
         # Auto-generated wrapper for custom module selection.
         # Sources helpers and selected module functions.
         set -euo pipefail
-        # /usr/local/bin last: it is user writable on Homebrew Intel Macs, so a
-        # planted binary must never shadow a system tool in this root context.
-        export PATH=/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin
+        # System directories only: /usr/local/bin is user writable on Homebrew
+        # Intel Macs, and a planted binary must never run in this root context.
+        export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+        unset BASH_ENV ENV CDPATH TMPDIR
 
         SCRIPT_DIR=\(posixQuote(scriptDir))
         cd "$SCRIPT_DIR"
