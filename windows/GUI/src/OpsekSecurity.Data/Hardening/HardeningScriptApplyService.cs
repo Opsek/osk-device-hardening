@@ -107,13 +107,16 @@ public sealed class HardeningScriptApplyService : IHardeningApplyService
         // -Force auto-answers Ask-YesNo prompts; the GUI already confirmed Apply.
         // The script ends in "exit", which terminates the host process, so each
         // module runs in its own powershell.exe child: one exit cannot cut the rest
-        // of the batch short.
+        // of the batch short. The child is resolved from $PSHOME, not from PATH,
+        // which the elevated process inherits from the user's environment. It
+        // inherits the module path the guard reset, and the script resets it
+        // again before its first cmdlet.
         var mode = dryRun ? "-Audit" : "-Harden";
         var force = dryRun ? "" : " -Force";
         foreach (var module in modules)
         {
             var alias = ElevatedPowerShellSession.EscapeSingleQuoted(module.Id);
-            body.AppendLine($"powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File '{escapedScript}' {mode} -Module '{alias}' -Json{force}");
+            body.AppendLine($"& \"$PSHOME\\powershell.exe\" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File '{escapedScript}' {mode} -Module '{alias}' -Json{force}");
         }
 
         return body.ToString();

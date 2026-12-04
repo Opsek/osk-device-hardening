@@ -25,6 +25,14 @@
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <!-- The app runs as Administrator and inherits the user's environment:
+         a DOTNET_STARTUP_HOOKS set by any process of that user would load
+         its assembly into it. Release builds ignore the variable. Debug
+         builds keep it, since Hot Reload relies on startup hooks. -->
+    <StartupHookSupport>false</StartupHookSupport>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.5.240627000" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.22621.3233" />

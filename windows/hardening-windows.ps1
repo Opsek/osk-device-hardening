@@ -11,6 +11,13 @@ param(
     [switch]$Force
 )
 
+# Elevated runs load only Windows' own modules. PSModulePath is inherited from
+# the user's environment, so a module planted in Documents\WindowsPowerShell
+# would otherwise auto-load as Administrator on the first cmdlet call. This
+# runs before any cmdlet and uses no user controlled environment variable.
+$env:PSModulePath = [IO.Path]::Combine([Environment]::GetFolderPath('ProgramFiles'), 'WindowsPowerShell\Modules') +
+    ';' + [IO.Path]::Combine($PSHOME, 'Modules')
+
 # =========================
 # HELP (DEFAULT)
 # =========================

@@ -178,17 +178,30 @@ public sealed class ElevatedPowerShellSession : IAsyncDisposable
     public static string EscapeSingleQuoted(string value) => value.Replace("'", "''");
 
     /// <summary>
-    /// Inline guard run via -Command: recomputes the payload wrapper's SHA-256 and
-    /// only runs it when the content matches what the non-elevated parent wrote.
+    /// Points module auto-loading at Windows' own module folders only. The
+    /// elevated process inherits the user's environment, and Windows
+    /// PowerShell 5.1 searches Documents\WindowsPowerShell\Modules first, so
+    /// without this a module planted there loads as Administrator on the
+    /// first cmdlet call. Built from $PSHOME and the Program Files known
+    /// folder, never from an inherited variable. No double quotes.
+    /// </summary>
+    internal const string SystemModulePathCommand =
+        "$env:PSModulePath=[IO.Path]::Combine([Environment]::GetFolderPath('ProgramFiles'),'WindowsPowerShell\\Modules')+';'+[IO.Path]::Combine($PSHOME,'Modules');";
+
+    /// <summary>
+    /// Inline guard run via -Command: resets the module path before any cmdlet
+    /// runs, then recomputes the payload wrapper's SHA-256 and only runs it
+    /// when the content matches what the non-elevated parent wrote.
     /// A command line cannot be rewritten by another process after creation, so
     /// inlining keeps the trust anchor out of %TEMP%. Uses Get-FileHash, available
     /// in Windows PowerShell 5.1. Contains no double quotes so it is safe to embed
     /// in the ProcessStartInfo "..." argument; the path is single-quote escaped.
     /// </summary>
-    private static string BuildIntegrityGuard(string wrapperPath, string expectedHash)
+    internal static string BuildIntegrityGuard(string wrapperPath, string expectedHash)
     {
         var escapedPath = EscapeSingleQuoted(wrapperPath);
         return
+            SystemModulePathCommand +
             "$f='" + escapedPath + "';" +
             "$e='" + expectedHash + "';" +
             "if(-not (Test-Path $f)){[Console]::Error.WriteLine('Opsek Security: wrapper missing; aborting.');exit 91};" +

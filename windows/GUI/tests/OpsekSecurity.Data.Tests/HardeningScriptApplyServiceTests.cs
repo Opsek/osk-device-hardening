@@ -20,7 +20,9 @@ public class HardeningScriptApplyServiceTests
         Assert.DoesNotContain("Checkpoint-Computer", body);
         // Each module runs in its own powershell.exe child: the script ends in
         // "exit", so a shared host would cut the rest of the batch short.
-        Assert.Contains("powershell -NoProfile", body);
+        // It is resolved from $PSHOME: PATH comes from the user's environment.
+        Assert.Contains("& \"$PSHOME\\powershell.exe\" -NoProfile", body);
+        Assert.DoesNotContain("\npowershell ", "\n" + body);
     }
 
     [Fact]
