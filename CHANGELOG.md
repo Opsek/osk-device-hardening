@@ -90,6 +90,9 @@ were found during the fixes.
   - When `/tmp` or `/var/tmp` has its own line in `/etc/fstab`, the run
     finishes. An `awk` error in that step stopped the run before the kernel,
     Fail2ban, logging, permissions and `sudo` steps.
+  - The scripts turn off SSH password login only when an account other than
+    root has an SSH key. Without a key, the setting stays as it is, so a
+    server that you reach with a password keeps its SSH access.
 - Windows:
   - The screen timeout check reads the real values of `powercfg`.
   - The script turns on LSA protection and Credential Guard without the UEFI

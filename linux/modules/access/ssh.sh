@@ -78,6 +78,46 @@ label_ssh_port_selinux() {
     log_info "TCP port $port labeled ssh_port_t"
 }
 
+# True when an account other than root can log in with an SSH key: one of
+# its AuthorizedKeysFile files holds a line that is not blank or a comment.
+# Root does not count, because every profile sets PermitRootLogin no. An
+# AuthorizedKeysCommand or TrustedUserCAKeys setting also counts, because
+# the keys then come from a source that this check cannot read.
+ssh_key_login_available() {
+    local settings value user uid home shell f path
+    local -a key_files=()
+
+    settings=$(sshd -T 2>/dev/null) || settings=""
+    for value in authorizedkeyscommand trustedusercakeys; do
+        value=$(awk -v k="$value" '$1 == k { print $2; exit }' <<<"$settings")
+        if [[ -n "$value" && "$value" != "none" ]]; then
+            return 0
+        fi
+    done
+    read -r -a key_files <<<"$(awk '$1 == "authorizedkeysfile" { $1 = ""; print; exit }' <<<"$settings")"
+    if [[ ${#key_files[@]} -eq 0 ]]; then
+        key_files=(.ssh/authorized_keys .ssh/authorized_keys2)
+    fi
+
+    while IFS=: read -r user _ uid _ _ home shell; do
+        [[ "$uid" == "0" ]] && continue
+        case "$shell" in
+            ""|*/nologin|*/false) continue ;;
+        esac
+        for f in "${key_files[@]}"; do
+            [[ "$f" == "none" ]] && continue
+            path="${f//%h/$home}"
+            path="${path//%u/$user}"
+            path="${path//%U/$uid}"
+            [[ "$path" == /* ]] || path="$home/$path"
+            if [[ -f "$path" ]] && grep -Eq '^[[:space:]]*[^#[:space:]]' "$path"; then
+                return 0
+            fi
+        done
+    done < <(getent passwd)
+    return 1
+}
+
 configure_ssh_security() {
     if ! is_ssh_installed; then
         log_info "SSH server not detected - skipping SSH hardening"
@@ -102,7 +142,15 @@ configure_ssh_security() {
     label_ssh_port_selinux "$ssh_port"
     ensure_sshd_conf Port "$ssh_port"
     ensure_sshd_conf PermitRootLogin "$permit_root_login"
-    ensure_sshd_conf PasswordAuthentication "$password_auth"
+    # Without a key, turning password login off locks every user out of
+    # SSH. Leave the setting as it is, and never write yes: a host that
+    # already has password login off keeps it off.
+    if [[ "$password_auth" == "no" ]] && ! ssh_key_login_available; then
+        log_warn "No account other than root has an SSH key: PasswordAuthentication is left unchanged"
+        log_warn "Add a key to ~/.ssh/authorized_keys of a normal user, test it, and run the script again to turn password login off"
+    else
+        ensure_sshd_conf PasswordAuthentication "$password_auth"
+    fi
     ensure_sshd_conf PubkeyAuthentication yes
     ensure_sshd_conf PermitEmptyPasswords no
     

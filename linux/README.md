@@ -13,9 +13,11 @@ The [Linux reference](reference.md) lists what each profile changes.
 Read these warnings before you apply a profile:
 
 - SSH keys. When an SSH server is installed, both profiles turn off SSH
-  login with a password, and SSH login as root. The scripts don't check that
-  a key works. Set up key login for a normal user first, and test it.
-  Otherwise, you lose remote access.
+  login as root. They turn off SSH login with a password only when an
+  account other than root has a key in `~/.ssh/authorized_keys`. Otherwise,
+  password login stays as it is, and the run logs a warning. The scripts
+  don't check that the key works. Set up key login for a normal user first,
+  and test it.
 - SSH port in Strict. The Strict profile (`paranoid`) moves SSH to a
   random port between 20000 and 60000. The port is in
   `/etc/ssh/paranoid_ssh_port`. With UFW, the firewall allows that port and
@@ -142,6 +144,7 @@ example, IPv6 stays off, and Fail2ban keeps running.
 | `ERROR: refusing to run as root from <folder>.` | Install the scripts with `sudo ./install.sh`, and run `/opt/opsek/linux/main.sh` |
 | `This script must be run as root (sudo) to perform system hardening` | Run `main.sh` with `sudo` |
 | `sshd_config cannot be applied, sshd was not reloaded or restarted` | The script put the previous `sshd_config` back, and stopped. Fix the error in the message, then run the script again |
+| `No account other than root has an SSH key: PasswordAuthentication is left unchanged` | SSH password login is still on. Add a key to `~/.ssh/authorized_keys` of a normal user, test the key login, then run the script again |
 | You can't log in over SSH after a run | Log in on the console. Restore `sshd_config` from the backup folder, check the port in `/etc/ssh/paranoid_ssh_port`, and allow it in the firewall |
 | A program fails with `Permission denied` when it runs a file in `/tmp` | The run mounted `/tmp` with `noexec`. Remove `noexec` from the `/tmp` line in `/etc/fstab`, then run `sudo mount -o remount,exec /tmp` |
 | `Failed to install EPEL repository` | On RHEL, CentOS, AlmaLinux and Rocky Linux, the Fail2ban step of the Strict profile installs `epel-release` first. Install `epel-release` yourself, then run the script again |
