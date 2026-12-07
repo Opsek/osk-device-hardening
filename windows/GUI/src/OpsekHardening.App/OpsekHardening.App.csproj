@@ -33,6 +33,21 @@
     <StartupHookSupport>false</StartupHookSupport>
   </PropertyGroup>
 
+  <!-- Release builds need the pinned release signing keys: an app built with
+       an empty ReleaseSigningKey.PublicKeysBase64 refuses every update
+       download (docs/RELEASING.md). Comment lines are dropped, then the list
+       must hold at least one quoted base64 entry. -->
+  <Target Name="RequirePinnedReleaseKeys" BeforeTargets="BeforeBuild" Condition="'$(Configuration)' == 'Release'">
+    <PropertyGroup>
+      <_ReleaseKeyFile>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', 'OpsekHardening.Data', 'Updates', 'ReleaseSigningKey.cs'))</_ReleaseKeyFile>
+      <_ReleaseKeySource>$([System.IO.File]::ReadAllText('$(_ReleaseKeyFile)'))</_ReleaseKeySource>
+      <_ReleaseKeySource>$([System.Text.RegularExpressions.Regex]::Replace($(_ReleaseKeySource), '(?m)^\s*//.*$', ''))</_ReleaseKeySource>
+      <_ReleaseKeyPinned>$([System.Text.RegularExpressions.Regex]::IsMatch($(_ReleaseKeySource), '\bPublicKeysBase64\s*=\s*\[[^\]]*"[A-Za-z0-9+/]{40,}={0,2}"'))</_ReleaseKeyPinned>
+    </PropertyGroup>
+    <Error Condition="'$(_ReleaseKeyPinned)' != 'True'"
+           Text="No release signing key is pinned in $(_ReleaseKeyFile). A Release build would refuse every update download. Pin the keys first (docs/RELEASING.md)." />
+  </Target>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.5.240627000" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.22621.3233" />

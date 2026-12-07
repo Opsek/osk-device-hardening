@@ -29,6 +29,10 @@
 # Without notarization credentials the script still produces an unsigned
 # .app and a non-notarized .dmg for local inspection. It refuses to call
 # notarytool or stapler in that mode.
+#
+# It refuses to run while no release signing key is pinned in
+# Packages/Data/Sources/Data/Updates/ReleaseSigningKey.swift: an app built
+# that way refuses every update download (docs/RELEASING.md).
 
 set -euo pipefail
 
@@ -54,6 +58,39 @@ log "Stage 1/8: pre-flight checks"
 if [[ "$(uname -s)" != "Darwin" ]]; then
     fail "package-dmg.sh must run on macOS (uname is $(uname -s))."
 fi
+
+# Quoted entries of the publicKeysBase64 list literal, one "key:<entry>" line
+# each, comment lines skipped.
+RELEASE_KEY_FILE="$GUI_DIR/Packages/Data/Sources/Data/Updates/ReleaseSigningKey.swift"
+pinned_release_keys() {
+    awk '
+        /static let publicKeysBase64/ { inlist = 1; sub(/^[^=]*=[[:space:]]*\[/, "") }
+        inlist {
+            if ($0 ~ /^[[:space:]]*\/\//) next
+            end = index($0, "]")
+            line = end ? substr($0, 1, end - 1) : $0
+            while (match(line, /"[^"]*"/)) {
+                print "key:" substr(line, RSTART + 1, RLENGTH - 2)
+                line = substr(line, RSTART + RLENGTH)
+            }
+            if (end) exit
+        }' "$RELEASE_KEY_FILE"
+}
+
+[[ -f "$RELEASE_KEY_FILE" ]] || fail "$RELEASE_KEY_FILE not found."
+PINNED_KEYS="$(pinned_release_keys)"
+if [[ -z "$PINNED_KEYS" ]]; then
+    fail "No release signing key is pinned in $RELEASE_KEY_FILE. The app would refuse every update download. Pin the keys first (docs/RELEASING.md)."
+fi
+while IFS= read -r key; do
+    key="${key#key:}"
+    key_text="$(printf '%s' "$key" | openssl base64 -d -A 2>/dev/null \
+        | openssl pkey -pubin -inform DER -noout -text 2>/dev/null || true)"
+    if [[ "$key_text" != *prime256v1* ]]; then
+        fail "Pinned release key is not a base64 P-256 public key: '$key' ($RELEASE_KEY_FILE)."
+    fi
+done <<< "$PINNED_KEYS"
+log "Release signing keys pinned: $(printf '%s\n' "$PINNED_KEYS" | wc -l | tr -d ' ')"
 
 command -v xcodebuild >/dev/null 2>&1 || fail "xcodebuild not found; install Xcode."
 command -v xcrun       >/dev/null 2>&1 || fail "xcrun not found; install Xcode."

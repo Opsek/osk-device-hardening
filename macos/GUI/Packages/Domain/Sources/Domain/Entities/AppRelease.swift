@@ -8,10 +8,10 @@ public struct AppRelease: Sendable, Equatable {
     public let version: String
     /// The user-facing release URL (page to download the asset from).
     public let pageURL: URL
-    /// Direct link to the .dmg asset when discoverable; nil when only the
-    /// release page is known.
+    /// Direct link to the release installer, `OpsekHardening-<version>.dmg`;
+    /// nil when the release has no asset with that name.
     public let assetURL: URL?
-    /// File name of the .dmg asset, as listed in the release checksums.
+    /// File name of the installer, as listed in the release checksums.
     public let assetName: String?
     /// `SHA256SUMS` asset of the release, nil when the release has none.
     public let checksumsURL: URL?

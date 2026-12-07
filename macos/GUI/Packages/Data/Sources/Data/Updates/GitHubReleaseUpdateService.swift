@@ -1,12 +1,15 @@
 import Foundation
 import CoreServices
+import CryptoKit
 import Core
 import Domain
 
 /// `UpdateChecking` implementation that calls the GitHub Releases API.
 /// Only reads, never writes, and uses no authentication. Installers are
 /// downloaded by the app and returned only once they match the release's
-/// signed `SHA256SUMS` (see `ReleaseChecksumVerifier`).
+/// signed `SHA256SUMS` (see `ReleaseChecksumVerifier`). The only installer
+/// accepted for tag `v<version>` is `OpsekHardening-<version>.dmg`, so a
+/// signed installer of one release cannot be served under another tag.
 ///
 /// Endpoint: `https://api.github.com/repos/{owner}/{repo}/releases/latest`
 /// Docs:    https://docs.github.com/rest/releases/releases#get-the-latest-release
@@ -14,7 +17,8 @@ public final class GitHubReleaseUpdateService: UpdateChecking {
     private let owner: String
     private let repo: String
     private let urlSession: URLSession
-    private let signingKeyDER: Data?
+    /// Nil when the pinned list is empty or holds an invalid entry.
+    private let signingKeys: [P256.Signing.PublicKey]?
     private let downloadsDirectory: URL?
     private let logger = AppLogger(category: .general)
 
@@ -27,23 +31,24 @@ public final class GitHubReleaseUpdateService: UpdateChecking {
             owner: owner,
             repo: repo,
             urlSession: urlSession,
-            signingKeyDER: ReleaseSigningKey.publicKeyDER,
+            signingKeysBase64: ReleaseSigningKey.publicKeysBase64,
             downloadsDirectory: FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
         )
     }
 
-    /// Test seam: the pinned key and the destination folder are injected.
+    /// Test seam: the pinned keys (in `ReleaseSigningKey` format) and the
+    /// destination folder are injected.
     init(
         owner: String,
         repo: String,
         urlSession: URLSession,
-        signingKeyDER: Data?,
+        signingKeysBase64: [String],
         downloadsDirectory: URL?
     ) {
         self.owner = owner
         self.repo = repo
         self.urlSession = urlSession
-        self.signingKeyDER = signingKeyDER
+        self.signingKeys = ReleaseSigningKey.publicKeys(from: signingKeysBase64)
         self.downloadsDirectory = downloadsDirectory
     }
 
@@ -101,8 +106,9 @@ public final class GitHubReleaseUpdateService: UpdateChecking {
         // from html_url: the feed must not be able to send the user elsewhere.
         let pageURL = Self.releasePageURL(owner: owner, repo: repo, tag: payload.tag_name)
 
-        // Only HTTPS assets count. The installer is the first .dmg; the
-        // checksums and their signature are found by their fixed names.
+        // Only HTTPS assets count. The installer is found by the one name
+        // the tag allows; the checksums and their signature by their fixed
+        // names.
         let assets = (payload.assets ?? []).compactMap { asset -> (name: String, url: URL)? in
             guard let name = asset.name, !name.isEmpty,
                   let raw = asset.browser_download_url, let url = URL(string: raw),
@@ -110,7 +116,8 @@ public final class GitHubReleaseUpdateService: UpdateChecking {
             else { return nil }
             return (name, url)
         }
-        let dmg = assets.first { $0.name.lowercased().hasSuffix(".dmg") }
+        let installerName = Self.releaseVersion(fromTag: payload.tag_name).flatMap(Self.installerName(forVersion:))
+        let dmg = installerName.flatMap { name in assets.first { $0.name == name } }
 
         return AppRelease(
             version: normalisedVersion,
@@ -127,6 +134,26 @@ public final class GitHubReleaseUpdateService: UpdateChecking {
     static let checksumsName = "SHA256SUMS"
     static let signatureName = "SHA256SUMS.sig"
 
+    /// The version a release tag names: an optional leading "v", then digits
+    /// separated by dots ("v1.2.3" gives "1.2.3"). Nil for any other tag.
+    static func releaseVersion(fromTag tag: String?) -> String? {
+        guard var version = tag?.trimmingCharacters(in: .whitespaces) else { return nil }
+        if version.first == "v" || version.first == "V" {
+            version.removeFirst()
+        }
+        return installerName(forVersion: version) == nil ? nil : version
+    }
+
+    /// The only installer file name accepted for `version`, nil when
+    /// `version` is not digits separated by dots.
+    static func installerName(forVersion version: String) -> String? {
+        let parts = version.split(separator: ".", omittingEmptySubsequences: false)
+        let valid = parts.allSatisfy { part in
+            !part.isEmpty && part.unicodeScalars.allSatisfy { ("0"..."9").contains($0) }
+        }
+        return valid ? "OpsekHardening-\(version).dmg" : nil
+    }
+
     static func releasePageURL(owner: String, repo: String, tag: String?) -> URL {
         var components = URLComponents()
         components.scheme = "https"
@@ -141,11 +168,14 @@ public final class GitHubReleaseUpdateService: UpdateChecking {
     // MARK: - Verified download
 
     public func downloadVerified(_ release: AppRelease) async throws -> URL {
-        guard let signingKeyDER else {
+        guard let signingKeys else {
             throw UpdateDownloadError.verificationNotConfigured
         }
+        // The installer must carry the name the release version allows. That
+        // name is the one looked up in the signed checksums and saved to disk.
         guard let assetURL = release.assetURL,
-              let assetName = release.assetName.map(Self.safeFileName), !assetName.isEmpty,
+              let assetName = Self.installerName(forVersion: release.version),
+              release.assetName == assetName,
               let checksumsURL = release.checksumsURL,
               let signatureURL = release.signatureURL
         else {
@@ -161,7 +191,7 @@ public final class GitHubReleaseUpdateService: UpdateChecking {
             for: assetName,
             checksums: checksums,
             signature: signature,
-            publicKeyDER: signingKeyDER
+            publicKeys: signingKeys
         )
 
         let temporary: URL
@@ -226,12 +256,6 @@ public final class GitHubReleaseUpdateService: UpdateChecking {
         ]
         var target = file
         try? target.setResourceValues(values)
-    }
-
-    /// The asset name comes from the feed: keep the last path component only.
-    static func safeFileName(_ name: String) -> String {
-        let last = (name as NSString).lastPathComponent
-        return last == "." || last == ".." ? "" : last
     }
 
     /// `name`, or `name (2)`, `name (3)`... when a file with that name exists.

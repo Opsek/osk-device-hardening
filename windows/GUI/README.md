@@ -35,6 +35,10 @@ dotnet test tests/OpsekHardening.Features.Tests -p:Platform=x64 -r win-x64
 On ARM64, use `-p:Platform=ARM64 -r win-arm64`. `CatalogScriptIntegrityTests`
 fails when the app's module catalog and the script's `$Modules` list differ.
 
+A Release build of `OpsekHardening.App` fails while no release signing key is
+pinned in `src/OpsekHardening.Data/Updates/ReleaseSigningKey.cs` (see
+[docs/RELEASING.md](../../docs/RELEASING.md)). Use `-c Debug` until then.
+
 The version shown in the app and in the file properties comes from
 `Directory.Build.props`. Change `Version`, `FileVersion` and
 `InformationalVersion` together.

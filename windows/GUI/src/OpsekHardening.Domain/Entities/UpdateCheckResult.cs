@@ -14,8 +14,11 @@ public sealed record UpdateCheckResult(
     ReleaseInstaller? Installer = null);
 
 /// <summary>Installer asset of a release, with the release's <c>SHA256SUMS</c> and
-/// <c>SHA256SUMS.sig</c> assets. Either URL is null when the release does not publish it.</summary>
+/// <c>SHA256SUMS.sig</c> assets. <paramref name="Version"/> is the release version
+/// taken from the tag; <paramref name="Name"/> is the installer name that version
+/// allows. Either URL is null when the release does not publish it.</summary>
 public sealed record ReleaseInstaller(
+    string Version,
     string Name,
     Uri Url,
     Uri? ChecksumsUrl,

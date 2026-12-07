@@ -6,17 +6,22 @@ namespace OpsekHardening.Data.Updates;
 
 /// <summary>
 /// Verifies a downloaded release file against the release's SHA256SUMS, itself
-/// authenticated by SHA256SUMS.sig: an ECDSA P-256 / SHA-256 signature (DER,
-/// as written by <c>openssl dgst -sha256 -sign</c>) made with the release key
-/// pinned in <see cref="ReleaseSigningKey"/>. See docs/RELEASING.md.
+/// authenticated by SHA256SUMS.sig: an ECDSA P-256 / SHA-256 signature (DER)
+/// made with one of the release keys pinned in <see cref="ReleaseSigningKey"/>.
+/// See docs/RELEASING.md.
 /// </summary>
 internal static class ReleaseChecksumVerifier
 {
-    /// <summary>Checks the signature over <paramref name="checksums"/>, then returns
-    /// the lowercase SHA-256 hex the signed file lists for <paramref name="assetName"/>.</summary>
-    public static string SignedDigest(string assetName, byte[] checksums, byte[] signature, byte[] publicKeyDer)
+    /// <summary>Checks that the signature over <paramref name="checksums"/> verifies
+    /// under one of <paramref name="publicKeysDer"/>, then returns the lowercase SHA-256
+    /// hex the signed file lists for exactly <paramref name="assetName"/>.</summary>
+    public static string SignedDigest(
+        string assetName,
+        byte[] checksums,
+        byte[] signature,
+        IReadOnlyList<byte[]> publicKeysDer)
     {
-        if (!SignatureIsValid(checksums, signature, publicKeyDer))
+        if (!publicKeysDer.Any(key => SignatureIsValid(checksums, signature, key)))
         {
             throw new UpdateDownloadException(UpdateDownloadFailure.BadSignature);
         }

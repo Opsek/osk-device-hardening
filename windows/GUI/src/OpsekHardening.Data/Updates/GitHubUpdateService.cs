@@ -10,20 +10,26 @@ namespace OpsekHardening.Data.Updates;
 /// On demand release check against the GitHub releases API. Only runs
 /// from an explicit user click on the Settings page. Installers are
 /// downloaded by the app and returned only once they match the release's
-/// signed SHA256SUMS (see <see cref="ReleaseChecksumVerifier"/>).
+/// signed SHA256SUMS (see <see cref="ReleaseChecksumVerifier"/>). The only
+/// installer accepted for tag v&lt;version&gt; is
+/// OpsekHardening-&lt;version&gt;-&lt;architecture&gt;.msi, so a signed installer of
+/// one release cannot be served under another tag.
 /// </summary>
+/// <param name="signingKeysBase64">Pinned keys, in <see cref="ReleaseSigningKey"/> format.</param>
+/// <param name="architectureTag">win-x64 or win-arm64.</param>
 public sealed class GitHubUpdateService(
     HttpClient httpClient,
     string repositorySlug,
     string installedVersion,
-    byte[]? signingKeyDer,
+    IReadOnlyList<string> signingKeysBase64,
     string? downloadsDirectory,
     string architectureTag) : IUpdateService
 {
     public const string ChecksumsName = "SHA256SUMS";
     public const string SignatureName = "SHA256SUMS.sig";
 
-    private static readonly string[] InstallerExtensions = [".zip", ".msix", ".msi", ".exe"];
+    /// <summary>Null when the pinned list is empty or holds an invalid entry.</summary>
+    private readonly IReadOnlyList<byte[]>? _signingKeys = ReleaseSigningKey.Decode(signingKeysBase64);
 
     /// <summary>Upper bound for the whole verified download. HttpClient.Timeout
     /// stops at the response headers, so a stalled body would hang otherwise.
@@ -35,7 +41,7 @@ public sealed class GitHubUpdateService(
             httpClient,
             repositorySlug,
             installedVersion,
-            ReleaseSigningKey.PublicKeyDer,
+            ReleaseSigningKey.PublicKeysBase64,
             DefaultDownloadsDirectory(),
             RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "win-arm64" : "win-x64")
     {
@@ -80,15 +86,17 @@ public sealed class GitHubUpdateService(
             // Built from the configured repository, never taken from html_url:
             // the feed must not be able to send the user elsewhere.
             ReleaseUrl: ReleasePageUrl(repositorySlug, tag),
-            Installer: FindInstaller(root));
+            Installer: FindInstaller(root, ReleaseVersion(tag)));
     }
 
-    /// <summary>The installer for this architecture (name contains win-x64 or
-    /// win-arm64), plus the checksums and signature found by their fixed names.
-    /// Only HTTPS assets count.</summary>
-    private ReleaseInstaller? FindInstaller(JsonElement root)
+    /// <summary>The installer this tag allows for this architecture, plus the
+    /// checksums and signature found by their fixed names. Only HTTPS assets count.</summary>
+    private ReleaseInstaller? FindInstaller(JsonElement root, string? version)
     {
-        if (!root.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array)
+        var expected = version is null ? null : InstallerName(version, architectureTag);
+        if (expected is null ||
+            !root.TryGetProperty("assets", out var assets) ||
+            assets.ValueKind != JsonValueKind.Array)
         {
             return null;
         }
@@ -108,15 +116,14 @@ public sealed class GitHubUpdateService(
             named.Add((name, url));
         }
 
-        var installer = named.FirstOrDefault(a =>
-            a.Name.Contains(architectureTag, StringComparison.OrdinalIgnoreCase) &&
-            InstallerExtensions.Any(ext => a.Name.EndsWith(ext, StringComparison.OrdinalIgnoreCase)));
+        var installer = named.FirstOrDefault(a => a.Name == expected);
         if (installer.Url is null)
         {
             return null;
         }
 
         return new ReleaseInstaller(
+            version!,
             installer.Name,
             installer.Url,
             named.FirstOrDefault(a => a.Name == ChecksumsName).Url,
@@ -125,13 +132,15 @@ public sealed class GitHubUpdateService(
 
     public async Task<string> DownloadVerifiedAsync(ReleaseInstaller installer, CancellationToken cancellationToken = default)
     {
-        if (signingKeyDer is null)
+        if (_signingKeys is null)
         {
             throw new UpdateDownloadException(UpdateDownloadFailure.VerificationNotConfigured);
         }
 
-        var name = SafeFileName(installer.Name);
-        if (name.Length == 0 || installer.ChecksumsUrl is null || installer.SignatureUrl is null)
+        // The installer must carry the name the release version allows. That
+        // name is the one looked up in the signed checksums and saved to disk.
+        var name = InstallerName(installer.Version, architectureTag);
+        if (name is null || installer.Name != name || installer.ChecksumsUrl is null || installer.SignatureUrl is null)
         {
             throw new UpdateDownloadException(UpdateDownloadFailure.UnsignedRelease);
         }
@@ -150,7 +159,7 @@ public sealed class GitHubUpdateService(
         {
             var checksums = await FetchAsync(installer.ChecksumsUrl, ct);
             var signature = await FetchAsync(installer.SignatureUrl, ct);
-            var expected = ReleaseChecksumVerifier.SignedDigest(name, checksums, signature, signingKeyDer);
+            var expected = ReleaseChecksumVerifier.SignedDigest(name, checksums, signature, _signingKeys);
 
             using (var response = await SendAsync(installer.Url, HttpCompletionOption.ResponseHeadersRead, ct))
             await using (var file = File.Create(temporary))
@@ -230,12 +239,27 @@ public sealed class GitHubUpdateService(
             ? $"https://github.com/{repositorySlug}/releases"
             : $"https://github.com/{repositorySlug}/releases/tag/{Uri.EscapeDataString(tag.Trim())}");
 
-    /// <summary>The asset name comes from the feed: keep the file name only.</summary>
-    internal static string SafeFileName(string name)
+    /// <summary>The version a release tag names: an optional leading "v", then
+    /// digits separated by dots ("v1.2.3" gives "1.2.3"). Null for any other tag.</summary>
+    internal static string? ReleaseVersion(string tag)
     {
-        var last = name.Replace('\\', '/').Split('/').LastOrDefault() ?? "";
-        return last is "." or ".." || last.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ? "" : last;
+        var version = tag.Trim();
+        if (version.StartsWith('v') || version.StartsWith('V'))
+        {
+            version = version[1..];
+        }
+
+        return IsDigitsAndDots(version) ? version : null;
     }
+
+    /// <summary>The only installer file name accepted for <paramref name="version"/>
+    /// on <paramref name="architectureTag"/>, null when the version is not digits
+    /// separated by dots.</summary>
+    internal static string? InstallerName(string version, string architectureTag) =>
+        IsDigitsAndDots(version) ? $"OpsekHardening-{version}-{architectureTag}.msi" : null;
+
+    private static bool IsDigitsAndDots(string version) =>
+        version.Split('.').All(part => part.Length > 0 && part.All(char.IsAsciiDigit));
 
     /// <summary><paramref name="name"/>, or "name (2)", "name (3)"... when a file with that name exists.</summary>
     internal static string UniqueDestination(string name, string directory)

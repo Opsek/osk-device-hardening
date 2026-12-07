@@ -4,22 +4,21 @@ import Domain
 
 /// Verifies a downloaded release file against the release's `SHA256SUMS`,
 /// itself authenticated by `SHA256SUMS.sig`: an ECDSA P-256 / SHA-256
-/// signature (DER, as written by `openssl dgst -sha256 -sign`) made with the
-/// release key whose public half is pinned in `ReleaseSigningKey`.
-/// See `docs/RELEASING.md` for the producing side.
+/// signature (DER) made with one of the release keys pinned in
+/// `ReleaseSigningKey`. See `docs/RELEASING.md` for the producing side.
 enum ReleaseChecksumVerifier {
-    /// Checks the signature over `checksums`, then returns the lowercase
-    /// SHA-256 hex the signed file lists for `assetName`.
+    /// Checks that the signature over `checksums` verifies under one of
+    /// `publicKeys`, then returns the lowercase SHA-256 hex the signed file
+    /// lists for exactly `assetName`.
     static func signedDigest(
         for assetName: String,
         checksums: Data,
         signature: Data,
-        publicKeyDER: Data
+        publicKeys: [P256.Signing.PublicKey]
     ) throws -> String {
         guard
-            let key = try? P256.Signing.PublicKey(derRepresentation: publicKeyDER),
             let ecdsa = try? P256.Signing.ECDSASignature(derRepresentation: signature),
-            key.isValidSignature(ecdsa, for: checksums)
+            publicKeys.contains(where: { $0.isValidSignature(ecdsa, for: checksums) })
         else {
             throw UpdateDownloadError.badSignature
         }
