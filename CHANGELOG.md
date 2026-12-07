@@ -66,14 +66,26 @@ fixing them.
   - The firewall stealth check reads the wording used by current macOS.
   - The MDM profile no longer claims to turn FileVault on. It only prevents
     turning it off.
+  - Turning off Printer Sharing keeps the print service running, so
+    printing still works.
 - **Linux:**
+  - Hardening leaves the password expiry of existing accounts alone. Setting
+    a 90-day maximum on an account with an older password expired it at
+    once and blocked SSH key logins. The policy applies to new accounts.
+  - `/etc/shadow` and `/etc/gshadow` keep the `shadow` group on Debian and
+    Ubuntu, so screen lockers can still check the password. Elsewhere they
+    are `root:root 0000`.
   - Fail2ban starts with the Strict jail.
   - The Strict SSH port keeps its value across runs and gets the SELinux
     `ssh_port_t` label.
   - Missing Strict directories are skipped instead of failing.
   - `/var/log/sudo.log` is created before its owner and mode are set.
   - `--dry-run` no longer changes the SSH port cache or `sudoers`.
-- **Windows:** the screen timeout check reads the real `powercfg` values.
+- **Windows:**
+  - The screen timeout check reads the real `powercfg` values.
+  - LSA protection and Credential Guard are turned on without the UEFI
+    lock, so System Restore can undo them (LSA protection from Windows 11
+    22H2).
 
 ### Changed
 

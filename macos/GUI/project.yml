@@ -65,7 +65,7 @@ targets:
         # Defaults for a plain build. package-dmg.sh overrides both:
         # MARKETING_VERSION from the release version, CURRENT_PROJECT_VERSION
         # from the git short sha (so the Settings footer links to the commit).
-        MARKETING_VERSION: "0.1.0"
+        MARKETING_VERSION: "1.0.0"
         CURRENT_PROJECT_VERSION: "1"
         MACOSX_DEPLOYMENT_TARGET: "13.0"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

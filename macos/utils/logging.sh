@@ -80,7 +80,7 @@ show_banner() {
     echo "╔══════════════════════════════════════════════════════════════════════════════╗"
     echo "║                                                                              ║"
     echo "║                          Opsek Hardening for macOS                           ║"
-    echo "                                 v${SCRIPT_VERSION:-0.1.0}                       "
+    echo "                                 v${SCRIPT_VERSION:-1.0.0}                       "
     echo "║                                                                              ║"
     echo "╚══════════════════════════════════════════════════════════════════════════════╝"
     echo
@@ -89,7 +89,7 @@ show_banner() {
 # Function to display help
 show_help() {
     cat <<USAGE
-Opsek Hardening for macOS v${SCRIPT_VERSION:-0.1.0}
+Opsek Hardening for macOS v${SCRIPT_VERSION:-1.0.0}
 
 Usage: sudo $0 [OPTIONS]
 

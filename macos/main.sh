@@ -3,7 +3,7 @@
 # ==============================================================================
 # Opsek Hardening for macOS
 # ==============================================================================
-# Version: 0.1.0
+# Version: 1.0.0
 # Compatible with: macOS 13+ (Ventura, Sonoma, Sequoia)
 # 
 # FEATURES:
@@ -35,7 +35,7 @@ fi
 # GLOBAL VARIABLES AND CONSTANTS
 # ==============================================================================
 
-readonly SCRIPT_VERSION="0.1.0"
+readonly SCRIPT_VERSION="1.0.0"
 readonly SCRIPT_DIR="$(cd "$(/usr/bin/dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
 # Root-owned copy of this tree, written by install.sh and by the app.
