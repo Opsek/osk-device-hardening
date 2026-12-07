@@ -2,11 +2,11 @@ import SwiftUI
 
 /// Window-driven zoom for the whole interface.
 ///
-/// The design handoff is drawn at a 1240x860 window; at that size the app
-/// renders at the handoff's exact values (12.5px body, 9.5px mono). The root
-/// view measures the window and publishes a scale factor through the
-/// environment; every `.opsekFont` and `.opsekNumeral`, plus the structural
-/// widths that read it, grow with the window in real time.
+/// The design handoff is drawn at a 1240x860 window. At that size the app
+/// renders at the handoff's exact values. The root view measures the window
+/// and publishes a scale factor through the environment. Every `.opsekFont`
+/// and `.opsekNumeral`, plus the structural widths that read the factor,
+/// grow with the window in real time.
 /// Fonts scale as real point sizes, so text stays crisp at any factor.
 public enum OpsekUIScale {
     /// The size the handoff was designed at (the app's default window).
@@ -35,19 +35,20 @@ public enum OpsekUIScale {
 /// must compensate for them (the modal host centers on the whole window,
 /// not just the content pane beside the rail).
 public enum OpsekChrome {
-    /// Navigation rail width at scale 1 (handoff: 198px).
+    /// Navigation rail width at scale 1.
     public static let railWidth: CGFloat = 198
 }
 
 private struct OpsekUIScaleKey: EnvironmentKey {
-    // Surfaces that never receive the root injection (native sheets,
-    // previews and modal surfaces render at the design size.
+    // Surfaces outside the root injection render at the design size: native
+    // sheets and previews. In-window `opsekModal` overlays inherit the root
+    // scale.
     static let defaultValue: CGFloat = OpsekUIScale.baselineBoost
 }
 
 public extension EnvironmentValues {
-    /// Current window zoom factor. Injected at the root; defaults to 1.0 so
-    /// detached surfaces render at the handoff's exact sizes.
+    /// Current window zoom factor, injected at the root. The default of 1.0
+    /// makes detached surfaces render at the handoff's exact sizes.
     var opsekUIScale: CGFloat {
         get { self[OpsekUIScaleKey.self] }
         set { self[OpsekUIScaleKey.self] = newValue }

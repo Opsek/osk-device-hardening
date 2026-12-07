@@ -13,9 +13,9 @@ import Core
 ///     Older lines are dropped first when the cap is reached.
 ///   - `reset()` clears the buffer between runs.
 ///
-/// Each `LogLine` carries a stable identifier so a SwiftUI LazyVStack can
-/// reuse rows, and appends stay O(1) amortised rather than rebuilding the
-/// whole log on every chunk.
+/// Each `LogLine` carries a stable identifier so a SwiftUI `LazyVStack` can
+/// reuse rows. Appends stay O(1) amortised and never rebuild the whole log
+/// on every chunk.
 public final class LogBuffer {
     public static let defaultMaxLines = 5_000
 
@@ -39,14 +39,14 @@ public final class LogBuffer {
     }
 
     /// Read-only snapshot of the currently flushed lines, capped at
-    /// `maxLines` (oldest dropped first). Callers should publish this to
-    /// SwiftUI between chunks (eg. by reassigning a
-    /// `@Published var applyLog: [LogLine]`).
+    /// `maxLines` with the oldest dropped first. Publish it to SwiftUI
+    /// between chunks, for example by reassigning a
+    /// `@Published var applyLog: [LogLine]`.
     ///
-    /// Internally `flushed` is allowed to grow a small slack past `maxLines`
-    /// so the append path stays off the O(n) trim (see `append(text:)`); the
-    /// cap is applied here on read so the published count never exceeds
-    /// `maxLines`. The common case (`count <= maxLines`) stays O(1).
+    /// `flushed` can grow a small slack past `maxLines`, so the append path
+    /// stays off the O(n) trim (see `append(text:)`). The cap applies here on
+    /// read, so the published count never exceeds `maxLines`. The common case
+    /// (`count <= maxLines`) stays O(1).
     public var lines: [LogLine] {
         flushed.count <= maxLines ? flushed : Array(flushed.suffix(maxLines))
     }
@@ -103,9 +103,9 @@ public final class LogBuffer {
         }
         // Trim in batches rather than on every overflowing append. Removing a
         // single element per append makes `removeFirst` recopy the whole tail
-        // each time (O(n) per line). Letting the buffer grow a slack margin and
-        // dropping a block at once keeps appends O(1) amortised while the live
-        // line count never drifts meaningfully above `maxLines`.
+        // each time (O(n) per line). Growing a slack margin and dropping a
+        // block at once keeps appends O(1) amortised. The stored line count
+        // never exceeds `maxLines` by more than `trimSlack`.
         if flushed.count > maxLines + LogBuffer.trimSlack {
             flushed.removeFirst(flushed.count - maxLines)
         }

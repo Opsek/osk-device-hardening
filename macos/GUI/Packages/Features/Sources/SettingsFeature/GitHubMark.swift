@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// GitHub "mark" (octocat silhouette) from the design handoff, where it is
-/// an inline SVG next to the About card's "GitHub" link. SF Symbols has no
-/// GitHub glyph, so the handoff's path is reproduced here verbatim, its
-/// elliptical arcs were expanded to cubic Béziers (≤0.002pt radial error on
-/// the 24×24 canvas), which keeps this a dependency-free `Shape`.
+/// GitHub mark (the octocat silhouette) from the design handoff, where it is
+/// an inline SVG next to the "GitHub" link of the About card. SF Symbols has
+/// no GitHub glyph, so this shape reproduces the handoff path. Its elliptical
+/// arcs are expanded to cubic Béziers, with at most 0.002pt radial error on
+/// the 24×24 canvas. The expansion keeps `GitHubMarkShape` a dependency-free
+/// `Shape`.
 struct GitHubMarkShape: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
@@ -34,7 +35,7 @@ struct GitHubMarkShape: Shape {
         path.addCurve(to: CGPoint(x: 21.8667, y: 10.5889), control1: CGPoint(x: 19.8252, y: 20.1205), control2: CGPoint(x: 22.6561, y: 15.4248))
         path.addCurve(to: CGPoint(x: 12, y: 2.2), control1: CGPoint(x: 21.0772, y: 5.7529), control2: CGPoint(x: 16.9, y: 2.2013))
         path.closeSubpath()
-        // The path is authored on the handoff's 24×24 canvas; scale to fit.
+        // The path uses the 24×24 canvas of the handoff. Scale it to fit.
         let scale = min(rect.width / 24, rect.height / 24)
         return path.applying(CGAffineTransform(scaleX: scale, y: scale))
     }

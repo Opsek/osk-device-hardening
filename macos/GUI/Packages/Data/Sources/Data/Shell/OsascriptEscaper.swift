@@ -3,9 +3,9 @@ import Foundation
 /// Escapes a shell command string so it can be safely embedded inside an
 /// AppleScript `do shell script "..."` literal. AppleScript string literals
 /// use `"` as delimiter and `\` as escape character, identical to the C
-/// convention, so we only need to escape backslash and double-quote.
+/// convention, so only backslash and double-quote need escaping.
 ///
-/// The output is the *inner* content of the AppleScript string; callers
+/// The output is the *inner* content of the AppleScript string. Callers
 /// wrap it in `"..."` themselves.
 enum OsascriptEscaper {
     static func escape(_ raw: String) -> String {
@@ -22,8 +22,8 @@ enum OsascriptEscaper {
     }
 
     /// The only PATH elevated commands see: system directories, nothing a
-    /// user can write. `/usr/local/bin` is left out, it is user writable on
-    /// Intel Macs with Homebrew and no hardening command lives there.
+    /// user can write. `/usr/local/bin` is left out. It is user writable on
+    /// Intel Macs with Homebrew, and no hardening command lives there.
     static let elevatedPath = "/usr/bin:/bin:/usr/sbin:/sbin"
 
     /// Program and arguments in front of every elevated command: an empty
@@ -43,8 +43,8 @@ enum OsascriptEscaper {
     /// elevated command that needs a variable exports it itself.
     ///
     /// `/usr/bin/env -i PATH=... /bin/sh -c <posix-quoted-command>` also keeps
-    /// the command in a single argument: the env/sh argv is fixed at build
-    /// time and `shellCommand` is posix-quoted into one argument that `sh -c`
+    /// the command in a single argument. The env and sh argv is fixed at build
+    /// time. `shellCommand` is posix-quoted into one argument that `sh -c`
     /// parses on its own, so adversarial tokens stay inside it and cannot
     /// influence the outer invocation.
     static func buildAdminInvocation(shellCommand: String) -> (
@@ -61,7 +61,9 @@ enum OsascriptEscaper {
     }
 
     /// Quotes a single argv element for inclusion in a POSIX shell command
-    /// line. Wraps in single quotes and escapes embedded single quotes.
+    /// line. An empty string becomes `''`. A string made only of letters,
+    /// digits and `_-./` comes back unquoted. Anything else is wrapped in
+    /// single quotes, with embedded single quotes escaped.
     static func posixQuote(_ raw: String) -> String {
         if raw.isEmpty { return "''" }
         if raw.allSatisfy({ $0.isLetter || $0.isNumber || "_-./".contains($0) }) {

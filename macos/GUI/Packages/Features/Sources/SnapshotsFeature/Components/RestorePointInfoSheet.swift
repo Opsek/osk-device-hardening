@@ -3,10 +3,8 @@ import DesignSystem
 import Localization
 
 /// Explains what a restore point is and is not. Opened from the "?" button
-/// on the stats strip; pure information, so the only action is Done.
-/// Mirrors the handoff's mInfo: 540pt wide, 17/800 title, 12.5 body at 1.6
-/// line-height in t65 with bold ink <strong> runs, accent "·" bullets, the
-/// backup root in a mono box on the field fill.
+/// on the stats strip. It is pure information, so the only action is Done.
+/// Mirrors the handoff's mInfo dialog.
 struct RestorePointInfoSheet: View {
     @Environment(\.opsekUIScale) private var uiScale
     let onDone: () -> Void

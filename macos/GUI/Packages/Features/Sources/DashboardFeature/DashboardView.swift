@@ -3,11 +3,10 @@ import Domain
 import DesignSystem
 import SharedFeatureUI
 
-/// The Dashboard, shaped like the prototype: a hero band (score card on the
-/// left, category bento on the right) over the full results table. The
-/// only actions here are read-only scans and the "Fix N findings" hand-off
-/// that pre-selects the failing modules on the Modules screen; applying
-/// lives entirely on that screen.
+/// The Dashboard: a hero band with the score card and the category bento,
+/// over the full results table. The only actions here are read-only scans
+/// and the "Fix N findings" hand-off, which pre-selects the failing modules
+/// on the Modules screen. Applying happens only on that screen.
 public struct DashboardView: View {
     @StateObject private var viewModel: DashboardViewModel
     private let onFixFindings: (Set<String>) -> Void
@@ -22,13 +21,11 @@ public struct DashboardView: View {
     @Environment(\.opsekUIScale) private var uiScale
 
     public var body: some View {
-        // Fixed board, like the prototype: the page itself never scrolls.
-        // The hero band keeps its natural size and the results card takes
-        // exactly the remaining window height in all three states (idle /
-        // scanning / done), so finishing a scan cannot expand the card.
-        // The only scroll surface on this screen is the row list inside
-        // the card, which also keeps wheel events from being captured by
-        // a second, useless outer scroller.
+        // Fixed board: the page itself never scrolls. The hero band keeps its
+        // natural size, and the results card takes the remaining window
+        // height in every state, so finishing a scan cannot expand the card.
+        // The row list inside the card is the only scroll surface on this
+        // screen. A second outer scroller would capture the wheel events.
         VStack(alignment: .leading, spacing: OpsekSpacing.md) {
             boardSection
             AuditResultsTable(
@@ -47,14 +44,13 @@ public struct DashboardView: View {
         .background(OpsekColors.background)
         .announcesError(viewModel.auditError)
         // No auto-task. Nothing privileged runs without an explicit user
-        // click: the scan must start from the Run button.
+        // click: the scan starts from the Run button or the menu bar item.
     }
 
     // MARK: - Sections
 
-    /// The hero band: score card on the left, category bento on the right.
-    /// The score card owns the idle / scanning / done states; the bento
-    /// mirrors them passively so the board never jumps between layouts.
+    /// The score card owns the idle, scanning, and done states. The bento
+    /// follows them, so the board never jumps between layouts.
     private var boardSection: some View {
         HStack(alignment: .top, spacing: OpsekSpacing.md) {
             SecurityScoreCard(
@@ -83,8 +79,9 @@ public struct DashboardView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// During a scan the board renders the partial live summary so cells and
-    /// rows fill in as results arrive; otherwise the last full audit.
+    /// Summary for the category bento. During a scan it is the partial live
+    /// summary, so the cells fill in as results arrive. Otherwise it is the
+    /// last full audit.
     private var boardSummary: SecurityAuditSummary? {
         viewModel.isAuditing ? viewModel.liveSummary : viewModel.summary
     }

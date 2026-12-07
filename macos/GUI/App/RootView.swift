@@ -142,8 +142,8 @@ struct RootView: View {
 // MARK: - Chrome rail
 
 /// The fixed dark navigation rail: brand lockup, "device hardening" eyebrow,
-/// one pill per section (accent fill when active), version footer. Dark in
-/// both themes; every color goes through the chrome tokens.
+/// one pill per section (accent fill when active), version footer. It stays
+/// dark in both themes. Every color goes through the chrome tokens.
 private struct ChromeRail: View {
     @Binding var selection: SidebarSection
     let version: String
@@ -173,7 +173,7 @@ private struct ChromeRail: View {
             .padding(.leading, 6)
             .help(String(localized: L.Root.visitOpsek))
 
-            // Handoff eyebrow: JetBrains Mono 9/500, .24em tracking, white 35%.
+            // Handoff eyebrow. The tracking is .24em of the 9pt size.
             Text(String(localized: L.Root.deviceHardening))
                 .font(.custom("JetBrainsMono-Medium", size: 9 * uiScale))
                 .tracking(2.16 * uiScale)
@@ -201,8 +201,7 @@ private struct ChromeRail: View {
                 Rectangle()
                     .fill(OpsekColors.chromeHairline)
                     .frame(height: 1)
-                // Handoff footer: JetBrains Mono 9/400, .1em tracking, white
-                // 35%. When the build number is a git hash it opens the
+                // When the build number is a git hash, the footer opens the
                 // commit this build was made from.
                 Group {
                     if let commitURL {
@@ -254,9 +253,6 @@ private struct RailButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 9) {
-                // Handoff: 16px line icon, 9px gap, 12.5/600 label, 35pt
-                // item, 9pt radius, active = accent fill + white text,
-                // hover = white 8% wash, .15s transition.
                 Image(systemName: systemImage)
                     .opsekFont(OpsekFontStyle(size: 16, weight: .medium, relativeTo: .body, usesSystemFont: true))
                     .frame(width: 20)

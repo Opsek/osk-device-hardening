@@ -3,8 +3,9 @@ import Core
 import Domain
 
 /// Resolves the status of each `PermissionRequirement` against the local
-/// system. All probes are read-only and non-blocking; they may still touch
-/// the filesystem so call sites should treat them as async.
+/// system. All probes are read-only. They touch the filesystem, and the
+/// admin probe runs `/usr/bin/id` and blocks until it exits. Call sites
+/// should treat them as async.
 public final class DefaultPermissionService: PermissionChecking {
     private let scriptLocator: ScriptLocator
     private let fullDiskAccessProbePaths: [URL]
@@ -65,9 +66,9 @@ public final class DefaultPermissionService: PermissionChecking {
     private func checkFullDiskAccess() -> PermissionStatus {
         // Full Disk Access gates *reading* TCC-protected files. An access()-style
         // check (FileManager.isReadableFile) passes for a non-sandboxed app even
-        // without FDA, so it can report a false "granted". Actually open and read a
-        // path that strictly requires FDA: TCC blocks the open(), so a successful
-        // read is a reliable signal that we hold FDA.
+        // without FDA, so it can report a false "granted". Open and read a path
+        // that strictly requires FDA instead. TCC blocks the open(), so a
+        // successful read means the app holds FDA.
         if fullDiskAccessProbePaths.contains(where: Self.canReadProtectedFile) {
             return .granted
         }
@@ -81,8 +82,8 @@ public final class DefaultPermissionService: PermissionChecking {
         guard FileManager.default.fileExists(atPath: url.path) else { return false }
         guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
         defer { try? handle.close() }
-        // The open() above already passed TCC. Read a byte as a final confirmation;
-        // an empty file would still mean access was granted.
+        // The open() above already passed TCC. Read a byte as a final
+        // confirmation. An empty file still means access was granted.
         _ = try? handle.read(upToCount: 1)
         return true
     }

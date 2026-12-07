@@ -3,10 +3,9 @@ import Foundation
 /// Turns pipe reads into text without losing characters.
 ///
 /// A read can end in the middle of a multibyte UTF-8 character (every audit
-/// row prints a ✓ or ✗). Decoding each read on its own then fails, and the
-/// whole read used to be dropped. The decoder keeps an unfinished character's
-/// bytes for the next read, and decodes anything invalid as U+FFFD instead of
-/// discarding it.
+/// row prints a ✓ or ✗). Decoding each read on its own then fails and loses
+/// the whole read. The decoder keeps an unfinished character's bytes for the
+/// next read, and decodes anything invalid as U+FFFD instead of discarding it.
 ///
 /// Not thread safe: callers serialise access (the stream's pipe queue).
 final class UTF8ChunkDecoder {

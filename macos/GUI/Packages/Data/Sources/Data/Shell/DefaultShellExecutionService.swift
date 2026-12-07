@@ -61,9 +61,10 @@ public final class DefaultShellExecutionService: ShellExecuting {
         }
 
         // Drain stdout and stderr concurrently. Reading one pipe fully before
-        // the other deadlocks whenever the child fills the second pipe's buffer
-        // (~64 KB) while we are still blocked on the first: the child blocks on
-        // write, never closes the pipe we are reading, and we wait forever.
+        // the other deadlocks when the child fills the second pipe's buffer
+        // (about 64 KB) while the reader still blocks on the first. The child
+        // then blocks on write and never closes the pipe being read, so the
+        // read waits forever.
         async let stdoutRead = Self.readAllInBackground(stdoutPipe.fileHandleForReading)
         async let stderrRead = Self.readAllInBackground(stderrPipe.fileHandleForReading)
         let stdoutData = await stdoutRead
@@ -116,13 +117,13 @@ public final class DefaultShellExecutionService: ShellExecuting {
             // Serialise every read and the termination drain on a single
             // queue. Without this fence, terminationHandler (which fires on
             // Foundation's internal queue) can race a still-queued
-            // readabilityHandler: continuation.finish() running before the
-            // last chunks are yielded would silently truncate the tail of the
-            // output.
+            // readabilityHandler. If continuation.finish() runs before the
+            // last chunks are yielded, the tail of the output is silently
+            // lost.
             let pipeQueue = DispatchQueue(label: "io.opsek.hardening.shell.stream")
             let alreadyFinished = StreamFinishFlag()
             let stderrBuffer = StreamTextBuffer()
-            // A read can split a multibyte character; the decoders carry its
+            // A read can split a multibyte character. The decoders carry its
             // bytes to the next read instead of dropping the whole read.
             let stdoutDecoder = UTF8ChunkDecoder()
             let stderrDecoder = UTF8ChunkDecoder()
@@ -207,8 +208,8 @@ public final class DefaultShellExecutionService: ShellExecuting {
     /// printing the AppleScript userCanceledErr ("... User canceled. (-128)")
     /// to stderr and exiting non-zero (commonly 1), NOT by exiting with -128.
     /// So a bare exit-code check misses it and a cancelled apply looks like
-    /// success. Detect both: the -128 exit code as a belt, and the locale-
-    /// independent "(-128)" signature in stderr.
+    /// success. Detect both: the -128 exit code as a backstop, and the
+    /// locale-independent "(-128)" signature in stderr.
     static func indicatesUserCancellation(exitCode: Int32, stderr: String) -> Bool {
         exitCode == -128 || stderr.contains("(-128)")
     }
@@ -254,10 +255,10 @@ public final class DefaultShellExecutionService: ShellExecuting {
                 shellCommand = install.wrap(shellCommand: shellCommand, workingDirectory: workingDirectory)
                 workingDirectory = nil
             }
-            // Elevated commands never receive the caller's environment: the
-            // root shell starts from an empty one with only the pinned PATH,
-            // and osascript itself gets only that PATH too, so nothing from
-            // the app's own environment can reach the root shell.
+            // Elevated commands never receive the caller's environment. The
+            // root shell starts from an empty one with only the pinned PATH.
+            // osascript itself gets only that PATH too, so nothing from the
+            // app's own environment can reach the root shell.
             let wrapped = OsascriptEscaper.buildAdminInvocation(shellCommand: shellCommand)
             return (
                 executable: wrapped.executable,

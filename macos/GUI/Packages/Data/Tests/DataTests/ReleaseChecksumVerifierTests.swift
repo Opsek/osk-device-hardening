@@ -412,8 +412,8 @@ final class ReleaseSigningKeyTests: XCTestCase {
         XCTAssertNil(ReleaseSigningKey.publicKeys(from: [valid, ""]))
     }
 
-    /// Empty until the release keys are pinned (docs/RELEASING.md); downloads
-    /// fail closed meanwhile. Once set, every entry must be a distinct P-256
+    /// Empty until the release keys are pinned (docs/RELEASING.md). Until then,
+    /// downloads fail closed. Once set, every entry must be a distinct P-256
     /// key, or a bad paste would silently turn update downloads off.
     func testPinnedListIsEmptyOrDistinctP256Keys() {
         let pinned = ReleaseSigningKey.publicKeysBase64

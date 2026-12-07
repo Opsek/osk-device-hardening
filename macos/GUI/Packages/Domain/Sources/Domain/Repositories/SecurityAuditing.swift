@@ -1,8 +1,8 @@
 import Foundation
 
 /// One live event from a streaming audit run. `row` fires for every parsed
-/// line as the script emits it (including `.info` narration, which the UI
-/// uses as the "currently checking" caption); `finished` carries the
+/// line as the script emits it, including `.info` narration, which the UI
+/// uses as the "currently checking" caption. `finished` carries the
 /// authoritative full-transcript summary.
 public enum AuditStreamEvent: Sendable, Equatable {
     case row(SecurityCheckResult)
@@ -12,22 +12,22 @@ public enum AuditStreamEvent: Sendable, Equatable {
 /// Runs `main.sh --checks` against the system and returns the parsed summary.
 /// Implementations live in the Data layer and orchestrate shell + parser.
 public protocol SecurityAuditing: Sendable {
-    /// Runs the audit synchronously (in a single call) and returns the
-    /// parsed summary. The shell call may require elevation depending on
-    /// what `main.sh --checks` exposes; the implementation decides.
+    /// Runs the whole audit in a single call and returns the parsed summary.
+    /// Whether the shell call needs elevation depends on what
+    /// `main.sh --checks` exposes. The implementation decides.
     func runAudit() async throws -> SecurityAuditSummary
 
     /// Streaming variant: emits each parsed check row as the script prints
     /// it, then `finished` with the authoritative summary. Backs the live
     /// scan animation on the dashboard. The default implementation wraps
-    /// `runAudit()` and emits only `finished`, so fakes and legacy
-    /// implementations keep working without live rows.
+    /// `runAudit()` and emits only `finished`, so conformers that do not
+    /// stream, such as fakes, work without live rows.
     func auditStream() -> AsyncThrowingStream<AuditStreamEvent, Error>
 
-    /// Parses an already-captured `main.sh` output (e.g. the combined apply +
-    /// checks output produced by an Apply run with `--checks`) into a summary,
-    /// without spawning a shell. Lets the GUI refresh the score from the Apply
-    /// run instead of a second elevated audit.
+    /// Parses captured `main.sh` output into a summary without spawning a
+    /// shell. One example is the combined apply and checks output of an Apply
+    /// run with `--checks`. Lets the GUI refresh the score from the Apply run
+    /// instead of a second elevated audit.
     func parseSummary(from rawOutput: String) -> SecurityAuditSummary
 }
 

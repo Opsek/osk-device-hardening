@@ -87,10 +87,10 @@ final class LocalizationCatalogTests: XCTestCase {
         LanguageOverride.apply("de", defaults: defaults)
         XCTAssertEqual(LanguageOverride.current(defaults: defaults), "de")
 
-        // After clearing, the suite's own AppleLanguages entry is gone but
-        // UserDefaults still falls back to NSGlobalDomain on macOS, so the
-        // returned value may be a system language rather than nil. We only
-        // require that it no longer matches our last applied override.
+        // After `clear`, the suite's own `AppleLanguages` entry is gone, but
+        // UserDefaults falls back to `NSGlobalDomain` on macOS. The returned
+        // value can be a system language rather than nil. The test only
+        // requires that it differs from the last applied override.
         LanguageOverride.clear(defaults: defaults)
         XCTAssertNotEqual(LanguageOverride.current(defaults: defaults), "de")
 

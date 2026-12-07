@@ -60,7 +60,7 @@ public struct ModulesView: View {
                         selectedCount: viewModel.selectionCount(in: group)
                     )
                 }
-                // Don't let the selection change mid-run; the apply already
+                // The selection cannot change mid-run. The apply already
                 // captured its module list.
                 .disabled(viewModel.isApplying)
             }
@@ -124,7 +124,6 @@ public struct ModulesView: View {
 
     // MARK: - Derived state
 
-    /// Module groups in their fixed display order.
     private var sortedGroups: [ModuleGroup] {
         ModuleGroup.allCases.sorted(by: { $0.ordinal < $1.ordinal })
     }
@@ -219,8 +218,6 @@ public struct ModulesView: View {
     }
 }
 
-/// Ink banner with a spinner, step label and a thin accent progress line
-/// hugging the bottom edge, straight from the handoff.
 struct ApplyProgressBanner: View {
     let title: String
     let label: String?
@@ -262,8 +259,6 @@ struct ApplyProgressBanner: View {
     }
 }
 
-/// 15pt ring spinner from the handoff: a white-20% ring with an accent
-/// quarter arc sweeping around (0.8s per turn).
 private struct RingSpinner: View {
     @Environment(\.opsekUIScale) private var uiScale
     @State private var spinning = false

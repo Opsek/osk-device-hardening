@@ -3,11 +3,11 @@ import Domain
 import DesignSystem
 import Localization
 
-/// Right side of the status board: a 2x2 grid (13px gutters), one cell per
-/// dashboard category, each showing passed / total, a per-category tick
-/// strip, and a status chip that walks the prototype's lifecycle:
-/// Not run, then Queued / Scanning… / partial counts while the scan runs,
-/// then OK or "N issues" once it completes.
+/// Right side of the status board: a 2x2 grid with one cell per dashboard
+/// category. Each cell shows passed over total, a tick strip, and a status
+/// chip. The chip shows "Not run" before a scan, then "Queued", "Scanning…",
+/// or partial counts while the scan runs, then OK or "N issues" when the
+/// category completes.
 struct CategoryBentoGrid: View {
     /// Summary to render: the partial live summary during a scan, else the
     /// last full audit.
@@ -16,7 +16,7 @@ struct CategoryBentoGrid: View {
     /// expected per-category totals before all rows have arrived.
     let lastSummary: SecurityAuditSummary?
     let isAuditing: Bool
-    /// Category of the newest live row; that cell shows "Scanning…".
+    /// Category of the newest live row. That cell shows "Scanning…".
     let activeGroup: ModuleGroup?
 
     var body: some View {
@@ -52,15 +52,14 @@ struct CategoryBentoGrid: View {
 }
 
 private struct CategoryCell: View {
-    /// Idle placeholder totals, matching the prototype's board before the
-    /// first scan (0 / 5, 0 / 5, 0 / 6, 0 / 4). Replaced by real totals as
-    /// soon as an audit has run.
+    /// Idle placeholder totals from the prototype's board before the first
+    /// scan. Real totals replace them after the first audit.
     private static let defaultExpected: [ModuleGroup: Int] = [
         .system: 5, .security: 5, .network: 6, .privacy: 4,
     ]
 
-    /// Handoff value numerals: 21px Inter ExtraBold (between the 17 and 25
-    /// title tokens).
+    /// Value numerals. The handoff size of 21 falls between the 17 and 25
+    /// title tokens, so the numerals have their own style.
     private static let valueFont = OpsekFontStyle(size: 21, weight: .heavy, relativeTo: .title2)
 
     let group: ModuleGroup
@@ -140,7 +139,6 @@ private struct CategoryCell: View {
         }
     }
 
-    /// Last audit's total when known, else the prototype's idle default.
     private var fallbackTotal: Int {
         if let expectedTotal, expectedTotal > 0 { return expectedTotal }
         return Self.defaultExpected[group] ?? 5
@@ -199,8 +197,6 @@ private struct CategoryCell: View {
             : String(format: String(localized: L.Dashboard.Chip.issues), locale: .current, breakdown.issues)
     }
 
-    /// Handoff chip foregrounds: accent while scanning, success/warning once
-    /// the category completes, quiet t55 for queued, partial and not-run.
     private var chipForeground: Color {
         if isAuditing {
             if isActive { return OpsekColors.accent }
@@ -213,8 +209,6 @@ private struct CategoryCell: View {
         return breakdown.issues == 0 ? OpsekColors.success : OpsekColors.warning
     }
 
-    /// Handoff chip tints: accent washes (12% active, 14% issues), success
-    /// at 12%, neutral fill06.
     private var chipBackground: Color {
         if isAuditing {
             if isActive { return OpsekColors.accent.opacity(0.12) }

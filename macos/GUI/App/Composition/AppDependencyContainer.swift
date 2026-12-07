@@ -6,7 +6,6 @@ import Data
 /// Composition root for Data services and Domain use cases.
 @MainActor
 public final class AppDependencyContainer {
-    // Services (Data layer)
     public let shellService: ShellExecuting
     public let backupService: BackupServicing
     public let permissionService: PermissionChecking
@@ -16,7 +15,6 @@ public final class AppDependencyContainer {
     public let mdmService: MDMGenerating
     public let updateService: UpdateChecking
 
-    // Use cases (Domain layer)
     public let listSnapshots: ListSnapshotsUseCase
     public let checkPermissions: CheckPermissionsUseCase
     public let loadSettings: LoadSettingsUseCase

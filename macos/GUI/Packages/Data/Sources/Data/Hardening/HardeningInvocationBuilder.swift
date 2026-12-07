@@ -1,12 +1,12 @@
 import Foundation
 import Domain
 
-/// Builds a `ScriptInvocation` from a `HardeningRequest`. Stateless and
-/// testable without touching the filesystem.
+/// Builds the `main.sh` arguments and the bash wrapper text for a hardening
+/// run. Stateless and testable without touching the filesystem.
 ///
-/// Paths:
+/// `DefaultHardeningService` builds the `ScriptInvocation` from these parts:
 ///   1. `.createSnapshot` → run `main.sh` directly.
-///   2. `.skipSnapshot`  → synthesize a wrapper that no-ops backup helpers and exec's `main.sh`.
+///   2. `.skipSnapshot`  → run a wrapper that no-ops backup helpers and exec's `main.sh`.
 public enum HardeningInvocationBuilder {
     /// Builds the script arguments without considering backup behavior.
     /// Returns the argv that should follow the executable path.

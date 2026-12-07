@@ -72,8 +72,8 @@ final class OsascriptEscaperTests: XCTestCase {
     //   -> escape() for AppleScript string literal
     //   -> osascript runs `do shell script "..." with administrator privileges`
     //
-    // For each adversarial input, we verify the malicious tokens land inside
-    // a posix-quoted region and cannot break out of the intended argv slot.
+    // Each adversarial test checks that the malicious tokens land inside a
+    // posix-quoted region and cannot break out of the intended argv slot.
 
     func testPosixQuoteContainsSemicolonInjection() {
         XCTAssertEqual(
@@ -184,7 +184,7 @@ final class OsascriptEscaperTests: XCTestCase {
     }
 
     /// Runs the exact env prefix the elevated command uses, unprivileged, with
-    /// a planted BASH_ENV in the parent environment: the inner bash must not
+    /// a planted BASH_ENV in the parent environment. The inner bash must not
     /// source it and must see only the pinned PATH.
     func testEnvPrefixDropsInheritedBashEnv() throws {
         let fm = FileManager.default

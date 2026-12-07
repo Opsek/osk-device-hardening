@@ -13,8 +13,8 @@ public final class AboutSettingsViewModel: ObservableObject {
     @Published public private(set) var lastError: String?
 
     /// Verified download state. `verifiedFile` is the installer the app
-    /// checked against the release's signed checksums; `downloadFailure` says
-    /// why nothing was handed over.
+    /// checked against the signed checksums of the release. `downloadFailure`
+    /// says why the app handed nothing over.
     @Published public private(set) var isDownloading: Bool = false
     @Published public private(set) var verifiedFile: URL?
     @Published public private(set) var downloadFailure: UpdateDownloadError?
@@ -44,8 +44,8 @@ public final class AboutSettingsViewModel: ObservableObject {
               buildNumber.allSatisfy({ hexDigits.contains($0) }),
               buildNumber.contains(where: { hexLetters.contains($0) })
         else { return nil }
-        // Same repo the update checker queries (GitHubReleaseUpdateService
-        // defaults to Opsek/opsek-hardening); the two must not disagree.
+        // Same repo as the update checker: `GitHubReleaseUpdateService`
+        // defaults to Opsek/opsek-hardening. The two must not disagree.
         return URL(string: "https://github.com/Opsek/opsek-hardening/commit/\(buildNumber)")
     }
 
@@ -63,8 +63,8 @@ public final class AboutSettingsViewModel: ObservableObject {
     }
 
     /// Downloads the release installer and returns it only once it matches
-    /// the signed checksums. The caller opens the returned file; nothing is
-    /// opened on failure.
+    /// the signed checksums. The caller opens the returned file. On failure
+    /// it returns nil, so nothing opens.
     public func downloadVerified(_ release: AppRelease) async -> URL? {
         guard !isDownloading else { return nil }
         isDownloading = true

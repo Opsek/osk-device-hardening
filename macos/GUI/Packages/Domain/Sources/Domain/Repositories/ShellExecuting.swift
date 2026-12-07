@@ -19,7 +19,7 @@ public enum ShellExecutionError: Error, Sendable, Equatable, LocalizedError {
     case scriptNotFound(URL)
     /// The user cancelled the macOS authorization prompt for an elevated call.
     /// osascript prints "execution error: User canceled. (-128)" to stderr and
-    /// exits NON-zero (commonly 1); it does not exit with -128 itself.
+    /// exits NON-zero, commonly 1. It does not exit with -128 itself.
     case userCancelledAuthorization
 
     public var errorDescription: String? {

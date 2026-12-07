@@ -2,13 +2,11 @@ import SwiftUI
 
 /// Dynamic-Type-aware typography.
 ///
-/// Opsek's type scale exposes fixed `Font` values tuned for desktop reading.
-/// They do NOT respond to the system text-size / accessibility setting that
-/// macOS 14+ exposes (Settings > Accessibility > Display > Text size), which
-/// fails WCAG 1.4.4 (Resize Text). This modifier keeps the exact desktop base
-/// sizes but anchors each one to a `Font.TextStyle` via `@ScaledMetric`, so the
-/// whole scale grows and shrinks with the user's preference while preserving the
-/// modular ratios.
+/// Fixed `Font` values do NOT respond to the text-size setting of macOS 14+
+/// (Settings > Accessibility > Display > Text size). That fails WCAG 1.4.4
+/// (Resize Text). Each style keeps its exact desktop base size but anchors
+/// it to a `Font.TextStyle` through `@ScaledMetric`. The whole scale grows
+/// and shrinks with the user's preference and keeps its modular ratios.
 ///
 /// Text styles resolve to the bundled **Inter** (UI) and **JetBrains Mono**
 /// (data/eyebrows) fonts, registered at app launch by the app target
@@ -44,9 +42,9 @@ public struct OpsekFontStyle: Sendable {
 
     /// PostScript name of the bundled font file matching this style's design
     /// and weight, or nil when the style keeps the system font. Weights
-    /// without an exact cut map to the nearest bundled one (Inter ships
-    /// Regular/Medium/SemiBold/Bold/ExtraBold; JetBrains Mono ships
-    /// Regular/Medium/SemiBold/Bold).
+    /// without an exact cut map to the nearest bundled one. Inter ships
+    /// Regular, Medium, SemiBold, Bold and ExtraBold. JetBrains Mono ships
+    /// Regular, Medium, SemiBold and Bold.
     var customFontName: String? {
         guard !usesSystemFont else { return nil }
         return OpsekFontName.resolve(design: design, weight: weight)
@@ -76,10 +74,10 @@ enum OpsekFontName {
 }
 
 public extension OpsekFontStyle {
-    // Densified to the design handoff's scale: 54/800 score, 25/800 h1,
-    // 17/800 modal titles, 14/700 card titles, 13/600 row labels, 12.5 body,
-    // 11.5 small, mono 11, mono chips and eyebrows 9.5. Weights follow the
-    // handoff: 800 (Inter ExtraBold) on titles and numerals, 600 on rows.
+    // The design handoff's type scale. `displayLarge` is the score,
+    // `titleLarge` the h1, `titleMedium` the modal titles, `titleSmall` the
+    // card titles and `labelMedium` the row labels. Handoff weight 800 is
+    // `.heavy` (Inter ExtraBold).
     static let displayLarge   = OpsekFontStyle(size: 54, weight: .heavy,    relativeTo: .largeTitle)
     static let titleLarge     = OpsekFontStyle(size: 25, weight: .heavy,    relativeTo: .title)
     static let titleMedium    = OpsekFontStyle(size: 17, weight: .heavy,    relativeTo: .title2)

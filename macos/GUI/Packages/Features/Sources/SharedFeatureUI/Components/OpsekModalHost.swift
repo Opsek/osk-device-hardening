@@ -7,12 +7,6 @@ import DesignSystem
 ///
 /// No tap-to-dismiss on the scrim: every modal carries an explicit Cancel
 /// or Done, and destructive flows must not be dismissable by a stray click.
-///
-/// Handoff: scrim rgba(24,30,31,.42) over a 3px-blurred page, card on
-/// `surfaceElevated` with a 16px radius and the `--shadow-modal` drop
-/// shadow (0 24px 70px -20px), entering over .3s cubic-bezier(.22,.9,.28,1)
-/// with opacity + translateY(14px) + scale(.985). The card caps at the
-/// window height minus 40px and scrolls internally past that.
 public extension View {
     @ViewBuilder
     func opsekModal<Item: Identifiable, Content: View>(
@@ -92,9 +86,9 @@ private struct OpsekModalModifier<Modal: View>: ViewModifier {
                     .shadow(color: modalShadowColor, radius: 35, y: 24)
                     .padding(OpsekSpacing.xl)
                     .frame(width: proxy.size.width, height: proxy.size.height)
-                    // The host lives in the content pane, right of the rail;
-                    // shifting by half the rail centers the card on the
-                    // window itself, like the prototype's full-window overlay.
+                    // The host lives in the content pane, right of the rail.
+                    // Shifting by half the rail width centers the card on the
+                    // window, like the full-window overlay of the prototype.
                     .offset(x: -OpsekChrome.railWidth * uiScale / 2)
                     .onPreferenceChange(ModalContentHeightKey.self) { contentHeight = $0 }
                 }
@@ -106,14 +100,14 @@ private struct OpsekModalModifier<Modal: View>: ViewModifier {
                 .accessibilityAddTraits(.isModal)
             }
         }
-        // Handoff opkModal: .3s cubic-bezier(.22,.9,.28,1). Reduce Motion
-        // keeps the same timing on the opacity-only transition.
+        // Handoff opkModal. Reduce Motion keeps the same timing on the
+        // opacity-only transition.
         .animation(.timingCurve(0.22, 0.9, 0.28, 1, duration: 0.3), value: isActive)
     }
 
     /// Handoff `--shadow-modal`: 0 24px 70px -20px, ink at 55% in light,
-    /// black at 75% in dark. SwiftUI has no spread, so radius 35 stands in
-    /// for blur 70 - 2x20 spread.
+    /// black at 75% in dark. SwiftUI has no spread, so the shadow drops the
+    /// -20px spread and uses radius 35, half the 70px blur.
     private var modalShadowColor: Color {
         colorScheme == .dark
             ? Color.black.opacity(0.75)

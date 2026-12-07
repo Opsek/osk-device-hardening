@@ -34,8 +34,8 @@ final class ChecksOutputParserTests: XCTestCase {
     }
 
     func testStripsANSIColorEscapes() {
-        // Logging.sh wraps level tags with ANSI color codes; we must strip
-        // them before matching.
+        // logging.sh wraps level tags in ANSI color codes. The parser must
+        // strip them before matching.
         let red = "\u{1B}[0;31m"
         let green = "\u{1B}[0;32m"
         let reset = "\u{1B}[0m"

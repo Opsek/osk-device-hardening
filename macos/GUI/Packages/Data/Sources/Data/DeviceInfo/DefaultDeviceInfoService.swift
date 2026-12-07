@@ -2,9 +2,8 @@ import Foundation
 import IOKit
 import Domain
 
-/// Reads device facts from the IORegistry, sysctl and ProcessInfo. All
-/// values are static for the lifetime of the process, so the service
-/// resolves them once.
+/// Reads device facts from the IORegistry, sysctl and ProcessInfo. Every
+/// `deviceInfo()` call reads them again. Nothing is cached.
 public struct DefaultDeviceInfoService: DeviceInfoProviding {
     public init() {}
 
@@ -18,9 +17,9 @@ public struct DefaultDeviceInfoService: DeviceInfoProviding {
     }
 
     /// Apple silicon exposes the marketing name ("MacBook Pro") in the
-    /// device tree; identifiers like "Mac15,6" no longer encode the family.
-    /// Returns nil on Intel Macs and in sandboxed contexts without access,
-    /// where the sysctl fallback still applies.
+    /// device tree. Identifiers like "Mac15,6" do not encode the family.
+    /// Returns nil on Intel Macs and in sandboxed contexts without access.
+    /// The sysctl fallback applies there.
     static func deviceTreeProductName() -> String? {
         let entry = IORegistryEntryFromPath(kIOMainPortDefault, "IODeviceTree:/product")
         guard entry != IO_OBJECT_NULL else { return nil }
@@ -30,8 +29,8 @@ public struct DefaultDeviceInfoService: DeviceInfoProviding {
         )?.takeRetainedValue() as? Data else { return nil }
         var name = String(decoding: property, as: UTF8.self)
             .trimmingCharacters(in: CharacterSet(charactersIn: "\0").union(.whitespacesAndNewlines))
-        // "MacBook Pro (14-inch, Nov 2023)" overflows a header pill; the
-        // parenthetical adds nothing for identification purposes.
+        // "MacBook Pro (14-inch, Nov 2023)" overflows a header pill. The
+        // parenthetical adds nothing for identification.
         if let parenthesis = name.firstIndex(of: "(") {
             name = String(name[..<parenthesis]).trimmingCharacters(in: .whitespaces)
         }
@@ -49,9 +48,9 @@ public struct DefaultDeviceInfoService: DeviceInfoProviding {
         return String(cString: buffer)
     }
 
-    /// "Mac14,10" reads as noise to most users; map the identifier family to
-    /// the marketing line. Unknown families fall back to the raw identifier,
-    /// which is still accurate, just less friendly.
+    /// "Mac14,10" reads as noise to most users, so map the identifier family
+    /// to the marketing line. Unknown families fall back to the raw
+    /// identifier. It is accurate, but less friendly.
     static func friendlyModelName(from identifier: String?) -> String {
         guard let identifier, !identifier.isEmpty else { return "Mac" }
         let families: [(prefix: String, name: String)] = [
@@ -66,8 +65,8 @@ public struct DefaultDeviceInfoService: DeviceInfoProviding {
         for family in families where identifier.hasPrefix(family.prefix) {
             return family.name
         }
-        // Apple-silicon-era identifiers ("Mac14,10") no longer encode the
-        // line, so the raw identifier is the best truthful fallback.
+        // Apple silicon identifiers ("Mac14,10") do not encode the line, so
+        // the raw identifier is the best truthful fallback.
         return identifier
     }
 
@@ -80,7 +79,7 @@ public struct DefaultDeviceInfoService: DeviceInfoProviding {
             return brand
         }
         // Intel brand strings are long ("Intel(R) Core(TM) i7-9750H CPU @
-        // 2.60GHz"); compress to the family token users recognize.
+        // 2.60GHz"). Compress them to the family token users recognize.
         if brand.contains("Intel") {
             if let coreRange = brand.range(of: #"i\d-?\w*"#, options: .regularExpression) {
                 return "Intel Core \(brand[coreRange])"

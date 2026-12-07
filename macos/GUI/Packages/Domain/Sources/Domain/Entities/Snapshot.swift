@@ -8,7 +8,6 @@ public struct Snapshot: Identifiable, Sendable, Hashable {
     public let timestamp: Date
     /// Recursive file count, computed on enumeration.
     public let fileCount: Int
-    /// Cumulative file size in bytes.
     public let totalSizeBytes: Int64
     /// Path to `rollback_hardening_<ts>.sh` inside the snapshot, if present.
     /// `nil` when the snapshot was created in dry-run mode or was interrupted.

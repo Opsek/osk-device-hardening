@@ -4,11 +4,11 @@ import DesignSystem
 import Localization
 import SharedFeatureUI
 
-/// Restore points screen, handoff layout: a stats strip (last saved,
-/// count, disk usage) with the Create CTA, Purge all and a "what is this"
-/// entry point, then a timeline card whose head is the current system state
-/// and whose rows are the saved points, ending with the on-disk location.
-/// Every confirmation renders as an in-window modal over the blurred page.
+/// Restore points screen, in the handoff layout. A stats strip carries the
+/// Create CTA, Purge all and a "what is this" entry point. A timeline card
+/// runs from the current system state through the saved points to the
+/// on-disk location. Every confirmation renders as an in-window modal over
+/// the blurred page.
 public struct SnapshotsView: View {
     @StateObject private var viewModel: SnapshotsViewModel
     @State private var pendingRestore: Snapshot?
@@ -116,8 +116,6 @@ public struct SnapshotsView: View {
         .background(cardBackground)
     }
 
-    /// Radius-12 elevated card with the 1pt line10 border, shared by the
-    /// stats strip and the timeline.
     private var cardBackground: some View {
         RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
             .fill(OpsekColors.surfaceElevated)
@@ -159,8 +157,7 @@ public struct SnapshotsView: View {
     }
 
     /// Big value plus small unit for the "Last saved" stat. Mirrors the
-    /// handoff's `relTime`: rounded minutes, then rounded hours, then
-    /// rounded days; "now" under a minute, "-" when nothing is saved.
+    /// handoff's `relTime`.
     private var lastSavedValue: (value: String, unit: String?) {
         guard let latest = viewModel.snapshots.map(\.timestamp).max() else {
             return ("-", nil)
@@ -180,8 +177,7 @@ public struct SnapshotsView: View {
         return (String(parts[0]), String(parts[1]))
     }
 
-    /// The handoff's `fmtSize`: one-decimal MB at 1 MB and up, rounded KB
-    /// below (963584 bytes -> "941 KB"). Deliberately not
+    /// The handoff's `fmtSize`: 963584 bytes -> "941 KB". Deliberately not
     /// `ByteCountFormatter`, whose units would not match the handoff.
     static func handoffSize(_ bytes: Int64) -> String {
         if bytes >= 1_048_576 {
@@ -261,9 +257,8 @@ public struct SnapshotsView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// The 13px accent node with its double ring: a static 3px halo at 18%
-    /// plus the pulsing 1.5px ring. The pulse is masked while a restore is
-    /// running, like the handoff.
+    /// Accent node with a static halo and a pulsing ring. The pulse is
+    /// hidden while a restore runs, like the handoff.
     private var anchorNode: some View {
         Circle()
             .fill(OpsekColors.accent)
@@ -344,9 +339,8 @@ public struct SnapshotsView: View {
     }
 }
 
-/// The anchor node's pulsing ring: 2s ease-in-out, opacity .45 -> 1 and
-/// scale 1 -> 1.15, the handoff's `opkPulse` keyframes. Stays put at full
-/// opacity when Reduce Motion is on.
+/// The anchor node's pulsing ring, the handoff's `opkPulse` keyframes.
+/// Stays put at full opacity when Reduce Motion is on.
 private struct PulseRing: ViewModifier {
     @State private var pulsing = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -363,8 +357,8 @@ private struct PulseRing: ViewModifier {
     }
 }
 
-/// Round 32px "?" affordance for the restore point explainer. Plain until
-/// hovered, then a fill06 wash with ink glyph; never competes with the CTA.
+/// Round "?" affordance for the restore point explainer. It stays plain
+/// until hovered, so it never competes with the CTA.
 private struct InfoIconButton: View {
     let action: () -> Void
     @State private var isHovering = false
@@ -387,8 +381,8 @@ private struct InfoIconButton: View {
     }
 }
 
-/// Text-only destructive affordance on the stats strip: quiet danger at
-/// 75%, full danger on hover, no chrome at all.
+/// Text-only destructive affordance on the stats strip: quiet danger, full
+/// danger on hover, no chrome at all.
 private struct PurgeAllButton: View {
     let isPurging: Bool
     let action: () -> Void
@@ -407,9 +401,8 @@ private struct PurgeAllButton: View {
     }
 }
 
-/// The handoff's mono pill: 9px JetBrains Mono semibold, uppercase, .1em
-/// tracking, 2x8 padding. Neutral (Manual) is line07/t55; warning
-/// (Before …, No rollback) is the 14% accent wash with the warn fg.
+/// The handoff's mono pill. The neutral tone marks Manual points. The
+/// warning tone marks the "Before …" and "No rollback" chips.
 private struct SnapshotChip: View {
     enum Tone {
         case neutral, warning
@@ -445,9 +438,8 @@ private struct SnapshotChip: View {
     }
 }
 
-/// 32pt round icon button on timeline rows. Standard: muted glyph, fill06 +
-/// ink on hover. Destructive: quiet danger at 65%, danger wash + full
-/// danger on hover, the handoff's trash affordance.
+/// Round icon button on timeline rows. The destructive variant is the
+/// handoff's trash affordance.
 private struct TimelineIconButton: View {
     let systemName: String
     let help: String
@@ -486,10 +478,8 @@ private struct TimelineIconButton: View {
     }
 }
 
-/// One saved point on the timeline: node + connector thread, 12-hour date
-/// title with an optional origin chip, meta line (folder name, change
-/// count, size), then Restore / reveal / delete actions. Non-restorable
-/// points carry the amber "No rollback" chip and a disabled Restore.
+/// One saved point on the timeline. Non-restorable points carry the amber
+/// "No rollback" chip and a disabled Restore.
 private struct TimelineSnapshotRow: View {
     let snapshot: Snapshot
     let isLast: Bool
@@ -551,7 +541,8 @@ private struct TimelineSnapshotRow: View {
     }()
 
     /// Vertical connector behind the node. On the last row it stops at the
-    /// node centre (handoff: `bottom: 50%`), everywhere else it runs through.
+    /// node centre (handoff: `bottom: 50%`). On every other row it runs
+    /// through.
     private var thread: some View {
         VStack(spacing: 0) {
             Rectangle().fill(OpsekColors.line12)

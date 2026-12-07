@@ -3,21 +3,21 @@ import Core
 import Domain
 
 /// Production implementation of `SecurityAuditing`. Resolves `main.sh` via
-/// `ScriptLocator`, runs `main.sh --checks-only --yes` elevated, captures
-/// stdout, and parses the output through `ChecksOutputParser`.
+/// `ScriptLocator`, runs `main.sh --checks-only --yes --dry-run` elevated,
+/// captures stdout, and parses the output through `ChecksOutputParser`.
 ///
-/// `--checks-only` runs the CIS/Opsek compliance checks without first applying
-/// the hardening profile in dry-run. That keeps the audit fast and makes the
-/// parsed result the real measured state of the system: only the
-/// `cis_check_*` / `opsek_check_*` rows, with no duplicate remediation `warn`s
-/// (e.g. the three FileVault hints) and no profile-apply noise inflating the
-/// score.
+/// `--checks-only` runs the CIS and Opsek compliance checks without first
+/// applying the hardening profile in dry-run. Skipping the apply keeps the
+/// audit fast. It also makes the parsed result the real measured state of the
+/// system: only the `cis_check_*` and `opsek_check_*` rows, with no duplicate
+/// remediation `warn`s (for example, the three FileVault hints) and no
+/// profile-apply noise inflating the score.
 public final class DefaultSecurityAuditService: SecurityAuditing {
     private let shell: ShellExecuting
     private let scriptLocator: ScriptLocator
     private let logger = AppLogger(category: .general)
     /// Owner the live transcript must have before it is read. Root in
-    /// production; tests substitute their own uid.
+    /// production. Tests substitute their own uid.
     let tailerOwnerUID: uid_t
 
     public convenience init(shell: ShellExecuting, scriptLocator: ScriptLocator = ScriptLocator()) {
@@ -53,12 +53,12 @@ public final class DefaultSecurityAuditService: SecurityAuditing {
             throw SecurityAuditError.scriptFailed(exitCode: -1, stderr: error.localizedDescription)
         }
 
-        // Parse first; the script frequently exits with the number of failing
-        // checks (so a successful run with 3 FAIL findings exits with code 3,
-        // not 0). What we actually care about is whether the parser found at
-        // least one structured row. If it did, the run produced useful data
-        // and we surface it. Only treat the run as a hard failure when there
-        // is genuinely nothing to show.
+        // Parse first. The script often exits with the number of failing
+        // checks, so a successful run with 3 FAIL findings exits with code 3,
+        // not 0. What matters is whether the parser found at least one
+        // structured row. If it did, the run produced useful data, so return
+        // it. Treat the run as a hard failure only when there is nothing to
+        // show.
         let summary = parseSummary(from: result.stdout + "\n" + result.stderr)
 
         if summary.isEmpty && result.exitCode != 0 {
@@ -120,10 +120,10 @@ public final class DefaultSecurityAuditService: SecurityAuditing {
                 let output = AuditProcessOutput()
 
                 // Child 1 runs the elevated process to completion, collects
-                // its output, and returns its outcome (`.some(nil)` = clean
-                // exit, `.some(error)` = failed); tick children return nil so
-                // the loop drains the tail file every 120 ms until the process
-                // child lands.
+                // its output, and returns its outcome: `.some(nil)` for a clean
+                // exit, `.some(error)` for a failure. Tick children return nil,
+                // so the loop drains the tail file every 120 ms until the
+                // process child lands.
                 var scriptError: Error?
                 await withTaskGroup(of: Error??.self) { group in
                     group.addTask {
@@ -186,11 +186,12 @@ public final class DefaultSecurityAuditService: SecurityAuditing {
         }
     }
 
-    /// Parses raw `main.sh` output into a summary. When the output contains the
-    /// `OPSEK_CHECKS_BEGIN`/`OPSEK_CHECKS_END` markers (an Apply run with
-    /// `--checks` interleaves apply-log lines with the check rows), only the text
-    /// between them is parsed so apply-log `[SUCCESS]/[INFO]/[WARN]` lines do not
-    /// pollute the results. Without markers the whole text is parsed.
+    /// Parses raw `main.sh` output into a summary. An Apply run with `--checks`
+    /// interleaves apply-log lines with the check rows. When the output
+    /// contains the `OPSEK_CHECKS_BEGIN` and `OPSEK_CHECKS_END` markers, only
+    /// the text between them is parsed, so apply-log `[SUCCESS]`, `[INFO]`, and
+    /// `[WARN]` lines do not pollute the results. Without markers the whole
+    /// text is parsed.
     public func parseSummary(from rawOutput: String) -> SecurityAuditSummary {
         let checksText = Self.sliceChecksSection(from: rawOutput)
         return ChecksOutputParser.parse(checksText)

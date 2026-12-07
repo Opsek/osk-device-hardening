@@ -1,15 +1,15 @@
 import Foundation
 
-/// One release published on the upstream releases page (eg. GitHub
-/// Releases). Stays intentionally minimal so the data layer can fill it in
-/// from whatever feed we end up using.
+/// One release published on the upstream releases page, such as GitHub
+/// Releases. The type stays minimal so the data layer can fill it from any
+/// release feed.
 public struct AppRelease: Sendable, Equatable {
-    /// The version string as published (eg. "0.2.0"). No leading "v".
+    /// The version string as published, for example "0.2.0". No leading "v".
     public let version: String
     /// The user-facing release URL (page to download the asset from).
     public let pageURL: URL
-    /// Direct link to the release installer, `OpsekHardening-<version>.dmg`;
-    /// nil when the release has no asset with that name.
+    /// Direct link to the release installer, `OpsekHardening-<version>.dmg`.
+    /// Nil when the release has no asset with that name.
     public let assetURL: URL?
     /// File name of the installer, as listed in the release checksums.
     public let assetName: String?
@@ -42,9 +42,9 @@ public struct AppRelease: Sendable, Equatable {
     }
 }
 
-/// Result returned by `CheckForUpdatesUseCase`. Carries both the local
-/// version (what we are running) and the remote latest, plus a boolean
-/// derived from a semver comparison so the UI doesn't have to repeat it.
+/// Result returned by `CheckForUpdatesUseCase`. Carries the installed
+/// version, the latest remote release, and the result of the semver
+/// comparison, so the UI does not repeat the comparison.
 public struct UpdateCheckResult: Sendable, Equatable {
     public let installedVersion: String
     public let latest: AppRelease

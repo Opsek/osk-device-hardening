@@ -4,11 +4,8 @@ import DesignSystem
 import Localization
 
 /// Shared layout for the small decision modals on the Restore points
-/// screen, mirroring the handoff's mConfirm: 17/800 title, 12.5 body at
-/// 1.6 line-height in t65, the affected path in an 8-radius mono box on the
-/// field fill, then a ghost Cancel on the left and the action on the right.
-/// Presented through `opsekModal`, which supplies scrim, the radius-16
-/// elevated card and the shadow.
+/// screen, mirroring the handoff's mConfirm dialog. Presented through
+/// `opsekModal`, which supplies the scrim, the elevated card and the shadow.
 struct SnapshotConfirmationModal<Action: View>: View {
     @Environment(\.opsekUIScale) private var uiScale
     let title: String
@@ -58,11 +55,9 @@ struct SnapshotConfirmationModal<Action: View>: View {
     }
 }
 
-/// Compact destructive footer action: a capsule sized like `PrimaryButton`
-/// md (38pt, 16pt horizontal padding) filled with the handoff's reserved
-/// danger red (`dangerButtonBg`, hover `dangerButtonHover`) and a white
-/// label. `DangerButton` is a full-width hero CTA, too heavy for a modal
-/// footer.
+/// Compact destructive footer action: a capsule sized like the md
+/// `PrimaryButton`, filled with the handoff's reserved danger red.
+/// `DangerButton` is a full-width hero CTA, too heavy for a modal footer.
 struct DestructiveModalButton: View {
     let title: String
     let action: () -> Void
@@ -87,7 +82,6 @@ struct DestructiveModalButton: View {
     }
 }
 
-/// Confirmation for deleting a single restore point.
 struct DeletePointConfirmationSheet: View {
     let snapshot: Snapshot
     let onCancel: () -> Void

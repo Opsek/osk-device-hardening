@@ -158,7 +158,8 @@ final class MenuBarController {
     @objc private func openMainWindow() {
         NSApp.activate(ignoringOtherApps: true)
         // Bring the main window forward. SwiftUI registers a default window
-        // we can target by activating the app and letting AppKit pick it.
+        // that the app can target by activating itself and letting AppKit
+        // pick it.
         if let window = NSApp.windows.first(where: { $0.isVisible || $0.canBecomeMain }) {
             window.makeKeyAndOrderFront(nil)
         }

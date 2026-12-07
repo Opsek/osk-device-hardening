@@ -5,8 +5,8 @@ import Foundation
 /// score more than a failing spell-check setting, even though both surface
 /// as "warning" in the raw shell output.
 public enum CheckCriticality: String, Sendable, Codable, CaseIterable, Equatable {
-    /// Defenses that prevent data loss, malware execution or network
-    /// exposure when absent. FileVault, Firewall, Gatekeeper, SSH state.
+    /// Defenses whose absence allows data loss, malware execution, or network
+    /// exposure: FileVault, Firewall, Gatekeeper, SSH state.
     case critical
 
     /// Meaningful posture controls that aren't single-points-of-failure

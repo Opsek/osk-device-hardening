@@ -2,7 +2,7 @@ import Foundation
 
 /// Top-level grouping used by the Modules tab. Maps each hardening function
 /// in the catalog to a semantic area so the UI can render four sections
-/// rather than one flat 70-row list.
+/// rather than one flat list of every module.
 public enum ModuleGroup: String, Sendable, Codable, CaseIterable, Hashable {
     case system
     case network

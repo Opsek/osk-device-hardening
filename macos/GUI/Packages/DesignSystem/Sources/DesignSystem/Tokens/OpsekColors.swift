@@ -2,19 +2,19 @@ import SwiftUI
 
 /// Opsek brand color tokens.
 ///
-/// Values mirror the Opsek design handoff
-/// 1:1, both theme palettes are CSS custom properties there. Tokens are
-/// auto-theme: every surface and text colour resolves at render time to a
-/// light or dark value via `Color(light:dark:)`.
+/// Values mirror the Opsek design handoff 1:1. The handoff defines both
+/// theme palettes as CSS custom properties. Tokens are auto-theme: every
+/// surface and text color resolves at render time to a light or dark value
+/// through `Color(light:dark:)`.
 ///
 /// Palette intent:
-///   - **Primary brand is orange `#FF720E`**, constant across themes. Hover
-///     `#FF8530`, pressed `#E9620A`.
-///   - **Danger / destructive** foreground `#C2300B`, critical `#A52708`
-///     (constants). Danger *buttons* use the reserved red fill `#D23B2F`.
-///   - **Text and hairlines are alphas of the ink** (`#202728` light,
-///     `#E9E7E4` dark), exactly like the handoff's `--t65/--t55/--t45` and
-///     `--line07…--line28` variables.
+///   - **Primary brand is orange `#FF720E`**, constant across themes.
+///   - **Danger and critical** foregrounds are constant across themes.
+///     Danger *buttons* use a reserved red fill.
+///   - **Text is alphas of the ink** (`#202728` light, `#E9E7E4` dark), like
+///     the handoff's `--t65`, `--t55` and `--t45` variables.
+///   - **Hairlines and fills** are alphas of the ink in light and alphas of
+///     white in dark, like the handoff's `--line07…--line28` variables.
 public enum OpsekColors {
     // MARK: - Surfaces
 
@@ -31,7 +31,6 @@ public enum OpsekColors {
         dark:  hex(0x242B2C)
     )
 
-    /// Alias of `card2` kept for existing call sites.
     public static let surface = card2
 
     /// Card / panel background, one step elevated from `background`
@@ -91,10 +90,8 @@ public enum OpsekColors {
         dark:  Color(hex: 0xE9E7E4, alpha: 0.44)
     )
 
-    /// Alias of `t55` kept for existing call sites.
     public static let textSecondary = t55
 
-    /// Alias of `t45` kept for existing call sites.
     public static let textMuted = t45
 
     // MARK: - Hairlines, borders & fills
@@ -129,10 +126,8 @@ public enum OpsekColors {
     /// Primary brand orange: iris logo, primary CTAs, active rail item.
     public static let accent = Color(hex: 0xFF720E)
 
-    /// Hover state for `accent`.
     public static let accentHover = Color(hex: 0xFF8530)
 
-    /// Pressed state for `accent`.
     public static let accentPressed = Color(hex: 0xE9620A)
 
     /// Lighter orange for tints (selected-row backgrounds, soft badges).
@@ -141,10 +136,10 @@ public enum OpsekColors {
     // MARK: - On-fill text
     //
     // Text and icons that sit ON TOP of a saturated fill (accent orange or
-    // danger red). The handoff imposes white on both fills; we accept the
-    // contrast compromise (white on `#FF720E` is below WCAG AA for normal
-    // text, the handoff's labels are short and semibold). Never hard-code
-    // `.white` on a coloured button; go through these tokens.
+    // danger red). The handoff imposes white on both fills. White on
+    // `#FF720E` is below WCAG AA for normal text. The app accepts that
+    // because the handoff's labels are short and semibold. Never hard-code
+    // `.white` on a colored button. Use these tokens.
 
     /// Foreground for text/icons sitting on the brand orange fill.
     public static let textOnAccent = Color(hex: 0xFFFFFF)
@@ -184,7 +179,6 @@ public enum OpsekColors {
         dark:  hex(0x6FB1D8)
     )
 
-    /// Alias of `low` kept for existing call sites.
     public static let info = low
 
     /// Destructive / high-severity foreground (constant across themes).
@@ -213,13 +207,12 @@ public enum OpsekColors {
     public static let chromeTop = Color(hex: 0x242C2D)
     /// Bottom of the rail's vertical gradient.
     public static let chromeBottom = Color(hex: 0x181E1F)
-    /// Primary text/icons on chrome.
     public static let textOnChrome = Color(hex: 0xFFFFFF)
-    /// Secondary text/icons on chrome (inactive nav items), white 62%.
+    /// Secondary text/icons on chrome (inactive nav items).
     public static let textOnChromeSecondary = Color(hex: 0xFFFFFF, alpha: 0.62)
-    /// Muted labels on chrome (eyebrow, version footer), white 35%.
+    /// Muted labels on chrome (eyebrow, version footer).
     public static let textOnChromeMuted = Color(hex: 0xFFFFFF, alpha: 0.35)
-    /// Hairlines and hover fills on chrome, white 8%.
+    /// Hairlines and hover fills on chrome.
     public static let chromeHairline = Color(hex: 0xFFFFFF, alpha: 0.08)
 
     // MARK: - Scrim
@@ -235,13 +228,12 @@ public enum OpsekColors {
 private let dynamicProviderCounter = ManagedCounter()
 
 extension Color {
-    /// Returns a colour that picks `light` in light appearance and `dark`
+    /// Returns a color that picks `light` in light appearance and `dark`
     /// in dark appearance. Backed by `NSColor.init(name:dynamicProvider:)`
-    /// with a unique stable name; the name is required by AppKit's cache
-    /// to invoke the provider on every appearance change. The dark check
-    /// matches `appearance.name` directly because `bestMatch(from:)`
-    /// returns nil for non-listed appearances, giving false negatives
-    /// on some accessibility variants.
+    /// with a unique stable name. AppKit's cache needs the name to invoke
+    /// the provider on every appearance change. The dark check matches
+    /// `appearance.name` directly. `bestMatch(from:)` returns nil for
+    /// appearances outside its list and misses some accessibility variants.
     init(light: Color, dark: Color) {
         let id = dynamicProviderCounter.next()
         let name = NSColor.Name("opsek.dynamic.\(id)")

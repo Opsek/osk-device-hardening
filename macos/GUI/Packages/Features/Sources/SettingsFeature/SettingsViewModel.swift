@@ -77,10 +77,10 @@ public final class SettingsViewModel: ObservableObject {
             get: { self.settings.language },
             set: { newValue in
                 self.update { $0.language = newValue }
-                // Actually apply the choice: without this the picker only
-                // persisted settings.language and nothing set AppleLanguages,
-                // so the UI language never changed. Full effect on
-                // system-loaded strings (menus, alerts) needs a relaunch.
+                // Persisting `settings.language` alone does not change the UI
+                // language. `LanguageOverride.apply` sets AppleLanguages.
+                // System-loaded strings, such as menus and alerts, change
+                // only after a relaunch.
                 LanguageOverride.apply(newValue.rawValue)
             }
         )

@@ -1,7 +1,8 @@
 import Foundation
 
 /// Maps a parsed check message to its criticality. Rules are evaluated in
-/// order; the first substring match wins. Unmatched checks return `.unknown`.
+/// order, and the first substring match wins. Unmatched checks return
+/// `.unknown`.
 public enum CheckCriticalityCatalog {
     /// Substring to match in the parsed message (level/glyph stripped).
     /// Order matters: specific rules before catch-alls.

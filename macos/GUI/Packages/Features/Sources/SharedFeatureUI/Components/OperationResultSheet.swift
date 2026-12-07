@@ -11,7 +11,8 @@ public struct OperationResult: Identifiable, Sendable {
         case failure
     }
 
-    /// One label/value row in the summary card (e.g. "Profile: Recommended").
+    /// One label and value row in the summary card, for example
+    /// "Profile: Recommended".
     public struct Fact: Identifiable, Sendable {
         public let id: Int
         public let label: String
@@ -54,7 +55,7 @@ public struct OperationResult: Identifiable, Sendable {
 /// status icon and headline, a short message, mono fact rows, a collapsible
 /// "Show technical log" section fed by the streamed transcript, and the
 /// footer buttons. After a preview the caller can add a primary "Apply now"
-/// action; "Done" then steps back to the secondary role.
+/// action. "Done" then takes the secondary role.
 public struct OperationResultSheet: View {
     public let result: OperationResult
     public let onDismiss: () -> Void
@@ -127,9 +128,9 @@ public struct OperationResultSheet: View {
         }
         .padding(OpsekSpacing.xl)
         .frame(width: 600 * uiScale)
-        // Handoff mResult: max-height min(660px, window - 40px). The window
-        // side is the modal host's job; here the cap compresses the flexible
-        // log panel first, like the prototype's flex column.
+        // Handoff mResult: max-height min(660px, window - 40px). The modal
+        // host applies the window side. Here the cap compresses the flexible
+        // log panel first, like the flex column of the prototype.
         .frame(maxHeight: 660 * uiScale)
     }
 
@@ -164,8 +165,8 @@ public struct OperationResultSheet: View {
         )
     }
 
-    /// Mono fact rows: card2 rows on a line07 container, the 1px gaps
-    /// between rows reading as hairlines (handoff fact table).
+    /// Mono fact rows (handoff fact table). The `card2` rows sit on a
+    /// `line07` container, so the 1px gaps between rows read as hairlines.
     private var factsCard: some View {
         VStack(alignment: .leading, spacing: 1) {
             ForEach(result.facts) { fact in

@@ -3,8 +3,6 @@ import Domain
 import DesignSystem
 import Localization
 
-/// One category card: kicker header bar with icon and "x / y selected"
-/// counter, then the module rows on the card surface.
 struct ModuleGroupSection: View {
     let group: ModuleGroup
     let modules: [HardeningModule]

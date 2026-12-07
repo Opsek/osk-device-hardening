@@ -4,11 +4,11 @@ import Core
 import Domain
 import SharedFeatureUI
 
-/// Drives the Security Dashboard. The board is read-only: it owns the audit
-/// state (idle / streaming scan / done) and the stale flag raised when an
-/// apply or restore changes the system after the score was measured.
-/// Applying lives on the Modules screen; the Dashboard only hands the
-/// failing modules over through "Fix N findings".
+/// Drives the Security Dashboard. The board is read-only. It owns the audit
+/// state (idle, streaming scan, or done) and the stale flag that is raised
+/// when an apply or a restore changes the system after the score was
+/// measured. Applying happens on the Modules screen. The Dashboard only
+/// hands the failing modules over through "Fix N findings".
 @MainActor
 public final class DashboardViewModel: ObservableObject {
     @Published public private(set) var auditOutput: RunSecurityAuditUseCase.Output?
@@ -24,7 +24,7 @@ public final class DashboardViewModel: ObservableObject {
 
     /// True when the system changed after the displayed score was measured
     /// (a module apply or a restore point rollback). Drives the "Out of
-    /// date" chip; cleared by the next full scan.
+    /// date" chip. The next full scan clears it.
     @Published public private(set) var isStale: Bool = false
 
     /// Best guess at the total scored checks of the running scan: last scan's
@@ -53,9 +53,9 @@ public final class DashboardViewModel: ObservableObject {
     public var summary: SecurityAuditSummary? { auditOutput?.summary }
 
     /// When the current score was measured. The score is a read-only snapshot
-    /// of the real system state, never recomputed silently, so we surface this
-    /// alongside it: a setting changed elsewhere (Bluetooth, FileVault, a
-    /// module apply) is only reflected after the user re-runs the scan.
+    /// of the system state and is never recomputed silently. The timestamp
+    /// shows its age: a setting changed elsewhere (Bluetooth, FileVault, a
+    /// module apply) shows only after the user runs the scan again.
     public var lastAuditedAt: Date? { auditOutput?.summary.timestamp }
 
     /// Findings of the last full audit (warnings and errors).
@@ -82,8 +82,8 @@ public final class DashboardViewModel: ObservableObject {
     // MARK: - Audit
 
     /// Runs the audit through the streaming path so the board animates as
-    /// rows arrive. Scored rows feed the live ticks and category counts;
-    /// info narration feeds the "currently checking" caption. The final
+    /// rows arrive. Scored rows feed the live ticks and category counts.
+    /// Info narration feeds the "currently checking" caption. The final
     /// summary always comes from the authoritative full-transcript parse.
     public func refreshAudit() async {
         // Reentrancy guard: the menu bar item and the on-screen button both

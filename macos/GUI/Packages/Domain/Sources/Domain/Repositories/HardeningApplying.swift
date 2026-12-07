@@ -1,8 +1,8 @@
 import Foundation
 
 /// Applies a `HardeningRequest` to the system. Implementations sit in the
-/// Data layer: they translate the request into a script invocation,
-/// optionally synthesize a temporary wrapper that disables backup, then
+/// Data layer. They translate the request into a script invocation, and
+/// synthesize a temporary wrapper when the request skips the backup. They
 /// stream the output back so the UI can render live logs.
 public protocol HardeningApplying: Sendable {
     /// Streaming variant that emits chunks as `main.sh` runs. The Task is

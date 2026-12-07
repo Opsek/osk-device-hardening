@@ -29,8 +29,9 @@ struct SecurityScoreCard: View {
 
     @Environment(\.opsekUIScale) private var uiScale
 
-    /// JetBrains Mono 14 for the "%" and "/ 100" suffixes next to the 54pt
-    /// numeral (the handoff sizes them above the 11px mono token).
+    /// Font of the "%" and "/ 100" suffixes next to the score numeral. The
+    /// handoff size is above the 11px mono token, so the suffixes have their
+    /// own style.
     private static let scoreSuffixFont = OpsekFontStyle(
         size: 14, weight: .regular, design: .monospaced, relativeTo: .body
     )
@@ -121,8 +122,6 @@ struct SecurityScoreCard: View {
         .padding(.vertical, OpsekSpacing.lg)
     }
 
-    /// Live scan: the percent counts up as rows land, with the script's
-    /// narration line underneath, mirroring the prototype's animation.
     private var scanningState: some View {
         VStack(alignment: .leading, spacing: OpsekSpacing.sm) {
             HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.sm) {
@@ -193,10 +192,8 @@ struct SecurityScoreCard: View {
         .padding(.vertical, OpsekSpacing.lg)
     }
 
-    /// Passed / to fix pills, plus the stale flag after an apply. "To fix"
-    /// covers every finding (warnings and errors), matching the Fix button.
-    /// Tints follow the handoff: the warning foreground sits on an accent
-    /// wash, the stale chip on a 10% danger wash.
+    /// "To fix" covers every finding, warnings and errors, to match the count
+    /// on the Fix button.
     private func levelChips(_ summary: SecurityAuditSummary) -> some View {
         let toFix = summary.warningCount + summary.errorCount
         return HStack(spacing: 6) {
@@ -265,9 +262,8 @@ struct SecurityScoreCard: View {
     }
 }
 
-/// Gentle repeating pulse for the live-scan indicator dot (handoff
-/// `opkPulse`: 1.2s, opacity .45 → 1, scale 1 → 1.15). Honors the system
-/// reduce-motion preference by staying static.
+/// Repeating pulse for the live-scan dot (handoff `opkPulse`). It stays
+/// static under Reduce Motion.
 private struct PulseEffect: ViewModifier {
     @State private var pulsing = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

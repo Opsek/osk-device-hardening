@@ -26,9 +26,9 @@ public final class DefaultBackupService: BackupServicing {
     public func listSnapshots() async throws -> [Snapshot] {
         let fileManager = FileManager.default
 
-        // Read the root directly so we can tell "no backups yet" (no such file)
-        // apart from "not allowed to read it" (/var/backups is 700 root:wheel).
-        // A plain fileExists check cannot distinguish those two cases.
+        // Read the root directly to tell "no backups yet" (no such file) apart
+        // from "not allowed to read it" (/var/backups is 700 root:wheel).
+        // A fileExists check cannot tell these two cases apart.
         let contents: [URL]
         do {
             contents = try fileManager.contentsOfDirectory(
@@ -131,14 +131,13 @@ public final class DefaultBackupService: BackupServicing {
     ///   1. Hands argv directly to `/bin/rm -rf --` (never builds a shell
     ///      command string). The `--` sentinel guarantees that even a
     ///      path starting with `-` is treated as a positional argument.
-    ///   2. Every targeted path must live under `backupRoot`. The check is
-    ///      performed against the URL's standardized path, so symlink
-    ///      tricks like `/var/backups/macos_hardening/../../etc` do not
-    ///      escape. Anything outside is dropped from the call before
-    ///      issuing the rm.
-    ///   3. Empty path or `/` is rejected outright. This prevents the
-    ///      pathological case where a parsing bug produces an empty
-    ///      `Snapshot.id` and we end up handing `/` to root rm.
+    ///   2. Every targeted path must live under `backupRoot`. The check runs
+    ///      on the URL's standardized path. Standardizing collapses `..`, so
+    ///      `/var/backups/macos_hardening/../../etc` does not escape. It does
+    ///      not resolve symlinks. Anything outside is dropped from the call
+    ///      before the rm runs.
+    ///   3. Empty path or `/` is rejected outright. A parsing bug that
+    ///      produces an empty `Snapshot.id` then cannot hand `/` to root rm.
     ///   4. The call goes through a single elevated invocation so the
     ///      user sees exactly one auth prompt per purge.
     public func deleteSnapshots(olderThan date: Date) async throws -> [URL] {
@@ -159,8 +158,9 @@ public final class DefaultBackupService: BackupServicing {
         var arguments: [String] = ["-rf", "--"]
         for candidate in acceptable {
             arguments.append(candidate.path)
-            // Also remove the sidecar so a purge leaves no orphan .meta. It is
-            // under the already-validated parent; -f tolerates it being absent.
+            // Also remove the sidecar so a purge leaves no orphan .meta. The
+            // sidecar sits in the already-validated parent. -f tolerates a
+            // missing sidecar.
             arguments.append(candidate.path + ".meta")
         }
         let invocation = ScriptInvocation(
@@ -184,10 +184,10 @@ public final class DefaultBackupService: BackupServicing {
     }
 
     /// Removes every snapshot under the backup root. Same safety contract as
-    /// `deleteSnapshots(olderThan:)`: argv handed straight to `/bin/rm -rf --`,
-    /// every target validated to standardize strictly under `backupRoot`, and a
-    /// single elevated invocation so the user sees one auth prompt for the whole
-    /// purge. Returns the paths that were targeted for deletion.
+    /// `deleteSnapshots(olderThan:)`. The argv goes straight to
+    /// `/bin/rm -rf --`. Every target must standardize strictly under
+    /// `backupRoot`. A single elevated invocation means one auth prompt for
+    /// the whole purge. Returns the paths that were targeted for deletion.
     public func deleteAllSnapshots() async throws -> [URL] {
         let snapshots = try await listSnapshots()
         guard !snapshots.isEmpty else { return [] }
@@ -337,9 +337,9 @@ public final class DefaultBackupService: BackupServicing {
     /// expected type (a symlink fails), and not writable by group or others.
     /// A same-user process can then neither plant nor swap what root runs.
     ///
-    /// No working directory: the snapshot dir is 700 root-owned and the
-    /// non-root GUI cannot chdir into it, which would fail the launch. The
-    /// rollback resolves its own directory via BASH_SOURCE.
+    /// No working directory: the snapshot dir is 700 root-owned, and the
+    /// non-root GUI cannot chdir into it. That chdir would fail the launch.
+    /// The rollback resolves its own directory via BASH_SOURCE.
     static func restoreInvocation(rollback: URL, backupRoot: URL, owner: uid_t = 0) -> ScriptInvocation {
         ScriptInvocation(
             executable: URL(fileURLWithPath: "/bin/sh"),
@@ -435,14 +435,14 @@ public final class DefaultBackupService: BackupServicing {
         // No sidecar (pre-sidecar snapshot or dry-run): enumerate directly.
         let (fileCount, sizeBytes) = enumerateRecursively(url)
 
-        // Snapshots are created by an elevated run (CLI sudo or the app's
-        // privileged apply), so the snapshot directory is owned by root with
-        // mode 700. The GUI runs as the normal user and cannot descend into
-        // it, which means `fileExists` on the rollback script returns false
-        // even though the script is there. The rollback script name is fixed by
-        // convention and restore runs elevated (which can read it), so trust the
-        // convention: point at the expected path and let the elevated restore
-        // verify it, rather than gating on a readability check that can't see in.
+        // An elevated run (CLI sudo or the app's privileged apply) creates the
+        // snapshot, so root owns the snapshot directory with mode 700. The GUI
+        // runs as the normal user and cannot descend into it. `fileExists` on
+        // the rollback script then returns false even though the script is
+        // there. The rollback script name is fixed by convention, and the
+        // elevated restore can read it. So trust the convention: point at the
+        // expected path and let the elevated restore verify it. A readability
+        // check from the GUI cannot see inside the directory.
         let rollbackReadable = fileManager.isReadableFile(atPath: rollback.path)
         let rollbackExists = rollbackReadable || !fileManager.isReadableFile(atPath: url.path)
 
@@ -457,8 +457,8 @@ public final class DefaultBackupService: BackupServicing {
     }
 
     /// Reads the optional `.opsek_kind` marker inside a snapshot directory.
-    /// Absent, unreadable (700 root-owned dirs) or unknown content maps to
-    /// nil so old snapshots keep listing exactly as before.
+    /// Absent, unreadable (700 root-owned dirs), or unknown content maps to
+    /// nil. A snapshot without a readable marker lists with no kind.
     private func readSnapshotKind(in snapshotDir: URL) -> SnapshotKind? {
         let marker = snapshotDir.appendingPathComponent(Self.kindMarkerName)
         guard let raw = try? String(contentsOf: marker, encoding: .utf8) else {
@@ -494,8 +494,8 @@ public final class DefaultBackupService: BackupServicing {
 
     /// True only when the rollback is provably absent. The snapshot dir is
     /// usually 700 root-owned, so the GUI cannot stat the script even when it
-    /// exists; only trust fileExists when the dir is actually readable here,
-    /// otherwise let the elevated rollback be the authority.
+    /// exists. Trust fileExists only when the dir is readable here. Otherwise
+    /// the elevated rollback is the authority.
     private func rollbackProvablyMissing(_ rollback: URL, in snapshotDir: URL) -> Bool {
         let fileManager = FileManager.default
         return fileManager.isReadableFile(atPath: snapshotDir.path)

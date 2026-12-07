@@ -7,7 +7,7 @@ import Domain
 ///
 /// Generated wrappers are never written to a user-writable file and then run as
 /// root. Instead the script text is base64-encoded and piped into `bash -s`
-/// over stdin (see `inlineBashInvocation`). This removes the TOCTOU window
+/// over stdin (see `inlineBashInvocation`). The pipe removes the TOCTOU window
 /// where another process running as the same user could rewrite an on-disk
 /// wrapper between its creation and the elevated exec.
 public final class DefaultHardeningService: HardeningApplying {
@@ -114,8 +114,8 @@ public final class DefaultHardeningService: HardeningApplying {
     /// Runs a generated bash script as root without ever placing it on disk:
     /// the text is base64-encoded and piped into `bash -s` through stdin.
     /// The base64 alphabet contains no shell metacharacters, so the single
-    /// argument survives the osascript quoting chain intact, and there is no
-    /// file for a same-uid process to swap out before the elevated run.
+    /// argument survives the osascript quoting chain intact. No file exists
+    /// for a same-uid process to swap out before the elevated run.
     private func inlineBashInvocation(contents: String, workingDirectory: URL) -> ScriptInvocation {
         let encoded = Data(contents.utf8).base64EncodedString()
         let pipeline = "printf %s \(singleQuoted(encoded)) | /usr/bin/base64 -D | /bin/bash -s"

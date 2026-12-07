@@ -21,7 +21,7 @@ final class MDMViewModelTests: XCTestCase {
         let prefixes = MDMPayloadCatalog.all.flatMap(\.identifierPrefixes)
 
         // policies.sh emits 15 payload dictionaries for the paranoid
-        // flavor; two catalog rows carry two of them each.
+        // flavor. Two catalog rows carry two of them each.
         XCTAssertEqual(prefixes.count, 15)
         XCTAssertEqual(Set(prefixes).count, 15, "A prefix owned by two rows would double-select payloads")
         XCTAssertTrue(prefixes.allSatisfy { $0.hasPrefix("io.opsek.hardening.") && $0.hasSuffix(".") })

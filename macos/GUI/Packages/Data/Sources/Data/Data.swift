@@ -1,2 +1,2 @@
-// Umbrella file for the Data package. Concrete service implementations
-// (Shell, Backup, Permissions, Settings) live in dedicated subfolders.
+// Umbrella file for the Data package. Each service implementation lives in
+// its own subfolder.

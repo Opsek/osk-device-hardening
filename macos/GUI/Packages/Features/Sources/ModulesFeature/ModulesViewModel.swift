@@ -122,8 +122,8 @@ public final class ModulesViewModel: ObservableObject {
     }
 
     public func toggle(_ moduleID: String) {
-        // Applied modules are already in place for this session; don't let the
-        // user toggle them off or queue them for another apply.
+        // Applied modules are already in place for this session. The user
+        // cannot toggle them off or queue them for another apply.
         guard !appliedIDs.contains(moduleID) else { return }
         if selectedIDs.contains(moduleID) {
             selectedIDs.remove(moduleID)
@@ -148,8 +148,8 @@ public final class ModulesViewModel: ObservableObject {
         selectedIDs = appliedIDs
     }
 
-    /// After a restore point rollback the session's applied badges no
-    /// longer describe the system; drop them.
+    /// Drops the session's applied badges. After a restore point rollback,
+    /// they no longer describe the system.
     public func clearAppliedState() {
         appliedIDs = []
         appliedAt = nil
@@ -159,8 +159,8 @@ public final class ModulesViewModel: ObservableObject {
 
     public var selectionCount: Int { selectedIDs.union(appliedIDs).count }
     public var hasSelection: Bool {
-        // Only count modules that are selected but not already applied; applying
-        // an already-applied module again is pointless.
+        // Count only the modules that are selected but not applied yet.
+        // Applying an applied module again is pointless.
         !selectedIDs.subtracting(appliedIDs).isEmpty
     }
 
@@ -194,9 +194,9 @@ public final class ModulesViewModel: ObservableObject {
 
     public var applyButtonTitle: String { String(localized: L.Modules.apply) }
 
-    /// Entry point of the flow. Strict (or an all-modules custom set) passes
-    /// the typed STRICT gate first; then the restore-point sheet, or its
-    /// step-2 confirmation directly when the settings say not to ask.
+    /// Entry point of the flow. Strict, or an all-modules custom set, passes
+    /// the typed STRICT gate first. Then the restore-point sheet opens, or its
+    /// step-2 confirmation opens directly when the settings say not to ask.
     public func requestApply() async {
         guard hasSelection, !isApplying else { return }
         if selectedIDs.union(appliedIDs).isSuperset(of: ModuleCatalog.paranoidSelection) {
@@ -300,7 +300,7 @@ public final class ModulesViewModel: ObservableObject {
 
         // Preserve the catalog declaration order so the log reads predictably
         // (System first, then Security, Network, Privacy, alphabetical inside).
-        // Skip modules already applied this session so we don't run them twice.
+        // Skip modules already applied this session so they do not run twice.
         let orderedIDs = ModuleCatalog.all
             .filter { selectedIDs.contains($0.id) && !appliedIDs.contains($0.id) }
             .map(\.id)

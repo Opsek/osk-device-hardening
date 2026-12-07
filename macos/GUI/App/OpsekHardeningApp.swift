@@ -38,13 +38,14 @@ struct OpsekHardeningApp: App {
         }
         .windowStyle(.titleBar)
         .windowToolbarStyle(.unifiedCompact)
-        // Launches at the design handoff's canvas (1240x860): at this size
-        // every dimension renders at the handoff's exact values, and the
-        // live window zoom only kicks in above it.
+        // Launches at the design handoff's canvas size. At this size every
+        // dimension renders at the handoff's exact values. The live window
+        // zoom applies only above it.
         .defaultSize(width: 1240, height: 860)
-        // Free resize and standard double-click-to-zoom. `.automatic` lets AppKit
-        // own the window geometry; the content's minWidth/minHeight still pins a
-        // sensible floor (useful when the user scales up the system text size).
+        // Free resize and standard double-click-to-zoom. `.automatic` lets
+        // AppKit own the window geometry. The content's `minWidth` and
+        // `minHeight` keep a floor, which matters when the user scales up the
+        // system text size.
         .windowResizability(.automatic)
         .commands {
             #if DEBUG
@@ -53,13 +54,12 @@ struct OpsekHardeningApp: App {
         }
     }
 
-    /// Drives the macOS appearance directly via AppKit instead of
-    /// SwiftUI's `.preferredColorScheme`. That modifier has a known issue
-    /// on macOS where switching from a forced (.light or .dark) back to
-    /// `nil` (follow system) does not reset the underlying NSWindow
-    /// appearance, leaving the window stuck on the forced theme. Setting
-    /// `NSApp.appearance` directly is the only reliable way to honour the
-    /// user's choice.
+    /// Drives the macOS appearance directly through AppKit instead of
+    /// SwiftUI's `.preferredColorScheme`. On macOS, switching that modifier
+    /// from a forced `.light` or `.dark` back to `nil` (follow system) does
+    /// not reset the underlying `NSWindow` appearance. The window stays on
+    /// the forced theme. Setting `NSApp.appearance` directly is the only
+    /// reliable way to honour the user's choice.
     private func applyAppearance(for theme: Theme) {
         switch theme {
         case .system:

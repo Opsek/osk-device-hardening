@@ -30,7 +30,7 @@ public final class DefaultMDMGenerationService: MDMGenerating {
     }
 
     public func generate(profile: MDMProfile) async throws -> MDMGenerationResult {
-        // The script only speaks the two preset flavors; custom profiles go
+        // The script only speaks the two preset flavors. Custom profiles go
         // through generateCustom, which subsets the paranoid output.
         guard profile != .custom else {
             throw MDMGenerationError.generationFailed(
@@ -109,7 +109,6 @@ public final class DefaultMDMGenerationService: MDMGenerating {
             throw MDMGenerationError.generationFailed(message: error.localizedDescription)
         }
 
-        // main.sh returns 0 on success; any non-zero exit is a failure.
         guard result.exitCode == 0 else {
             let trimmed = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
             let message = trimmed.isEmpty

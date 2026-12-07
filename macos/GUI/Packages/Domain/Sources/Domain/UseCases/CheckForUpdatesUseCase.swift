@@ -5,8 +5,8 @@ import Foundation
 ///
 /// The version comparison is a lenient semver: each component is parsed as
 /// an Int and compared lexicographically. Suffixes (-beta, +build) are
-/// stripped before comparison. Sufficient for the simple update banner
-/// surfaced in the About tab; not a substitute for a real semver lib.
+/// stripped before comparison. The comparison is enough for the update
+/// banner in the About tab, but it is not a full semver implementation.
 public struct CheckForUpdatesUseCase: Sendable {
     private let updater: UpdateChecking
     private let installedVersionProvider: @Sendable () -> String
@@ -46,9 +46,9 @@ public struct CheckForUpdatesUseCase: Sendable {
         return false
     }
 
-    /// Splits a version into integer components. Leading "v" and anything
-    /// after the first non-numeric, non-dot character (eg. "-beta") are
-    /// dropped. Examples:
+    /// Splits a version into integer components. A leading "v" is dropped,
+    /// and so is everything from the first character that is not a digit or
+    /// a dot, such as "-beta". Examples:
     ///   "1.2.3"        -> [1, 2, 3]
     ///   "v0.10.0"      -> [0, 10, 0]
     ///   "2.0.0-beta.1" -> [2, 0, 0]

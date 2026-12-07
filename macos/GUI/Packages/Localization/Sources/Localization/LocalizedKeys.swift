@@ -1,14 +1,15 @@
 import Foundation
 import SwiftUI
 
-/// Type-safe access to every localized string the app uses. New strings
-/// must be added both here AND in `Resources/Localizable.xcstrings`, and
-/// the relationship is checked at test time.
+/// Type-safe access to every localized string the app uses. Add each new
+/// string both here and in `Resources/Localizable.xcstrings`. Tests check
+/// that the two match.
 ///
 /// Architectural rule: **no UI module is allowed to construct a raw
 /// `String(localized:)` or `LocalizedStringResource("...")` directly**.
-/// All localized strings flow through `L.*`. Lint via `git grep`:
-///   git grep -nE 'LocalizedStringResource\("'   <- should match only this file
+/// All localized strings go through `L.*`. To check, run the command
+/// below. It matches only this file:
+///   git grep -nE 'LocalizedStringResource\("'
 public enum L {
     private static let bundle = Bundle.module.bundleURL
 

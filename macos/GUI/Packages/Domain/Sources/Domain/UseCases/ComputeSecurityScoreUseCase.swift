@@ -52,12 +52,12 @@ public struct ComputeSecurityScoreUseCase: Sendable {
     }
 }
 
-/// Coarse banding used by the UI (badge tint, menu bar shield color, etc.).
+/// Coarse banding the UI uses for the badge tint and the menu bar shield color.
 public enum SecurityScoreBand: Sendable, Equatable {
     case unknown        // no audit yet
-    case strong         // ≥ 80
-    case fair           // 50..79
-    case weak           // < 50
+    case strong
+    case fair
+    case weak
 
     public init(score: Int?) {
         guard let score else {

@@ -12,7 +12,7 @@ import Domain
 /// too. The handle then stays open for the whole run, so later reads keep
 /// following that file even if the path is removed and recreated.
 ///
-/// Not thread-safe by itself; the audit stream drives it from one task.
+/// Not thread-safe by itself. The audit stream drives it from one task.
 final class LogFileTailer {
     private let url: URL
     private let ownerUID: uid_t
@@ -37,7 +37,7 @@ final class LogFileTailer {
               let data = try? handle.readToEnd(), !data.isEmpty else { return [] }
 
         // Lossy decoding keeps partial UTF-8 sequences from stalling the
-        // tail; the final summary is parsed from the process output instead.
+        // tail. The final summary is parsed from the process output instead.
         lineBuffer += String(decoding: data, as: UTF8.self)
 
         var rows: [SecurityCheckResult] = []

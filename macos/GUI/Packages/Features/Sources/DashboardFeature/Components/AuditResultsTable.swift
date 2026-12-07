@@ -5,45 +5,41 @@ import Localization
 
 // MARK: - Handoff type styles
 //
-// Too specific for the shared tokens (sizes 9/10/13 with mono designs).
-// File-scoped so both the table and its rows can use them.
+// The styles are too specific for the shared tokens. They are file-scoped
+// so the table and its rows can both use them.
 
-/// Table headers are the handoff's smallest mono: 9px medium, .14em tracking.
+/// Table header font. The handoff tracking is .14em, so 1.26pt at size 9.
 private let resultsHeaderFont = OpsekFontStyle(
     size: 9, weight: .medium, design: .monospaced, relativeTo: .caption2
 )
-/// Importance pills: mono 9 semibold.
 private let importancePillFont = OpsekFontStyle(
     size: 9, weight: .semibold, design: .monospaced, relativeTo: .caption2
 )
-/// All-clear pill: mono 10 semibold.
 private let allPassFont = OpsekFontStyle(
     size: 10, weight: .semibold, design: .monospaced, relativeTo: .caption2
 )
-/// Check icon inside the all-clear pill (13px, system glyphs).
 private let allPassIconFont = OpsekFontStyle(
     size: 13, weight: .semibold, relativeTo: .caption, usesSystemFont: true
 )
 
-/// Bottom card of the status board, matching the prototype's table:
-/// Check | Location | Category | Importance. While a scan runs it shows a
-/// rolling feed of the last few rows with PASS / FAIL chips; once done it
-/// lists every scored check with its severity chip. Clicking a row still
-/// expands its remediation inline (catalog-driven).
+/// Bottom card of the status board, with the columns Check, Location,
+/// Category, and Importance. While a scan runs, the card shows a rolling
+/// feed of the last few rows with PASS and FAIL chips. After the scan, it
+/// lists every scored check with its severity chip. Clicking a row expands
+/// its remediation from `CheckRemediationCatalog`.
 ///
-/// The footer carries the single "what next" affordance, mutually exclusive
-/// like the handoff: while the scan runs a spinner + progress caption sits
-/// on the left with a 2px accent line growing along the card's bottom edge;
-/// afterwards the primary "Fix N findings" button hands the failing modules
-/// to the Modules screen, or the green "All N checks passed" pill appears
-/// after a clean scan.
+/// The footer shows one next step at a time. During the scan, a spinner and
+/// a progress caption sit on the left, and an accent line grows along the
+/// card's bottom edge. After the scan, the "Fix N findings" button hands the
+/// failing modules to the Modules screen, or the green "All N checks passed"
+/// pill appears after a clean scan.
 struct AuditResultsTable: View {
     let summary: SecurityAuditSummary?
     /// Rows received so far by the in-flight scan.
     let liveResults: [SecurityCheckResult]
     let isAuditing: Bool
-    /// Estimated scored-check total for the running scan; drives the footer
-    /// percent and the progress line.
+    /// Estimated scored-check total for the running scan. It drives the
+    /// footer percent and the progress line.
     let expectedCheckCount: Int
     let onFixFindings: () -> Void
 
@@ -78,9 +74,9 @@ struct AuditResultsTable: View {
 
     // MARK: - Sections
 
-    /// 30px header. The right padding is 25px against the rows' 16px, the
-    /// handoff's compensation for the scroll gutter so the Importance column
-    /// stays aligned over the scrollable rows.
+    /// The trailing padding is 25 against the rows' 16. The extra space makes
+    /// up for the scroll gutter, so the Importance column stays aligned over
+    /// the scrollable rows.
     private var headerRow: some View {
         HStack(spacing: OpsekSpacing.md) {
             Text(String(localized: L.Dashboard.tableCheck)).frame(width: 218 * uiScale, alignment: .leading)
@@ -97,11 +93,10 @@ struct AuditResultsTable: View {
         .frame(height: 30 * uiScale)
     }
 
-    /// Results area filling all the height the card gets. The board is a
-    /// fixed layout, so this is exactly the window height left over by the
-    /// hero band, identical across states. The floor only guards the
-    /// smallest window sizes; the finished list scrolls inside. Idle shows
-    /// the dashed placeholder, the scan feeds the newest rows.
+    /// Results area that fills the height the card gets. The board has a
+    /// fixed layout, so that height is the window height left after the hero
+    /// band, the same in every state. The minimum height guards only the
+    /// smallest windows. The finished list scrolls inside.
     private var bodyViewport: some View {
         Group {
             if isAuditing {
@@ -145,7 +140,6 @@ struct AuditResultsTable: View {
         }
     }
 
-    /// Every scored check of the finished audit, severity chips on findings.
     private func doneRows(_ summary: SecurityAuditSummary) -> some View {
         VStack(spacing: 0) {
             ForEach(summary.scoredResults) { result in
@@ -163,8 +157,6 @@ struct AuditResultsTable: View {
         }
     }
 
-    /// Handoff idle placeholder: three dashed rules at 92/78/86% width (each
-    /// 10px tall with a dashed 1px line16 underline), then the quiet caption.
     private var pendingState: some View {
         VStack(alignment: .leading, spacing: 13) {
             dashedLine(widthFraction: 0.92)
@@ -193,9 +185,6 @@ struct AuditResultsTable: View {
         .accessibilityHidden(true)
     }
 
-    /// Mutually exclusive footer states: the run cluster on the left during
-    /// the scan, else the right-aligned action: Fix button before/after a
-    /// scan with findings, the green all-clear pill after a clean one.
     private var footerRow: some View {
         HStack(spacing: OpsekSpacing.md) {
             if isAuditing {
@@ -224,8 +213,6 @@ struct AuditResultsTable: View {
         }
     }
 
-    /// Scan-in-progress cluster: 14px accent spinner, semibold title, and
-    /// the "pct%  (done of total checks)" mono caption.
     private var runGroup: some View {
         HStack(spacing: 9) {
             ScanSpinner()
@@ -244,8 +231,8 @@ struct AuditResultsTable: View {
         }
     }
 
-    /// Green all-clear pill after a clean scan (handoff: 13px check icon,
-    /// mono 10 semibold at .12em tracking, 6x13 padding, success tint 10%).
+    /// Green all-clear pill after a clean scan. The handoff tracking is .12em,
+    /// so 1.2pt at size 10.
     private func allPassedChip(_ summary: SecurityAuditSummary) -> some View {
         HStack(spacing: OpsekSpacing.sm) {
             Image(systemName: "checkmark.circle")
@@ -266,9 +253,8 @@ struct AuditResultsTable: View {
         .background(Capsule().fill(OpsekColors.success.opacity(0.1)))
     }
 
-    /// Handoff run line: a 2px accent bar pinned to the card's bottom edge,
-    /// its width growing with scan completion (.2s linear, animated on the
-    /// card above).
+    /// Run line along the card's bottom edge. Its width follows the scan
+    /// progress. The `.animation` on the card in `body` animates it.
     @ViewBuilder
     private var scanProgressLine: some View {
         if isAuditing {
@@ -315,7 +301,7 @@ struct AuditResultsTable: View {
 
 private struct CheckRow: View {
     let result: SecurityCheckResult
-    /// Done rows show the severity chip; live rows stay binary PASS / FAIL.
+    /// Done rows show the severity chip. Live rows show only PASS or FAIL.
     let useSeverity: Bool
     let isExpanded: Bool
     let onToggle: () -> Void
@@ -407,8 +393,8 @@ private struct CheckRow: View {
     }
 
     /// The Importance pill spans the full 96pt column, like the prototype:
-    /// every badge has the same width regardless of its text. Mono 9
-    /// semibold, .1em tracking, 3px vertical padding.
+    /// every badge has the same width regardless of its text. The handoff
+    /// tracking is .1em, so 0.9pt at size 9.
     private var importancePill: some View {
         Text(chipText)
             .opsekFont(importancePillFont)
@@ -421,9 +407,9 @@ private struct CheckRow: View {
             .foregroundStyle(pillForeground)
     }
 
-    /// Handoff severity ladder. Live rows are binary (PASS green, FAIL in
-    /// the accent-tinted warning tone); finished rows map criticality to
-    /// CRITICAL / HIGH / MEDIUM / LOW.
+    /// Handoff severity ladder. Live rows are binary: PASS in green, FAIL in
+    /// the warning tone on an accent wash. Finished rows map criticality to
+    /// CRITICAL, HIGH, MEDIUM, and LOW.
     private var pillForeground: Color {
         if result.level == .success { return OpsekColors.success }
         guard useSeverity else { return OpsekColors.warning }
@@ -456,8 +442,6 @@ private struct CheckRow: View {
         localizedCategoryName(result.category)
     }
 
-    /// Importance chip. Passes stay green; findings map their criticality to
-    /// the prototype's severity ladder.
     private var chipText: String {
         if result.level == .success { return String(localized: L.Dashboard.Pill.pass) }
         guard useSeverity else { return String(localized: L.Dashboard.Pill.fail) }
@@ -480,8 +464,7 @@ private func localizedCategoryName(_ group: ModuleGroup?) -> String {
     }
 }
 
-/// 14px accent spinner (handoff `opkSpin`): a faint 2px ring with an accent
-/// arc rotating once per .8s. Stays static under reduce-motion.
+/// Accent spinner (handoff `opkSpin`). It stays static under Reduce Motion.
 private struct ScanSpinner: View {
     @State private var spinning = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

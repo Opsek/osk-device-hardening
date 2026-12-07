@@ -106,7 +106,7 @@ final class DefaultSecurityAuditServiceTests: XCTestCase {
 
     func testFinalSummaryComesFromProcessOutputNotTheTranscriptFile() async throws {
         // A same-user process plants an all-pass transcript where the run
-        // writes; osascript returns the real output with CR line endings.
+        // writes. osascript returns the real output with CR line endings.
         let forged = forgedRow
         shell.beforeOutput = { invocation in
             Self.writeTranscript(forged + "\n", in: invocation, mode: 0o755)

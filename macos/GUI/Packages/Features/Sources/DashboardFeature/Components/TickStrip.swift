@@ -2,14 +2,13 @@ import SwiftUI
 import Domain
 import DesignSystem
 
-/// One thin rounded bar per check, colored by outcome. Reads as a compact
-/// "shape of the audit" under the score card and inside each bento cell.
+/// One thin rounded bar per check, colored by outcome. The strip sits under
+/// the score card and inside each bento cell.
 ///
-/// Color mapping follows the handoff's binary strip: passes are green,
-/// anything that needs attention ticks brand orange. Pending bars are
-/// `line12`; during a live scan the bar for the check currently running
-/// renders in ink. Red stays reserved for the severity chips in the
-/// results table, never repeated here.
+/// The handoff's strip is binary: passes are green, and anything that needs
+/// attention is brand orange. Pending bars are `line12`. During a live scan,
+/// the bar for the running check is ink. Red is reserved for the severity
+/// chips in the results table.
 struct TickStrip: View {
     let results: [SecurityCheckResult]
     var height: CGFloat = 6
@@ -54,8 +53,6 @@ struct TickStrip: View {
     private func color(for level: SecurityCheckLevel) -> Color {
         switch level {
         case .success: return OpsekColors.success
-        // The prototype's strip is binary: pass green, anything that
-        // needs attention ticks brand orange.
         case .warning, .error: return OpsekColors.accent
         case .info: return OpsekColors.line12
         }

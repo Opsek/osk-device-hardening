@@ -2,8 +2,7 @@ import XCTest
 import Domain
 @testable import Data
 
-/// Captures shell invocations without executing them. Used by tests that
-/// validate `BackupService.restore` dispatches the rollback script correctly.
+/// Captures shell invocations without executing them.
 final class CapturingShellService: ShellExecuting, @unchecked Sendable {
     private(set) var lastInvocation: ScriptInvocation?
     var stubbedResult: ScriptResult = ScriptResult(
@@ -55,7 +54,8 @@ final class DefaultBackupServiceTests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
-        // Some tests drop the fixture root to 000; restore it so it can be removed.
+        // Some tests drop the fixture root to mode 000. Restore the mode so the
+        // root can be removed.
         try? FileManager.default.setAttributes(
             [.posixPermissions: 0o755], ofItemAtPath: fixtureRoot.path)
         try? FileManager.default.removeItem(at: fixtureRoot)
@@ -103,7 +103,6 @@ final class DefaultBackupServiceTests: XCTestCase {
 
     func testSnapshotFileCountAndSizeReflectContents() async throws {
         let snapshot = try makeSnapshot(name: "backup_20260101_120000", withRollback: true)
-        // The fixture includes the rollback script + 2 extra files written below.
         try "data1".write(to: snapshot.appendingPathComponent("file1.txt"), atomically: true, encoding: .utf8)
         try "data22".write(to: snapshot.appendingPathComponent("file2.txt"), atomically: true, encoding: .utf8)
 
@@ -177,8 +176,8 @@ final class DefaultBackupServiceTests: XCTestCase {
     }
 
     func testRecordKindWritesMarkerToNewestDirNearPlannedPath() async throws {
-        // The real directory landed 7 seconds after the planned timestamp;
-        // an old snapshot sits outside the 5 minute window and must not match.
+        // The real directory lands 7 seconds after the planned timestamp. The
+        // old snapshot sits outside the 5 minute window and must not match.
         try makeSnapshot(name: "backup_20260101_120007", withRollback: true)
         try makeSnapshot(name: "backup_20250101_120000", withRollback: true)
 
@@ -275,16 +274,16 @@ final class DefaultBackupServiceTests: XCTestCase {
         try await service.restore(snapshot)
 
         let invocation = try XCTUnwrap(shell.lastInvocation)
-        // Root runs the ownership guard, which then execs /bin/bash on the
-        // rollback; the owner is always root (uid 0).
+        // Root runs the ownership guard, and the guard execs /bin/bash on the
+        // rollback. The owner is always root (uid 0).
         XCTAssertEqual(invocation.executable.path, "/bin/sh")
         XCTAssertEqual(invocation.arguments, [
             "-c", DefaultBackupService.rollbackGuardScript, "opsek-restore",
             "0", fixtureRoot.path, rollback.path
         ])
-        // The working directory must NOT be the snapshot dir: it is 700
-        // root-owned, so the non-root GUI cannot chdir into it and the process
-        // launch would fail. The rollback resolves its own dir via BASH_SOURCE.
+        // The working directory must not be the snapshot dir. That dir is 700
+        // and root-owned, so the non-root GUI cannot chdir into it and the
+        // launch fails. The rollback resolves its own dir through BASH_SOURCE.
         XCTAssertNil(invocation.workingDirectory)
         XCTAssertTrue(invocation.elevated)
     }
@@ -424,9 +423,9 @@ final class DefaultBackupServiceTests: XCTestCase {
     }
 
     func testRestoreProceedsWhenSnapshotDirNotReadable() async throws {
-        // A 700 root-owned snapshot dir is unreadable to the GUI; restore must
-        // not fail fast but dispatch the elevated rollback. A missing dir stands
-        // in for "not readable".
+        // A 700 root-owned snapshot dir is unreadable to the GUI. Restore must
+        // dispatch the elevated rollback instead of failing fast. A missing dir
+        // stands in for "not readable".
         let snapshotDir = fixtureRoot.appendingPathComponent("backup_20260101_120000")
         let rollback = snapshotDir.appendingPathComponent("rollback_hardening_20260101_120000.sh")
         let snapshot = Snapshot(
@@ -496,18 +495,16 @@ final class DefaultBackupServiceTests: XCTestCase {
         XCTAssertEqual(invocation.arguments.count, 6)
         let suppliedPaths = Set(invocation.arguments.dropFirst(2))
         XCTAssertTrue(suppliedPaths.allSatisfy { $0.hasPrefix(fixtureRoot.path + "/") })
-        // Both the directory and its sidecar are present for a stale snapshot.
         let staleDir = fixtureRoot.appendingPathComponent("backup_20200101_120000").path
         XCTAssertTrue(suppliedPaths.contains(staleDir))
         XCTAssertTrue(suppliedPaths.contains(staleDir + ".meta"))
     }
 
     func testDeleteSnapshotsKeepsSpecialCharsInsidePathArg() async throws {
-        // Directory name with spaces. The parser only accepts the
-        // backup_YYYYMMDD_HHMMSS form, so we craft a snapshot directory and
-        // hand-build the Snapshot via the listSnapshots pipeline by adding
-        // a sibling root that uses spaces. We can only validate that whatever
-        // listSnapshots produces ends up as one arg per snapshot.
+        // Despite the test name, no path here has special characters. The
+        // parser accepts only the backup_YYYYMMDD_HHMMSS form, and the
+        // fixture root has no spaces. The test checks that each purge target
+        // is its own argv element after `-rf --`.
         try makeSnapshot(name: "backup_20200101_120000", withRollback: true)
         let cutoff = isoDate("2026-01-01T00:00:00Z")
         _ = try await service.deleteSnapshots(olderThan: cutoff)
@@ -580,8 +577,7 @@ final class DefaultBackupServiceTests: XCTestCase {
             under: root
         )
         // Without the trailing "/" guard, "macos_hardeningXYZ" would match
-        // by string prefix. The "/" suffix ensures we only accept proper
-        // children.
+        // by string prefix. The "/" suffix limits matches to proper children.
         XCTAssertTrue(result.isEmpty)
     }
 

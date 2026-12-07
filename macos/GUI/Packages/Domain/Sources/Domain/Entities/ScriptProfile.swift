@@ -6,7 +6,7 @@ public enum ScriptProfile: String, Sendable, Codable, CaseIterable {
     case paranoid
 
     /// CLI flag passed to main.sh when this profile is selected.
-    /// `recommended` is the default and has no flag; `paranoid` maps to `--paranoid`.
+    /// `recommended` is the default and has no flag.
     public var cliFlag: String? {
         switch self {
         case .recommended: return nil

@@ -2,15 +2,15 @@ import SwiftUI
 import DesignSystem
 
 /// Tail-style log viewer driven by a pre-classified `[LogLine]` array.
-/// Identifiers are stable across re-publish so LazyVStack actually reuses
-/// rows; auto-scroll only fires when `isStreaming == true` and a new line
-/// arrived.
+/// Identifiers are stable across re-publish, so `LazyVStack` reuses rows.
+/// Auto-scroll fires only when `isStreaming == true` and a new line
+/// arrives.
 ///
-/// Handoff mResult log panel: a terminal moment on a FIXED `#1b2122`
-/// background in both themes (not a dynamic token), mono 11 at ~1.65 line
-/// height, single-line rows clipped with a tail ellipsis, vertical scroll
-/// only. Line colors are derived at render time from the kind and the
-/// line's own prefix, like the handoff's per-line colors.
+/// Handoff mResult log panel. The background is a fixed `#1b2122` in both
+/// themes, not a dynamic token. Rows are single-line mono 11 at about 1.65
+/// line height, clipped with a tail ellipsis. Line colors come at render
+/// time from the kind and the prefix of the line, like the per-line colors
+/// of the handoff.
 public struct LiveLogView: View {
     public let lines: [LogLine]
     public let isStreaming: Bool

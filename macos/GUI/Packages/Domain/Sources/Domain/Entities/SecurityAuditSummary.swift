@@ -1,8 +1,8 @@
 import Foundation
 
 /// Aggregate produced by parsing the stdout of `main.sh --checks`.
-/// Carries the per-row results plus precomputed counts so views don't
-/// re-walk the list to render counters.
+/// The counts are not stored. Each one filters `results` again on every
+/// access.
 public struct SecurityAuditSummary: Sendable, Equatable {
     public let results: [SecurityCheckResult]
     public let timestamp: Date
@@ -31,14 +31,15 @@ public struct SecurityAuditSummary: Sendable, Equatable {
 
     // MARK: - Per-category breakdown
 
-    /// Scored pass/total for one dashboard category. `passed` counts
-    /// `.success`; `total` counts everything scored (success + warning +
-    /// error). `.info` rows are excluded, matching the score computation.
+    /// Scored pass and total counts for one dashboard category. `passed`
+    /// counts `.success`. `total` counts every scored result: success,
+    /// warning, and error. `.info` rows are excluded, as in the score
+    /// computation.
     public struct CategoryBreakdown: Sendable, Equatable {
         public let group: ModuleGroup
         public let passed: Int
         public let total: Int
-        /// Warnings + errors, i.e. what the category card surfaces as issues.
+        /// Warnings plus errors: what the category card shows as issues.
         public var issues: Int { total - passed }
 
         public init(group: ModuleGroup, passed: Int, total: Int) {

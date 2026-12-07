@@ -6,8 +6,8 @@ import Localization
 
 /// Settings, design-handoff layout: one scrolling page of eyebrow-labelled
 /// section cards (General, Updates, About) closed by the ink "We protect"
-/// banner. Hardening behavior preferences are not exposed here; the apply
-/// flows prompt for them when needed.
+/// banner. Hardening behavior preferences are not on this page. The apply
+/// flows ask for them when needed.
 public struct SettingsView: View {
     @StateObject private var viewModel: SettingsViewModel
     @StateObject private var aboutViewModel: AboutSettingsViewModel
@@ -15,16 +15,15 @@ public struct SettingsView: View {
     private let hasAbout: Bool
     @Environment(\.opsekUIScale) private var uiScale
 
-    /// Select value: handoff 13pt medium, between the row label's semibold
-    /// and body text. No dedicated token exists in `OpsekFontStyle`.
+    /// Select value, between the semibold row label and body text.
+    /// `OpsekFontStyle` has no token for it.
     private static let selectValueFont = OpsekFontStyle(size: 13, weight: .medium, relativeTo: .callout)
-    /// "We protect" body: handoff 12pt regular on the ink card.
     private static let weProtectBodyFont = OpsekFontStyle(size: 12, weight: .regular, relativeTo: .body)
 
     public init(viewModel: SettingsViewModel, aboutViewModel: AboutSettingsViewModel? = nil) {
         _viewModel = StateObject(wrappedValue: viewModel)
-        // A StateObject needs a concrete instance; fall back to an inert VM
-        // when the caller has no update checker wired (previews, tests).
+        // A StateObject needs a concrete instance. When the caller wires no
+        // update checker, as in previews and tests, use an inert view model.
         hasAbout = aboutViewModel != nil
         _aboutViewModel = StateObject(wrappedValue: aboutViewModel ?? AboutSettingsViewModel(
             checkForUpdates: CheckForUpdatesUseCase(
@@ -89,13 +88,10 @@ public struct SettingsView: View {
             )
     }
 
-    /// Full-width row separator (handoff: 1px `line07`, no inset).
     private var rowDivider: some View {
         Rectangle().fill(OpsekColors.line07).frame(height: 1)
     }
 
-    /// Handoff settings row: 13/600 label, optional 11.5 `t55` subtext,
-    /// padding 14×17.
     private func settingRow<Trailing: View>(
         _ title: String,
         subtitle: String? = nil,
@@ -127,9 +123,8 @@ public struct SettingsView: View {
         let label: String
     }
 
-    /// Handoff select: 170×30 field on `card2`, radius 9, 13pt value,
-    /// chevron on the trailing edge. Backed by a `Menu` (the native Picker
-    /// popup bezel cannot be restyled to this shape).
+    /// Handoff select. It uses a `Menu` because the native `Picker` popup
+    /// bezel cannot be restyled to this shape.
     private func settingsSelect<Value: Hashable>(
         _ options: [SelectOption<Value>],
         selection: Binding<Value>
@@ -284,8 +279,6 @@ public struct SettingsView: View {
         }
     }
 
-    /// Update-check outcome, handoff result row: border-top `line07`,
-    /// padding 12×17, 12.5pt message (success green when current).
     @ViewBuilder
     private func updateResultRow(_ result: UpdateCheckResult) -> some View {
         HStack(spacing: OpsekSpacing.sm) {
@@ -395,7 +388,6 @@ public struct SettingsView: View {
         .help(String(localized: L.Settings.About.help))
     }
 
-    /// Vertical hairline between the About links (handoff: 1×20, `line10`).
     private var aboutDivider: some View {
         Rectangle()
             .fill(OpsekColors.line10)
@@ -455,11 +447,10 @@ public struct SettingsView: View {
     }
 }
 
-/// Ghost link of the About card: flex-1, 38pt tall, radius-8 `fill05` wash
-/// and ink label on hover (handoff ghost buttons).
+/// Link button of the About card, styled like the handoff ghost buttons.
 private struct AboutLinkButton: View {
     let title: String
-    /// SF Symbol name; nil renders the GitHub mark instead.
+    /// SF Symbol name. Nil renders the GitHub mark instead.
     let systemImage: String?
     let url: String
 

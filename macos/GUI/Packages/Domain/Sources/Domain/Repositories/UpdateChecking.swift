@@ -1,7 +1,8 @@
 import Foundation
 
-/// Fetches the latest published release from the upstream feed (eg. GitHub).
-/// Implementations live in the Data layer; the Domain stays transport-agnostic.
+/// Fetches the latest published release from the upstream feed, such as
+/// GitHub. Implementations live in the Data layer, so the Domain stays
+/// transport-agnostic.
 public protocol UpdateChecking: Sendable {
     func fetchLatest() async throws -> AppRelease
 
@@ -30,9 +31,9 @@ public enum UpdateCheckError: Error, Sendable, LocalizedError {
 }
 
 /// Why a release installer was not handed to the user. `verificationNotConfigured`
-/// is this build's own limit; `unsignedRelease` means the release has nothing
-/// signed to verify; the three after it mean verification ran and failed,
-/// which points at a tampered release.
+/// is a limit of this build. `unsignedRelease` means the release has nothing
+/// signed to verify. The three cases after it mean verification ran and
+/// failed. Such a failure points at a tampered release.
 public enum UpdateDownloadError: Error, Sendable, Equatable {
     /// This build has no pinned release signing key.
     case verificationNotConfigured

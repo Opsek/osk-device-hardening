@@ -13,10 +13,10 @@ public enum MDMSelectionMode: Equatable, Sendable {
 /// presets, .mobileconfig generation, and the result path with one-click
 /// open in System Settings or Finder. Generation does NOT require root.
 ///
-/// The payloads always come from the audited shell generator. Preset
-/// selections map onto its two flavors directly; a custom selection is
-/// assembled app-side by keeping the chosen payloads out of the generated
-/// Strict profile (so custom values are the Strict ones).
+/// The payloads always come from the audited shell generator. A preset
+/// selection maps directly to one of its two flavors. The app builds a
+/// custom selection by keeping the chosen payloads of the generated Strict
+/// profile, so custom payloads carry the Strict values.
 @MainActor
 public final class MDMViewModel: ObservableObject {
     @Published public private(set) var selectedPayloadIDs: Set<String> = MDMPayloadCatalog.recommendedIDs
@@ -47,8 +47,8 @@ public final class MDMViewModel: ObservableObject {
         }
     }
 
-    /// Generate serves all three modes; only busy runs and empty
-    /// selections cannot generate.
+    /// Generation works in all three modes. Only a running generation or an
+    /// empty selection blocks it.
     public var canGenerate: Bool {
         !isGenerating && !selectedPayloadIDs.isEmpty
     }
@@ -102,8 +102,8 @@ public final class MDMViewModel: ObservableObject {
     // MARK: - Private
 
     /// Identifier prefixes of every selected payload. Two catalog rows fan
-    /// out to two shell payloads each, so 14 rows cover the Strict
-    /// profile's 16 payload dictionaries.
+    /// out to two shell payloads each, so 13 rows cover the Strict
+    /// profile's 15 payload dictionaries.
     private var selectedIdentifierPrefixes: Set<String> {
         Set(
             MDMPayloadCatalog.all

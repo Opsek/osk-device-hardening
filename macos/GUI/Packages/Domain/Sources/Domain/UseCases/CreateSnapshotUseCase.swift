@@ -5,8 +5,8 @@ import Foundation
 /// points tab so users can save a checkpoint on demand.
 public struct CreateSnapshotUseCase: Sendable {
     /// What the creation run produced. `snapshot` is the restore point found
-    /// on disk after the run (matched near the planned path); it can be nil
-    /// when the follow-up listing fails, in which case callers fall back to
+    /// on disk after the run, matched near the planned path. It can be nil
+    /// when the follow-up listing fails. Callers then fall back to
     /// `plannedPath` for display.
     public struct Outcome: Sendable {
         public let snapshot: Snapshot?

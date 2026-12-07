@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// Visual tag indicating a binary or tri-state status (granted/denied/unknown
-/// or ok/warning/error). Uses both color *and* shape so colorblind users
-/// can still distinguish states.
+/// Visual tag for a status level: success, warning, danger, or neutral.
+/// The regular size pairs the color with an icon, so colorblind users can
+/// still tell the states apart. The compact size has no icon. Only its color
+/// and text carry the state.
 ///
 /// Two sizes:
 ///   - regular (default): standalone rows and interactive chips.

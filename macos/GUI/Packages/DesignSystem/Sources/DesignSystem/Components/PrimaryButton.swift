@@ -1,9 +1,7 @@
 import SwiftUI
 
-/// Button sizes from the design handoff: `sm` is 30pt tall with 12pt
-/// horizontal padding, `md` is 38pt with 16pt. Both use the same 13pt
-/// semibold label (`.labelMedium`). Fonts scale with the window zoom via
-/// `.opsekFont`; heights stay fixed like the rest of the chrome.
+/// Button sizes from the design handoff. Fonts scale with the window zoom
+/// through `.opsekFont`. Heights stay fixed, like the rest of the chrome.
 public enum OpsekButtonSize: Sendable {
     case sm
     case md
@@ -13,9 +11,7 @@ public enum OpsekButtonSize: Sendable {
 }
 
 /// The default call-to-action button across the app: "Apply", "Continue",
-/// "Run scan", "Generate profile". Handoff pill: capsule shape, brand
-/// orange `accent` fill, white label (`textOnAccent`), hover `accentHover`,
-/// pressed `accentPressed`, disabled at 45% opacity, 0.15s hover transition.
+/// "Run scan", "Generate profile".
 ///
 /// Use `DangerButton` for destructive actions (Restore, Purge, Reset) and
 /// for the rare "Paranoid Mode" hero CTA.
@@ -81,9 +77,8 @@ public struct PrimaryButton: View {
     }
 }
 
-/// Secondary action: same pill shape, neutral card surface with a 1pt
-/// `line28` border, warm `cream` hover. Used for "Cancel", "Skip", "Later"
-/// and any non-primary action that sits next to a PrimaryButton.
+/// Secondary action. Used for "Cancel", "Skip", "Later" and any
+/// non-primary action that sits next to a `PrimaryButton`.
 public struct SecondaryButton: View {
     private let title: String
     private let systemImage: String?
@@ -135,8 +130,7 @@ public struct SecondaryButton: View {
     }
 }
 
-/// Ghost action: transparent pill, quiet secondary label, subtle `fill05`
-/// wash on hover. For tertiary actions ("Clear", "Done", "Show in Finder")
+/// Ghost action for tertiary actions ("Clear", "Done", "Show in Finder")
 /// that should not read as buttons until hovered.
 public struct GhostButton: View {
     private let title: String

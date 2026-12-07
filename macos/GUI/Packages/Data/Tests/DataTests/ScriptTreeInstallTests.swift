@@ -91,7 +91,7 @@ final class ScriptTreeInstallTests: XCTestCase {
     // MARK: - Behavior of the install command
 
     /// Runs the install command unprivileged against temp directories. Only
-    /// the chown to root is neutralised; copy, cleanup, mode fix and swap run
+    /// the chown to root is neutralised. Copy, cleanup, mode fix and swap run
     /// for real.
     func testInstallCommandCopiesTreeAndReplacesPreviousCopy() throws {
         let fm = FileManager.default

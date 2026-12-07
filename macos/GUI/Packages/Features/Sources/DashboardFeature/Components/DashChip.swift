@@ -1,12 +1,11 @@
 import SwiftUI
 import DesignSystem
 
-/// Uppercase mono pill matching the design handoff's chips exactly:
-/// semibold JetBrains Mono, wide tracking, 3x9 padding, tinted capsule.
-/// The DesignSystem `StatusBadge` uses different weights and tints (its
-/// warning background is the warning color at 12%, where the handoff puts
-/// the accent at 14/20% behind the warning foreground), so the dashboard
-/// carries its own chip.
+/// Uppercase mono pill that matches the design handoff's chips. The
+/// dashboard does not use the DesignSystem `StatusBadge` because its weights
+/// and tints differ. For example, its warning background is the warning
+/// color at 12%, where the handoff puts the accent at 14% or 20% behind the
+/// warning foreground.
 struct DashChip: View {
     let text: String
     let foreground: Color

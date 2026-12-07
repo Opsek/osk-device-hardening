@@ -5,13 +5,13 @@ import Foundation
 public protocol MDMGenerating: Sendable {
     /// Generates a new MDM profile of the given preset flavor and returns
     /// the location of the freshly produced .mobileconfig. Does NOT install
-    /// the profile. that's a user action via System Settings.
+    /// the profile. The user installs it in System Settings.
     func generate(profile: MDMProfile) async throws -> MDMGenerationResult
 
     /// Generates a custom .mobileconfig carrying only the payloads whose
     /// `PayloadIdentifier` starts with one of the given prefixes. The
-    /// payloads themselves still come from the audited shell generator's
-    /// paranoid output; the app only subsets it, never authors policies.
+    /// payloads still come from the paranoid output of the audited shell
+    /// generator. The app only selects a subset and never authors policies.
     func generateCustom(payloadIdentifierPrefixes: Set<String>) async throws -> MDMGenerationResult
 }
 

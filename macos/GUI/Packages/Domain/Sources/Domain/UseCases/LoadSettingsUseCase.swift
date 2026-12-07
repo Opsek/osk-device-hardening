@@ -1,7 +1,7 @@
 import Foundation
 
 /// Loads persisted settings and applies the schema migration if needed.
-/// Only schema v1 exists today, so migration is effectively a no-op.
+/// Only schema v1 exists, so the migration only sets `schemaVersion`.
 public struct LoadSettingsUseCase: Sendable {
     private let settingsStore: SettingsStoring
 
@@ -18,7 +18,7 @@ public struct LoadSettingsUseCase: Sendable {
     }
 
     private func migrate(_ settings: AppSettings, to targetVersion: Int) -> AppSettings {
-        // Future versions will branch on settings.schemaVersion.
+        // A new schema version adds a branch on `settings.schemaVersion` here.
         var migrated = settings
         migrated.schemaVersion = targetVersion
         return migrated

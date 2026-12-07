@@ -44,9 +44,9 @@ final class DefaultShellExecutionServiceTests: XCTestCase {
     }
 
     func testStreamEmitsChunksInOrder() async throws {
-        // printf without trailing newline so we see three discrete emissions
-        // produced by readabilityHandler. Some chunks may coalesce but the
-        // assembled content must remain in order.
+        // printf without a trailing newline gives readabilityHandler three
+        // separate writes. Chunks can coalesce, but the assembled content must
+        // stay in order.
         let invocation = ScriptInvocation(
             executable: URL(fileURLWithPath: "/bin/sh"),
             arguments: ["-c", "printf one; printf two; printf three"]
@@ -82,8 +82,8 @@ final class DefaultShellExecutionServiceTests: XCTestCase {
 
     // Race regression test: a short-lived process that prints a known number
     // of lines then exits must never lose any of them. The last line or two
-    // can race the termination handler and land after `continuation.finish()`;
-    // running many short cycles in a row surfaces the race if it regresses.
+    // can race the termination handler and land after `continuation.finish()`.
+    // Running many short cycles in a row surfaces the race if it regresses.
     func testStreamShortRunDoesNotTruncateTail() async throws {
         let expectedLineCount = 50
         let cycles = 20

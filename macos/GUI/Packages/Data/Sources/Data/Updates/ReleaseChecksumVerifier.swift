@@ -49,7 +49,7 @@ enum ReleaseChecksumVerifier {
     }
 
     /// `sha256sum` / `shasum -a 256` lines: `<64 hex> <space><space or *><name>`.
-    /// Malformed lines are ignored; a name maps to every digest listed for it.
+    /// Malformed lines are ignored. A name maps to every digest listed for it.
     static func parse(_ text: String) -> [String: [String]] {
         var result: [String: [String]] = [:]
         for rawLine in text.split(whereSeparator: \.isNewline) {

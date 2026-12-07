@@ -3,8 +3,8 @@ import SwiftUI
 import DesignSystem
 
 /// One classified line in a streaming log buffer. Identity is monotonic so
-/// LazyVStack/ForEach can recycle rows reliably; a per-line `UUID()` would
-/// defeat row reuse and force per-chunk recomputation.
+/// `LazyVStack` and `ForEach` can recycle rows. A per-line `UUID()` would
+/// defeat row reuse and force a recomputation on every chunk.
 public struct LogLine: Identifiable, Equatable, Sendable {
     public enum Kind: Sendable, Equatable {
         case success

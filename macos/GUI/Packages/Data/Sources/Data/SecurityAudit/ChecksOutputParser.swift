@@ -10,8 +10,8 @@ import Domain
 ///
 /// ANSI color escape sequences (CSI ... m) are stripped before parsing so the
 /// matcher works on raw terminal output. Lines that don't match the expected
-/// shape are dropped silently, since the script also emits banners, blanks and
-/// trailing summaries that we don't want to count.
+/// shape are dropped silently. The script also emits banners, blank lines, and
+/// trailing summaries, and those must not count as rows.
 public enum ChecksOutputParser {
     public static func parse(_ raw: String) -> SecurityAuditSummary {
         let cleaned = stripANSI(raw)
@@ -80,7 +80,6 @@ public enum ChecksOutputParser {
 
         remainder = remainder[remainder.index(after: endLevel)...]
             .drop(while: { $0.isWhitespace })
-        // Strip leading status glyphs that the script prepends: ✓ ⚠ ✗
         if let first = remainder.first, ["✓", "✗", "⚠", "•"].contains(first) {
             remainder = remainder.dropFirst().drop(while: { $0.isWhitespace })
         }

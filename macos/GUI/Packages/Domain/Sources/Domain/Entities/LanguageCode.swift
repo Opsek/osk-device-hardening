@@ -25,6 +25,5 @@ public enum LanguageCode: String, Sendable, Codable, CaseIterable {
         }
     }
 
-    /// Whether the user can actually pick this language today.
     public var isAvailable: Bool { true }
 }

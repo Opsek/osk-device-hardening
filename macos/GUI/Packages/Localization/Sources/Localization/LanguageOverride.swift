@@ -2,16 +2,15 @@ import Foundation
 
 /// Persists and applies a user-selected language override at the app bundle
 /// level. macOS reads `AppleLanguages` from `UserDefaults.standard` at app
-/// launch; changing it requires a restart to take full effect on UI strings
-/// loaded by the system, though SwiftUI views re-render localized strings on
-/// the fly when the bundle resources are looked up by key.
+/// launch. UI strings that the system loads change only after a restart.
+/// SwiftUI views re-render localized strings when they look up the bundle
+/// resources by key.
 public enum LanguageOverride {
     public static let appleLanguagesKey = "AppleLanguages"
 
     /// Applies `code` as the preferred language for the next launch.
-    /// Existing in-memory SwiftUI views may need to be re-rendered for the
-    /// change to be visible immediately; for system-loaded UI elements
-    /// (menus, alerts) a restart is required.
+    /// Existing SwiftUI views show the change only after they re-render.
+    /// System-loaded UI elements, such as menus and alerts, need a restart.
     public static func apply(_ code: String, defaults: UserDefaults = .standard) {
         defaults.set([code], forKey: appleLanguagesKey)
     }

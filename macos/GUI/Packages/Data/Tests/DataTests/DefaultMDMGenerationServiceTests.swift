@@ -6,7 +6,7 @@ import Domain
 /// generator's marker lines. Tests replace `behavior` to print something else.
 final class FakeMDMGeneratorShell: ShellExecuting, @unchecked Sendable {
     private(set) var invocations: [ScriptInvocation] = []
-    /// Receives the requested flavor; returns the stdout main.sh would print.
+    /// Takes the requested flavor and returns the stdout main.sh would print.
     var behavior: (String) throws -> String = { flavor in
         FakeMDMGeneratorShell.stdout(wrapping: FakeMDMGeneratorShell.profile(flavor: flavor))
     }
@@ -159,9 +159,9 @@ final class DefaultMDMGenerationServiceTests: XCTestCase {
         XCTAssertTrue((root["PayloadIdentifier"] as? String)?.hasPrefix("io.opsek.hardening.custom.") == true)
     }
 
-    /// The real generator, run the way the app runs it: PATH-only
-    /// environment, profile read from the pipe. Then the same run with a
-    /// planted BASH_ENV in the test process: it must not run.
+    /// Runs the real generator the way the app runs it: PATH-only
+    /// environment, profile read from the pipe. Then repeats the run with a
+    /// planted BASH_ENV in the test process. The planted script must not run.
     func testRealGeneratorOutputParsesAndIgnoresInheritedBashEnv() throws {
         let mainScript = try XCTUnwrap(ScriptLocator.devFallback()).appendingPathComponent("main.sh")
         try XCTSkipUnless(FileManager.default.fileExists(atPath: mainScript.path), "script tree not found")

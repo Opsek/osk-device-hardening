@@ -13,15 +13,15 @@ import Localization
 ///   footer Cancel | Preview (dry-run) / Apply.
 ///
 /// When the settings say not to ask, callers start the sheet directly at
-/// step 2 with the stored behavior. The restore point itself is written by
-/// the hardening run right before it changes anything, so choosing Create
-/// here simply locks that behavior in for this run. The spinner replays
-/// the handoff's creation beat (1.4s) while nothing is written yet.
+/// step 2 with the stored behavior. The hardening run writes the restore
+/// point right before it changes anything, so choosing Create here only
+/// locks that behavior in for this run. The spinner replays the creation
+/// beat of the handoff while nothing is written yet.
 public struct ApplyConfirmationSheet: View {
     public struct Context: Equatable {
-        /// Step 2 title, e.g. "Apply 56 selected modules".
+        /// Step 2 title, for example "Apply 56 selected modules".
         public let applyTitle: String
-        /// APPLIES fact value, e.g. "Custom selection · 56 modules".
+        /// APPLIES fact value, for example "Custom selection · 56 modules".
         public let appliesSummary: String
         public let plannedSnapshotPath: URL
         /// Skip the restore point question (settings say don't ask).
@@ -164,8 +164,7 @@ public struct ApplyConfirmationSheet: View {
             .keyboardShortcut(.cancelAction)
     }
 
-    /// Right-aligned creation state replacing the step-1 buttons: 14px arc
-    /// spinner + 12.5/600 label (handoff opkSpin).
+    /// Creation state that replaces the step-1 buttons.
     private var creatingIndicator: some View {
         HStack(spacing: 10) {
             CreateSpinner()
@@ -214,8 +213,9 @@ public struct ApplyConfirmationSheet: View {
         .accessibilityValue(Text(dontAskAgain ? "Checked" : "Unchecked"))
     }
 
-    /// APPLIES / RESTORE POINT rows: card2 rows on a line07 container, the
-    /// 1px gaps between rows reading as hairlines (handoff fact table).
+    /// APPLIES and RESTORE POINT rows (handoff fact table). The `card2` rows
+    /// sit on a `line07` container, so the 1px gaps between rows read as
+    /// hairlines.
     private var factRows: some View {
         VStack(alignment: .leading, spacing: 1) {
             factRow(label: "Applies", value: context.appliesSummary)
@@ -251,8 +251,6 @@ public struct ApplyConfirmationSheet: View {
     }
 }
 
-/// The handoff's square checkbox: 18px, 4px radius. On: accent fill and
-/// border with a white check; off: card surface with a line18 border.
 private struct SquareCheckbox: View {
     let isOn: Bool
 
@@ -274,8 +272,7 @@ private struct SquareCheckbox: View {
     }
 }
 
-/// The handoff's opkSpin loader: 14px circle, 2px track at accent 25%,
-/// accent arc on top, one .8s linear revolution. Static arc under Reduce
+/// The opkSpin loader of the handoff. The arc stays static under Reduce
 /// Motion.
 private struct CreateSpinner: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

@@ -3,8 +3,6 @@ import Domain
 import DesignSystem
 import Localization
 
-/// One module line: round check, name, tier tag, applied chip, summary.
-/// Selected rows sit on the warm cream wash, mirroring the handoff.
 struct ModuleRow: View {
     let module: HardeningModule
     let isOn: Bool
@@ -100,8 +98,8 @@ struct ModuleRow: View {
         )
     }
 
-    /// Tier / applied chip, straight from the handoff: mono 9/600 caps with
-    /// .09em tracking on a pill tinted by the state colour.
+    /// Tier and applied chip. The handoff tracking is .09em, about 0.8pt at
+    /// size 9.
     private func chip(_ title: String, foreground: Color, background: Color) -> some View {
         Text(title)
             .opsekFont(.chipTiny)
@@ -116,7 +114,6 @@ struct ModuleRow: View {
 }
 
 private extension OpsekFontStyle {
-    /// Chip mono: 9pt semibold JetBrains Mono (handoff tier/applied pills).
     static let chipTiny = OpsekFontStyle(
         size: 9,
         weight: .semibold,
@@ -125,8 +122,6 @@ private extension OpsekFontStyle {
     )
 }
 
-/// 17pt round checkbox: accent fill + white mark when on, card fill with a
-/// line22 ring when off.
 struct CheckDot: View {
     let isOn: Bool
 

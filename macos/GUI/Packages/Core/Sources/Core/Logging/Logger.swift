@@ -12,9 +12,9 @@ public enum LogCategory: String, Sendable {
     case general
 }
 
-/// Thin wrapper over `os.Logger` so call sites do not have to repeat the
-/// subsystem string and so we can swap the backend later (e.g. file sink,
-/// in-memory ring buffer for the live log view) without touching call sites.
+/// Thin wrapper over `os.Logger` so call sites do not repeat the subsystem
+/// string. The backend can change, for example to a file sink or an
+/// in-memory ring buffer for the live log view, without touching call sites.
 public struct AppLogger: Sendable {
     public static let subsystem = "io.opsek.hardening"
 

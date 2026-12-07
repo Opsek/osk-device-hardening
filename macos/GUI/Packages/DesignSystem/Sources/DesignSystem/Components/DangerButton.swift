@@ -1,15 +1,14 @@
 import SwiftUI
 
 /// High-emphasis destructive action button. Reserved for the rare cases
-/// where the user is about to do something genuinely irreversible:
-/// "Paranoid Mode" with non-trivial breakage risk, "Restore previous
-/// state" (overwrites the live system), "Delete all snapshots".
+/// where the user is about to do something irreversible: "Paranoid Mode"
+/// with non-trivial breakage risk, "Restore previous state" (overwrites the
+/// live system), "Delete all snapshots".
 ///
-/// Visually distinct from `PrimaryButton` (which is brand orange): this one
-/// carries the handoff's reserved danger red (`dangerButtonBg`, hover
-/// `dangerButtonHover`, pressed `dangerButtonPressed`) so "this is the
-/// dangerous one" reads instantly. No pulse, glow, or scale-on-hover; the
-/// colour itself is the warning. White label per the handoff.
+/// Visually distinct from the brand-orange `PrimaryButton`: it carries the
+/// handoff's reserved danger red, so "this is the dangerous one" reads
+/// instantly. No pulse, glow, or scale-on-hover. The color itself is the
+/// warning.
 public struct DangerButton: View {
     private let title: String
     private let subtitle: String?

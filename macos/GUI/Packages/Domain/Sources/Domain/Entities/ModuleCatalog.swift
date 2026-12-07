@@ -272,12 +272,10 @@ public enum ModuleCatalog {
         all.first { $0.id == id }
     }
 
-    /// IDs of modules included in the Recommended preset.
     public static var recommendedSelection: Set<String> {
         Set(all.filter(\.inRecommended).map(\.id))
     }
 
-    /// IDs of modules included in the Paranoid preset.
     public static var paranoidSelection: Set<String> {
         Set(all.filter(\.inParanoid).map(\.id))
     }

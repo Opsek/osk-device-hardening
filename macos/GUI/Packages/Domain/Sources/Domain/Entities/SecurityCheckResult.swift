@@ -1,7 +1,7 @@
 import Foundation
 
 /// One row parsed from the `--checks` stdout. Each line that matches the
-/// expected `[timestamp] [LEVEL] message` shape becomes a result; lines that
+/// expected `[timestamp] [LEVEL] message` shape becomes a result. Lines that
 /// don't match are ignored.
 public struct SecurityCheckResult: Sendable, Equatable, Identifiable {
     public let id: UUID
@@ -16,7 +16,7 @@ public struct SecurityCheckResult: Sendable, Equatable, Identifiable {
     /// fall back to flat weighting.
     public let criticality: CheckCriticality
     /// Dashboard category inferred from the message (see
-    /// `CheckCategoryCatalog`). Nil when no rule matches; such rows still
+    /// `CheckCategoryCatalog`). Nil when no rule matches. Such rows still
     /// count toward the overall score but are absent from the per-category
     /// breakdown.
     public let category: ModuleGroup?
@@ -38,8 +38,8 @@ public struct SecurityCheckResult: Sendable, Equatable, Identifiable {
     }
 }
 
-/// Two SecurityCheckResults are considered equal regardless of generated id -
-/// only the parsed content matters for diffs and tests.
+/// Two `SecurityCheckResult` values are equal regardless of the generated id.
+/// Only the parsed content matters for diffs and tests.
 public extension SecurityCheckResult {
     static func == (lhs: SecurityCheckResult, rhs: SecurityCheckResult) -> Bool {
         lhs.level == rhs.level

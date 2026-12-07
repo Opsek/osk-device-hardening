@@ -7,11 +7,11 @@ import Foundation
 /// pipe and cannot be swapped by another process of the same user. The file
 /// only feeds the live rows while the run is in flight.
 ///
-/// The directory is created by root inside the elevated command, under the
-/// sticky `/private/tmp`: `mkdir` without `-p` fails when the path already
-/// exists, so a directory planted by the user aborts the run instead of
-/// receiving the transcript, and the sticky bit stops the user from renaming
-/// or replacing root's directory afterwards. `LogFileTailer` reads it only
+/// Root creates the directory inside the elevated command, under the sticky
+/// `/private/tmp`. `mkdir` without `-p` fails when the path already exists,
+/// so a directory planted by the user aborts the run instead of receiving the
+/// transcript. The sticky bit stops the user from renaming or replacing
+/// root's directory afterwards. `LogFileTailer` reads the transcript only
 /// once the directory and the file are root-owned.
 struct AuditTranscript {
     let directory: URL

@@ -3,7 +3,7 @@ import Domain
 import Localization
 
 /// Sheet presented when the user taps a feature they don't currently have
-/// permissions for. Explains the missing requirement(s) and links straight
+/// permissions for. Explains each missing requirement and links straight
 /// to the relevant System Settings pane.
 public struct LockedFeatureSheet: View {
     public let title: String

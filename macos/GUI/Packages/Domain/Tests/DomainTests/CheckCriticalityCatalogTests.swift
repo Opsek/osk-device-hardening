@@ -86,8 +86,8 @@ final class CriticalityWeightedScoreTests: XCTestCase {
     }
 
     func testUnknownCriticalityFallsBackToFlatScoring() {
-        // All unknown criticality (weight 1.0). Should equal the pre-weight
-        // baseline: 2 success + 1 warning + 1 error = (2 + 0.5 + 0) / 4 = 63.
+        // All unknown criticality (weight 1.0), so the score is the flat
+        // per-check average: 2 success + 1 warning + 1 error = (2 + 0.5 + 0) / 4 = 63.
         let summary = SecurityAuditSummary(results: [
             .init(level: .success, message: "a"),
             .init(level: .success, message: "b"),

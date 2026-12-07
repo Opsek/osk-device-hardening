@@ -2,12 +2,12 @@ import SwiftUI
 import Domain
 
 /// Wraps any button content with a permission-aware "locked" state.
-/// - When all `requirements` are `.granted` in `statuses`, the inner label
-///   is rendered as a normal `PrimaryButton`-styled control and `action` runs
-///   on tap.
-/// - When at least one requirement is `.denied`, the button is dimmed,
-///   overlaid with a lock badge, and tapping it presents a
-///   `LockedFeatureSheet` listing the missing permissions.
+/// - When all `requirements` are `.granted` in `statuses`, the label renders
+///   unchanged and `action` runs on tap.
+/// - When any requirement is not `.granted`, the button is dimmed and
+///   overlaid with a lock badge. A requirement missing from `statuses` also
+///   counts as not granted. Tapping the button presents a
+///   `LockedFeatureSheet` that lists only the `.denied` requirements.
 public struct LockedFeatureButton<Label: View>: View {
     private let title: String
     private let systemImage: String?
@@ -93,8 +93,8 @@ public struct LockedFeatureButton<Label: View>: View {
     }
 }
 
-/// Convenience initializer that renders a standard `PrimaryButton`-like label
-/// so callers don't have to repeat the styling.
+/// Convenience initializer that uses `LockedFeatureDefaultLabel`, so callers
+/// do not repeat the label styling.
 public extension LockedFeatureButton where Label == LockedFeatureDefaultLabel {
     init(
         title: String,

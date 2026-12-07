@@ -2,22 +2,23 @@ import Foundation
 import Localization
 
 /// Catalog of the payloads the generated profiles carry, with the Apple
-/// payload type each one rides on. Mirrors modules/mdm/policies.sh; the
-/// screen documents and selects profile contents without parsing the
-/// plist. The Recommended flavor carries every payload that is not
-/// strictOnly; the Strict flavor carries all of them.
+/// payload type of each one. It mirrors `modules/mdm/policies.sh`, so the
+/// screen can show and select profile contents without parsing the plist.
+/// The Recommended flavor carries every payload that is not `strictOnly`.
+/// The Strict flavor carries all of them.
 ///
-/// `identifierPrefixes` are the stable `io.opsek.hardening.*.` prefixes each
-/// policy function stamps on its `PayloadIdentifier` (the trailing part is
-/// a per-run UUID). Custom generation keeps the payloads matching the
-/// selected rows' prefixes. Two rows fan out to two shell payloads each
-/// ("Guest + auto-login off" and the AirDrop row), so the 13 rows cover
-/// the paranoid profile's 15 payload dictionaries.
+/// `identifierPrefixes` are the stable `io.opsek.hardening.*.` prefixes that
+/// each policy function stamps on its `PayloadIdentifier`. The rest of the
+/// identifier is a per-run UUID. Custom generation keeps the payloads that
+/// match the prefixes of the selected rows. Two rows map to two shell
+/// payloads each ("Guest + auto-login off" and the AirDrop row), so the 13
+/// rows cover the 15 payload dictionaries of the paranoid profile.
 ///
-/// There is no Remote Login (SSH) row: Apple has no configuration profile
-/// payload for sshd, so policies.sh does not emit one (SSH stays a
-/// Modules-tab control). The firewall row is on in every flavor, but only
-/// the paranoid payload, which Custom profiles are cut from, sets stealth.
+/// There is no Remote Login (SSH) row. Apple has no configuration profile
+/// payload for sshd, so `policies.sh` does not emit one. SSH stays a control
+/// on the Modules tab. The firewall row is on in every flavor, but only the
+/// paranoid payload sets stealth mode. Custom profiles are cut from the
+/// paranoid profile.
 enum MDMPayloadCatalog {
     struct Payload: Identifiable, Hashable {
         let name: String
@@ -76,9 +77,8 @@ enum MDMPayloadCatalog {
               identifierPrefixes: ["io.opsek.hardening.safari."])
     ]
 
-    /// IDs of the payloads the Recommended flavor carries.
     static let recommendedIDs: Set<String> = Set(all.filter { !$0.strictOnly }.map(\.id))
 
-    /// IDs of every payload; the Strict flavor carries all of them.
+    /// The Strict flavor carries every payload.
     static let allIDs: Set<String> = Set(all.map(\.id))
 }

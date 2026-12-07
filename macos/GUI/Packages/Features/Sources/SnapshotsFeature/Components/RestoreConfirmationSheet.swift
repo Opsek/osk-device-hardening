@@ -3,10 +3,8 @@ import Domain
 import DesignSystem
 import Localization
 
-/// Confirmation shown before running a rollback. A restore is reversible in
-/// spirit (it writes captured settings back), so it gets the calm primary
-/// treatment: plain title, one sentence of consequence, the rollback script
-/// path, then Cancel and Restore.
+/// Confirmation shown before running a rollback. A restore writes captured
+/// settings back, so it gets the calm `PrimaryButton`, not the danger style.
 public struct RestoreConfirmationSheet: View {
     public let snapshot: Snapshot
     public let onCancel: () -> Void
@@ -31,9 +29,9 @@ public struct RestoreConfirmationSheet: View {
         }
     }
 
-    /// Real script path when the listing could resolve it; the conventional
-    /// name otherwise (restore is only offered for restorable points, so the
-    /// fallback is effectively a display safety net).
+    /// The rollback script path to show. The `rollback.sh` fallback is for
+    /// display only. A restore needs `rollbackScriptPath` (`isRestorable`),
+    /// so the fallback path never runs.
     private var rollbackScriptPath: String {
         snapshot.rollbackScriptPath?.path
             ?? snapshot.id.appendingPathComponent("rollback.sh").path

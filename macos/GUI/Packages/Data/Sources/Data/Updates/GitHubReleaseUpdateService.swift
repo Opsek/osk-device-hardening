@@ -107,8 +107,8 @@ public final class GitHubReleaseUpdateService: UpdateChecking {
         let pageURL = Self.releasePageURL(owner: owner, repo: repo, tag: payload.tag_name)
 
         // Only HTTPS assets count. The installer is found by the one name
-        // the tag allows; the checksums and their signature by their fixed
-        // names.
+        // the tag allows. The checksums and their signature are found by
+        // their fixed names.
         let assets = (payload.assets ?? []).compactMap { asset -> (name: String, url: URL)? in
             guard let name = asset.name, !name.isEmpty,
                   let raw = asset.browser_download_url, let url = URL(string: raw),

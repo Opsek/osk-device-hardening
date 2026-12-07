@@ -16,8 +16,8 @@ public struct CheckRemediation: Sendable, Equatable {
     }
 }
 
-/// Maps a parsed check message to its remediation. Rules are ordered,
-/// case-insensitive; first match wins.
+/// Maps a parsed check message to its remediation. Rules are ordered and
+/// case-insensitive, and the first match wins.
 public enum CheckRemediationCatalog {
     public struct Rule: Sendable {
         public let fragment: String

@@ -66,7 +66,7 @@ struct StrictGateSheet: View {
                             .stroke(phraseFocused ? OpsekColors.accent : OpsekColors.line18, lineWidth: 1)
                     )
                     .overlay(
-                        // Handoff focus ring: 3px accent at 16% around the border.
+                        // Handoff focus ring.
                         RoundedRectangle(cornerRadius: OpsekSpacing.Radius.input + 1.5, style: .continuous)
                             .stroke(OpsekColors.accent.opacity(0.16), lineWidth: 3)
                             .opacity(phraseFocused ? 1 : 0)
@@ -98,9 +98,7 @@ struct StrictGateSheet: View {
     }
 }
 
-/// The handoff's md danger pill: capsule at `dangerButtonBg`, hover
-/// `dangerButtonHover`, pressed `dangerButtonPressed`, white label. Sized
-/// like `OpsekButtonSize.md` (38pt tall, 16pt horizontal padding).
+/// The handoff's md danger pill, sized like `OpsekButtonSize.md`.
 private struct DangerCapsuleButton: View {
     let title: String
     let isEnabled: Bool

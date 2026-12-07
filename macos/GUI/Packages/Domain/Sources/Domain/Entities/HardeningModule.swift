@@ -12,13 +12,11 @@ public struct HardeningModule: Sendable, Equatable, Hashable, Identifiable {
     public let displayName: String
     /// One-line description of what the module does.
     public let summary: String
-    /// Whether this module is part of the Recommended profile.
     public let inRecommended: Bool
-    /// Whether this module is part of the Paranoid profile.
     public let inParanoid: Bool
     /// Modules that should be enabled together because the underlying script
     /// depends on them. Empty for standalone modules. Only the catalog
-    /// resolves these; the user never sees them directly.
+    /// resolves these, and the user never sees them directly.
     public let relatedModuleIDs: [String]
 
     public init(

@@ -5,11 +5,11 @@ import Domain
 
 final class DesignSystemTokenTests: XCTestCase {
     func testColorHexInitializerProducesExpectedComponents() {
-        // Opsek accent: 0xE63946 = (230, 57, 70).
+        // An arbitrary test color: 0xE63946 = (230, 57, 70).
         let color = Color(hex: 0xE63946)
-        // The Color is opaque; we cannot decode the SwiftUI Color back to
-        // components portably, but constructing it must not crash and the
-        // type must conform to View when used in body builders.
+        // SwiftUI `Color` is opaque and cannot be decoded back to components
+        // portably. Constructing it must not crash, and the type must
+        // conform to `View` when used in body builders.
         _ = color.opacity(1.0)
         XCTAssertTrue(true)
     }

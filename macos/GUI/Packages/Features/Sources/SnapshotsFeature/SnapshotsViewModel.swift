@@ -81,9 +81,9 @@ public final class SnapshotsViewModel: ObservableObject {
         defer { isLoading = false }
         do {
             // Apply the retention policy before listing so expired points are
-            // pruned. Without this the retention setting is inert and
-            // /var/backups grows without bound. A purge failure must not block
-            // the listing, so it is best effort.
+            // pruned. Without the purge, the retention setting has no effect
+            // and /var/backups grows without bound. A purge failure must not
+            // block the listing, so the purge is best effort.
             _ = try? await purgeOldSnapshotsUseCase(retentionDays: settings.snapshotRetentionDays)
             snapshots = try await listSnapshots()
         } catch {
@@ -124,7 +124,7 @@ public final class SnapshotsViewModel: ObservableObject {
             }
             // The rollback prints a definitive sentinel as its last line. The
             // streaming shell path cannot see the process exit code, so without
-            // this a crashed or cancelled rollback would look like success.
+            // the sentinel a crashed or cancelled rollback would look like success.
             let transcript = restoreLog.map(\.text).joined(separator: "\n")
             if transcript.contains("OPSEK_ROLLBACK_FAILED") {
                 restoreError = String(localized: L.Snapshots.VM.restoreFailed)
@@ -169,6 +169,8 @@ public final class SnapshotsViewModel: ObservableObject {
         case .warning: title = String(localized: L.Snapshots.VM.resultWarning)
         case .failure: title = String(localized: L.Snapshots.VM.resultFailure)
         }
+        // The `rollback.sh` fallback is for display only. A restore needs
+        // `rollbackScriptPath` (`isRestorable`), so the fallback never runs.
         let scriptPath = snapshot.rollbackScriptPath?.path
             ?? snapshot.id.appendingPathComponent("rollback.sh").path
         restoreResult = OperationResult(

@@ -2,10 +2,11 @@ import Foundation
 import Domain
 
 /// Resolves the on-disk location of the macos hardening script tree.
-/// Strategy is layered: a sibling directory next to the app bundle (release
-/// builds), then the dev-time path computed from #filePath (debug builds run
-/// from Xcode). The tree runs elevated, so no user-writable setting can
-/// point it elsewhere; `settings` no longer affects the result.
+/// It tries the `Contents/Resources/macos` tree inside the app bundle
+/// (release builds) first, then the dev-time path computed from #filePath
+/// (debug builds run from Xcode). The tree runs elevated, so no
+/// user-writable setting can point it elsewhere. `settings` does not affect
+/// the result.
 public struct ScriptLocator: Sendable {
     private let settings: AppSettings?
     private let bundleURL: URL?

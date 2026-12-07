@@ -85,8 +85,8 @@ struct ProfileSelectorCard: View {
                 .foregroundStyle(activePreset == .custom ? OpsekColors.textPrimary : OpsekColors.t45)
                 .frame(width: 118 * uiScale, alignment: .leading)
             Spacer(minLength: 0)
-            // The count only reads as meaningful while a custom set is
-            // active; preset rows carry their own totals.
+            // The count means something only while a custom set is active.
+            // Preset rows carry their own totals.
             Text(activePreset == .custom ? "\(customCount)" : "-")
                 .opsekFont(.monoSmall)
                 .foregroundStyle(OpsekColors.t45)
@@ -133,8 +133,6 @@ struct ProfileSelectorCard: View {
     }
 }
 
-/// One clickable preset row (Recommended / Strict): 16pt radio, fixed-width
-/// label, mono count. Warm `cream` when active, `card2` wash on hover.
 private struct PresetRow: View {
     let title: String
     let count: String
@@ -177,7 +175,6 @@ private struct PresetRow: View {
     }
 }
 
-/// 16pt radio indicator: accent ring + dot when on, line28 ring when off.
 struct RadioDot: View {
     let isOn: Bool
 

@@ -2,14 +2,14 @@ import Foundation
 
 /// Maps a parsed check message to a `ModuleGroup` so audit rows can be grouped
 /// into the four dashboard categories (System, Security & Access, Network,
-/// Privacy). Rules are evaluated in order; the first substring match wins.
+/// Privacy). Rules are evaluated in order, and the first substring match wins.
 /// Unmatched checks return `nil` and are left out of the per-category
-/// breakdown (they still count toward the overall score).
+/// breakdown. They still count toward the overall score.
 ///
-/// This mirrors `CheckCriticalityCatalog`: the audit output carries only a
-/// free-text message, so category is inferred from that message rather than
-/// emitted by the shell script. Keeping the mapping here means the audited
-/// script stays untouched.
+/// As in `CheckCriticalityCatalog`, the audit output carries only a free-text
+/// message, so the category is inferred from that message rather than
+/// emitted by the shell script. Keeping the mapping here leaves the audited
+/// script untouched.
 public enum CheckCategoryCatalog {
     /// Substring to match in the parsed message (level/glyph stripped).
     /// Order matters: specific rules before catch-alls.
@@ -24,8 +24,6 @@ public enum CheckCategoryCatalog {
 
     public static let rules: [Rule] = [
         // Network: firewall, remote access, sharing, discovery, radios.
-        // "remote apple events" and "screen sharing" come before the broader
-        // "cis 2.4" family fragment so they are not mis-bucketed.
         Rule("cis 2.7",             .network),  // firewall family
         Rule("firewall",            .network),
         Rule("remote apple events", .network),
@@ -87,10 +85,10 @@ public enum CheckCategoryCatalog {
         Rule("keyboard",            .privacy),
 
         // System: updates, time, power, kernel, auditing, policy, and the
-        // screen saver password (CIS 5.9): its hardening module,
-        // configure_screensaver, lives in the System group, and without it
-        // the System tile of the board would sit empty on a real Mac (the
-        // script's other System-flavored checks are informational only).
+        // screen saver password (CIS 5.9). Its hardening module,
+        // configure_screensaver, lives in the System group. Without it, the
+        // System tile of the board sits empty on a real Mac, because the
+        // script's other System checks are informational only.
         Rule("password on wake",    .system),
         Rule("password after",      .system),
         Rule("require password",    .system),
