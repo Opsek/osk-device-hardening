@@ -11,10 +11,9 @@ public sealed class RestorePointRowViewModel(RestorePoint point)
 
     public string RestoreLabel { get; } = Loc.T("restore.restoreToPoint");
 
-    /// <summary>Row title: friendly creation date with a capital month.</summary>
+    /// <summary>Row title: the creation date, formatted for the app language, with its first letter in upper case.</summary>
     public string Title { get; } = FormatTitle(point.CreatedAt);
 
-    /// <summary>Mono meta: sequence and description.</summary>
     public string MetaLine { get; } = $"#{point.SequenceNumber} \u00b7 {point.Description}";
 
     public bool IsOpsekPoint { get; } = point.IsOpsekPoint;
@@ -27,7 +26,6 @@ public sealed class RestorePointRowViewModel(RestorePoint point)
             : Loc.T("restore.chip.manual")
         : Loc.T("restore.chip.windows");
 
-    /// <summary>Warning tone for pre hardening points, quiet otherwise.</summary>
     public string ChipTone { get; } = point.IsBeforeHardeningPoint ? "Warning" : "Quiet";
 
     private static string FormatTitle(DateTimeOffset createdAt)

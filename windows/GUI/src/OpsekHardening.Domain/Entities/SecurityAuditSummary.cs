@@ -29,7 +29,7 @@ public sealed record SecurityAuditSummary(
             .Select(g => new CategoryBreakdown(g, ResultsIn(g)))
             .ToList();
 
-    /// <summary>Results for one group, failures surfaced first.</summary>
+    /// <summary>Results for one group, in this order: failures, warnings, passes, not applicable.</summary>
     public IReadOnlyList<SecurityCheckResult> ResultsIn(ModuleGroup group) =>
         Results
             .Where(r => r.Group == group)

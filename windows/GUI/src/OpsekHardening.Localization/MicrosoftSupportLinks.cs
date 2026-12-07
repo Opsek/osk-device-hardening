@@ -4,7 +4,7 @@ namespace OpsekHardening.Localization;
 
 /// <summary>
 /// Builds Microsoft Support URLs in the active UI language.
-/// Article GUIDs are stable; the locale prefix selects the translated page.
+/// Article GUIDs are stable, and the locale prefix selects the translated page.
 /// </summary>
 public static class MicrosoftSupportLinks
 {

@@ -7,9 +7,9 @@ using OpsekHardening.Domain.Entities;
 namespace OpsekHardening.Data.RestorePoints;
 
 /// <summary>
-/// System Restore integration through elevated PowerShell one shots.
-/// The app already runs as administrator; every operation remains behind
-/// an explicit navigation or confirmation action.
+/// System Restore integration through one-shot elevated PowerShell runs.
+/// The app already runs as Administrator. Every operation still starts only
+/// from an explicit navigation or confirmation by the user.
 /// </summary>
 public sealed class SystemRestorePointService : IRestorePointService
 {

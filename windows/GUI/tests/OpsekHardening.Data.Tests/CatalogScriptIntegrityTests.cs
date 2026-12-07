@@ -5,9 +5,9 @@ using Xunit;
 namespace OpsekHardening.Data.Tests;
 
 /// <summary>
-/// Cross checks the GUI's ModuleCatalog against the real $Modules array
+/// Cross-checks the GUI's ModuleCatalog against the real $Modules array
 /// in windows/hardening-windows.ps1. The script is the audited source of
-/// truth; the catalog must never drift from it.
+/// truth, and the catalog must never drift from it.
 /// </summary>
 public partial class CatalogScriptIntegrityTests
 {

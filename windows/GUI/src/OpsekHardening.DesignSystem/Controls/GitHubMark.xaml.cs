@@ -3,7 +3,6 @@ using Microsoft.UI.Xaml.Media;
 
 namespace OpsekHardening.DesignSystem.Controls;
 
-/// <summary>The GitHub octocat pictogram.</summary>
 public sealed partial class GitHubMark : UserControl
 {
     public GitHubMark()

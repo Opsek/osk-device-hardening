@@ -8,9 +8,9 @@ public interface ISettingsStore
     void Save(AppSettings settings);
 
     /// <summary>
-    /// Updates a single setting from the freshest stored value, leaving every
-    /// other key untouched. Writers that each own one key avoid clobbering a
-    /// setting another feature changed since this view model was created.
+    /// Loads the stored settings, applies <paramref name="change"/> and saves
+    /// the result. Each caller changes only the keys it owns, so a key that
+    /// another screen saved in the meantime is kept.
     /// </summary>
     void Update(Action<MutableAppSettings> change);
 }

@@ -16,8 +16,8 @@ public class PresetNameLocalizationTests
         _ => StringTables.German,
     };
 
-    // Apply preset names feed modules.completion; they must be localized in
-    // every table so the completion message never mixes English in. Paranoid
+    // Apply preset names feed modules.completion. They must be localized in
+    // every table, so the completion message never mixes in English. Paranoid
     // Mode reuses the dashboard button label, so the message names the
     // preset the user just clicked.
     [Theory]

@@ -16,7 +16,7 @@ public class CountStringLocalizationTests
         _ => StringTables.German,
     };
 
-    // A run of one module uses the singular strings; they name the count
+    // A run of one module uses the singular strings. They name the count
     // themselves, like dashboard.fixOneFinding.
     [Theory]
     [MemberData(nameof(Languages))]

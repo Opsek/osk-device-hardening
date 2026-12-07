@@ -12,9 +12,10 @@ using OpsekHardening.Localization;
 namespace OpsekHardening.Features.Dashboard;
 
 /// <summary>
-/// Dashboard state machine: Idle until the user clicks Run security
-/// check (privileged work never starts on its own), then a live
-/// streaming scan, then the settled score board.
+/// Dashboard state machine. It stays Idle until a scan starts, then shows a
+/// live scan, then the settled score board. A scan starts only from a user
+/// action: Run security check, or a completed apply on the Modules screen,
+/// after which MainWindow starts a new scan.
 /// </summary>
 public sealed partial class DashboardViewModel : ObservableObject
 {
@@ -30,8 +31,9 @@ public sealed partial class DashboardViewModel : ObservableObject
         _runAudit = runAudit;
         _settingsStore = settingsStore;
         Apply = new HardeningApplyEngine(applyModules);
-        // The engine is a separate observable; re-raise the action gating when
-        // an apply starts or ends so the buttons disable during the run.
+        // Apply is a separate observable object. When IsApplying changes, the
+        // action states are raised again, so the buttons are disabled during
+        // the run.
         Apply.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(HardeningApplyEngine.IsApplying))
@@ -50,8 +52,9 @@ public sealed partial class DashboardViewModel : ObservableObject
 
     public string DeviceLine { get; }
 
-    /// <summary>The apply pipeline, shared with the Modules screen. Drives the
-    /// applying overlay, the restore point notice and the completion message.</summary>
+    /// <summary>Apply engine of this view model. DashboardPage binds nothing to it,
+    /// and nothing calls ApplyRecommendedAsync or ApplyParanoidAsync.
+    /// ModulesViewModel has its own instance.</summary>
     public HardeningApplyEngine Apply { get; }
 
     public ObservableCollection<CheckRowViewModel> Rows { get; } = [];
@@ -258,7 +261,7 @@ public sealed partial class DashboardViewModel : ObservableObject
 
     public string AllPassedText => string.Format(Loc.T("dashboard.allPassed"), Summary?.ScoredTotal ?? 0);
 
-    /// <summary>The footer shows exactly one affordance at a time.</summary>
+    /// <summary>The footer shows exactly one action at a time.</summary>
     public bool FixVisible => !IsRunning && !AllPassed;
 
     /// <summary>Findings an apply can fix: the failing modules that are not
@@ -279,7 +282,7 @@ public sealed partial class DashboardViewModel : ObservableObject
 
     public bool IsFixEnabled => HasSummary && FixableCount > 0;
 
-    /// <summary>Catalog ids of remediable modules currently failing (Fix CTA).</summary>
+    /// <summary>Catalog ids of the remediable modules that currently fail. The Fix button applies them.</summary>
     public IReadOnlyCollection<string> FailingModuleIds =>
         Summary is null
             ? []
@@ -314,7 +317,7 @@ public sealed partial class DashboardViewModel : ObservableObject
 
     // MARK: Apply actions
 
-    /// <summary>Apply actions unlock only once an audit has told us what to fix.</summary>
+    /// <summary>The apply actions unlock only after an audit has found what to fix.</summary>
     public bool ActionsUnlocked => Summary is not null;
 
     public IReadOnlyList<HardeningModule> RecommendedModules => ModuleCatalog.RecommendedSelection;
@@ -322,7 +325,7 @@ public sealed partial class DashboardViewModel : ObservableObject
     public IReadOnlyList<HardeningModule> ParanoidModules =>
         ModuleCatalog.StrictSelection.Where(ModuleAvailability.IsAvailable).ToList();
 
-    /// <summary>The Recommended preset still has at least one fixable failing or warning control.</summary>
+    /// <summary>The Recommended preset still has at least one fixable failing control.</summary>
     public bool CanApplyRecommended => HasFixable(RecommendedModules);
 
     /// <summary>Same, for the full Paranoid catalog.</summary>
@@ -341,7 +344,7 @@ public sealed partial class DashboardViewModel : ObservableObject
     public bool ShowParanoidClear =>
         ActionsUnlocked && !IsRunning && !Apply.IsApplying && !CanApplyParanoid;
 
-    /// <summary>Restore point policy is Ask, so the confirm dialog offers a checkbox.</summary>
+    /// <summary>True when the restore point policy is Ask. The confirm dialog then offers a checkbox.</summary>
     public bool OffersRestorePointChoice =>
         _settingsStore.Load().RestorePoints == RestorePointPolicy.Ask;
 
@@ -522,8 +525,8 @@ public sealed partial class DashboardViewModel : ObservableObject
         Progress = Math.Min(0.99, (double)_completedCount / _expectedCount);
         ProgressLabel = $"{_completedCount}/{_expectedCount}";
 
-        // The live percent tops out at 99 until the summary lands: the
-        // scan owns the final number, not the extrapolation.
+        // The live score stops at 99 until the summary arrives. Only the
+        // finished scan sets the final number.
         var okSoFar = Rows.Count(r => r.Status == CheckStatus.Ok);
         var warnSoFar = Rows.Count(r => r.Status == CheckStatus.Warn);
         var scored = Rows.Count(r => r.Status != CheckStatus.NotApplicable);

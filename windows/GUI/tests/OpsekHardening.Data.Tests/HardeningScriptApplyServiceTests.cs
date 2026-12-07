@@ -51,7 +51,7 @@ public class HardeningScriptApplyServiceTests
         Assert.True(checkpointIndex < moduleIndex,
             "The restore point must be created before any module runs.");
         Assert.Contains("\"event\":\"restorepoint\"", body);
-        // The 24h throttle is a warning, so success must be re-verified, not assumed.
+        // The 24-hour throttle is only a warning, so success must be checked again, not assumed.
         Assert.Contains("Get-ComputerRestorePoint", body);
         Assert.Contains("-WarningVariable", body);
         Assert.Contains("\"status\":\"skipped\"", body);

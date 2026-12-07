@@ -18,14 +18,14 @@ public sealed record RestorePoint(
     /// <summary>Product name that starts the description of every point the app creates.</summary>
     private const string AppDescriptionPrefix = "Opsek Hardening";
 
-    /// <summary>True when this point was created by the app. The full product
-    /// name keeps a look-alike description ("Opsektweak …") out.</summary>
+    /// <summary>True when the app created this point. The prefix is the full product
+    /// name, so a look-alike description such as "Opsektweak" does not match.</summary>
     public bool IsOpsekPoint =>
         Description.Trim().StartsWith(AppDescriptionPrefix, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>True for the point the app created before an apply. Both kinds use
     /// the MODIFY_SETTINGS type, so only the description tells them apart. The
-    /// description is trimmed: the WMI read path returns it as stored.</summary>
+    /// description is trimmed because the WMI read path returns it as stored.</summary>
     public bool IsBeforeHardeningPoint =>
         string.Equals(Description.Trim(), BeforeHardeningDescription, StringComparison.OrdinalIgnoreCase);
 }

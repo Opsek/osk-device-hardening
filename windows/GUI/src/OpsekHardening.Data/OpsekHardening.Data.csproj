@@ -9,7 +9,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- White box tests reach internal helpers (IsNewer, BuildBody). -->
+    <!-- Tests call internal helpers such as IsNewer and BuildBody. -->
     <InternalsVisibleTo Include="OpsekHardening.Data.Tests" />
   </ItemGroup>
 
@@ -18,8 +18,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The audited script is embedded and read from this assembly, never
-         from a file in a user writable folder (ScriptLocator). -->
+    <!-- ScriptLocator reads the audited script from this assembly, never
+         from a file in a folder the user can write. -->
     <EmbeddedResource Include="..\..\..\hardening-windows.ps1"
                       Link="hardening-windows.ps1"
                       LogicalName="OpsekHardening.Data.hardening-windows.ps1" />

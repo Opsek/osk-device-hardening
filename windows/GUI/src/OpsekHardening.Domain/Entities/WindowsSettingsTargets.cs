@@ -7,8 +7,9 @@ namespace OpsekHardening.Domain.Entities;
 public static class WindowsSettingsTargets
 {
     /// <summary>
-    /// Disk encryption: Home opens Privacy &amp; security; Pro opens BitLocker Control Panel.
-    /// Raw <c>ms-settings:deviceencryption</c> falls back to Settings Home when the page is missing.
+    /// Disk encryption. On Home, the app opens the Microsoft Support article. On Pro, it opens
+    /// BitLocker Drive Encryption in Control Panel. A raw <c>ms-settings:deviceencryption</c>
+    /// link falls back to the Settings home page when the page is missing.
     /// </summary>
     public const string DiskEncryption = "opsek:disk-encryption-settings";
 }

@@ -20,9 +20,10 @@ public sealed partial class SettingsPage : UserControl
         ViewModel = viewModel;
         InitializeComponent();
 
-        // Bind SelectedIndex only after ItemsSource is set. Assigning ItemsSource
-        // after a TwoWay SelectedIndex binding resets the index to -1/0 and can
-        // overwrite the saved language with System before the user touches it.
+        // Set SelectedIndex only after ItemsSource. With a TwoWay SelectedIndex
+        // binding, a later ItemsSource assignment resets the index to -1 or 0.
+        // The saved language could then be overwritten with System before the
+        // user touches it.
         LanguageBox.ItemsSource = new[]
         {
             Loc.T("settings.language.system"),
@@ -81,15 +82,14 @@ public sealed partial class SettingsPage : UserControl
     public string DownloadLabel(bool downloading) =>
         downloading ? Loc.T("settings.verifying") : Loc.T("settings.downloadVerify");
 
-    /// <summary>Download line tint: success green when verified, danger red when
-    /// verification failed, else secondary (release cannot be verified).</summary>
+    /// <summary>Download line tint: green when the file is verified, red when the app
+    /// blocked the release, otherwise the secondary text color.</summary>
     public Brush DownloadBrush(bool succeeded, bool blocked)
     {
         var key = succeeded ? "OpsekSuccessBrush" : blocked ? "OpsekDangerBrush" : "OpsekTextSecondaryBrush";
         return ThemeBrushes.Get(this, key);
     }
 
-    /// <summary>Result line tint: success green, danger red, else primary.</summary>
     public Brush ResultBrush(bool upToDate, bool failed)
     {
         var key = upToDate ? "OpsekSuccessBrush" : failed ? "OpsekDangerBrush" : "OpsekTextPrimaryBrush";

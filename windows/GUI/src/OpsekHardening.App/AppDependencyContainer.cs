@@ -16,13 +16,14 @@ using OpsekHardening.Localization;
 namespace OpsekHardening.App;
 
 /// <summary>
-/// Manual composition root, one instance per app launch: services at the
-/// bottom, use cases in the middle, ViewModels at the top.
+/// Composition root built by hand, one instance per app launch. It creates
+/// the services first, then the use cases, then the view models.
 /// </summary>
 public sealed class AppDependencyContainer
 {
     /// <summary>
-    /// Same value as InformationalVersion / FileVersion from Directory.Build.props.
+    /// InformationalVersion from Directory.Build.props, cut at the first "+".
+    /// "1.0.0" when the attribute is missing.
     /// </summary>
     public static string InstalledVersion { get; } = ReadInformationalVersion();
 

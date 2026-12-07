@@ -7,8 +7,8 @@ namespace OpsekHardening.Data.Settings;
 
 /// <summary>
 /// Persists AppSettings as JSON under %APPDATA%\Opsek Hardening. A missing
-/// or corrupt file silently resolves to defaults; settings are never a
-/// reason to fail startup.
+/// or corrupt file gives the defaults without an error. Settings are never
+/// a reason to fail startup.
 /// </summary>
 public sealed class JsonSettingsStore : ISettingsStore
 {

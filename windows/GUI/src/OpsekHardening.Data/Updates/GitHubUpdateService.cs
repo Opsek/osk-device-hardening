@@ -32,8 +32,9 @@ public sealed class GitHubUpdateService(
     private readonly IReadOnlyList<byte[]>? _signingKeys = ReleaseSigningKey.Decode(signingKeysBase64);
 
     /// <summary>Upper bound for the whole verified download. HttpClient.Timeout
-    /// stops at the response headers, so a stalled body would hang otherwise.
-    /// Generous, so a large installer on a slow link still completes.</summary>
+    /// stops at the response headers, so without this bound a stalled body
+    /// would hang the download. 30 minutes lets a large installer finish on a
+    /// slow link.</summary>
     private static readonly TimeSpan DownloadTimeout = TimeSpan.FromMinutes(30);
 
     public GitHubUpdateService(HttpClient httpClient, string repositorySlug, string installedVersion)
@@ -309,7 +310,7 @@ public sealed class GitHubUpdateService(
     private static string Normalize(string version)
     {
         var v = version.Trim().TrimStart('v', 'V');
-        // "1.0" parses, "1" does not; pad single numbers.
+        // Version.TryParse accepts "1.0" but not "1", so a single number gets ".0".
         return v.Contains('.') ? v : (v.Length > 0 ? v + ".0" : v);
     }
 }

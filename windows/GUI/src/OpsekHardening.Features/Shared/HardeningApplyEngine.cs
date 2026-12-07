@@ -10,10 +10,10 @@ using OpsekHardening.Localization;
 namespace OpsekHardening.Features.Shared;
 
 /// <summary>
-/// Runs one elevated apply pass and exposes its live state (progress,
-/// restore point notice, completion, error). Shared so the Dashboard and
-/// the Modules screen drive the same apply flow. A System Restore point
-/// is the rollback safety net, created first when requested.
+/// Runs one elevated apply pass and exposes its live state: progress,
+/// restore point notice, completion and error. The Dashboard and the Modules
+/// screen both use this class, so they drive the same apply flow. A System
+/// Restore point is the rollback safety net, created first when requested.
 /// </summary>
 public sealed partial class HardeningApplyEngine : ObservableObject
 {
@@ -57,8 +57,8 @@ public sealed partial class HardeningApplyEngine : ObservableObject
 
     /// <summary>
     /// Applies the given modules in one elevated session. <paramref name="profileName"/>
-    /// is the human label used in the completion message. Safe to call again
-    /// once a run finished; a second call while applying is ignored.
+    /// is the human label used in the completion message. You can call it again
+    /// once a run has finished. A call while a run is in progress is ignored.
     /// </summary>
     public async Task RunAsync(
         string profileName,

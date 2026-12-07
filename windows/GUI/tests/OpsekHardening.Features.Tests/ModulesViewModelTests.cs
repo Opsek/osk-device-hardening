@@ -41,8 +41,8 @@ public class ModulesViewModelTests
 
         viewModel.PreselectFailing(new[] { remediable[0].Module.Id, remediable[5].Module.Id });
 
-        // An applied row is drawn locked and checked; applied but unchecked
-        // has no visual state of its own and reads as "not available".
+        // An applied row is drawn locked and checked. An applied but unchecked
+        // row has no visual state of its own and reads as "not available".
         Assert.All(viewModel.AllItems, i => Assert.True(!i.IsApplied || i.IsSelected, i.Module.Id));
         Assert.Equal(2, viewModel.SelectionCount);
     }

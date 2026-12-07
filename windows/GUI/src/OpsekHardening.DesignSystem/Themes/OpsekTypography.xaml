@@ -1,6 +1,6 @@
 <!--
-  Type scale matching the macOS handoff (12.5 body, 9.5 mono, …).
-  Live window zoom is applied in MainWindow via OpsekUIScale.
+  Type scale from the macOS design, such as 12.5 for body text and 9.5 for
+  mono text.
 -->
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

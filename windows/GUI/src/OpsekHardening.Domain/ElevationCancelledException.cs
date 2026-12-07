@@ -1,8 +1,8 @@
 namespace OpsekHardening.Domain;
 
 /// <summary>
-/// The user dismissed the UAC prompt. Surfaced as a calm banner, never as
-/// an error dialog: declining elevation is a legitimate choice.
+/// The user dismissed the UAC prompt. Screens show it as an inline message,
+/// never as an error dialog: declining elevation is a valid choice.
 /// </summary>
 public sealed class ElevationCancelledException : Exception
 {

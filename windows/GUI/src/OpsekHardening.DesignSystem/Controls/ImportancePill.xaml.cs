@@ -30,7 +30,7 @@ public sealed partial class ImportancePill : UserControl
         set => SetValue(TextProperty, value);
     }
 
-    /// <summary>"Success", "Warning", "Medium", "Danger" or "Critical".</summary>
+    /// <summary>"Success", "Warning", "Medium", "Danger", "Critical" or "Quiet". Any other value shows as "Success".</summary>
     public string Tone
     {
         get => (string)GetValue(ToneProperty);

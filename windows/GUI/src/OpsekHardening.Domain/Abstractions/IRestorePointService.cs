@@ -4,8 +4,8 @@ namespace OpsekHardening.Domain.Abstractions;
 
 /// <summary>
 /// System Restore integration. Listing and creating restore points both
-/// require elevation on Windows, so every method here may raise a UAC
-/// prompt and must only run from an explicit user action.
+/// need elevation on Windows. Call these methods only from an explicit user
+/// action.
 /// </summary>
 public interface IRestorePointService
 {

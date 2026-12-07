@@ -4,8 +4,9 @@ namespace OpsekHardening.Domain.Abstractions;
 
 /// <summary>
 /// Runs the hardening script in audit mode (read only) and streams
-/// progress. Implementations must elevate through UAC and must never be
-/// invoked without an explicit user action.
+/// progress. Implementations run the script elevated. Callers start an audit
+/// only from a user action: Run security check, or the rescan that follows
+/// a completed apply.
 /// </summary>
 public interface ISecurityAuditService
 {

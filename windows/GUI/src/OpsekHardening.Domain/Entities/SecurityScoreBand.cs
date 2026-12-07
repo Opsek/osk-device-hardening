@@ -1,9 +1,9 @@
 namespace OpsekHardening.Domain.Entities;
 
 /// <summary>
-/// Coarse band for the 0 to 100 security score; drives the gauge tint
-/// and the headline copy. Strong at 80, fair from 50, weak below 50,
-/// unknown when there is no audit yet.
+/// Band of the 0 to 100 security score. It sets the gauge tint and the
+/// headline text. Strong from 80, Fair from 50, Weak below 50, Unknown when
+/// there is no audit yet.
 /// </summary>
 public enum SecurityScoreBand
 {

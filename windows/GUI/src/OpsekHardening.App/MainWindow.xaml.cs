@@ -41,9 +41,10 @@ public sealed partial class MainWindow : Window
 
         Title = "Opsek Hardening";
         ApplyWindowIcon();
-        // Plain overlapped chrome only. Mica + ExtendsContentIntoTitleBar +
-        // HWND subclassing fail-fast in Microsoft.UI.Input.dll on VMware SVGA
-        // and some Remote Display sessions. RootGrid paints the background.
+        // The window keeps the plain overlapped chrome. Mica,
+        // ExtendsContentIntoTitleBar and HWND subclassing fail fast in
+        // Microsoft.UI.Input.dll on VMware SVGA and in some Remote Display
+        // sessions. RootGrid paints the background.
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1240, 860));
         AppWindow.Changed += OnAppWindowChanged;
         RootGrid.ActualThemeChanged += (_, _) =>
@@ -74,8 +75,10 @@ public sealed partial class MainWindow : Window
             ShowPage(NavModules, _modulesPage);
         };
 
-        // An apply that completed means the score no longer reflects the
-        // system: flag the dashboard until the next scan.
+        // When an apply on the Modules screen ends, the score may no longer match
+        // the system. After a real apply, the dashboard runs a new scan. In every
+        // other case, such as after a preview, the dashboard is marked stale
+        // until the next scan.
         container.ModulesViewModel.Apply.PropertyChanged += OnApplyEngineChanged;
 
         var settings = container.Settings.Load();
@@ -87,9 +90,9 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// WinUI unpackaged: PE ApplicationIcon covers Explorer; the window
-    /// and taskbar follow AppWindow.SetIcon with a .ico path
-    /// (https://learn.microsoft.com/windows/apps/develop/title-bar).
+    /// In an unpackaged WinUI app, the PE ApplicationIcon covers Explorer. The
+    /// window and the taskbar use the .ico path given to AppWindow.SetIcon.
+    /// See https://learn.microsoft.com/windows/apps/develop/title-bar.
     /// </summary>
     private void ApplyWindowIcon()
     {
@@ -204,16 +207,18 @@ public sealed partial class MainWindow : Window
         }
         catch
         {
-            // Exit anyway; the user can relaunch from the Desktop folder.
+            // Exit anyway. The user can relaunch the app from the Desktop folder.
         }
 
         Application.Current.Exit();
     }
 
     /// <summary>
-    /// With ExtendsContentIntoTitleBar the caption glyphs stay white unless
-    /// we set them. On a light Mica strip that makes minimize / maximize /
-    /// close invisible.
+    /// Updates the system title bar theme, then sets the caption button colors
+    /// when the window extends content into the title bar. In that mode the
+    /// caption glyphs stay white unless the app sets them, and white glyphs are
+    /// invisible on a light background. The window does not set
+    /// ExtendsContentIntoTitleBar, so the color part returns early.
     /// </summary>
     private void UpdateTitleBarButtons()
     {
@@ -289,8 +294,8 @@ public sealed partial class MainWindow : Window
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
     /// <summary>
-    /// Kept for compatibility; live Composition scaling is disabled because
-    /// it fail-fasts on VMware SVGA (with or without 3D acceleration).
+    /// Empty, and nothing wires it. Live Composition scaling is off because it
+    /// fails fast on VMware SVGA, with or without 3D acceleration.
     /// </summary>
     private void OnScaleHostSizeChanged(object sender, SizeChangedEventArgs e)
     {
@@ -364,7 +369,8 @@ public sealed partial class MainWindow : Window
         public Windows.Graphics.PointInt32 MaxTrackSize;
     }
 
-    /// <summary>Stops the window from shrinking below the usable floor.</summary>
+    /// <summary>Stops the window from shrinking below 1000 x 660 DIP. Nothing calls it,
+    /// so no minimum size applies.</summary>
     private void InstallMinimumSizeGuard()
     {
         var hwnd = WindowNative.GetWindowHandle(this);
@@ -386,8 +392,9 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// VMware / Hyper-V SVGA stacks often trip WinUI input fail-fast when Mica
-    /// or advanced composition runs. Prefer a solid shell background there.
+    /// True when the system product or manufacturer names a known hypervisor.
+    /// VMware and Hyper-V SVGA stacks often trip a WinUI input fail-fast when
+    /// Mica or advanced composition runs. Nothing calls this method.
     /// </summary>
     private static bool IsLikelyVirtualDisplay()
     {

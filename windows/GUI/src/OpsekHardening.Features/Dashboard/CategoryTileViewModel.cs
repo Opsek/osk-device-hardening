@@ -8,8 +8,9 @@ using OpsekHardening.Localization;
 namespace OpsekHardening.Features.Dashboard;
 
 /// <summary>
-/// One cell of the 2 by 2 category grid: Not run, then Queued / Scanning /
-/// partial counts while the scan streams, then OK or "N issues" once done.
+/// One cell of the 2 by 2 category grid. It shows Not run, then Queued,
+/// Scanning and partial counts while the scan streams, then OK or "N issues"
+/// once the scan is done.
 /// </summary>
 public sealed partial class CategoryTileViewModel : ObservableObject
 {
@@ -30,7 +31,6 @@ public sealed partial class CategoryTileViewModel : ObservableObject
 
     public ModuleGroup Group { get; }
 
-    /// <summary>Uppercase kicker label of the cell.</summary>
     public string KickerText => Labels.ForGroup(Group).ToUpperInvariant();
 
     /// <summary>The quiet "passed" word next to the value.</summary>
@@ -134,7 +134,7 @@ public sealed partial class CategoryTileViewModel : ObservableObject
         }
     }
 
-    /// <summary>The audit finished; settle on the category breakdown.</summary>
+    /// <summary>The audit finished. The cell shows the category breakdown.</summary>
     public void Finish(CategoryBreakdown breakdown)
     {
         _scanning = false;

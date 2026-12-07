@@ -5,9 +5,10 @@
     xmlns:local="using:OpsekHardening.Features.Modules"
     xmlns:ds="using:OpsekHardening.DesignSystem.Controls">
 
-    <!-- Preset selector card up top with the live selection counter and
-         Apply / Clear, a progress banner while an apply runs, then one
-         card per category with the module checklists. -->
+    <!-- Preset selector card at the top, with the live selection counter
+         and the Apply and Clear buttons. Below it, a progress banner while
+         an apply runs, then one card per category with the module
+         checklists. -->
     <Grid Background="{ThemeResource OpsekBackgroundBrush}">
     <ScrollViewer HorizontalScrollMode="Disabled"
                   HorizontalScrollBarVisibility="Disabled">
@@ -26,9 +27,10 @@
                         <ColumnDefinition Width="218" />
                     </Grid.ColumnDefinitions>
 
-                    <!-- Preset rows mirror macOS ProfileSelectorCard: full-bleed
-                         cream when active, surface on hover, Custom is status-only
-                         (no system focus underline). -->
+                    <!-- Preset rows mirror the macOS ProfileSelectorCard:
+                         full-bleed cream when active and the surface color on
+                         hover. Custom only shows a status and has no system focus
+                         underline. -->
                     <StackPanel Margin="0,7">
                         <Button Style="{StaticResource OpsekPresetRowButtonStyle}"
                                 Click="OnRecommendedChecked"
@@ -82,8 +84,8 @@
                             </Grid>
                         </Button>
                         <Rectangle Height="1" Margin="22,0" Fill="{ThemeResource OpsekDividerBrush}" />
-                        <!-- Custom is a status, not a button (macOS customRow).
-                             ThemeResource only: code-behind brushes go stale across theme flips. -->
+                        <!-- Custom is a status, not a button, as customRow is in the macOS app.
+                             Use ThemeResource only: brushes set in code-behind go stale when the theme changes. -->
                         <Grid>
                             <Border Background="{ThemeResource OpsekAccentWashBrush}"
                                     CornerRadius="0,0,0,12"
@@ -208,7 +210,7 @@
                            Text="{x:Bind ViewModel.Apply.RestorePointNotice, Mode=OneWay}" />
             </Border>
 
-            <!-- Completion / error banners -->
+            <!-- Completion and error banners -->
             <Border CornerRadius="{StaticResource OpsekRadiusMedium}"
                     Background="{ThemeResource OpsekSuccessWash10Brush}"
                     Padding="14,12"
@@ -246,7 +248,7 @@
                                 CornerRadius="{StaticResource OpsekRadiusLarge}"
                                 Padding="0">
                             <StackPanel>
-                                <!-- Card header on the secondary surface -->
+                                <!-- Card header -->
                                 <Border Background="{ThemeResource OpsekSurfaceBrush}"
                                         CornerRadius="12,12,0,0"
                                         Padding="16,11">
@@ -356,11 +358,11 @@
         </StackPanel>
     </ScrollViewer>
 
-    <!-- In window modal overlay -->
+    <!-- Modal overlay inside the window -->
     <Grid Background="{ThemeResource OpsekScrimBrush}"
           Visibility="{x:Bind ViewModel.HasModal, Mode=OneWay}">
 
-        <!-- Strict friction gate: type the word to unlock -->
+        <!-- Strict gate: the user types the word to unlock it. -->
         <Border Width="540"
                 HorizontalAlignment="Center" VerticalAlignment="Center"
                 Background="{ThemeResource OpsekSurfaceElevatedBrush}"

@@ -10,7 +10,7 @@ public sealed record DeviceInfo(
     string DeviceName,
     string Processor)
 {
-    /// <summary>Compact single line for the title bar, e.g. "DESKTOP-X1 · Windows 11 Pro 23H2".</summary>
+    /// <summary>One line for the title bar, for example "DESKTOP-X1 · Windows 11 Pro 23H2".</summary>
     public string TitleBarLine => $"{DeviceName} · {OsName}";
 
     public static DeviceInfo Unknown { get; } = new(

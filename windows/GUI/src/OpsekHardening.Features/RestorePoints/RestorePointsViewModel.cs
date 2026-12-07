@@ -35,7 +35,7 @@ public sealed partial class RestorePointsViewModel(ManageRestorePointsUseCase us
     [ObservableProperty]
     private bool _statusIsError;
 
-    /// <summary>Big magnitude of the LAST SAVED stat ("-", "now", "12").</summary>
+    /// <summary>Large value of the LAST SAVED stat, such as "-", "now" or "12".</summary>
     [ObservableProperty]
     private string _lastSavedLabel = "-";
 
@@ -310,8 +310,8 @@ public sealed partial class RestorePointsViewModel(ManageRestorePointsUseCase us
     }
 
     /// <summary>
-    /// Splits the age into the big magnitude and its small unit: "now"
-    /// under a minute, then "12" + "min ago" and so on.
+    /// Splits the age into the large value and its small unit: "now" under a
+    /// minute, then "12" and "min ago", and so on.
     /// </summary>
     private static (string Value, string Unit) FormatAge(DateTimeOffset createdAt)
     {

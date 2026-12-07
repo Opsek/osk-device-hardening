@@ -2,15 +2,12 @@ namespace OpsekHardening.Domain.Entities;
 
 /// <summary>
 /// One entry of the $Modules array in windows/hardening-windows.ps1.
-/// The script stays the audited source of truth; this type only carries
-/// the metadata the GUI needs to select, run and present a module.
+/// The script is the audited source of truth. This type only carries the
+/// metadata the GUI needs to select, run and show a module.
 /// </summary>
 /// <param name="Id">Primary alias, passed to the script as -Module.</param>
-/// <param name="ScriptName">Exact Name in $Modules; JSON "module" field matches it.</param>
-/// <param name="Title">Short UI title.</param>
+/// <param name="ScriptName">Exact Name in $Modules. The JSON "module" field matches it.</param>
 /// <param name="Summary">One-line explanation of what the module protects.</param>
-/// <param name="Group">Display category.</param>
-/// <param name="Tier">Preset membership.</param>
 /// <param name="IsCheckOnly">True when the script can verify but not remediate.</param>
 /// <param name="EditionNote">Optional caveat about Windows editions or firmware.</param>
 /// <param name="SettingsUri">Optional native Windows settings page for manual remediation.</param>

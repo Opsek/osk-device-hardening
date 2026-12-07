@@ -44,7 +44,7 @@ public class ElevatedPowerShellSessionTests
         // answer with different content. The guard must open it once.
         var guard = ElevatedPowerShellSession.BuildIntegrityGuard(@"C:\Temp\opsek_run.ps1", Hash);
 
-        // $f is assigned, then read once; nothing else touches the file.
+        // $f is assigned, then read once. Nothing else touches the file.
         Assert.Equal(2, CountOccurrences(guard, "$f"));
         Assert.Contains("[IO.File]::ReadAllBytes($f)", guard);
         Assert.DoesNotContain("Get-FileHash", guard);

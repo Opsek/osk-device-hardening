@@ -196,6 +196,6 @@ public static class ModuleCatalog
     public static IReadOnlyList<HardeningModule> RecommendedSelection =>
         All.Where(m => m.Tier == ModuleTier.Recommended).ToList();
 
-    /// <summary>The full catalog; breakage accepted.</summary>
+    /// <summary>The full catalog, including modules that can break some features.</summary>
     public static IReadOnlyList<HardeningModule> StrictSelection => All;
 }

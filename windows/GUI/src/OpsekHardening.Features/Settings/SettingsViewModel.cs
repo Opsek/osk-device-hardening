@@ -38,7 +38,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _initializing = false;
     }
 
-    /// <summary>Raised when the user picks a theme, so the shell can re-skin live.</summary>
+    /// <summary>Raised when the user picks a theme, so the shell can apply it at once.</summary>
     public event Action<AppTheme>? ThemeChanged;
 
     /// <summary>Raised when the user picks a language that differs from the active one.</summary>
@@ -46,7 +46,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public string InstalledVersion { get; }
 
-    /// <summary>Set when a settings save failed; shown as a danger banner.</summary>
+    /// <summary>Set when a settings save failed. The page shows it as a danger banner.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasPersistError))]
     private string? _lastPersistError;
@@ -72,7 +72,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasUpdateResult))]
     private string? _updateResultLabel;
 
-    /// <summary>Set when a newer release exists; the row then offers Download and verify.</summary>
+    /// <summary>Set when a newer release exists. The row then offers Download and verify.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasReleaseUrl))]
     private Uri? _releaseUrl;
@@ -88,7 +88,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private bool _downloadSucceeded;
 
-    /// <summary>True when the app blocked the release (unsigned or tampered); styles the line as danger.</summary>
+    /// <summary>True when the app blocked the release because it is unsigned or tampered. The line then shows in the danger color.</summary>
     [ObservableProperty]
     private bool _downloadBlocked;
 
@@ -96,7 +96,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private bool _isUpToDate;
 
-    /// <summary>True when the last check errored; styles the row as danger.</summary>
+    /// <summary>True when the last check failed. The row then shows in the danger color.</summary>
     [ObservableProperty]
     private bool _updateCheckFailed;
 
@@ -296,10 +296,10 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         try
         {
-            // Update only the keys this page owns. RestorePoints may have been
-            // changed by the Modules "don't ask again" flow since this view model
-            // was created; writing it from the index captured at construction
-            // would silently revert that choice, so it is not persisted here.
+            // Update only the keys this page owns. The Modules "don't ask again"
+            // flow can change RestorePoints after this view model was created.
+            // Writing it from the index read at construction would revert that
+            // choice without notice, so it is not saved here.
             _store.Update(s =>
             {
                 s.Theme = (AppTheme)ThemeIndex;

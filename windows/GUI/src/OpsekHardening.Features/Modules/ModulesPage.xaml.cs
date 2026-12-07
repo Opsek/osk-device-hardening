@@ -11,9 +11,9 @@ using OpsekHardening.Localization;
 namespace OpsekHardening.Features.Modules;
 
 /// <summary>
-/// Modules screen. The apply flow runs through in window modals: the
-/// typed Strict gate, the two step restore point and confirm steps
-/// (with Preview), then the operation result.
+/// Modules screen. The apply flow runs through modals inside the window:
+/// the typed Strict gate, the restore point step, the confirm step with
+/// Preview, then the operation result.
 /// </summary>
 public sealed partial class ModulesPage : UserControl
 {
@@ -38,7 +38,6 @@ public sealed partial class ModulesPage : UserControl
     public string StrictCount { get; } =
         ModuleCatalog.StrictSelection.Count(ModuleAvailability.CanApply).ToString();
 
-    // Modal copy
     public string GateTitle { get; } = Loc.T("modules.gate.title");
     public string GateBody { get; } = Loc.T("modules.gate.body");
     public string GatePlaceholder { get; } = string.Format(Loc.T("modules.gate.placeholder"), ModulesViewModel.StrictGateWord);
@@ -73,7 +72,6 @@ public sealed partial class ModulesPage : UserControl
     public Visibility VisibleWhenFalse(bool value) =>
         value ? Visibility.Collapsed : Visibility.Visible;
 
-    // Result modal helpers
     public string ResultTitle(ApplyRunResult? run) =>
         run is null ? "" : run.WasDryRun
             ? Loc.T("modules.result.previewTitle")
@@ -121,9 +119,9 @@ public sealed partial class ModulesPage : UserControl
     public Visibility ResultHasLogPath(ApplyRunResult? run) =>
         string.IsNullOrWhiteSpace(run?.LogPath) ? Visibility.Collapsed : Visibility.Visible;
 
-    // Status glyph leading the result title, colored per outcome: green
-    // check for a clean apply, orange triangle for a partial one, accent
-    // eye for a read only preview.
+    // Glyph before the result title, colored by outcome: a green check for a
+    // clean apply, an orange triangle for a partial one, an accent eye for a
+    // read-only preview.
     public string ResultIcon(ApplyRunResult? run)
     {
         if (run is null)
@@ -145,8 +143,8 @@ public sealed partial class ModulesPage : UserControl
         return ThemeBrushes.Get(this, key);
     }
 
-    // Visibility returning helpers: bool returning functions bound to a
-    // Visibility property trip an x:Bind code generation bug.
+    // These helpers return Visibility because a bool function bound to a
+    // Visibility property hits an x:Bind code generation bug.
     public Visibility ResultHasFailed(ApplyRunResult? run) =>
         run?.HasFailedSteps == true ? Visibility.Visible : Visibility.Collapsed;
 
@@ -161,7 +159,6 @@ public sealed partial class ModulesPage : UserControl
     public Visibility ToVisibility(bool? value) =>
         value == true ? Visibility.Visible : Visibility.Collapsed;
 
-    // Handlers
     private void OnApplyClicked(object sender, RoutedEventArgs e) => ViewModel.BeginApply();
 
     private void OnRecommendedChecked(object sender, RoutedEventArgs e)

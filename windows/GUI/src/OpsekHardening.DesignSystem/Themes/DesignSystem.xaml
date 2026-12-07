@@ -1,6 +1,6 @@
 <!--
-  Single entry point for the design system. The App merges just this
-  dictionary; individual token files stay private to the package.
+  Single entry point for the design system. The app merges only this
+  dictionary, and the token files stay private to the package.
 -->
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

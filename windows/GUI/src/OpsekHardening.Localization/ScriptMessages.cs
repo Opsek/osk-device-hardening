@@ -114,8 +114,9 @@ public static class ScriptMessages
                     continue;
                 }
 
-                // Literal text escaped, each {n} a lazy named group, anchored on
-                // both ends so a template only matches a whole segment.
+                // The literal text is escaped and each {n} becomes a lazy named
+                // group. The anchors on both ends make a template match only a
+                // whole segment.
                 var regex = "^" + string.Concat(PlaceholderRegex.Split(text).Select((part, i) =>
                     i % 2 == 1 ? $"(?<p{part}>.*?)" : Regex.Escape(part))) + "$";
                 var count = placeholders.Max(m => int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)) + 1;

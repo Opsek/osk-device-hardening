@@ -10,7 +10,6 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Card container -->
     <Style x:Key="OpsekCardStyle" TargetType="Border">
         <Setter Property="Background" Value="{ThemeResource OpsekSurfaceElevatedBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource OpsekBorderBrush}" />
@@ -19,14 +18,13 @@
         <Setter Property="Padding" Value="20" />
     </Style>
 
-    <!-- Dark banner container, matches chrome rail in both themes -->
+    <!-- Dark banner that matches the chrome rail in both themes. -->
     <Style x:Key="OpsekInkBannerStyle" TargetType="Border">
         <Setter Property="Background" Value="{ThemeResource OpsekInkCardBrush}" />
         <Setter Property="CornerRadius" Value="{StaticResource OpsekRadiusLarge}" />
         <Setter Property="Padding" Value="20" />
     </Style>
 
-    <!-- Primary action button: brand orange capsule, white text -->
     <Style x:Key="OpsekPrimaryButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="{StaticResource OpsekAccentBrush}" />
         <Setter Property="Foreground" Value="{StaticResource OpsekTextOnAccentBrush}" />
@@ -92,7 +90,7 @@
         </Setter>
     </Style>
 
-    <!-- Destructive button: the reserved red fill, for Restore / Strict only -->
+    <!-- The reserved red fill, for the Restore and Strict actions only. -->
     <Style x:Key="OpsekDestructiveButtonStyle" TargetType="Button" BasedOn="{StaticResource OpsekPrimaryButtonStyle}">
         <Setter Property="Background" Value="{StaticResource OpsekDangerButtonBrush}" />
         <Setter Property="Foreground" Value="{StaticResource OpsekTextOnDangerBrush}" />
@@ -151,7 +149,6 @@
         </Setter>
     </Style>
 
-    <!-- Quiet secondary button: hairline capsule on the elevated surface -->
     <Style x:Key="OpsekGhostButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{ThemeResource OpsekTextPrimaryBrush}" />
@@ -220,7 +217,7 @@
         </Setter>
     </Style>
 
-    <!-- Small ghost, for in-card actions like "Run scan again" -->
+    <!-- For in-card actions such as "Run scan again". -->
     <Style x:Key="OpsekGhostSmallButtonStyle" TargetType="Button" BasedOn="{StaticResource OpsekGhostButtonStyle}">
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Padding" Value="12,0" />
@@ -228,8 +225,6 @@
         <Setter Property="CornerRadius" Value="15" />
     </Style>
 
-    <!-- Secondary button: opaque elevated fill, line28 hairline border,
-         cream fill on hover -->
     <Style x:Key="OpsekSecondaryButtonStyle" TargetType="Button">
         <Setter Property="Foreground" Value="{ThemeResource OpsekTextPrimaryBrush}" />
         <Setter Property="FontFamily" Value="{StaticResource OpsekUiSemiBoldFontFamily}" />
@@ -297,7 +292,7 @@
         </Setter>
     </Style>
 
-    <!-- Small secondary, for in-card actions like "Run scan again" -->
+    <!-- For in-card actions such as "Run scan again". -->
     <Style x:Key="OpsekSecondarySmallButtonStyle" TargetType="Button" BasedOn="{StaticResource OpsekSecondaryButtonStyle}">
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Padding" Value="12,0" />
@@ -305,7 +300,6 @@
         <Setter Property="CornerRadius" Value="15" />
     </Style>
 
-    <!-- Borderless select field on the secondary surface, radius 9 -->
     <Style x:Key="OpsekSelectStyle" TargetType="ComboBox">
         <Setter Property="Width" Value="170" />
         <Setter Property="Height" Value="30" />
@@ -318,8 +312,6 @@
         <Setter Property="Padding" Value="10,4" />
     </Style>
 
-    <!-- Module row: transparent at rest, secondary surface on hover,
-         accent wash while selected -->
     <Style x:Key="OpsekModuleRowStyle" TargetType="ToggleButton">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -347,8 +339,9 @@
                                         <Setter Target="Root.Background" Value="{ThemeResource OpsekSurfaceBrush}" />
                                     </VisualState.Setters>
                                 </VisualState>
-                                <!-- Unchecked and disabled: a control this Windows edition
-                                     cannot run. Dim it; applied rows use CheckedDisabled. -->
+                                <!-- Unchecked and disabled: a control that this Windows
+                                     edition cannot run. It is dimmed. Applied rows use
+                                     CheckedDisabled. -->
                                 <VisualState x:Name="Disabled">
                                     <VisualState.Setters>
                                         <Setter Target="Root.Opacity" Value="0.55" />
@@ -369,7 +362,8 @@
                                         <Setter Target="Root.Background" Value="{ThemeResource OpsekAccentWashBrush}" />
                                     </VisualState.Setters>
                                 </VisualState>
-                                <!-- Applied rows stay checked+disabled: keep dark-safe wash, never fade. -->
+                                <!-- Applied rows stay checked and disabled. They keep a wash
+                                     that reads in dark mode and do not fade. -->
                                 <VisualState x:Name="CheckedDisabled">
                                     <VisualState.Setters>
                                         <Setter Target="Root.Background" Value="{ThemeResource OpsekSuccessWash10Brush}" />
@@ -385,10 +379,10 @@
         </Setter>
     </Style>
 
-    <!-- Bare text button (e.g. Clear): muted label, primary on hover -->
-    <!-- Modules preset row (Recommended / Strict): full-bleed hit target,
-         cream/surface washes live in content, no system focus chrome
-         (matches macOS ProfileSelectorCard PresetRow). -->
+    <!-- Preset row on the Modules screen (Recommended and Strict). The
+         whole row is the hit target. The cream and surface washes live in
+         the content, and there is no system focus chrome. Matches PresetRow
+         in the macOS ProfileSelectorCard. -->
     <Style x:Key="OpsekPresetRowButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{ThemeResource OpsekTextPrimaryBrush}" />
@@ -472,7 +466,6 @@
         </Setter>
     </Style>
 
-    <!-- About link tile: fill wash and primary label on hover -->
     <Style x:Key="OpsekLinkTileStyle" TargetType="Button">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{ThemeResource OpsekTextSecondaryBrush}" />
@@ -515,7 +508,6 @@
         </Setter>
     </Style>
 
-    <!-- Rail navigation entry: checked = orange pill, white text -->
     <Style x:Key="OpsekRailButtonStyle" TargetType="ToggleButton">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{StaticResource OpsekTextOnChromeSecondaryBrush}" />

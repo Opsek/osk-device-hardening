@@ -6,11 +6,11 @@ using OpsekHardening.Localization;
 namespace OpsekHardening.Features.Dashboard;
 
 /// <summary>
-/// One row of the results table: Check, Result (the script's own words, in
-/// the app language when ScriptMessages knows them), Category and the
-/// Importance pill. Live rows are binary PASS / FAIL; once
-/// the scan settles the pill promotes to the severity ladder. Not applicable
-/// rows show a quiet N/A pill and are not scored.
+/// One row of the results table: Check, Result, Category and the Importance
+/// pill. Result is the script's own text, in the app language when
+/// ScriptMessages knows it. While the scan runs, the pill shows PASS or FAIL.
+/// Once the scan settles, it shows the severity. Not applicable rows show a
+/// quiet N/A pill and are not scored.
 /// </summary>
 public sealed partial class CheckRowViewModel : ObservableObject
 {

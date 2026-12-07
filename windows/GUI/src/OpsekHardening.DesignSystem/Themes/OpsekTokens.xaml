@@ -1,10 +1,11 @@
 <!--
-  Design tokens for Windows. Mirrors macos/GUI/Packages/DesignSystem
-  OpsekColors.swift; update values there first, then here.
+  Design tokens for Windows. They mirror OpsekColors.swift in
+  macos/GUI/Packages/DesignSystem. Change a value there first, then here.
 
-  Danger colors (#C2300B / #D23B2F) are for destructive actions only,
-  one red element max per screen. Chrome (navigation rail) tokens are
-  fixed, not auto themed: the rail stays dark in both themes.
+  The danger colors (#C2300B and #D23B2F) are for destructive actions
+  only, with at most one red element per screen. The chrome tokens of the
+  navigation rail are fixed, not themed: the rail stays dark in both
+  themes.
 -->
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -70,7 +71,8 @@
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Default">
-            <!-- Dark palette. Keyed "Default" for WinUI theme lookup; "Dark" aliases below. -->
+            <!-- Dark palette. WinUI theme lookup uses the "Default" key. The
+                 "Dark" dictionary below repeats it. -->
             <Color x:Key="OpsekBackgroundColor">#181E1F</Color>
             <Color x:Key="OpsekSurfaceColor">#242B2C</Color>
             <Color x:Key="OpsekSurfaceElevatedColor">#1F2627</Color>
@@ -219,7 +221,7 @@
     <!-- MEDIUM pill wash: amber at 26%, both themes -->
     <SolidColorBrush x:Key="OpsekMediumWashBrush" Color="#42F5C142" />
 
-    <!-- Chrome (navigation rail), deliberately dark in BOTH themes -->
+    <!-- Navigation rail chrome. It stays dark in both themes. -->
     <Color x:Key="OpsekChromeTopColor">#242C2D</Color>
     <Color x:Key="OpsekChromeBottomColor">#181E1F</Color>
     <Color x:Key="OpsekTextOnChromeColor">#FFFFFF</Color>
@@ -249,9 +251,9 @@
     <x:Double x:Key="OpsekSpacingXl">24</x:Double>
     <x:Double x:Key="OpsekSpacingXxl">32</x:Double>
 
-    <!-- WinUI CornerRadius doesn't clamp to half height like CSS: an
-         oversized value distorts into an ellipse. Pills use explicit
-         half height values (19 for buttons); chips hardcode their own. -->
+    <!-- WinUI CornerRadius does not clamp to half the height like CSS
+         does, so an oversized value distorts into an ellipse. Pills use
+         explicit half-height values, 19 for buttons. Chips set their own. -->
     <CornerRadius x:Key="OpsekRadiusSmall">6</CornerRadius>
     <CornerRadius x:Key="OpsekRadiusMedium">10</CornerRadius>
     <CornerRadius x:Key="OpsekRadiusLarge">12</CornerRadius>

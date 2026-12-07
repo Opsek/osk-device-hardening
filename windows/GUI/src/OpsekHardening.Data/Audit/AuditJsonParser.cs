@@ -6,9 +6,8 @@ namespace OpsekHardening.Data.Audit;
 /// <summary>
 /// Decodes one output line of hardening-windows.ps1 -Json.
 ///
-/// The script interleaves human readable text with JSON event lines, so
-/// the parser is deliberately tolerant: anything that is not a JSON
-/// object with an "event" field is ignored.
+/// The script mixes human readable text with JSON event lines. The parser
+/// ignores every line that is not a JSON object with an "event" field.
 /// </summary>
 public static class AuditJsonParser
 {
@@ -88,8 +87,9 @@ public static class AuditJsonParser
             : null;
 
     /// <summary>
-    /// Optional "changed" on applied events. Missing means true (legacy script output).
-    /// PowerShell 5.1 sometimes emits a single-element array; accept that too.
+    /// The optional "changed" field of an applied event. A missing field reads as
+    /// true, for script output that has no such field. PowerShell 5.1 can emit the
+    /// value as a one-element array, so that form is accepted too.
     /// </summary>
     private static bool GetChanged(JsonElement root)
     {

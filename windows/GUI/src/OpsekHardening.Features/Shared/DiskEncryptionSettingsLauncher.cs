@@ -10,10 +10,10 @@ using Windows.System;
 namespace OpsekHardening.Features.Shared;
 
 /// <summary>
-/// Opens the right native UI for disk encryption.
-/// Home often has no Device Encryption Settings page (ineligible hardware),
-/// so the GUI hides Settings there and relies on Microsoft docs instead.
-/// Pro opens BitLocker Drive Encryption in Control Panel.
+/// Opens the right UI for disk encryption. On hardware that does not
+/// qualify, Home often has no Device Encryption page in Settings, so the GUI
+/// hides the Settings action there and opens the Microsoft docs instead. Pro
+/// opens BitLocker Drive Encryption in Control Panel.
 /// </summary>
 public static class DiskEncryptionSettingsLauncher
 {
@@ -21,9 +21,9 @@ public static class DiskEncryptionSettingsLauncher
         string.Equals(settingsUri, WindowsSettingsTargets.DiskEncryption, StringComparison.Ordinal);
 
     /// <summary>
-    /// True when a native Settings / Control Panel target exists for this edition.
-    /// Home Device Encryption is omitted from Settings when prerequisites fail
-    /// (common on VMs), so Home uses docs only.
+    /// True when this edition has a native target in Settings or Control Panel.
+    /// Settings omits Home Device Encryption when its prerequisites fail. That is
+    /// common on VMs, so Home uses the docs only.
     /// </summary>
     public static bool CanOpenNativeSettings(string? editionId = null) =>
         !WindowsEdition.IsHome(editionId ?? ReadEditionId());

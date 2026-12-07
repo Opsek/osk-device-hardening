@@ -10,7 +10,7 @@
                   HorizontalScrollBarVisibility="Disabled">
         <StackPanel Padding="24" Spacing="14">
 
-            <!-- Stats strip: LAST SAVED | RESTORE POINTS | actions (macOS handoff) -->
+            <!-- Stats strip: LAST SAVED, RESTORE POINTS and the actions, as in the macOS design. -->
             <Border Style="{StaticResource OpsekCardStyle}" Padding="0">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -72,7 +72,7 @@
                 </Grid>
             </Border>
 
-            <!-- Shown only while the first auto-load is in progress / failed before any data -->
+            <!-- Shown only while the first automatic load runs, or after it failed before any data arrived. -->
             <Border CornerRadius="{StaticResource OpsekRadiusMedium}"
                     Background="{ThemeResource OpsekSurfaceBrush}"
                     Padding="14,12"
@@ -108,7 +108,7 @@
                           Foreground="{StaticResource OpsekAccentBrush}"
                           Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
 
-            <!-- Status banner, success or danger toned -->
+            <!-- Status banner -->
             <Border CornerRadius="{StaticResource OpsekRadiusMedium}"
                     Padding="14,12"
                     Background="{x:Bind StatusBg(ViewModel.StatusIsError), Mode=OneWay}"
@@ -198,7 +198,7 @@
                 </StackPanel>
             </Border>
 
-            <!-- Restore hand off -->
+            <!-- Hand-off to the System Restore wizard -->
             <Border Style="{StaticResource OpsekCardStyle}">
                 <Grid ColumnSpacing="16">
                     <Grid.ColumnDefinitions>

@@ -40,8 +40,8 @@ public sealed partial class RestorePointsPage : UserControl
 
     public bool Not(bool value) => !value;
 
-    // Visibility helper returns Visibility directly: a bool returning function
-    // bound to a Visibility property trips an x:Bind code generation bug.
+    // This helper returns Visibility because a bool function bound to a
+    // Visibility property hits an x:Bind code generation bug.
     public Visibility VisibleWhenFalse(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 
     public string CreateButtonLabel(bool creating) =>

@@ -1,8 +1,9 @@
 namespace OpsekHardening.Domain.Entities;
 
-/// <summary>Why a release installer was not handed to the user. The first two
-/// values mean the release cannot be verified at all; BadSignature,
-/// AssetNotListed and ChecksumMismatch mean verification ran and failed.</summary>
+/// <summary>Why a release installer was not handed to the user.
+/// VerificationNotConfigured and UnsignedRelease mean the release cannot be
+/// verified at all. BadSignature, AssetNotListed and ChecksumMismatch mean
+/// verification ran and failed.</summary>
 public enum UpdateDownloadFailure
 {
     /// <summary>This build has no pinned release signing key.</summary>

@@ -5,7 +5,7 @@ using Xunit;
 namespace OpsekHardening.Data.Tests;
 
 /// <summary>
-/// Cross checks the script.* string table entries against the messages the
+/// Cross-checks the script.* string table entries against the messages the
 /// Check-* functions of windows/hardening-windows.ps1 can return, so a new or
 /// reworded script message cannot stay English in the results table unnoticed.
 /// </summary>
@@ -66,8 +66,8 @@ public partial class ScriptMessageCoverageTests
 
             foreach (var text in texts)
             {
-                // The script joins separate findings with " | "; a part that is
-                // only an inserted value (an earlier $message) is not text.
+                // The script joins separate findings with " | ". A part that is
+                // only an inserted value, such as an earlier $message, is not text.
                 foreach (var segment in InterpolationRegex().Replace(text, Value).Split(" | "))
                 {
                     if (segment != Value)

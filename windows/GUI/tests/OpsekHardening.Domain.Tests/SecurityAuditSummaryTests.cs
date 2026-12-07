@@ -40,7 +40,8 @@ public class SecurityAuditSummaryTests
             DateTimeOffset.Now,
             null);
 
-        // (2 + 0.5) / 4 = 62.5 -> 62 (banker's rounding) or 63; pin the exact value.
+        // (2 + 0.5) / 4 = 62.5, which rounds to 62 with banker's rounding and to 63
+        // otherwise. The test pins the exact value.
         Assert.Equal(62, summary.Score);
     }
 

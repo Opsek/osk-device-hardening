@@ -51,7 +51,7 @@ public static class ThemeBrushes
             yield break;
         }
 
-        // WinUI stores the dark palette under "Default"; accept "Dark" too.
+        // WinUI stores the dark palette under "Default". "Dark" is accepted too.
         yield return "Default";
         yield return "Dark";
     }

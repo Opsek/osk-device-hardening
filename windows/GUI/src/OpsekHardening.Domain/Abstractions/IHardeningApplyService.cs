@@ -3,9 +3,8 @@ using OpsekHardening.Domain.Entities;
 namespace OpsekHardening.Domain.Abstractions;
 
 /// <summary>
-/// Applies a set of hardening modules in one elevated session (a single
-/// UAC prompt for the whole batch), optionally creating a System Restore
-/// point first.
+/// Applies a set of hardening modules in one elevated session, optionally
+/// creating a System Restore point first.
 /// </summary>
 public interface IHardeningApplyService
 {

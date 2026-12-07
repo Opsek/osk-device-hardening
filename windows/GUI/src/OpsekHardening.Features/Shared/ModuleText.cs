@@ -4,8 +4,9 @@ using OpsekHardening.Localization;
 namespace OpsekHardening.Features.Shared;
 
 /// <summary>
-/// Localized module copy. The catalog holds the English text; the string
-/// tables hold the other languages under module.{Id}.title / .summary / .note.
+/// Localized module text. The catalog holds the English text. The string
+/// tables hold the other languages under module.{Id}.title,
+/// module.{Id}.summary and module.{Id}.note.
 /// </summary>
 public static class ModuleText
 {

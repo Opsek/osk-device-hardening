@@ -1,8 +1,8 @@
 namespace OpsekHardening.Localization;
 
 /// <summary>
-/// UI string tables. English is complete by definition; other languages
-/// fall back to English for any missing key via Loc.T.
+/// UI string tables. The English table is complete. Other languages fall
+/// back to English for a missing key through Loc.T.
 /// </summary>
 public static class StringTables
 {

@@ -17,16 +17,15 @@ public enum AppLanguage
     German,
 }
 
-/// <summary>How the app handles the restore point safety net before an apply run.</summary>
+/// <summary>Whether the app creates a System Restore point before an apply run.</summary>
 public enum RestorePointPolicy
 {
-    /// <summary>Ask on every apply (default).</summary>
+    /// <summary>Ask before every apply. The default.</summary>
     Ask,
 
-    /// <summary>Always create one without asking.</summary>
     Always,
 
-    /// <summary>Never create one. The confirmation dialog states this plainly.</summary>
+    /// <summary>Never create one. The confirmation dialog tells the user so.</summary>
     Never,
 }
 
@@ -46,8 +45,8 @@ public sealed record AppSettings
 }
 
 /// <summary>
-/// Settable view of AppSettings used only inside ISettingsStore.Update so a
-/// caller changes one key while the store re-reads and re-saves the rest.
+/// Settable copy of AppSettings, used only inside ISettingsStore.Update. A
+/// caller changes the keys it owns, and the store re-reads and saves the rest.
 /// </summary>
 public sealed class MutableAppSettings
 {

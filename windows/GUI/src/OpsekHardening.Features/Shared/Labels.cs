@@ -17,7 +17,6 @@ public static class Labels
         _ => "",
     };
 
-    /// <summary>StatusBadge Kind string for a check status.</summary>
     public static string BadgeKind(CheckStatus status) => status switch
     {
         CheckStatus.Ok => "Pass",

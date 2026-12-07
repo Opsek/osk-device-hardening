@@ -43,7 +43,6 @@ public sealed partial class ModulesViewModel : ObservableObject
 
     public ObservableCollection<ModuleGroupViewModel> Groups { get; }
 
-    /// <summary>The apply pipeline, shared with the dashboard.</summary>
     public HardeningApplyEngine Apply { get; }
 
     [ObservableProperty]
@@ -60,8 +59,8 @@ public sealed partial class ModulesViewModel : ObservableObject
     [ObservableProperty]
     private bool _isCustomActive;
 
-    /// <summary>Runnable means selected but not yet applied this session,
-    /// so the Apply button disables once everything selected is locked in.</summary>
+    /// <summary>True when a selected module is not yet applied in this session.
+    /// The Apply button is disabled once every selected module is locked in.</summary>
     public bool HasSelection => AllItems.Any(i => i.IsSelected && !i.IsApplied);
 
     public string SelectionLabel => $"{SelectionCount} {Loc.T("modules.selectedSuffix")}";
@@ -69,21 +68,21 @@ public sealed partial class ModulesViewModel : ObservableObject
     /// <summary>Big numeral of the selection panel.</summary>
     public string SelectionCountText => SelectionCount.ToString();
 
-    /// <summary>The Custom row count only reads while a custom set is active.</summary>
+    /// <summary>The Custom row shows a count only while a custom set is active.</summary>
     public string CustomCountText => IsCustomActive && SelectionCount > 0
         ? SelectionCount.ToString()
         : "-";
 
     public string ApplyingTitle => Loc.T("modules.applying");
 
-    /// <summary>In flight banner title, per preset.</summary>
+    /// <summary>Title of the banner shown while an apply runs, per preset.</summary>
     [ObservableProperty]
     private string _runTitle = "";
 
     // MARK: In window modal flow (strict gate, restore point / confirm
     // steps, then the operation result)
 
-    /// <summary>Whether any modal is up; drives the scrim.</summary>
+    /// <summary>True while any modal is open. It shows the scrim.</summary>
     public bool HasModal => IsStrictGateOpen || IsRestoreStepOpen || IsConfirmStepOpen || IsResultOpen;
 
     [ObservableProperty]
@@ -157,8 +156,8 @@ public sealed partial class ModulesViewModel : ObservableObject
             ? Loc.T("modules.appliesSummaryOne")
             : string.Format(Loc.T("modules.appliesSummary"), plan.Modules.Count);
 
-        // The strict friction gate comes first: any selection covering the
-        // whole Strict set must be typed through.
+        // The Strict gate comes first: a selection that covers the whole
+        // Strict set needs the typed word.
         if (CoversStrictSet() && plan.NeedsStrictConfirmation)
         {
             IsStrictGateOpen = true;
@@ -204,8 +203,8 @@ public sealed partial class ModulesViewModel : ObservableObject
     }
 
     /// <summary>Step one answered: create or skip the restore point. The
-    /// Don't ask again choice is only persisted once the apply is actually
-    /// confirmed at step two, so cancelling here leaves the policy untouched.</summary>
+    /// "Don't ask again" choice is saved only when the user confirms the apply
+    /// at step two, so a cancel here keeps the policy.</summary>
     public void ChooseRestorePoint(bool create)
     {
         _pendingCreateRestorePoint = create;
@@ -231,9 +230,9 @@ public sealed partial class ModulesViewModel : ObservableObject
 
         IsConfirmStepOpen = false;
 
-        // Persist the restore point policy only now that the apply (or
-        // preview) is actually confirmed. Cancelling earlier steps must
-        // never flip the saved policy.
+        // Save the restore point policy only now that the user confirmed the
+        // apply or the preview. A cancel at an earlier step must never change
+        // the saved policy.
         if (DontAskRestorePoint)
         {
             try
@@ -347,9 +346,9 @@ public sealed partial class ModulesViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Applies the current selection through the shared engine. The engine
-    /// owns the live progress, the restore point notice, the completion message
-    /// and the error, so the dashboard and this screen behave identically.
+    /// Applies the current selection through Apply. HardeningApplyEngine owns
+    /// the live progress, the restore point notice, the completion message and
+    /// the error, so the dashboard and this screen behave the same way.
     /// </summary>
     public Task RunApplyAsync(ApplyPlan plan, bool createRestorePoint)
     {
@@ -423,7 +422,7 @@ public sealed partial class ModulesViewModel : ObservableObject
             .Select(i => i.Module.Id)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        // Presets never select check-only modules, so active-state compares
+        // Presets never select check-only modules, so the active state compares
         // against the remediable subset of each preset.
         IsRecommendedActive = selectedIds.SetEquals(RemediableIds(ModuleCatalog.RecommendedSelection));
         IsStrictActive = selectedIds.SetEquals(RemediableIds(ModuleCatalog.StrictSelection));

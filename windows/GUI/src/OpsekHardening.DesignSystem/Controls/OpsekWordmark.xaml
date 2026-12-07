@@ -4,9 +4,10 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     IsTabStop="False">
 
-    <!-- The full Opsek lockup (opsek.io/logo.svg): orange iris plus the
-         lowercase wordmark in brand cream. For the dark chrome rail only;
-         the colors are fixed because the rail never changes theme. -->
+    <!-- The full Opsek lockup from opsek.io/logo.svg: the orange iris and
+         the lowercase wordmark in brand cream. Use it on the dark chrome
+         rail only. The colors are fixed because the rail never changes
+         theme. -->
     <Viewbox Stretch="Uniform">
         <Canvas Width="110" Height="27">
             <Path Fill="#F87414" Data="M30.917 10.5234H25.293V16.2209H30.917V10.5234Z" />

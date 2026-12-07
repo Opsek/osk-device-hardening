@@ -15,11 +15,11 @@ internal static class RestorePointPowerShell
         """;
 
     /// <summary>
-    /// DisableSR=1 (policy) means off. Otherwise System Restore lists each
-    /// protected volume under SPP\Clients, for example
+    /// DisableSR=1, set by policy, means off. Otherwise System Restore lists
+    /// each protected volume under SPP\Clients, for example
     /// "\\?\Volume{...}\:(C%3A)", and removes the entry when protection is
-    /// turned off. Windows 11 does not set DisableSR for that, and
-    /// GetSystemState is unreliable, so the SPP entry decides.
+    /// turned off. Windows 11 does not set DisableSR when protection is turned
+    /// off, and GetSystemState is unreliable, so the SPP entry decides.
     /// </summary>
     internal const string QueryProtectionBody =
         """

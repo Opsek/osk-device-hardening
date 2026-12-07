@@ -6,10 +6,10 @@
     <InvariantGlobalization>false</InvariantGlobalization>
 
     <!--
-      PE / Explorer "Properties" metadata (VERSIONINFO).
+      Metadata for the Explorer Properties dialog (the PE VERSIONINFO resource).
       See https://learn.microsoft.com/dotnet/core/project-sdk/msbuild-props
       Company, Product, Copyright, Description, Version, FileVersion,
-      InformationalVersion, AssemblyTitle map into the Win32 version resource.
+      InformationalVersion and AssemblyTitle map into the Win32 version resource.
     -->
     <Company>Opsek</Company>
     <Product>Opsek Hardening</Product>
@@ -21,9 +21,9 @@
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
     <FileVersion>1.0.0.0</FileVersion>
     <InformationalVersion>1.0.0</InformationalVersion>
-    <!-- Keep Properties version stable (no git hash suffix). -->
+    <!-- No git hash suffix, so the version in Properties stays stable. -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
-    <!-- WinUI class libs can emit duplicate WinAppSDK native assets into publish. -->
+    <!-- WinUI class libraries can emit duplicate Windows App SDK native assets into the publish output. -->
     <ErrorOnDuplicatePublishOutputFiles>false</ErrorOnDuplicatePublishOutputFiles>
   </PropertyGroup>
 </Project>

@@ -9,10 +9,10 @@
     <AssemblyName>OpsekHardening</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!--
-      Embeds the Win32 ICON group into the EXE (Explorer + shortcut icon).
+      Embeds the Win32 icon group in the EXE, for Explorer and shortcuts.
       https://learn.microsoft.com/dotnet/core/project-sdk/msbuild-props#applicationicon
-      Window/taskbar chrome still needs AppWindow.SetIcon at runtime for WinUI
-      unpackaged (title-bar docs: SetIcon with a .ico path).
+      An unpackaged WinUI app still needs AppWindow.SetIcon at runtime for the
+      window and the taskbar.
     -->
     <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
     <Platforms>x64;ARM64</Platforms>

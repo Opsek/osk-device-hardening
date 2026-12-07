@@ -4,8 +4,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     IsTabStop="False">
 
-    <!-- 17pt round checkbox: accent fill and white mark when on, elevated
-         fill with a hairline ring when off. -->
+    <!-- 17pt round checkbox. On: accent fill with a white mark. Off:
+         elevated fill with a hairline ring. -->
     <Grid Width="17" Height="17">
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="CheckStates">

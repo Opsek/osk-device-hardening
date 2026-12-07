@@ -4,10 +4,10 @@ using OpsekHardening.Domain.Entities;
 namespace OpsekHardening.Localization;
 
 /// <summary>
-/// String lookup for the UI. English is the reference table; other
-/// languages fall back to English for any missing key. The language is
-/// configured at startup. Changing it in Settings persists immediately and
-/// the shell offers a restart so every screen reloads strings.
+/// String lookup for the UI. English is the reference table, and other
+/// languages fall back to English for a missing key. The language is set at
+/// startup. A change in Settings is saved at once, and the shell offers a
+/// restart so every screen reloads its strings.
 /// </summary>
 public static class Loc
 {

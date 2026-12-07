@@ -10,8 +10,8 @@ using OpsekHardening.Domain;
 namespace OpsekHardening.Data.PowerShell;
 
 /// <summary>
-/// Runs a PowerShell script body elevated (one UAC prompt) while
-/// streaming its output live.
+/// Runs a PowerShell script body in an elevated process, started with the
+/// runas verb, while streaming its output live.
 ///
 /// An elevated process launched with ShellExecute cannot hand its stdout
 /// back to its parent, so the wrapper script redirects every stream to a
@@ -44,8 +44,8 @@ public sealed class ElevatedPowerShellSession : IAsyncDisposable
     public int ExitCode => _process.HasExited ? _process.ExitCode : -1;
 
     /// <summary>
-    /// Writes the wrapper, shows the UAC prompt and returns once the
-    /// elevated process is running.
+    /// Writes the wrapper, starts the elevated process with the runas verb and
+    /// returns once the process is running.
     /// </summary>
     /// <exception cref="ElevationCancelledException">User dismissed the UAC prompt.</exception>
     public static ElevatedPowerShellSession Start(string scriptBody)
@@ -65,12 +65,13 @@ public sealed class ElevatedPowerShellSession : IAsyncDisposable
         var wrapperBytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(wrapper);
         File.WriteAllBytes(wrapperPath, wrapperBytes);
 
-        // Integrity check, kept as a second line behind the admin-only folder:
-        // the wrapper runs elevated, so a rewrite between the write and the start
-        // would turn a hardening run into admin code exec.
-        // The hash is taken from the bytes in memory, not from a re-read of the file.
-        // The guard runs inline via -Command (a command line cannot be rewritten by
-        // another process after creation, unlike a second file in %TEMP%).
+        // The integrity check is a second line of defense behind the admin-only
+        // folder. The wrapper runs elevated, so a rewrite between the write and
+        // the start would turn a hardening run into code execution as
+        // Administrator. The hash comes from the bytes in memory, not from a
+        // second read of the file. The guard runs inline through -Command,
+        // because another process cannot rewrite a command line after the
+        // process starts. A second file could be rewritten.
         var expectedHash = Convert.ToHexString(SHA256.HashData(wrapperBytes));
         var guard = BuildIntegrityGuard(wrapperPath, expectedHash);
 
@@ -97,12 +98,12 @@ public sealed class ElevatedPowerShellSession : IAsyncDisposable
     }
 
     /// <summary>
-    /// A fresh folder for one run's wrapper and output under the Windows
-    /// directory (SystemTemp, else Temp), readable and writable only by
-    /// Administrators and SYSTEM, set at creation with inheritance cut. The app
-    /// runs as Administrator, so it can create and read it; a non elevated
-    /// process of the same user cannot read, change or add to it. Fails closed
-    /// when the folder cannot be created that way.
+    /// A fresh folder for one run's wrapper and output, under the Windows
+    /// directory (SystemTemp, else Temp). Only Administrators and SYSTEM can
+    /// read and write it. The access rules are set at creation, with
+    /// inheritance cut. The app runs as Administrator, so it can create and
+    /// read the folder. A non-elevated process of the same user cannot read,
+    /// change or add to it. Throws when the folder cannot be created that way.
     /// </summary>
     internal static string CreateRunDirectory(string stamp)
     {
@@ -145,9 +146,8 @@ public sealed class ElevatedPowerShellSession : IAsyncDisposable
 
     /// <summary>
     /// Streams complete output lines until the process has exited and the
-    /// file is fully drained. Cancellation stops reading; the elevated
-    /// process cannot be killed from this non elevated one, it just runs
-    /// to completion unobserved.
+    /// file is fully drained. Cancellation stops reading. It does not kill the
+    /// elevated process, which runs to completion unobserved.
     /// </summary>
     public async IAsyncEnumerable<string> ReadLinesAsync(
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
@@ -256,16 +256,16 @@ public sealed class ElevatedPowerShellSession : IAsyncDisposable
         "$env:PSModulePath=[IO.Path]::Combine([Environment]::GetFolderPath('ProgramFiles'),'WindowsPowerShell\\Modules')+';'+[IO.Path]::Combine($PSHOME,'Modules');";
 
     /// <summary>
-    /// Inline guard run via -Command: resets the module path before any cmdlet
-    /// runs, reads the wrapper ONCE, checks the SHA-256 of those bytes against
-    /// what the non-elevated parent wrote, and runs those same bytes from
-    /// memory. Hashing a file and then running it opens it twice, and a
-    /// same-user process holding an oplock can serve different content to each
-    /// open; here the file is never opened again after the check.
-    /// A command line cannot be rewritten by another process after creation, so
-    /// inlining keeps the trust anchor out of %TEMP%. Contains no double quotes
-    /// so it is safe to embed in the ProcessStartInfo "..." argument; the path
-    /// is single-quote escaped.
+    /// Inline guard run through -Command. It resets the module path before any
+    /// cmdlet runs, reads the wrapper once, checks the SHA-256 of those bytes
+    /// against the hash of the bytes the app wrote, and runs the same bytes
+    /// from memory. Hashing a file and then running it opens it twice, and a
+    /// same-user process that holds an oplock can serve different content to
+    /// each open. Here the file is never opened again after the check.
+    /// Another process cannot rewrite a command line after the process starts,
+    /// so the inline guard keeps the trust anchor out of any file. The guard
+    /// contains no double quotes, so it is safe inside the ProcessStartInfo
+    /// "..." argument. The path is escaped for single quotes.
     /// </summary>
     internal static string BuildIntegrityGuard(string wrapperPath, string expectedHash)
     {

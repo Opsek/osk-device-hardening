@@ -415,9 +415,10 @@ public sealed class ReleaseUpdateVerificationTests : IDisposable
     [Fact]
     public void PinnedList_IsEmptyOrDistinctP256Keys()
     {
-        // Empty until the release keys are pinned (docs/RELEASING.md); downloads
-        // fail closed meanwhile. Once set, every entry must be a distinct P-256
-        // key, or a bad paste would silently turn update downloads off.
+        // Empty until the release keys are pinned (docs/RELEASING.md). Until
+        // then, downloads fail closed. Once the keys are set, every entry must be
+        // a distinct P-256 key, or a bad paste would turn update downloads off
+        // without notice.
         var pinned = ReleaseSigningKey.PublicKeysBase64;
         if (pinned.Count == 0)
         {

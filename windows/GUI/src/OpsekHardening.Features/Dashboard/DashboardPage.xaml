@@ -5,10 +5,10 @@
     xmlns:local="using:OpsekHardening.Features.Dashboard"
     xmlns:ds="using:OpsekHardening.DesignSystem.Controls">
 
-    <!-- Hero band (score card, category tiles) over the results table.
-         The page itself never scrolls; only the row list inside the
-         table card does. Read-only: applying lives on the Modules
-         screen, reached via Fix N findings. -->
+    <!-- Hero band with the score card and the category tiles, over the
+         results table. The page itself never scrolls. Only the row list
+         inside the table card scrolls. The page is read-only: applying
+         lives on the Modules screen, reached through Fix N findings. -->
     <Grid Background="{ThemeResource OpsekBackgroundBrush}"
           Padding="24"
           RowSpacing="12">
@@ -18,7 +18,6 @@
         </Grid.RowDefinitions>
 
         <Grid.Resources>
-            <!-- Category tile cell -->
             <DataTemplate x:Key="CategoryCellTemplate" x:DataType="local:CategoryTileViewModel">
                 <Border Background="{ThemeResource OpsekSurfaceElevatedBrush}"
                         BorderBrush="{ThemeResource OpsekBorderBrush}"
@@ -70,14 +69,14 @@
             </DataTemplate>
         </Grid.Resources>
 
-        <!-- Hero band: score card stretches to the category bento height. -->
+        <!-- Hero band. OnCategoryBentoSizeChanged keeps the score card as tall
+             as the category grid. -->
         <Grid ColumnSpacing="12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="372" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!-- Score card -->
             <Border x:Name="ScoreCard"
                     VerticalAlignment="Stretch"
                     Background="{ThemeResource OpsekSurfaceElevatedBrush}"
@@ -105,7 +104,6 @@
                                 Command="{x:Bind ViewModel.RunAuditCommand}" />
                     </Grid>
 
-                    <!-- Idle -->
                     <StackPanel Grid.Row="1" Spacing="12" VerticalAlignment="Center"
                                 Visibility="{x:Bind ViewModel.IsIdle, Mode=OneWay}">
                         <TextBlock Style="{StaticResource OpsekTitleMediumTextStyle}"
@@ -120,7 +118,6 @@
                                    Text="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}" />
                     </StackPanel>
 
-                    <!-- Scanning: the percent counts up as rows land -->
                     <StackPanel Grid.Row="1" Spacing="8" VerticalAlignment="Center"
                                 Visibility="{x:Bind ViewModel.IsRunning, Mode=OneWay}">
                         <Grid>
@@ -179,7 +176,6 @@
                                    Text="{x:Bind ViewModel.CurrentCheckLabel, Mode=OneWay}" />
                     </StackPanel>
 
-                    <!-- Done: the settled score -->
                     <StackPanel Grid.Row="1" Spacing="8" VerticalAlignment="Center"
                                 Visibility="{x:Bind ViewModel.HasSummary, Mode=OneWay}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -221,7 +217,6 @@
                 </Grid>
             </Border>
 
-            <!-- Category tiles, 2 by 2 -->
             <Grid x:Name="CategoryBento"
                   Grid.Column="1"
                   VerticalAlignment="Stretch"
@@ -282,7 +277,6 @@
                     <TextBlock Grid.Column="3" Style="{StaticResource OpsekTableHeaderTextStyle}" VerticalAlignment="Center" HorizontalAlignment="Center" Text="{x:Bind HeaderImportance}" />
                 </Grid>
 
-                <!-- Rows -->
                 <ScrollViewer Grid.Row="1"
                               x:Name="RowsScroller"
                               VerticalScrollBarVisibility="Auto"
@@ -328,7 +322,6 @@
                     </ItemsControl>
                 </ScrollViewer>
 
-                <!-- Idle placeholder: dashed rules and the quiet caption -->
                 <StackPanel Grid.Row="1"
                             x:Name="IdlePlaceholder"
                             Padding="16,0"
@@ -344,7 +337,7 @@
                                Text="{x:Bind ResultsAfterScanText}" />
                 </StackPanel>
 
-                <!-- Footer: run cluster while scanning, else the single action -->
+                <!-- Footer: the run status while scanning, otherwise the single action. -->
                 <Grid Grid.Row="2" Padding="16,12" MinHeight="62"
                       BorderBrush="{ThemeResource OpsekDividerBrush}"
                       BorderThickness="0,1,0,0">
@@ -389,7 +382,6 @@
                     </Border>
                 </Grid>
 
-                <!-- The 2px run line growing along the card's bottom edge -->
                 <Rectangle Grid.Row="2"
                            x:Name="RunLine"
                            Height="2"

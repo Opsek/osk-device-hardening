@@ -5,10 +5,10 @@ using OpsekHardening.Domain.Entities;
 namespace OpsekHardening.Data.Updates;
 
 /// <summary>
-/// Verifies a downloaded release file against the release's SHA256SUMS, itself
-/// authenticated by SHA256SUMS.sig: an ECDSA P-256 / SHA-256 signature (DER)
-/// made with one of the release keys pinned in <see cref="ReleaseSigningKey"/>.
-/// See docs/RELEASING.md.
+/// Verifies a downloaded release file against the release's SHA256SUMS.
+/// SHA256SUMS.sig authenticates that file: an ECDSA P-256 signature over
+/// SHA-256, in DER form, made with one of the release keys pinned in
+/// <see cref="ReleaseSigningKey"/>. See docs/RELEASING.md.
 /// </summary>
 internal static class ReleaseChecksumVerifier
 {
@@ -56,8 +56,8 @@ internal static class ReleaseChecksumVerifier
         }
     }
 
-    /// <summary>sha256sum / shasum lines: 64 hex, a space, an optional second space
-    /// or '*', then the name. Malformed lines are ignored.</summary>
+    /// <summary>Parses sha256sum and shasum lines: 64 hex digits, a space, an optional
+    /// second space or '*', then the name. Malformed lines are ignored.</summary>
     public static Dictionary<string, List<string>> Parse(string text)
     {
         var result = new Dictionary<string, List<string>>(StringComparer.Ordinal);

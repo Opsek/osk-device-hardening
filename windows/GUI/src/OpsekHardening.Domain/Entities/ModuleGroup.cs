@@ -1,8 +1,8 @@
 namespace OpsekHardening.Domain.Entities;
 
 /// <summary>
-/// Display grouping for hardening modules. Order of declaration is the
-/// fixed display order.
+/// Display category of a hardening module. The declaration order is the
+/// display order.
 /// </summary>
 public enum ModuleGroup
 {

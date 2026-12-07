@@ -32,8 +32,8 @@ public sealed class WindowsDeviceInfoService : IDeviceInfoService
             var edition = key?.GetValue("EditionID") as string ?? "";
             var build = key?.GetValue("CurrentBuildNumber") as string ?? "";
 
-            // The registry still reports "Windows 10" on Windows 11; the
-            // build number is the reliable discriminator (22000+).
+            // ProductName still says "Windows 10" on Windows 11. Build 22000
+            // and later is Windows 11.
             if (int.TryParse(build, out var buildNumber) && buildNumber >= 22000)
             {
                 productName = productName.Replace("Windows 10", "Windows 11");

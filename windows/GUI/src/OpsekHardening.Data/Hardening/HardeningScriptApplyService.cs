@@ -8,14 +8,13 @@ using OpsekHardening.Domain.Entities;
 namespace OpsekHardening.Data.Hardening;
 
 /// <summary>
-/// Applies the selected modules in ONE elevated session: the wrapper
-/// script optionally creates a System Restore point, then invokes
-/// hardening-windows.ps1 -Harden -Module &lt;alias&gt; once per selection.
-/// One UAC prompt for the whole batch.
+/// Applies the selected modules in one elevated session. The wrapper script
+/// can create a System Restore point first. It then runs
+/// hardening-windows.ps1 -Harden -Module &lt;alias&gt; once per selected
+/// module, or -Audit instead of -Harden for a preview.
 ///
-/// Per invocation start/summary lines are collapsed: the service emits
-/// its own Started up front and one Finished with the aggregate at the
-/// end.
+/// The service drops the start and summary lines of each run. It emits its
+/// own Started first and one Finished with the totals at the end.
 /// </summary>
 public sealed class HardeningScriptApplyService : IHardeningApplyService
 {
@@ -64,10 +63,11 @@ public sealed class HardeningScriptApplyService : IHardeningApplyService
             }
         }
 
-        // The elevated child has exited by now (ReadLinesAsync drains then waits).
-        // A silent failure leaves the GUI reporting a successful apply. Mirror the
-        // audit service's zero-row guard and surface a non-zero exit code so a
-        // blocked wrapper, wrong script path, or tamper-abort is never "success".
+        // ReadLinesAsync drains the output and then waits, so the elevated child
+        // has exited here. No rows means the run failed without a result: the
+        // wrapper was blocked, the script path was wrong or a check aborted it.
+        // Report that as an error with the exit code, never as a successful
+        // apply. The audit service has the same check.
         if (rows.Count == 0)
         {
             var exitCode = session.ExitCode;
@@ -90,9 +90,9 @@ public sealed class HardeningScriptApplyService : IHardeningApplyService
 
         if (createRestorePoint && !dryRun)
         {
-            // Verified restore point: the 24h throttle surfaces as a WARNING, not
-            // an error, so Checkpoint-Computer alone can't be trusted. Creation is
-            // only reported after re-checking for a new point.
+            // Checkpoint-Computer reports the 24-hour throttle as a warning, not as
+            // an error, so its success alone proves nothing. CreateCheckpointBody
+            // reports a point as created only after it finds a new one.
             const string description = RestorePoint.BeforeHardeningDescription;
             var escaped = ElevatedPowerShellSession.EscapeSingleQuoted(description);
             body.AppendLine($"$description = '{escaped}'");
@@ -100,15 +100,17 @@ public sealed class HardeningScriptApplyService : IHardeningApplyService
             body.AppendLine(RestorePoints.RestorePointPowerShell.CreateCheckpointBody);
         }
 
-        // A preview checks without changing anything: -Audit instead of -Harden.
-        // -Force auto-answers Ask-YesNo prompts; the GUI already confirmed Apply.
-        // The script ends in "exit", which terminates the host process, so each
-        // module runs in its own powershell.exe child: one exit cannot cut the rest
-        // of the batch short. The child is resolved from $PSHOME, not from PATH,
-        // which the elevated process inherits from the user's environment. It
-        // inherits the module path the guard reset, and the script resets it
-        // again before its first cmdlet. Every child runs the staged copy of
-        // the bytes the guard verified, never a user writable path.
+        // A preview checks without changing anything, so it runs -Audit instead
+        // of -Harden. -Force answers Yes to the Ask-YesNo prompts, because the
+        // user already confirmed the apply in the GUI.
+        // The script ends with "exit", which ends the host process. Each module
+        // therefore runs in its own powershell.exe child, so one exit cannot end
+        // the rest of the batch. The child path comes from $PSHOME, not from
+        // PATH, because the elevated process inherits PATH from the user's
+        // environment. The child inherits the module path that the guard reset,
+        // and the script resets it again before its first cmdlet. Every child
+        // runs the staged copy of the bytes that the guard verified, never a
+        // path the user can write.
         var mode = dryRun ? "-Audit" : "-Harden";
         var force = dryRun ? "" : " -Force";
         foreach (var module in modules)
@@ -117,7 +119,8 @@ public sealed class HardeningScriptApplyService : IHardeningApplyService
             body.AppendLine($"& \"$PSHOME\\powershell.exe\" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File {HardeningScript.PathVariable} {mode} -Module '{alias}' -Json{force}");
         }
 
-        // Staging runs first, so a failed check aborts before the restore point.
+        // WrapRun stages the script first, so a failed staging aborts the run
+        // before the restore point is created.
         return "$ErrorActionPreference = 'Continue'\r\n" + script.WrapRun(body.ToString());
     }
 }

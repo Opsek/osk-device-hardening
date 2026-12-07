@@ -4,8 +4,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     IsTabStop="False">
 
-    <!-- 16pt radio indicator: accent ring plus dot when on, hairline ring
-         when off. -->
+    <!-- 16pt radio indicator. On: accent ring with a dot. Off: hairline
+         ring. -->
     <Grid Width="16" Height="16">
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="RadioStates">

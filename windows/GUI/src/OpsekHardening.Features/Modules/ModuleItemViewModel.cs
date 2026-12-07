@@ -41,8 +41,9 @@ public sealed partial class ModuleItemViewModel(HardeningModule module) : Observ
                 return false;
             }
 
-            // Disk encryption on Home: Device Encryption is often absent from
-            // Settings on ineligible hardware. Prefer Microsoft instructions only.
+            // On Home, the Device Encryption page is often missing from Settings
+            // on hardware that does not qualify. Show only the Microsoft
+            // instructions there.
             if (DiskEncryptionSettingsLauncher.Handles(Module.SettingsUri) &&
                 !DiskEncryptionSettingsLauncher.CanOpenNativeSettings())
             {
@@ -95,7 +96,7 @@ public sealed partial class ModuleItemViewModel(HardeningModule module) : Observ
     [ObservableProperty]
     private bool _isSelected;
 
-    /// <summary>True once this run applied the module; locks the row.</summary>
+    /// <summary>True once the app applied the module in this session. The row is then locked.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsInteractive))]
     [NotifyPropertyChangedFor(nameof(AppliedVisibility))]

@@ -4,9 +4,9 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ds="using:OpsekHardening.DesignSystem.Controls">
 
-    <!-- RootGrid holds theme + maximize inset. Shell fills the window
-         without a Composition Scale transform (that path fail-fasts on
-         VMware SVGA even when 3D acceleration is off). -->
+    <!-- RootGrid holds the theme and the maximize inset. The shell fills
+         the window without a Composition scale transform, because that path
+         fails fast on VMware SVGA even with 3D acceleration off. -->
     <Grid x:Name="RootGrid">
         <Grid x:Name="ScaleHost">
             <Grid x:Name="ScaledShell">
@@ -15,7 +15,7 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <!-- Chrome rail: dark in both themes, brand surface -->
+                <!-- Chrome rail. It stays dark in both themes. -->
                 <Border Background="{StaticResource OpsekChromeGradientBrush}">
                     <Grid Padding="12,20,12,14">
                         <Grid.RowDefinitions>

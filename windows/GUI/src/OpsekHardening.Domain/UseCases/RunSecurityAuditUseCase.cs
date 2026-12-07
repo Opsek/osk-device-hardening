@@ -4,9 +4,10 @@ using OpsekHardening.Domain.Entities;
 namespace OpsekHardening.Domain.UseCases;
 
 /// <summary>
-/// Streams a full audit run. Thin by design: orchestration lives in the
-/// service, presentation in the ViewModel; the use case is the seam the
-/// tests and the DI graph hold on to.
+/// Streams a full audit run. The class only forwards to
+/// <see cref="ISecurityAuditService"/>: the service runs the audit and the
+/// view model shows it. Tests and AppDependencyContainer pass the service in
+/// through this class.
 /// </summary>
 public sealed class RunSecurityAuditUseCase(ISecurityAuditService auditService)
 {

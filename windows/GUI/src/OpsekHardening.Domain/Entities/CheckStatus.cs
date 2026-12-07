@@ -1,8 +1,8 @@
 namespace OpsekHardening.Domain.Entities;
 
 /// <summary>
-/// Result state of one hardening check, as reported by
-/// windows/hardening-windows.ps1 ("OK" / "WARN" / "FAIL" / "NA").
+/// Result of one hardening check, as windows/hardening-windows.ps1 reports
+/// it: "OK", "WARN", "FAIL" or "NA".
 /// </summary>
 public enum CheckStatus
 {

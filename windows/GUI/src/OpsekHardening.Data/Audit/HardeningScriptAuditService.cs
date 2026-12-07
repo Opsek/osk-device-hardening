@@ -9,9 +9,9 @@ namespace OpsekHardening.Data.Audit;
 /// Streams a read only audit: one elevated PowerShell session running
 /// hardening-windows.ps1 -Audit -Json, decoded line by line.
 ///
-/// The final summary is always rebuilt from the accumulated rows rather
-/// than trusted from the script's own summary line, so a truncated run
-/// still yields a coherent (partial) result.
+/// The final summary is built from the collected rows, not taken from the
+/// script's summary line, so a truncated run still gives a consistent
+/// partial result.
 /// </summary>
 public sealed class HardeningScriptAuditService : ISecurityAuditService
 {
@@ -62,7 +62,7 @@ public sealed class HardeningScriptAuditService : ISecurityAuditService
             new SecurityAuditSummary(rows, DateTimeOffset.Now, logPath));
     }
 
-    /// <summary>Runs the verified, staged copy of the script; see <see cref="HardeningScript"/>.</summary>
+    /// <summary>Runs the verified, staged copy of the script. See <see cref="HardeningScript"/>.</summary>
     internal static string BuildBody(HardeningScript script) =>
         script.WrapRun($"& {HardeningScript.PathVariable} -Audit -Json");
 }

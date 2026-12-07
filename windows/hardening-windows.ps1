@@ -1,7 +1,4 @@
-# ==========================================
-# WINDOWS HARDENING SCRIPT
-# Run as Administrator
-# ==========================================
+# Run as Administrator.
 
 param(
     [switch]$Audit,
@@ -18,9 +15,6 @@ param(
 $env:PSModulePath = [IO.Path]::Combine([Environment]::GetFolderPath('ProgramFiles'), 'WindowsPowerShell\Modules') +
     ';' + [IO.Path]::Combine($PSHOME, 'Modules')
 
-# =========================
-# HELP (DEFAULT)
-# =========================
 if (-not ($Audit -or $Harden -or $Module)) {
     Write-Host @"
 Opsek Hardening for Windows
@@ -49,9 +43,6 @@ Examples:
     exit 0
 }
 
-# =========================
-# MODE SELECTION
-# =========================
 if ($Audit -and $Harden) {
     Write-Error "Choose either -Audit or -Harden, not both."
     exit 1
@@ -66,9 +57,6 @@ $Global:FailedModules = @()
 
 function Is-Audit { $Global:RunMode -eq "AUDIT" }
 
-# =========================
-# LOGGING
-# =========================
 $LogDirectory = Join-Path $env:APPDATA "Opsek Hardening\Logs"
 try {
     New-Item -ItemType Directory -Force -Path $LogDirectory -ErrorAction Stop | Out-Null
@@ -87,8 +75,8 @@ function Write-Log($msg) {
     Write-Host "[*] $msg" -ForegroundColor Cyan
 }
 
-# Machine-readable event lines for the GUI. Emitted alongside the normal
-# human output; consumers keep only lines that parse as JSON objects.
+# Machine-readable event lines for the GUI, written next to the normal
+# human output. Consumers keep only the lines that parse as JSON objects.
 function Write-JsonEvent($Data) {
     if ($Json) {
         Write-Output ($Data | ConvertTo-Json -Compress -Depth 4)
@@ -109,9 +97,6 @@ function Write-JsonSummary {
     }
 }
 
-# =========================
-# PRIVILEGE CHECK
-# =========================
 $isAdmin = ([Security.Principal.WindowsPrincipal] `
     [Security.Principal.WindowsIdentity]::GetCurrent()
 ).IsInRole([Security.Principal.WindowsBuiltinRole]::Administrator)
@@ -121,9 +106,6 @@ if (-not $isAdmin) {
     exit 1
 }
 
-# =========================
-# SYSTEM INFO
-# =========================
 $os = Get-CimInstance Win32_OperatingSystem
 $osEdition = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion").EditionID
 if (-not $osEdition) { $osEdition = "unknown" }
@@ -134,15 +116,12 @@ $isUEFI = Test-Path "HKLM:\System\CurrentControlSet\Control\SecureBoot\State"
 $supportsCredentialGuard = ($osEdition -match '^(Enterprise|Education|IoTEnterprise|ServerRdsh)') -or
     ($os.ProductType -ne 1)
 # RunAsPPL=2 turns LSA protection on without the UEFI lock. Windows enforces
-# it from Windows 11 22H2 (build 22621); older builds only honour 1.
+# it from Windows 11 22H2 (build 22621). Older builds honour only 1.
 $lsaWithoutLockSupported = ([int]$os.BuildNumber -ge 22621)
 
 Write-Log "Mode: $Global:RunMode"
 Write-Log "OS: $($os.Caption) ($osEdition)"
 
-# =========================
-# CORE ENGINE
-# =========================
 function Invoke-Module {
     param(
         [string]$Name,
@@ -183,7 +162,7 @@ function Invoke-Module {
                     Write-Log "  Applying remediation..."
                     $applyResult = & $Apply
                     $changed = [bool]($applyResult -eq $true)
-                    # Cast to bool so ConvertTo-Json emits true/false, not [true]/[false].
+                    # Cast to bool so ConvertTo-Json writes true or false, not [true] or [false].
                     Write-JsonEvent ([ordered]@{
                         event   = "applied"
                         module  = $Name
@@ -244,10 +223,6 @@ function Ask-YesNo($question) {
 
 
 
-# =========================
-# USER ACCOUNT CONTROL
-# =========================
-
 function Check-UAC {
     $v = Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" -Name ConsentPromptBehaviorAdmin -ErrorAction SilentlyContinue
     if ($v.ConsentPromptBehaviorAdmin -eq 2) {
@@ -261,10 +236,6 @@ function Apply-UAC {
         -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" -Name "ConsentPromptBehaviorAdmin" -Value 2
     return $true
 }
-
-# =========================
-# FIREWALL
-# =========================
 
 function Check-Firewall {
     $profiles = Get-NetFirewallProfile
@@ -306,29 +277,23 @@ function Apply-Firewall {
     return $true
 }
 
-# =========================
-# EXPLOIT PROTECTION / ASLR, SEHOP
-# =========================
-
 function Check-ASLR {
     try {
-        # Get system-level ASLR settings via Get-ProcessMitigation
         $mit = Get-ProcessMitigation -System -ErrorAction Stop
         $aslr = $mit.Aslr
         
-        # Check all three critical ASLR components
-        # Values: "ON"=enabled, "OFF"=disabled, "NOTSET"=using default (which is secure on Win10/11)
+        # OPTIONVALUE is NOTSET=0, ON=1, OFF=2, ERROR=4. NOTSET uses the Windows
+        # default, which this check treats as secure on Windows 10 and 11. The
+        # checks below also accept 2, so an explicit OFF passes too.
         $bottomUpOk = ($aslr.BottomUp -eq "ON" -or $aslr.BottomUp -eq 1 -or $aslr.BottomUp -eq "NOTSET" -or $aslr.BottomUp -eq 2)
         $forceRelocateOk = ($aslr.ForceRelocateImages -eq "ON" -or $aslr.ForceRelocateImages -eq 1 -or $aslr.ForceRelocateImages -eq "NOTSET" -or $aslr.ForceRelocateImages -eq 2)
         $highEntropyOk = ($aslr.HighEntropy -eq "ON" -or $aslr.HighEntropy -eq 1 -or $aslr.HighEntropy -eq "NOTSET" -or $aslr.HighEntropy -eq 2)
         
-        # Build list of disabled components
         $disabled = @()
         if (-not $bottomUpOk) { $disabled += "BottomUp" }
         if (-not $forceRelocateOk) { $disabled += "ForceRelocateImages" }
         if (-not $highEntropyOk) { $disabled += "HighEntropy" }
         
-        # Return status based on findings
         if ($disabled.Count -eq 0) {
             return @{
                 Status  = "OK"
@@ -348,7 +313,7 @@ function Check-ASLR {
         }
         
     } catch {
-        # A check that could not run must not read as a pass
+        # A check that could not run must not read as a pass.
         return @{
             Status  = "WARN"
             Message = "Unable to verify ASLR status"
@@ -358,7 +323,6 @@ function Check-ASLR {
 
 function Apply-ASLR {
     try {
-        # Enable all three ASLR components at system level
         Set-ProcessMitigation -System -Enable BottomUp,ForceRelocateImages,HighEntropy -ErrorAction Stop
         
         Write-Log "ASLR enabled (BottomUp, ForceRelocateImages, HighEntropy)"
@@ -369,7 +333,6 @@ function Apply-ASLR {
         Write-Log "Failed to enable ASLR: ${_}"
         Log-Event "Failed to enable ASLR: ${_}" "WARNING"
         
-        # Provide additional guidance
         if ($osEdition -eq "Core") {
             Write-Log "Note: ASLR is enabled by default on Windows 10/11 Home. Configuration options may be limited on Home edition"
         } else {
@@ -384,12 +347,11 @@ function Apply-ASLR {
 
 function Check-SEHOP {
     try {
-        # Get system-level SEHOP settings via Get-ProcessMitigation
         $mit = Get-ProcessMitigation -System -ErrorAction Stop
         $sehop = $mit.SeHop
         
-        # Check SEHOP status
-        # Values: "ON"=enabled, "OFF"=disabled, "NOTSET"=using default
+        # OPTIONVALUE is NOTSET=0, ON=1, OFF=2, ERROR=4. The check accepts ON,
+        # NOTSET and 2, so an explicit OFF passes too.
         $sehopEnabled = ($sehop.Enable -eq "ON" -or $sehop.Enable -eq 1 -or $sehop.Enable -eq "NOTSET" -or $sehop.Enable -eq 2)
         
         if ($sehopEnabled) {
@@ -411,7 +373,6 @@ function Check-SEHOP {
         }
         
     } catch {
-        # On Home edition or if check fails, provide informational message
         if ($osEdition -eq "Core") {
             return @{
                 Status  = "WARN"
@@ -428,7 +389,6 @@ function Check-SEHOP {
 
 function Apply-SEHOP {
     try {
-        # Enable SEHOP at system level
         Set-ProcessMitigation -System -Enable SEHOP -ErrorAction Stop
         
         Write-Log "SEHOP (Structured Exception Handling Overwrite Protection) enabled"
@@ -438,7 +398,6 @@ function Apply-SEHOP {
     } catch {
         Write-Log "Failed to enable SEHOP: ${_}"
         
-        # Provide edition-specific guidance
         if ($osEdition -eq "Core") {
             Write-Log "Note: SEHOP configuration may be limited on Windows Home edition. This feature is fully configurable on Pro/Enterprise editions"
             Log-Event "Failed to enable SEHOP (limited support on Home edition)" "WARNING"
@@ -452,10 +411,6 @@ function Apply-SEHOP {
 
 
 
-
-# =========================
-# Windows Defender Health
-# =========================
 
 function Check-DefenderHealth {
     try {
@@ -497,18 +452,14 @@ function Apply-DefenderHealth {
     }
 }
 
-# =========================
-# WINDOWS Update
-# =========================
-
 
 function Check-WindowsUpdate {
     try {
         $svc = Get-Service -Name wuauserv -ErrorAction Stop
         
-        # Check startup type - accept both "Automatic" and "AutomaticDelayedStart".
-        # The running state is not checked: Windows stops this service when it
-        # is idle and starts it again when needed.
+        # Automatic and AutomaticDelayedStart both pass. The running state is not
+        # checked: Windows stops this service when it is idle and starts it again
+        # when needed.
         $startupTypeOk = ($svc.StartType -eq "Automatic") -or ($svc.StartType -eq "AutomaticDelayedStart")
 
         if ($startupTypeOk) {
@@ -532,11 +483,9 @@ function Check-WindowsUpdate {
 
 function Apply-WindowsUpdate {
     try {
-        # Set service to Automatic startup
         Set-Service -Name wuauserv -StartupType Automatic -ErrorAction Stop
         Write-Log "Windows Update service set to Automatic startup"
         
-        # Start the service if it's not running
         $svc = Get-Service -Name wuauserv
         if ($svc.Status -ne "Running") {
             Start-Service -Name wuauserv -ErrorAction Stop
@@ -553,10 +502,6 @@ function Apply-WindowsUpdate {
     }
 }
 
-
-# =========================
-# MEMORY INTEGRITY (HVCI)
-# =========================
 
 function Check-MemoryIntegrity {
     $key = "HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity"
@@ -603,21 +548,15 @@ function Apply-MemoryIntegrity {
     $basePath = "HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios"
     $hvcPath  = "$basePath\HypervisorEnforcedCodeIntegrity"
 
-    # Ensure parent keys exist
     New-Item -Path $basePath -Force | Out-Null
     New-Item -Path $hvcPath -Force | Out-Null
 
-    # Enable Memory Integrity
     New-ItemProperty -Path $hvcPath `
         -Name "Enabled" -PropertyType DWord -Value 1 -Force | Out-Null
     Log-Event "Memory Integrity (HVCI) enabled" "SUCCESS"
     return $true
 }
 
-
-# =========================
-# Credential Guard
-# =========================
 
 function Check-CredentialGuard {
 
@@ -675,7 +614,6 @@ function Apply-CredentialGuard {
     }
 
     try {
-        # Enable Credential Guard
         reg add "HKLM\System\CurrentControlSet\Control\DeviceGuard" /v EnableVirtualizationBasedSecurity /t REG_DWORD /d 1 /f | Out-Null
         reg add "HKLM\System\CurrentControlSet\Control\DeviceGuard" /v RequirePlatformSecurityFeatures /t REG_DWORD /d 1 /f | Out-Null
         # 2 = on without the UEFI lock, so System Restore can undo it.
@@ -688,10 +626,6 @@ function Apply-CredentialGuard {
     }
 }
 
-
-# =========================
-# Disable Office Word Macros (all users)
-# =========================
 
 function Check-WordMacros {
     $profiles = Get-CimInstance Win32_UserProfile |
@@ -770,10 +704,6 @@ function Apply-WordMacros {
 }
 
 
-# =========================
-# Screen Timeout Policy
-# =========================
-
 # Effective monitor timeout (VIDEOIDLE) of the active power scheme, in
 # seconds, as reported by powercfg: @{ AC = <int64>; DC = <int64> }, or
 # $null when it cannot be read. The registry is not a reliable source: a
@@ -809,7 +739,7 @@ function Check-ScreenTimeout {
         # On desktops and most VMs it is never used, so it is not checked.
         $hasBattery = @(Get-CimInstance -ClassName Win32_Battery -ErrorAction SilentlyContinue).Count -gt 0
 
-        # Minutes, as the results table shows them; 0 means never.
+        # Minutes, as the results table shows them. 0 means never.
         $acMinutes = [math]::Round($acValue / 60, 1)
         if ($hasBattery) {
             $dcMinutes = [math]::Round($dcValue / 60, 1)
@@ -862,10 +792,6 @@ function Apply-ScreenTimeout {
 
 
 
-# =========================
-# LSA Protection (RunAsPPL)
-# =========================
-
 function Check-LSAProtection {
     try {
         $lsa = Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Lsa" -Name RunAsPPL -ErrorAction SilentlyContinue
@@ -903,10 +829,6 @@ function Apply-LSAProtection {
     }
 }
 
-# =========================
-# Secure Boot
-# =========================
-
 function Check-SecureBoot {
     try {
         if (-not $isUEFI) {
@@ -937,10 +859,6 @@ function Apply-SecureBoot {
     Write-Log "Cannot apply Secure Boot via script. Please enable in UEFI firmware settings."
     return $false
 }
-
-# =========================
-# Disable SMBv1 Protocol
-# =========================
 
 function Check-SMBv1 {
     try {
@@ -975,10 +893,6 @@ function Apply-SMBv1 {
     }
 }
 
-# =========================
-# Microsoft / Online Accounts Check
-# =========================
-
 function Check-OnlineAccounts {
     try {
         $users = Get-LocalUser -ErrorAction Stop | Select-Object Name, Enabled, PrincipalSource
@@ -1009,10 +923,6 @@ function Apply-OnlineAccounts {
     return $false
 }
 
-
-# =========================
-# Enforce Password on Wake / Resume
-# =========================
 
 function Check-PasswordOnWake {
     try {
@@ -1057,10 +967,6 @@ function Apply-PasswordOnWake {
         return $false
     }
 }
-
-# =========================
-# Show File Extensions
-# =========================
 
 function Check-FileExtensions {
     try {
@@ -1109,10 +1015,6 @@ function Apply-FileExtensions {
 }
 
 
-
-# =========================
-# Disable Windows Copilot / AI Features
-# =========================
 
 function Check-WindowsCopilot {
     $copilotKeyPath = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot"
@@ -1182,14 +1084,11 @@ function Apply-WindowsCopilot {
 }
 
 
-# =========================
-# USER CONFIRMATION REQUIRED FUNCTIONS
-# =========================
+# Block USB, Secure DNS and CFA ask before they change anything. OneDrive
+# asks only before it uninstalls the client, and sets the sync policy
+# without asking. -Force answers Yes. Disk Encryption only prints manual
+# steps.
 
-
-# =========================
-# OneDrive Removal / Disable
-# =========================
 
 function Check-OneDrive {
     try {
@@ -1222,7 +1121,6 @@ function Check-OneDrive {
 function Apply-OneDrive {
     $changed = $false
 
-    # Ask user before uninstall
     if (Ask-YesNo "Do you want to UNINSTALL the OneDrive client?") {
         try {
             Get-Process -Name OneDrive -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
@@ -1261,10 +1159,6 @@ function Apply-OneDrive {
 }
 
 
-
-# =========================
-# Disk Encryption (BitLocker / Device Encryption)
-# =========================
 
 function Check-DiskEncryption {
     $edition = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion").EditionID
@@ -1358,10 +1252,6 @@ function Apply-DiskEncryption {
 }
 
 
-# =========================
-# Block USB Removable Device Installation
-# =========================
-
 function Check-BlockUSB {
     try {
         $value = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions" -Name "DenyRemovableDevices" -ErrorAction SilentlyContinue).DenyRemovableDevices
@@ -1401,10 +1291,6 @@ function Apply-BlockUSB {
 }
 
 
-# =========================
-# Set Secure DNS (9.9.9.9)
-# =========================
-
 function Check-SecureDNS {
     try {
         $dnsServers = Get-DnsClientServerAddress -AddressFamily IPv4
@@ -1440,7 +1326,6 @@ function Check-SecureDNS {
 
 function Apply-SecureDNS {
 
-    # Ask user if they want to configure secure DNS
     if (-not (Ask-YesNo "Do you want to configure secure DNS (9.9.9.9)?")) {
         Write-Log "-> Keeping current DNS configuration."
         return $false
@@ -1448,21 +1333,16 @@ function Apply-SecureDNS {
 
     $changed = $false
     try {
-        # Retrieve all IPv4 DNS client interfaces
         $dnsAdapters = Get-DnsClientServerAddress -AddressFamily IPv4 -ErrorAction Stop
 
-        # Retrieve full network adapter details
         $netAdapters = Get-NetAdapter -ErrorAction Stop
 
         foreach ($dns in $dnsAdapters) {
 
-            # Match DNS entry with its corresponding network adapter
             $adapter = $netAdapters | Where-Object { $_.InterfaceIndex -eq $dns.InterfaceIndex }
 
-            # Skip if adapter not found or not active
             if (-not $adapter -or $adapter.Status -ne "Up") { continue }
 
-            # Log adapter information
             Write-Log ""
             Write-Log "Detected network interface:"
             Write-Log "   Name        : $($adapter.Name)"
@@ -1470,7 +1350,6 @@ function Apply-SecureDNS {
             Write-Log "   Media Type  : $($adapter.MediaType)"
             Write-Log ""
 
-            # Detect potential VPN, virtual, or tunnel adapters
             if ($adapter.InterfaceDescription -match "VPN|TAP|Tunnel|PPP|Virtual|Hyper-V") {
                 Write-Log "WARNING: This interface appears to be a VPN or tunnel adapter." "WARNING"
                 Write-Log "Overriding DNS may break internal name resolution." "WARNING"
@@ -1478,10 +1357,9 @@ function Apply-SecureDNS {
                 Write-Log ""
             }
 
-            # Prompt user for this interface
             if (Ask-YesNo "Apply secure DNS to this interface?") {
                 try {
-                    # Apply Quad9 DNS
+                    # 9.9.9.9 is the Quad9 resolver.
                     Set-DnsClientServerAddress `
                         -InterfaceIndex $adapter.InterfaceIndex `
                         -ServerAddresses "9.9.9.9" `
@@ -1497,7 +1375,6 @@ function Apply-SecureDNS {
             }
         }
 
-        # Validate DNS resolution against Quad9
         Write-Log ""
         Write-Log "Validating DNS resolution..."
         $validation = Resolve-DnsName -Name "example.com" -Server "9.9.9.9" -ErrorAction SilentlyContinue
@@ -1509,7 +1386,6 @@ function Apply-SecureDNS {
         }
 
     } catch {
-        # Catch global failure
         Log-Event "DNS configuration failed: $_" "ERROR"
     }
 
@@ -1518,15 +1394,11 @@ function Apply-SecureDNS {
 
 
 
-# =========================
-# Controlled Folder Access (CFA)
-# =========================
-
 function Check-CFA {
     try {
         $cfaStatus = Get-MpPreference | Select-Object -ExpandProperty EnableControlledFolderAccess
         
-        # $cfaStatus 0=Disabled, 1=Enabled, 2=AuditMode
+        # EnableControlledFolderAccess: 0 = disabled, 1 = enabled, 2 = audit mode.
         if ($cfaStatus -eq 1) {
             return @{
                 Status  = "OK"
@@ -1573,9 +1445,6 @@ function Apply-CFA {
 }
 
 
-# =========================
-# MODULE REGISTRY
-# =========================
 $Modules = @(
     @{
         Name  = "User Account Control (Always Notify)"
@@ -1711,14 +1580,6 @@ $Modules = @(
     }
 )
 
-# =========================
-# MODULE FILTER
-# =========================
-# =========================
-# MODULE FILTER & EXECUTION
-# =========================
-
-
 if ($Module) {
     $filtered = @($Modules | Where-Object {
         $_.Name -ieq $Module -or ($_.ContainsKey("Alias") -and @($_.Alias) -icontains $Module)
@@ -1742,9 +1603,6 @@ if ($Module) {
     exit (Get-RunExitCode)
 }
 
-# =========================
-# EXECUTION
-# =========================
 Write-Host "==== Opsek Hardening for Windows ====" -ForegroundColor Yellow
 
 Write-JsonEvent @{ event="start"; mode=$Global:RunMode; os=$os.Caption; edition=$osEdition; moduleCount=$Modules.Count }
@@ -1756,9 +1614,6 @@ foreach ($m in $Modules) {
         -Apply $m.Apply
 }
 
-# =========================
-# AUDIT SUMMARY
-# =========================
 if (Is-Audit) {
     Write-Host "`n==== AUDIT SUMMARY ====" -ForegroundColor Cyan
     $Global:AuditResults | Format-Table -AutoSize

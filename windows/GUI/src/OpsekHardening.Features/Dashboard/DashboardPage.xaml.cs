@@ -11,9 +11,10 @@ using OpsekHardening.Localization;
 namespace OpsekHardening.Features.Dashboard;
 
 /// <summary>
-/// Read-only by design: scanning starts from an explicit click. The only
-/// other affordance is "Fix N findings", which hands the failing modules
-/// to the Modules screen where applying lives.
+/// Read-only by design: a scan starts from an explicit click, or after an
+/// apply on the Modules screen. The only other action is "Fix N findings",
+/// which hands the failing modules to the Modules screen, where the apply
+/// flow lives.
 /// </summary>
 public sealed partial class DashboardPage : UserControl
 {
@@ -22,8 +23,8 @@ public sealed partial class DashboardPage : UserControl
         ViewModel = viewModel;
         InitializeComponent();
 
-        // Keep the live feed pinned to the newest row while scanning; hand
-        // the scroll back to the user once the scan settles.
+        // While a scan runs, the list stays scrolled to the newest row. Once
+        // the scan settles, the user controls the scroll again.
         ViewModel.Rows.CollectionChanged += OnRowsChanged;
         SizeChanged += (_, _) => UpdateRunLine();
         ViewModel.PropertyChanged += (_, e) =>
@@ -52,8 +53,8 @@ public sealed partial class DashboardPage : UserControl
     }
 
     /// <summary>
-    /// Keep the score card the same height as the 2x2 category bento
-    /// (WinUI Auto rows do not always stretch the shorter sibling).
+    /// Keeps the score card the same height as the 2 by 2 category grid,
+    /// because WinUI Auto rows do not always stretch the shorter sibling.
     /// </summary>
     private void OnCategoryBentoSizeChanged(object sender, SizeChangedEventArgs e)
     {
@@ -79,7 +80,7 @@ public sealed partial class DashboardPage : UserControl
     /// <summary>Raised when the user clicks Fix N findings.</summary>
     public event Action<IReadOnlyCollection<string>>? FixFindingsRequested;
 
-    // Localized framing, resolved once at construction.
+    // Localized labels, read once at construction.
     public string ScoreKicker { get; } = Loc.T("dashboard.scoreTitle").ToUpperInvariant();
     public string NotScannedText { get; } = Loc.T("dashboard.notScanned");
     public string RunScanLabel { get; } = Loc.T("dashboard.runScan");
@@ -109,7 +110,7 @@ public sealed partial class DashboardPage : UserControl
         }
     }
 
-    // Row hover: swap the fill directly, no animation, since this runs per row in a table.
+    // Row hover swaps the fill directly, without an animation, because it runs for every row of the table.
     private void OnRowPointerEntered(object sender, PointerRoutedEventArgs e)
     {
         if (sender is Grid row)
@@ -126,7 +127,6 @@ public sealed partial class DashboardPage : UserControl
         }
     }
 
-    /// <summary>Sizes the dashed placeholder rules to 92/78/86% of the card.</summary>
     private void OnPlaceholderSized(object sender, SizeChangedEventArgs e)
     {
         var width = e.NewSize.Width - 40;

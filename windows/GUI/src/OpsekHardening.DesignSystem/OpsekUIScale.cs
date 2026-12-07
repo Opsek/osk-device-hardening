@@ -3,7 +3,7 @@ using Windows.Foundation;
 namespace OpsekHardening.DesignSystem;
 
 /// <summary>
-/// Window-driven zoom matching macos OpsekUIScale.
+/// Window-driven zoom, the same as OpsekUIScale in the macOS app.
 /// At the design size (1240 x 860) the factor is 1.0. Larger windows grow
 /// fonts and chrome together up to 1.6x so the UI stays readable.
 /// </summary>
