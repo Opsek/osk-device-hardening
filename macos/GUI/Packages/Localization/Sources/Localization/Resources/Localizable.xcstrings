@@ -10542,31 +10542,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Firewall (stealth mode in Strict and Custom)"
+            "value": "Firewall and stealth mode"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pare-feu (mode furtif en Strict et Personnalisé)"
+            "value": "Pare-feu et mode furtif"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cortafuegos (modo sigiloso en Strict y Personalizado)"
+            "value": "Cortafuegos y modo sigiloso"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Firewall (modo furtivo em Strict e Personalizado)"
+            "value": "Firewall e modo furtivo"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Firewall (Tarnmodus bei Strict und Benutzerdefiniert)"
+            "value": "Firewall und Tarnmodus"
           }
         }
       }
@@ -10577,31 +10577,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gatekeeper, strict"
+            "value": "Gatekeeper"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gatekeeper, strict"
+            "value": "Gatekeeper"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gatekeeper, estricto"
+            "value": "Gatekeeper"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gatekeeper, rigoroso"
+            "value": "Gatekeeper"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gatekeeper, streng"
+            "value": "Gatekeeper"
           }
         }
       }

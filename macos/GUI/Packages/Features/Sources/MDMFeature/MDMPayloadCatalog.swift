@@ -16,9 +16,8 @@ import Localization
 ///
 /// There is no Remote Login (SSH) row. Apple has no configuration profile
 /// payload for sshd, so `policies.sh` does not emit one. SSH stays a control
-/// on the Modules tab. The firewall row is on in every flavor, but only the
-/// paranoid payload sets stealth mode. Custom profiles are cut from the
-/// paranoid profile.
+/// on the Modules tab. The firewall row is on in every flavor. Custom profiles
+/// are cut from the paranoid profile.
 enum MDMPayloadCatalog {
     struct Payload: Identifiable, Hashable {
         let name: String
@@ -34,7 +33,7 @@ enum MDMPayloadCatalog {
             case "Screen lock": return L.MDM.Payload.screenLock
             case "FileVault lock-in": return L.MDM.Payload.fileVault
             case "Firewall + stealth mode": return L.MDM.Payload.firewall
-            case "Gatekeeper, strict": return L.MDM.Payload.gatekeeper
+            case "Gatekeeper": return L.MDM.Payload.gatekeeper
             case "Automatic security updates": return L.MDM.Payload.updates
             case "Guest + auto-login off": return L.MDM.Payload.guestAutoLogin
             case "DNS over HTTPS": return L.MDM.Payload.dns
@@ -57,7 +56,7 @@ enum MDMPayloadCatalog {
               identifierPrefixes: ["io.opsek.hardening.filevault."]),
         .init(name: "Firewall + stealth mode", payloadType: "com.apple.security.firewall", strictOnly: false,
               identifierPrefixes: ["io.opsek.hardening.firewall."]),
-        .init(name: "Gatekeeper, strict", payloadType: "com.apple.systempolicy.control", strictOnly: false,
+        .init(name: "Gatekeeper", payloadType: "com.apple.systempolicy.control", strictOnly: false,
               identifierPrefixes: ["io.opsek.hardening.gatekeeper."]),
         .init(name: "Automatic security updates", payloadType: "com.apple.SoftwareUpdate", strictOnly: false,
               identifierPrefixes: ["io.opsek.hardening.updates."]),

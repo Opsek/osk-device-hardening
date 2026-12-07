@@ -73,6 +73,15 @@ were found during the fixes.
     user from turning FileVault off.
   - When the scripts turn off Printer Sharing, the print service keeps
     running, so printing still works.
+  - The MDM profiles allow apps from identified developers, as the scripts
+    do. They allowed App Store apps only, which also blocked new versions
+    of Opsek Hardening.
+  - The Recommended MDM profile turns stealth mode on and asks for
+    passwords of at least 14 characters, as the scripts do. It forced
+    stealth mode off and asked for 12 characters.
+  - The MDM profile doesn't set `DisableOverride` in the Gatekeeper
+    payload. macOS reads that key only from another payload type, so it
+    had no effect.
 - Linux:
   - Hardening doesn't change the password expiry of existing accounts. A
     90-day maximum made an older password expire at once, and that blocked

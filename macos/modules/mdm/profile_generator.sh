@@ -79,10 +79,10 @@ generate_recommended_profile() {
     {
         create_profile_header "recommended" "$profile_uuid" "$timestamp"
 
-        add_password_policy 12 1 5
+        add_password_policy 14 1 5
         add_screensaver_policy 600
         add_filevault_policy
-        add_firewall_policy "false"
+        add_firewall_policy "true"
         add_gatekeeper_policy
         add_updates_policy
         add_loginwindow_policy

@@ -114,6 +114,9 @@ cat <<EOF
 EOF
 }
 
+# Allows apps from the App Store and identified developers, as
+# enable_gatekeeper does. App Store only would block most other apps, new
+# versions of Opsek Hardening included.
 add_gatekeeper_policy() {
 cat <<EOF
 <dict>
@@ -126,12 +129,10 @@ cat <<EOF
   <key>PayloadUUID</key>
   <string>$(generate_uuid)</string>
   <key>PayloadDisplayName</key>
-  <string>Gatekeeper Strict</string>
+  <string>Gatekeeper</string>
   <key>EnableAssessment</key>
   <true/>
   <key>AllowIdentifiedDevelopers</key>
-  <false/>
-  <key>DisableOverride</key>
   <true/>
 </dict>
 EOF

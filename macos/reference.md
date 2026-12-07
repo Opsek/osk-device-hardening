@@ -104,11 +104,11 @@ firewall state and the password policies.
 
 | Setting | Recommended | Strict |
 |---|---|---|
-| Password | At least 12 characters and 1 symbol. Expires after 90 days. The account locks after 5 failed attempts | At least 16 characters and 2 symbols. Expires after 90 days. The account locks after 3 failed attempts |
+| Password | At least 14 characters and 1 symbol. Expires after 90 days. The account locks after 5 failed attempts | At least 16 characters and 2 symbols. Expires after 90 days. The account locks after 3 failed attempts |
 | Screen saver | Starts after 10 minutes, and asks for the password at once | Starts after 1 minute, and asks for the password at once |
 | FileVault | Users can't turn FileVault off. The profile doesn't turn it on | Same |
-| Firewall | On, with stealth mode off | On, with stealth mode on |
-| Gatekeeper | App Store apps only. Users can't override it | Same |
+| Firewall | On, with stealth mode on | Same |
+| Gatekeeper | Apps from the App Store and identified developers | Same |
 | Software updates | Checks, downloads and installs updates, macOS updates included | Same |
 | Login window | No guest account. No automatic login after FileVault unlocks | Also no automatic login |
 | Restrictions | None | Turns off AirDrop, Siri, dictation, Handoff, iCloud Drive, iCloud Keychain and iCloud Photos. Turns off diagnostic submission and Spotlight internet results. Users can't change Bluetooth settings. Turns off Screen Sharing and Remote Apple Events |
@@ -117,10 +117,6 @@ firewall state and the password policies.
 
 A custom profile from the app uses the Strict values of the payloads that you
 select.
-
-Both profiles set Gatekeeper to App Store apps only. macOS can then block apps
-from other sources, such as a new version of Opsek Hardening. The scripts turn
-stealth mode on, while the Recommended profile enforces it off.
 
 The profile contains only these payload types:
 

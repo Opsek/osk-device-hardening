@@ -228,8 +228,6 @@ fewer settings than the scripts, and some of its values differ. The
 >
 > - Passwords expire after 90 days. The account locks after 5 failed
 >   attempts, or 3 in Strict.
-> - Gatekeeper allows apps from the App Store only, and users can't override
->   it. macOS can then block apps from other sources.
 > - Strict turns off iCloud Drive, iCloud Keychain and iCloud Photos.
 
 > **Warning:** the app saves the profile in
