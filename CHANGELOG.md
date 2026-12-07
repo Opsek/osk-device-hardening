@@ -107,6 +107,8 @@ were found during the fixes.
   - The script turns on LSA protection and Credential Guard without the UEFI
     lock, so System Restore can undo them. For LSA protection, this works on
     Windows 11 22H2 and later.
+  - The ASLR and SEHOP checks fail when the protection is turned off. They
+    reported OK, so the hardening run didn't turn the protection back on.
 
 ### Changed
 

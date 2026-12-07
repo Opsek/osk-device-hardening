@@ -283,11 +283,11 @@ function Check-ASLR {
         $aslr = $mit.Aslr
         
         # OPTIONVALUE is NOTSET=0, ON=1, OFF=2, ERROR=4. NOTSET uses the Windows
-        # default, which this check treats as secure on Windows 10 and 11. The
-        # checks below also accept 2, so an explicit OFF passes too.
-        $bottomUpOk = ($aslr.BottomUp -eq "ON" -or $aslr.BottomUp -eq 1 -or $aslr.BottomUp -eq "NOTSET" -or $aslr.BottomUp -eq 2)
-        $forceRelocateOk = ($aslr.ForceRelocateImages -eq "ON" -or $aslr.ForceRelocateImages -eq 1 -or $aslr.ForceRelocateImages -eq "NOTSET" -or $aslr.ForceRelocateImages -eq 2)
-        $highEntropyOk = ($aslr.HighEntropy -eq "ON" -or $aslr.HighEntropy -eq 1 -or $aslr.HighEntropy -eq "NOTSET" -or $aslr.HighEntropy -eq 2)
+        # default, which this check treats as secure on Windows 10 and 11. OFF
+        # fails.
+        $bottomUpOk = ($aslr.BottomUp -eq "ON" -or $aslr.BottomUp -eq 1 -or $aslr.BottomUp -eq "NOTSET")
+        $forceRelocateOk = ($aslr.ForceRelocateImages -eq "ON" -or $aslr.ForceRelocateImages -eq 1 -or $aslr.ForceRelocateImages -eq "NOTSET")
+        $highEntropyOk = ($aslr.HighEntropy -eq "ON" -or $aslr.HighEntropy -eq 1 -or $aslr.HighEntropy -eq "NOTSET")
         
         $disabled = @()
         if (-not $bottomUpOk) { $disabled += "BottomUp" }
@@ -350,9 +350,9 @@ function Check-SEHOP {
         $mit = Get-ProcessMitigation -System -ErrorAction Stop
         $sehop = $mit.SeHop
         
-        # OPTIONVALUE is NOTSET=0, ON=1, OFF=2, ERROR=4. The check accepts ON,
-        # NOTSET and 2, so an explicit OFF passes too.
-        $sehopEnabled = ($sehop.Enable -eq "ON" -or $sehop.Enable -eq 1 -or $sehop.Enable -eq "NOTSET" -or $sehop.Enable -eq 2)
+        # OPTIONVALUE is NOTSET=0, ON=1, OFF=2, ERROR=4. The check accepts ON
+        # and NOTSET. OFF fails.
+        $sehopEnabled = ($sehop.Enable -eq "ON" -or $sehop.Enable -eq 1 -or $sehop.Enable -eq "NOTSET")
         
         if ($sehopEnabled) {
             return @{
