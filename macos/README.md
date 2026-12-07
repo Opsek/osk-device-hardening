@@ -1,33 +1,142 @@
 # Opsek Hardening for macOS
 
-Checks and hardens the security settings of a Mac running macOS 13 or later.
-Use the app, or run the same scripts from Terminal. The app runs these
-scripts and does not add checks of its own.
+Opsek Hardening checks the security settings of a Mac and fixes the weak
+ones. It runs on macOS 13 or later. You can use the app, or run the scripts in
+Terminal. The app runs the checks and the changes of the scripts, and adds
+none of its own.
 
-## The app
+The [macOS reference](reference.md) lists what each profile changes.
 
-1. Download the DMG from the
-   [latest release](https://github.com/Opsek/opsek-hardening/releases/latest)
-   and drag **Opsek Hardening** into Applications.
-2. Give it **Full Disk Access** in System Settings > Privacy & Security, so it
-   can read the hardening logs and restore points. The app shows you how if
-   access is missing.
-3. Click **Run security scan**. The scan only reads settings.
-4. On **Modules**, pick **Recommended**, **Strict** or your own selection, then
-   apply. macOS asks for an administrator password. Before applying, the app
-   offers to save a restore point. The default is to ask every time; you can
-   change it in **Settings**.
-5. To undo, open **Restore points** and restore the point saved before the
-   apply.
+## Before you start
 
-The **MDM** tab builds a configuration profile (see [MDM profiles](#mdm-profiles)).
-The app goes online only when you click **Check for updates**. It downloads
-a new version only if it matches the checksum list signed with the Opsek
-release key, then hands you the installer.
+- You need an administrator account. Each scan and each apply asks for its
+  password.
+- Give Full Disk Access to the app, or to Terminal if you use the scripts.
+  Without it, the checks and changes that use `systemsetup` can't run. These
+  are Remote Login, Remote Apple Events and network time.
+- Read the warnings about the Strict profile before you apply it:
+  - Strict turns off Wi-Fi and Bluetooth. A Mac that uses a Bluetooth
+    keyboard or mouse loses them. A Mac that reaches the network only over
+    Wi-Fi goes offline. Keep a wired keyboard, mouse or network cable at hand
+    to undo the change.
+  - Strict turns off Remote Login (SSH) and Screen Sharing, and blocks all
+    incoming connections. If you reach this Mac from another computer, you
+    lose that access.
 
-## The scripts
+## Install the app
 
-### Install
+1. Download `OpsekHardening-<version>.dmg` from the
+   [latest release](https://github.com/Opsek/opsek-hardening/releases/latest).
+2. Open the DMG, and drag **Opsek Hardening** into **Applications**.
+3. Open **Opsek Hardening**.
+4. If the app shows **1 permission needs attention**, click **Review**, and
+   follow the steps.
+
+To give Full Disk Access, open **System Settings** > **Privacy & Security** >
+**Full Disk Access**. Add **Opsek Hardening**, then quit and open the app
+again. The app checks its permissions only when it starts.
+
+### Check the DMG yourself
+
+You can check the DMG before you open it, with the same checks as the app.
+
+1. Download `SHA256SUMS` and `SHA256SUMS.sig` from the same release, to the
+   folder of the DMG.
+
+   ```bash
+   curl -LO https://github.com/Opsek/opsek-hardening/releases/latest/download/SHA256SUMS
+   curl -LO https://github.com/Opsek/opsek-hardening/releases/latest/download/SHA256SUMS.sig
+   ```
+
+2. Copy a release key from the `publicKeysBase64` list in
+   `macos/GUI/Packages/Data/Sources/Data/Updates/ReleaseSigningKey.swift`.
+   Use the file of the release tag. Convert the key to a PEM file.
+
+   ```bash
+   printf '%s' '<release key>' | openssl base64 -d -A | openssl pkey -pubin -inform DER -out release-key.pem
+   ```
+
+3. Check the signature, then the checksum of the DMG.
+
+   ```bash
+   openssl dgst -sha256 -verify release-key.pem -signature SHA256SUMS.sig SHA256SUMS
+   shasum -a 256 -c SHA256SUMS --ignore-missing
+   ```
+
+The first command must print `Verified OK`. If it prints
+`Verification failure`, try the other release key. The second command must
+print `OK` after the name of the DMG.
+
+## Scan your Mac
+
+1. On **Dashboard**, click **Run security scan**.
+2. Enter your administrator password.
+
+The app shows a security score out of 100, and the result of each check. The
+scan changes no security setting. To fix the failed checks, click the button
+that starts with **Fix**, such as **Fix 3 findings**. The app then opens
+**Modules** with the matching modules selected.
+
+## Apply a profile
+
+1. On **Modules**, click **Recommended** or **Strict**. To build your own set,
+   click single modules. The app then shows **Custom**.
+2. Click **Apply**.
+3. If you selected every module, type `STRICT` to confirm.
+4. In **Create a restore point?**, click **Create restore point**.
+5. Click **Apply**. To see what would change first, click
+   **Preview (dry-run)**.
+6. Enter your administrator password.
+
+The app shows **Apply complete**, or **Apply finished with warnings** if some
+changes failed. Click **Run scan again** to update the score. Some changes take
+effect only after a restart. The scan shows **Takes effect after you restart
+your Mac.** next to them.
+
+If you select **Don't ask again** in **Create a restore point?**, the app
+keeps your choice for every later apply. No setting in the app changes it
+back. To reset every setting of the app, quit it and run this command:
+
+```bash
+defaults delete io.opsek.hardening io.opsek.hardening.settings
+```
+
+## Undo changes with a restore point
+
+A restore point saves your settings before an apply. The points are in
+`/var/backups/macos_hardening`. When you open **Restore points**, the app
+deletes the points that are older than 30 days.
+
+1. Open **Restore points**.
+2. Click **Restore** next to the point that you saved before the apply.
+3. In **Restore to this point?**, click **Restore**.
+4. Enter your administrator password.
+5. Restart the Mac. Some settings take effect only after a restart.
+
+A restore doesn't undo every change. For example, the root account stays
+disabled, and tightened file permissions stay. The
+[macOS reference](reference.md#what-a-restore-doesnt-undo) lists the changes
+that stay.
+
+To save a restore point without an apply, click **Create a point**. This
+point records the state of services and switches, such as the firewall,
+sharing services, Wi-Fi and Bluetooth. It doesn't record settings files.
+
+## Update the app
+
+1. Open **Settings**, and click **Check for updates**.
+2. If a new version is available, click **Download and verify**.
+
+The app checks the signature of the release, saves the DMG in your Downloads
+folder and opens it. Drag the new **Opsek Hardening** into **Applications**.
+[How the apps check an update](../docs/update-verification.md) explains the
+checks.
+
+## Use the scripts
+
+The scripts give the same checks and changes as the app, in Terminal.
+
+### Install the scripts
 
 ```bash
 git clone https://github.com/Opsek/opsek-hardening.git
@@ -35,143 +144,151 @@ cd opsek-hardening/macos
 sudo ./install.sh
 ```
 
-`install.sh` copies the scripts to `/Library/Opsek/macos`, owned by root. Run
-them from there. `main.sh` refuses to run as root from a folder your user
-account can change, such as the clone, because any program running as you
-could then slip code into a root run.
+`install.sh` copies the scripts to `/Library/Opsek/macos`, owned by root.
+Always run them from there. As root, `main.sh` refuses to run from a folder
+that your account can change, such as the clone. Otherwise, any program that
+runs as you could change the code that root runs.
 
-Run `sudo ./install.sh` again after you update the clone. To change settings,
-edit `config/settings.conf` in the clone, then install again: each install
-replaces the whole copy.
+To update the scripts, run `git pull` in the clone, then `sudo ./install.sh`
+again. Each install replaces the whole copy.
 
-### Run
+If you also use the app, the app replaces `/Library/Opsek/macos` with its own
+copy before each scan, apply or **Create a point**.
 
-| Command | What it does |
-|---|---|
-| `sudo /Library/Opsek/macos/main.sh --checks-only` | Runs the security checks and changes nothing |
-| `sudo /Library/Opsek/macos/main.sh --dry-run` | Shows what the Recommended profile would change |
-| `sudo /Library/Opsek/macos/main.sh` | Applies the Recommended profile, after asking you to confirm |
-| `sudo /Library/Opsek/macos/main.sh --paranoid` | Applies the Strict profile (called `paranoid` in the scripts) |
-| `sudo /Library/Opsek/macos/main.sh --checks` | Applies, then checks |
-| `sudo /Library/Opsek/macos/main.sh --snapshot-only` | Saves a restore point and changes nothing |
+### Scan, preview and apply
 
-Add `--yes` to skip the confirmation. `--help` lists every option.
+1. Scan the Mac. The scan changes no security setting.
 
-## What the profiles change
+   ```bash
+   sudo /Library/Opsek/macos/main.sh --checks-only
+   ```
 
-**Recommended**
+2. Preview the changes of a profile. Add `--paranoid` for the Strict profile.
 
-| Area | What changes |
-|---|---|
-| Updates | Automatic checks, downloads and security updates for macOS and App Store apps |
-| Sharing | Turns off Remote Apple Events, Internet Sharing, Printer Sharing and Bonjour advertising. Printing to your own printers keeps working |
-| Firewall | Turns on the macOS firewall |
-| Apps | Keeps Gatekeeper on and shows all file extensions. Safari stops opening downloaded files automatically, blocks pop-ups and Java, and warns about fraudulent sites |
-| Login and lock | Screen saver after 20 minutes, no automatic login, no guest account, no password hints, login window message |
-| Passwords | At least 14 characters with letters and numbers. The login keychain locks after 6 hours and on sleep |
-| Disk and memory | Checks that FileVault is on. When the Mac sleeps for 2 hours, memory is written to disk and powered off |
-| Privacy | Turns off Siri, dictation and sending diagnostics to Apple |
-| Accounts and files | Root account stays disabled. Home folders become private to their owner |
-| Logging and time | Turns on security auditing and network time |
-| Certificates | Checks certificate revocation (OCSP and CRL) |
+   ```bash
+   sudo /Library/Opsek/macos/main.sh --dry-run
+   ```
 
-**Strict adds**
+3. Apply the profile. Add `--paranoid` for the Strict profile.
 
-> **Before you apply Strict:** it turns off Wi-Fi and Bluetooth. A Mac that
-> uses a Bluetooth keyboard or mouse, or reaches the network only over Wi-Fi,
-> loses them. Keep a wired keyboard, mouse or network cable at hand to undo it.
+   ```bash
+   sudo /Library/Opsek/macos/main.sh
+   ```
 
-| Area | What changes |
-|---|---|
-| Remote access | Turns off Screen Sharing, File Sharing, Remote Management, Remote Login (SSH), Wake for network access, and the HTTP and NFS servers |
-| Firewall | Blocks all incoming connections. This breaks AirDrop and sharing |
-| Wireless | Turns off Wi-Fi, Bluetooth and AirDrop |
-| Login | Name-and-password login window, no fast user switching, admin password for system-wide settings, `sudo` asks for the password every time |
-| Files | Other users can no longer write to files under `/usr/local` and `/Applications`. The guest home folder is removed |
-| Privacy | Turns off Location Services, Spotlight suggestions and unneeded background services |
-| Network | Turns off IPv6 on network interfaces |
-| Logging | Keeps audit logs for 60 days or 10 GB, and logs package installs |
-| Memory | Removes the FileVault key from memory on standby. Shows boot messages (verbose boot) |
+4. When the script asks `Continue with hardening? (y/N)`, press `y`.
+5. Restart the Mac.
 
-## Undo
+The apply saves a restore point first, and prints its folder at the end. The
+script exits with `0` even when some changes fail. Look for
+`OPSEK_APPLY_FAILED` and for lines that start with `✗` in the output. The
+[macOS reference](reference.md#command-line-options) lists every option.
 
-Every apply saves a restore point in
-`/var/backups/macos_hardening/backup_<time>/`, with a rollback script inside.
-Restore it from the app's **Restore points** tab, or run the script:
+### Undo with the rollback script
+
+1. List the restore points.
+
+   ```bash
+   ls /var/backups/macos_hardening
+   ```
+
+2. Run the rollback script of the point. Replace `<time>` with the time in
+   the folder name, in both places.
+
+   ```bash
+   sudo /var/backups/macos_hardening/backup_<time>/rollback_hardening_<time>.sh
+   ```
+
+3. Restart the Mac.
+
+A folder without a rollback script holds no restore point. A scan with
+`--checks-only` and a cancelled apply leave such a folder.
+
+To save a restore point without an apply, run `main.sh` with `--snapshot-only`.
+
+### Remove the scripts
+
+The scripts have no uninstaller. Removing them doesn't undo any change, so run
+a rollback first if you want the changes undone.
 
 ```bash
-sudo /var/backups/macos_hardening/backup_<time>/rollback_hardening_<time>.sh
+sudo rm -rf /Library/Opsek/macos
 ```
 
-The rollback writes back the saved files and settings, then switches the
-services and toggles back to how they were. A point saved with
-`--snapshot-only` (**Create a point** in the app) records services and
-toggles only, not settings files. Three things stay as they are, because
-undoing them would weaken the Mac: the root account stays disabled,
-tightened file permissions stay, and a removed guest home folder is not
-created again. Restore points older than 30 days are deleted.
+The restore points in `/var/backups/macos_hardening` and the logs in
+`/var/log` stay.
 
-## Do these by hand
-
-Apple offers no way for a script to turn these on:
-
-- **FileVault**: System Settings > Privacy & Security > FileVault. Keep the
-  recovery key somewhere safe.
-- **Lock screen password**: in System Settings > Lock Screen, set "Require
-  password after screen saver begins or display is turned off" to
-  **Immediately**.
-- **Lockdown Mode**: System Settings > Privacy & Security > Lockdown Mode, then
-  restart. Useful if you may be targeted by spyware.
-- **Advanced Data Protection** for iCloud: System Settings > your name >
-  iCloud.
-
-## MDM profiles
+## Create an MDM configuration profile
 
 A configuration profile is a file that macOS enforces until you remove it.
-It covers fewer controls than the scripts, so use both.
+Opsek Hardening generates an unsigned profile for one Mac. The profile covers
+fewer settings than the scripts, and some of its values differ. The
+[macOS reference](reference.md#mdm-profile-contents) lists them.
 
-**Create one** in the app's **MDM** tab, or from your clone, without `sudo`:
+> **Warning:** the profile changes more than the scripts in some areas:
+>
+> - Passwords expire after 90 days. The account locks after 5 failed
+>   attempts, or 3 in Strict.
+> - Gatekeeper allows apps from the App Store only, and users can't override
+>   it. macOS can then block apps from other sources.
+> - Strict turns off iCloud Drive, iCloud Keychain and iCloud Photos.
+
+> **Warning:** the app saves the profile in
+> `~/Library/Application Support/Opsek Hardening/mdm_profiles/`. Any program
+> that runs under your account can replace the file before you install it.
+> Install the profile right after you generate it, and check it first.
+
+1. Open **MDM**.
+2. Click **Recommended** or **Strict**. To build your own set, click single
+   payloads. The app then shows **Custom**.
+3. Click **Generate**.
+4. Click **Open in System Settings**.
+5. Open the profile in **System Settings** > **General** >
+   **Device Management**. On macOS 13, open **System Settings** >
+   **Privacy & Security** > **Profiles**.
+6. Check the profile. Its name must be **Opsek Hardening (recommended)**,
+   **Opsek Hardening (paranoid)** or **Opsek Hardening (custom)**. It must
+   contain no certificate, VPN or proxy setting. If it does, don't install
+   it.
+7. Click **Install**.
+
+macOS marks the profile as unverified, because the profile is not signed.
+
+To generate a profile with the scripts, run `main.sh` from the clone, without
+`sudo`. The file goes to `macos/mdm_profiles/` in the clone.
 
 ```bash
-./main.sh --generate-mdm                         # recommended
-./main.sh --generate-mdm --mdm-profile paranoid  # strict
+./main.sh --generate-mdm
+./main.sh --generate-mdm --mdm-profile paranoid
 ```
 
-The file lands in `./mdm_profiles/`.
+To install that file, double-click it, then continue from step 5.
 
-**Install it:** double-click the file, then open System Settings > General >
-Device Management (on macOS 13: Privacy & Security > Profiles), check the
-profile, and click **Install**.
+To remove the profile, select it in **System Settings** > **General** >
+**Device Management**, and click the minus button. macOS asks for an
+administrator password.
 
-Besides the settings in the app's list, the profile makes passwords expire
-after 90 days and locks the account after 5 failed attempts (3 in Strict).
-Strict also turns off iCloud Drive, iCloud Keychain and iCloud Photos sync.
+## Change these settings yourself
 
-**Check it before installing.** The app saves profiles in
-`~/Library/Application Support/Opsek Hardening/mdm_profiles/`, and any program
-running under your account could replace the file before you open it. Open it
-right after you create it, and check it in System Settings before you click
-Install:
+The scripts don't turn these settings on. Turn them on in **System Settings**:
 
-- Its name is **Opsek Hardening (recommended)**, **(paranoid)** or **(custom)**.
-- It contains only these kinds of settings: passwords, screen lock, FileVault,
-  firewall, Gatekeeper, software updates, login window, restrictions (such as
-  AirDrop, Bluetooth and Siri), Safari, and, in Strict, Cloudflare DNS over
-  HTTPS.
-- It never contains certificates, VPN or proxy settings. If you see any,
-  don't install it.
+- FileVault: **Privacy & Security** > **FileVault**. Keep the recovery key
+  in a safe place.
+- Password after sleep: in **Lock Screen**, set
+  **Require password after screen saver begins or display is turned off** to
+  **Immediately**.
+- Lockdown Mode: **Privacy & Security** > **Lockdown Mode**, then restart.
+  Turn it on if you think that someone may target you with spyware.
+- Advanced Data Protection for iCloud: your name > **iCloud**.
 
-macOS marks the profile as unverified because it isn't signed. That is
-expected.
+## Troubleshooting
 
-**Remove it** in System Settings > General > Device Management. macOS asks for
-an administrator password.
-
-## Files
-
-| What | Where |
+| Problem | What to do |
 |---|---|
-| Installed scripts | `/Library/Opsek/macos` |
-| Restore points | `/var/backups/macos_hardening` |
-| Script logs | `/var/log/macos_hardening_<time>.log` |
-| MDM profiles made by the app | `~/Library/Application Support/Opsek Hardening/mdm_profiles` |
+| `ERROR: refusing to run as root from <folder>.` | Install the scripts with `sudo ./install.sh`, and run `/Library/Opsek/macos/main.sh` |
+| `Permission denied` on `/var/log`, or `This script must be run with sudo privileges` | Run `main.sh` with `sudo` |
+| `Run the installer with sudo` | Run `sudo ./install.sh` |
+| The checks of Remote Login, Remote Apple Events or network time fail after an apply | Give Full Disk Access to the app or to Terminal, then apply again |
+| The scan still reports issues after the Recommended profile | Some checks pass only after the Strict profile, or after you change a setting yourself. FileVault and the lock screen are examples |
+| Wi-Fi or Bluetooth stays off after Strict | Restore the restore point that you saved before the apply |
+| `This build cannot verify downloads, so it did not download the update.` | This build of the app has no release key. Download the DMG from the [releases page](https://github.com/Opsek/opsek-hardening/releases) |
+| `Invalid MDM profile` | Use `--mdm-profile recommended` or `--mdm-profile paranoid` |

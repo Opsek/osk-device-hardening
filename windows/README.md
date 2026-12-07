@@ -1,105 +1,180 @@
 # Opsek Hardening for Windows
 
-Checks and hardens the security settings of a Windows 11 PC. Use the app, or
-run the same PowerShell script yourself. The app runs this script and does
-not add checks of its own.
+Opsek Hardening checks the security settings of a Windows 11 PC and fixes the
+weak ones. On Windows, you run the PowerShell script `hardening-windows.ps1`.
 
-## The app
+The Windows app ships in a later release, with a signed installer. You can
+build the app from source with the [build guide](GUI/README.md). The app runs
+the same script, and adds no checks of its own.
 
-The signed installer comes in a later release. Until then, build the app
-from source ([GUI/README.md](GUI/README.md)) or use the script below.
+The script has no profiles. It checks a set of modules, and `-Harden` fixes
+every module that fails, Strict ones included. The app groups the same modules into
+the Recommended and Strict profiles. The [Windows reference](reference.md)
+lists each module and its profile.
 
-1. Start the app. It runs as Administrator, so Windows asks for approval each
-   time it starts.
-2. Click **Run security scan**. The scan only reads settings.
-3. On **Modules**, pick **Recommended**, **Strict** or your own selection, then
-   apply. Before applying, the app offers to create a System Restore point.
-   The default is to ask every time; you can change it in **Settings**.
-4. To undo, open **Restore points** and restore the point created before the
-   apply. Windows restarts to do it.
+## Before you start
 
-The app goes online only when you click **Check for updates**. It downloads
-a new version only if it matches the checksum list signed with the Opsek
-release key, then hands you the installer.
+- You need an account in the Administrators group.
+- Use Windows PowerShell (`powershell.exe`), which comes with Windows. The
+  commands in this guide start it.
+- The script creates no restore point. Create a System Restore point before
+  you fix anything. See [Undo the changes](#undo-the-changes).
+- Read the Strict modules in the [Windows reference](reference.md) before you
+  run `-Harden` without `-Module`. Some of them can get in the way of daily
+  use:
+  - `BlockUSB` stops Windows from installing new removable devices.
+  - `SecureDNS` replaces the IPv4 DNS server of each connected network
+    adapter with 9.9.9.9 only. A VPN adapter can then lose its internal names.
+  - `OneDrive` turns off OneDrive sync, and can uninstall OneDrive. Files
+    that are only online stay in OneDrive, but you can't open them from
+    this PC.
+  - `CFA` can block trusted apps from changing your documents.
+  - `ScreenTimeout` turns the screen off after one minute.
+- On Windows 11 21H2, `LSAProtection` turns LSA protection on with a UEFI lock.
+  System Restore can't undo it then.
 
-## The script
+## Check your PC
 
-Run these in PowerShell as Administrator. Read the script before you run it:
-it changes system settings.
+1. Open the Start menu, and type `PowerShell`.
+2. Right-click **Windows PowerShell**, and click **Run as administrator**.
+3. Go to a folder for the script, and download it. Read the script before
+   you run it.
 
-```powershell
-Invoke-WebRequest -Uri "https://raw.githubusercontent.com/Opsek/opsek-hardening/main/windows/hardening-windows.ps1" -OutFile ".\hardening-windows.ps1"
-powershell -NoProfile -ExecutionPolicy Bypass -File .\hardening-windows.ps1 -Audit
-```
+   ```powershell
+   Invoke-WebRequest -Uri "https://raw.githubusercontent.com/Opsek/opsek-hardening/main/windows/hardening-windows.ps1" -OutFile ".\hardening-windows.ps1"
+   ```
 
-| Command | What it does |
+4. Run the check.
+
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\hardening-windows.ps1 -Audit
+   ```
+
+The script shows one result for each module:
+
+| Result | Meaning |
 |---|---|
-| `-Audit` | Checks every module and changes nothing |
-| `-Harden` | Fixes every module that fails, including the Strict ones below. USB, DNS and Controlled folder access ask first. OneDrive asks before uninstalling |
-| `-Harden -Force` | Same, without the questions |
-| `-Module <name>` | Limits the run to one module, for example `-Audit -Module UAC` or `-Harden -Module Firewall` |
+| `OK` | The setting is secure |
+| `WARN` | The setting needs your attention. `-Harden` doesn't change it |
+| `FAIL` | The setting is weak. `-Harden` fixes it, if a script can |
+| `NA` | The module doesn't apply to this PC |
 
-The script saves no restore point. Use the app, or create one in System
-Restore before you run `-Harden`.
-
-`-Audit` always exits with `0`. `-Harden` exits with `1` when a fix failed,
-was declined, or can't be made by a script (Secure Boot, disk encryption).
-The log lists those modules at the end. Logs go to
+The check changes no setting. It writes a log to
 `%APPDATA%\Opsek Hardening\Logs`.
 
-## What it changes
+## Fix the failing settings
 
-**Recommended**
+`-Harden` changes only the modules whose result is `FAIL`.
 
-| Module (`-Module` name) | What it does |
-|---|---|
-| User Account Control (`UAC`) | Asks before every elevation (Always Notify) |
-| Windows Firewall (`Firewall`) | Turns on all firewall profiles and blocks inbound connections on public networks |
-| ASLR (`ASLR`) | Turns memory layout randomization back on if it was switched off |
-| SEHOP (`SEHOP`) | Turns on exception handler overwrite protection |
-| Defender health (`DefenderHealth`) | Turns Microsoft Defender real-time protection back on if it is off, and blocks potentially unwanted apps |
-| Windows Update (`WindowsUpdate`) | Keeps the update service enabled |
-| Secure Boot (`SecureBoot`) | Checks that Secure Boot is on. It is a firmware setting, so the script cannot turn it on |
-| SMBv1 (`SMBv1`) | Removes the old SMBv1 file-sharing protocol |
-| Online accounts (`OnlineAccounts`) | Reports Microsoft account sign-ins that sync data off the PC |
-| Password on wake (`PasswordOnWake`) | Requires the password when the PC wakes up |
-| File extensions (`FileExtensions`) | Shows file extensions, so a disguised program stands out |
-| Windows Copilot (`Copilot`) | Turns off Copilot and related AI features |
-| Disk encryption (`DiskEncryption`) | Checks that the system drive is encrypted. Turn encryption on yourself (below) |
+- To fix one module, add `-Module` with the module name:
 
-**Strict adds**
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\hardening-windows.ps1 -Harden -Module Firewall
+   ```
 
-| Module (`-Module` name) | What it does |
-|---|---|
-| Memory integrity (`HVCI`) | Protects the kernel against untrusted drivers. Needs virtualization support, and old drivers can block it |
-| Credential Guard (`CredentialGuard`) | Isolates work (domain) credentials. Enterprise and Education only |
-| LSA protection (`LSAProtection`) | Runs the Windows login process as a protected process. On Windows 11 21H2 it is locked in the firmware, and System Restore can't undo it |
-| Word macros (`WordMacros`) | Turns off Word macros for every user |
-| Screen timeout (`ScreenTimeout`) | Turns the screen off after one minute |
-| OneDrive (`OneDrive`) | Turns off OneDrive sync, and asks before uninstalling it. Files kept only online stay in OneDrive but can't be opened from this PC. A System Restore does not reinstall it |
-| USB devices (`USB`) | Stops Windows from installing new removable devices. This can include USB keyboards and mice |
-| Secure DNS (`SecureDNS`) | Uses Quad9 (9.9.9.9), which blocks known malicious domains |
-| Controlled folder access (`CFA`) | Stops untrusted apps from changing your documents. Can block apps you trust |
+- To fix the modules of the Recommended profile only, run them one at a time:
 
-Memory integrity, Credential Guard, LSA protection and SMBv1 take effect after
-a restart.
+   ```powershell
+   foreach ($m in 'UAC','Firewall','ASLR','SEHOP','DefenderHealth','WindowsUpdate','SMBv1','PasswordOnWake','FileExtensions','WindowsCopilot') {
+   	powershell -NoProfile -ExecutionPolicy Bypass -File .\hardening-windows.ps1 -Harden -Module $m
+   }
+   ```
 
-## Do these by hand
+- To fix every failing module, Strict ones included, run `-Harden` alone:
 
-- **Disk encryption.** On Windows Home, turn on **Settings > Privacy & security
-  > Device encryption**. On Pro, use BitLocker. Store the recovery key away from
-  the PC. The script never turns encryption on and never logs recovery keys.
-- **Secure Boot.** Turn it on in the UEFI firmware settings.
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\hardening-windows.ps1 -Harden
+   ```
+
+The script asks before it changes `OneDrive`, `BlockUSB`, `SecureDNS` and
+`CFA`. For `SecureDNS`, it asks once, then once for each connected network
+adapter. To answer Yes to every question, add `-Force`.
+
+Restart the PC when the run is complete. Memory integrity, Credential Guard,
+LSA protection and the SMBv1 removal take effect after a restart. Controlled
+folder access can also need one.
+
+### Read the result
+
+The script exits with `1` when a module fails. A module fails when its check
+stops with an error, or when its fix is declined or fails. It also fails when
+its check still fails after the fix. The log then ends with a
+`Failed modules` line that names the modules.
+
+A script can't turn on Secure Boot or disk encryption. Turn them on yourself,
+as [Change these settings yourself](#change-these-settings-yourself) explains.
+
+## Undo the changes
+
+Use the System Restore point that you created before the run.
+
+1. Press Windows+R, type `rstrui.exe`, and press Enter.
+2. Choose the restore point, and follow the steps.
+
+Windows restarts to restore the point. System Restore can't undo these
+changes:
+
+- An uninstalled OneDrive. Install it again from Microsoft.
+- LSA protection on Windows 11 21H2, because of the UEFI lock.
+
+Without a restore point, change each setting back yourself. The
+[Windows reference](reference.md) gives the setting that each module changes.
+
+## Use the app
+
+The app needs Windows 11. Build it first with the [build guide](GUI/README.md).
+
+> **Warning:** the app answers Yes to every question of the script. When you
+> apply the Strict modules, the app uninstalls OneDrive and blocks new USB
+> devices. It also sets the DNS of every connected adapter, and turns on
+> Controlled folder access.
+
+1. Start the app. Windows asks for administrator approval each time the app
+   starts.
+2. On **Dashboard**, click **Run security scan**.
+3. On **Modules**, choose **Recommended** or **Strict**. You can also click
+   single modules to build a **Custom** set.
+4. Click **Apply**.
+5. For a full Strict set, type `STRICT` to confirm.
+6. If the app asks **Create a restore point?**, click
+   **Create restore point**.
+7. Click **Apply** to make the changes, or **Preview (dry run)** to see what
+   would change.
+
+If Windows can't create the restore point, the app still applies the
+changes. The result then shows **Skipped** next to **Restore point**.
+
+The app runs a new scan after the apply. To set what the app does about
+restore points, open **Settings** > **Behavior** >
+**Restore point before applying**. The default is **Ask every time**.
+
+To undo an apply:
+
+1. Save your work. The restore restarts Windows and closes open apps.
+2. Open **Restore points**.
+3. Click **Restore** next to the point.
+4. Click **Restore and restart**.
+
+Windows restarts after 15 seconds. After the restart, **Restore points** shows
+whether the restore succeeded. **Create a point** saves a restore point without
+an apply. It turns on system protection for drive C: if it is off.
+
+## Change these settings yourself
+
+- Disk encryption. On Windows Home, turn on **Settings** >
+  **Privacy & security** > **Device encryption**. This option appears only on
+  supported hardware. On Windows Pro, turn on BitLocker. Store the recovery key
+  away from the PC.
+- Secure Boot. Turn it on in the UEFI firmware settings of the PC.
 
 ## Troubleshooting
 
 | Problem | What to do |
 |---|---|
-| "Run as Administrator." | Start PowerShell with **Run as administrator** |
-| Credential Guard does not turn on | It needs Enterprise or Education and CPU virtualization turned on in the firmware |
-| Memory integrity does not turn on | Update or remove the drivers that Windows Security lists as incompatible |
-| Secure DNS check fails | The check passes only when 9.9.9.9 is the DNS server of the network adapter in use |
-
-## Building the app
-
-See [GUI/README.md](GUI/README.md).
+| The script stops with `Run as Administrator.` | Start Windows PowerShell with **Run as administrator** |
+| The script stops with `Module '<name>' not found.` | Use a module name from the [Windows reference](reference.md) |
+| `Credential Guard` shows `NA` | Credential Guard needs Windows Enterprise or Education |
+| `Credential Guard` shows `WARN` | Turn on CPU virtualization in the firmware settings |
+| Memory integrity shows `WARN` after a fix | Restart the PC. If the warning stays, update or remove the drivers that **Windows Security** lists as incompatible |
+| `SecureDNS` shows `OK`, but your adapter doesn't use 9.9.9.9 | The check passes when any network interface lists 9.9.9.9 |
+| The script exits with `1` | Read the `Failed modules` line at the end of the log |

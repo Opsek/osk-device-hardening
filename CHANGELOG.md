@@ -1,95 +1,101 @@
 # Changelog
 
-Notable changes to Opsek Hardening. The format follows
-[Keep a Changelog](https://keepachangelog.com), and versions follow
+This file lists the notable changes to Opsek Hardening. The format follows
+[Keep a Changelog](https://keepachangelog.com), and the versions follow
 [Semantic Versioning](https://semver.org).
 
 ## [1.0.0] - Unreleased
 
-First public release: the macOS app, and the hardening scripts for macOS,
-Windows and Linux. The Windows app is in the source tree; its signed
-installer comes in a later release.
+The first public release contains the macOS app and the hardening scripts for
+macOS, Windows and Linux. The source of the Windows app is in the repository.
+Its signed installer comes in a later release.
 
 ### Added
 
-- **macOS app:**
-  - security scan and score;
-  - Recommended, Strict and custom hardening;
-  - restore points with one-click restore;
-  - MDM profile builder;
-  - menu bar status.
-- **Windows app:**
-  - security scan and score;
-  - Recommended, Strict and custom hardening;
-  - System Restore points with in-app restore.
-- **Both apps:**
-  - English, French, Spanish, Portuguese and German;
-  - an update is accepted only if it matches the checksum list signed with
-    the Opsek release key.
-- **Linux:** `install.sh` installs a root-owned copy of the scripts in
+- macOS app:
+  - A security scan and a security score.
+  - Recommended, Strict and custom hardening.
+  - Restore points, with a restore in one click.
+  - A builder for MDM configuration profiles.
+  - A status icon in the menu bar.
+- Windows app:
+  - A security scan and a security score.
+  - Recommended, Strict and custom hardening.
+  - System Restore points, with a restore from the app.
+- Both apps:
+  - English, French, Spanish, Portuguese and German.
+  - An update is accepted only if it matches the checksum list that an Opsek
+    release key signed.
+- Linux: `install.sh` installs a root-owned copy of the scripts in
   `/opt/opsek/linux`.
 
 ### Security
 
-These fix the findings of the Auditware audit, and three issues found while
-fixing them.
+These changes fix the findings of the Auditware audit, and three issues that
+were found during the fixes.
 
-- **macOS and Windows apps:**
-  - The macOS app starts elevated runs from an empty environment. The
-    Windows app loads only system PowerShell modules and ignores .NET
-    startup hooks.
-  - Both apps run only the scripts they ship with, from folders only an
-    administrator can change.
-  - Audit results come from the elevated process itself. A user process can
-    no longer forge them.
-- **macOS app restore:** a restore runs only rollback scripts from root-owned
-  restore points.
-- **macOS app MDM:** a generated profile comes straight from the generator, not
-  from a file another process could swap.
-- **macOS and Linux scripts:** they refuse to run as root from a folder a user
-  can change. `install.sh` creates a root-owned copy to run instead.
-- **Linux SSH:**
-  - sshd started by `ssh.socket` is detected.
-  - The firewall and Fail2ban cover every port sshd listens on.
-  - New settings are checked with `sshd -t` before sshd reloads.
-  - Distribution drop-in files can no longer override them.
-- **Windows script:** it exits with `1` when a module fails. An ASLR check
-  that cannot run is reported as a warning instead of a pass.
-- **Updates:** both apps download the installer themselves and refuse it
-  unless it matches the signed checksum list.
-- **Repository:** commits are signed and pull requests are reviewed, as
-  described in [SECURITY.md](SECURITY.md).
+- macOS and Windows apps:
+  - The macOS app starts elevated runs from an empty environment.
+  - The Windows app loads only the PowerShell modules of the system. Its
+    Release builds ignore .NET startup hooks.
+  - Both apps run only the scripts that they ship with, from folders that
+    only an administrator can change.
+  - The audit results come from the elevated process itself, so a user
+    process can't forge them.
+- macOS app restore: a restore runs only the rollback scripts of
+  root-owned restore points.
+- macOS app MDM: the app takes a generated profile directly from the
+  generator, not from a file that another process could replace.
+- macOS and Linux scripts: the scripts refuse to run as root from a folder
+  that a user can change. `install.sh` creates a root-owned copy to run
+  instead.
+- Linux SSH:
+  - The scripts detect an sshd that `ssh.socket` starts.
+  - The firewall and Fail2ban cover every port that sshd listens on.
+  - `sshd -t` checks the new settings before sshd reloads.
+  - The drop-in files of the distribution can't override the new settings.
+- Windows script: the script exits with `1` when a module fails. An ASLR
+  check that can't run gives a warning, not a pass.
+- Updates:
+  - Both apps download the installer themselves. They refuse it unless it
+    matches the signed checksum list.
+  - The name of the installer must carry the version of the release.
+  - The apps accept a signature from either of two release keys.
+- Repository: commits are signed, and pull requests are reviewed, as
+  [SECURITY.md](SECURITY.md) describes.
 
 ### Fixed
 
-- **macOS:**
-  - The firewall stealth check reads the wording used by current macOS.
-  - The MDM profile no longer claims to turn FileVault on. It only prevents
-    turning it off.
-  - Turning off Printer Sharing keeps the print service running, so
-    printing still works.
-- **Linux:**
-  - Hardening leaves the password expiry of existing accounts alone. Setting
-    a 90-day maximum on an account with an older password expired it at
-    once and blocked SSH key logins. The policy applies to new accounts.
-  - `/etc/shadow` and `/etc/gshadow` keep the `shadow` group on Debian and
-    Ubuntu, so screen lockers can still check the password. Elsewhere they
-    are `root:root 0000`.
+- macOS:
+  - The check for the stealth mode of the firewall reads the wording of
+    current macOS versions.
+  - The MDM profile doesn't claim to turn FileVault on. It only prevents a
+    user from turning FileVault off.
+  - When the scripts turn off Printer Sharing, the print service keeps
+    running, so printing still works.
+- Linux:
+  - Hardening doesn't change the password expiry of existing accounts. A
+    90-day maximum made an older password expire at once, and that blocked
+    SSH key logins. The policy applies to new accounts.
+  - On Debian and Ubuntu, `/etc/shadow` and `/etc/gshadow` keep the `shadow`
+    group, so screen lockers can still check the password. On other
+    distributions, they are `root:root 0000`.
   - Fail2ban starts with the Strict jail.
-  - The Strict SSH port keeps its value across runs and gets the SELinux
-    `ssh_port_t` label.
-  - Missing Strict directories are skipped instead of failing.
-  - `/var/log/sudo.log` is created before its owner and mode are set.
-  - `--dry-run` no longer changes the SSH port cache or `sudoers`.
-- **Windows:**
-  - The screen timeout check reads the real `powercfg` values.
-  - LSA protection and Credential Guard are turned on without the UEFI
-    lock, so System Restore can undo them (LSA protection from Windows 11
-    22H2).
+  - The Strict SSH port keeps its value across runs. It gets the SELinux
+    label `ssh_port_t`.
+  - The Strict profile skips a missing directory, and doesn't fail.
+  - The scripts create `/var/log/sudo.log` before they set its owner and
+    mode.
+  - `--dry-run` doesn't change the SSH port cache or `sudoers`.
+- Windows:
+  - The screen timeout check reads the real values of `powercfg`.
+  - The script turns on LSA protection and Credential Guard without the UEFI
+    lock, so System Restore can undo them. For LSA protection, this works on
+    Windows 11 22H2 and later.
 
 ### Changed
 
-- The apps are now called **Opsek Hardening** (formerly Opsek Security). The
-  repository moved to [Opsek/opsek-hardening](https://github.com/Opsek/opsek-hardening).
+- The apps are renamed from Opsek Security to Opsek Hardening. The
+  repository is [Opsek/opsek-hardening](https://github.com/Opsek/opsek-hardening).
 
 [1.0.0]: https://github.com/Opsek/opsek-hardening/releases/tag/v1.0.0
