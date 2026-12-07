@@ -1,10 +1,5 @@
 #!/usr/bin/env bash
 
-# ==============================================================================
-# Module Opsek - Privacy Settings
-# ==============================================================================
-
-# Disable Siri and dictation
 disable_siri_dictation() {
     info "Opsek - Disabling Siri and dictation"
     
@@ -19,7 +14,6 @@ disable_siri_dictation() {
     
 }
 
-# Disable diagnostic and usage data
 disable_diagnostics() {
     info "Opsek - Disabling diagnostic and usage data"
     
@@ -30,7 +24,6 @@ disable_diagnostics() {
     
 }
 
-# Disable location services
 disable_location_services() {
     info "Opsek - Disabling location services"
     
@@ -40,7 +33,6 @@ disable_location_services() {
     
 }
 
-# Disable Spotlight suggestions
 disable_spotlight_suggestions() {
     info "Opsek - Disabling Spotlight suggestions"
     
@@ -72,7 +64,6 @@ disable_spotlight_suggestions() {
     
 }
 
-# Configure IPv6 settings
 disable_ipv6_on_interfaces() {
     info "Opsek - Disabling IPv6 on network interfaces"
     
@@ -85,7 +76,6 @@ disable_ipv6_on_interfaces() {
     
 }
 
-# Secure Safari settings
 secure_safari() {
     info "Opsek - Securing Safari browser"
     
@@ -101,7 +91,6 @@ secure_safari() {
     
 }
 
-# Disable unnecessary daemons
 disable_unnecessary_daemons() {
     info "Opsek - Disabling unnecessary daemons"
     
@@ -118,15 +107,13 @@ disable_unnecessary_daemons() {
     
 }
 
-# Configure system-wide privacy settings
 configure_privacy_settings() {
     info "Opsek - Configuring privacy settings"
     
-    # Disable analytics
+    # Do not share crash and usage data with app developers.
     backup_file "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist"
     execute "defaults write /Library/Application\ Support/CrashReporter/DiagnosticMessagesHistory.plist ThirdPartyDataSubmit -bool false"
     
-    # Disable personalized ads
     user_backup_file "Library/Preferences/com.apple.AdLib.plist"
     user_execute "defaults write com.apple.AdLib allowApplePersonalizedAdvertising -bool false"
     user_execute "defaults write com.apple.AdLib allowIdentifierForAdvertising -bool false"

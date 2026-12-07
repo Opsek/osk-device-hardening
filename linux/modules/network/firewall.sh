@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 
 
-# firewall_ssh_ports: print the ports the firewall must keep open for SSH, space
-# separated, empty when SSH neither runs nor starts at boot. An enabled but stopped SSH
-# keeps its rules, or the next boot would start it behind a deny-incoming firewall.
-# A real run reads sshd's configuration (already rewritten by the SSH module), every port
-# it listens on; a dry-run left it untouched, so it reports the profile port the real
-# run would write.
+# Print the ports the firewall must keep open for SSH, separated by spaces.
+# Print nothing when SSH neither runs nor starts at boot. An enabled but stopped
+# SSH keeps its rules, or the next boot would start it behind a firewall that
+# denies incoming connections. A real run reads every port from sshd's
+# configuration, which the SSH module has already rewritten. A dry run leaves
+# that configuration untouched, so it prints the profile port that a real run
+# writes.
 firewall_ssh_ports() {
     if ! ssh_is_present && ! ssh_is_enabled; then
         return 0
@@ -33,16 +34,14 @@ ssh_not_listening() {
     return 1
 }
 
-# detect_active_services: detect running web services along with their listening ports
-# returns a list of services in the format "name:port"
+# For each port that a running apache2, httpd or nginx listens on, ask whether
+# to allow it. Print the approved ports as "name:port" words.
 detect_active_services() {
     local services=()
 
-    # Check for HTTP/HTTPS (Apache or Nginx)
     local web_services=("apache2" "httpd" "nginx")
     for svc in "${web_services[@]}"; do
         if systemctl is-active "$svc" >/dev/null 2>&1; then
-            # Detect actual listening TCP ports for this service
             local ports=($(ss -tlnp | grep -E "$svc" | awk '{gsub(/.*:/,"",$4); print $4}' | sort -u))
             
             if [[ ${#ports[@]} -eq 0 ]]; then
@@ -50,7 +49,6 @@ detect_active_services() {
                 continue
             fi
 
-            # Ask user for explicit consent for each port
             for p in "${ports[@]}"; do
                 read -r -p "Allow incoming TCP traffic on port $p for $svc? [y/N]: " consent
                 if [[ "$consent" =~ ^[Yy]$ ]]; then
@@ -70,7 +68,6 @@ detect_active_services() {
 configure_ufw_firewall() {
     log_info "Setting up UFW for network security"
     
-    # Install UFW if not present
     if ! command -v ufw >/dev/null 2>&1; then
         if [[ "${HARDEN_DRY_RUN:-false}" == "true" ]]; then
             log_info "[dry-run] Would install UFW"
@@ -113,11 +110,9 @@ configure_ufw_firewall() {
         log_info "SSH is neither running nor enabled, no inbound SSH rule added"
     fi
 
-    # Get active services that need firewall rules
     local active_services
     active_services=$(detect_active_services)
 
-    # Configure rules based on active services
     for service in $active_services; do
         local name="${service%%:*}"
         local port="${service#*:}"
@@ -129,7 +124,6 @@ configure_ufw_firewall() {
         esac
     done
 
-    # Apply paranoid mode restrictions if enabled
     local profile_name
     profile_name=$(get_profile_setting "PROFILE_NAME")
     if [[ "$profile_name" == "paranoid" ]]; then
@@ -141,7 +135,6 @@ configure_ufw_firewall() {
                 ufw deny 22/tcp comment 'Block default SSH'
             fi
 
-            # Allow and rate-limit the ports sshd listens on
             for port in $ssh_ports; do
                 ufw allow "$port/tcp" comment 'Allow hardened SSH port'
                 ufw limit "$port/tcp" comment 'Rate limit hardened SSH'
@@ -156,7 +149,6 @@ configure_ufw_firewall() {
     log_info "Enabling UFW firewall"
     ufw --force enable
 
-    # Verify UFW is active and configured
     if ! ufw status | grep -q "^Status: active"; then
         log_error "UFW failed to enable properly"
         return 1

@@ -1,21 +1,9 @@
 #!/bin/bash
 
-# ==============================================================================
-# Opsek Hardening for macOS
-# ==============================================================================
+# Opsek Hardening for macOS. Applies a hardening profile, runs the compliance
+# checks, saves a restore point, or writes an MDM profile.
 # Version: 1.0.0
 # Compatible with: macOS 13+ (Ventura, Sonoma, Sequoia)
-# 
-# FEATURES:
-#   - CIS Benchmark compliance
-#   - NIST 800-53 controls
-#   - Opsek project recommendations
-#   - Multi-profile hardening (recommended paranoid)
-#   - Automated backup and rollback capabilities
-#   - Comprehensive logging and audit trail
-#   - Modular architecture for collaborative development
-# ==============================================================================
-
 
 set -euo pipefail
 IFS=$'\n\t'
@@ -31,19 +19,12 @@ if [[ $EUID -eq 0 ]]; then
     unset TMPDIR
 fi
 
-# ==============================================================================
-# GLOBAL VARIABLES AND CONSTANTS
-# ==============================================================================
-
 readonly SCRIPT_VERSION="1.0.0"
 readonly SCRIPT_DIR="$(cd "$(/usr/bin/dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
 # Root-owned copy of this tree, written by install.sh and by the app.
 readonly OPSEK_INSTALL_DIR="/Library/Opsek/macos"
 
-# ==============================================================================
-# TRUSTED TREE CHECK
-# ==============================================================================
 # As root, this script sources every file under utils/, modules/, checks/ and
 # config/. Refuse to do that from a tree another user can change (a clone in a
 # home directory, for example). This runs before anything is sourced and only
@@ -83,7 +64,6 @@ if [[ $EUID -eq 0 ]]; then
     unset untrusted
 fi
 
-# Configuration
 PROFILE="recommended"
 DRY_RUN=false
 FORCE_YES=false
@@ -96,29 +76,16 @@ MDM_PROFILE="recommended"
 MDM_OUTPUT_DIR="$SCRIPT_DIR/mdm_profiles"
 MDM_STDOUT=false
 
-# ==============================================================================
-# INITIALIZATION
-# ==============================================================================
-
-# Load utilities
 source "$SCRIPT_DIR/utils/common.sh"
 source "$SCRIPT_DIR/utils/logging.sh"
 source "$SCRIPT_DIR/utils/backup.sh"
 source "$SCRIPT_DIR/modules/mdm/profile_generator.sh"
 
-
-
-# ==============================================================================
-# COMPLIANCE CHECKING FUNCTIONS
-# ==============================================================================
-
-# Run CIS compliance checks
 run_cis_checks() {
     info "=== Running CIS Compliance Checks ==="
     
     local total_issues=0
     
-    # CIS compliance checks
     cis_check_filevault || total_issues=$((total_issues+1))
     cis_check_firewall || total_issues=$((total_issues+1))
     cis_check_gatekeeper || total_issues=$((total_issues+1))
@@ -153,13 +120,11 @@ run_cis_checks() {
     return $total_issues
 }
 
-# Run Opsek compliance checks
 run_opsek_checks() {
     info "=== Running Opsek Compliance Checks ==="
     
     local total_issues=0
     
-    # Opsek specific checks
     if function_exists "opsek_check_bluetooth"; then
         opsek_check_bluetooth || total_issues=$((total_issues+1))
     fi
@@ -178,7 +143,8 @@ run_opsek_checks() {
         total_issues=$((total_issues + airdrop_issues))
     fi
 
-    # Same as CIS: emit as info to avoid GUI double-counting.
+    # Log the summary as info, as run_cis_checks does, so the GUI does not
+    # count it as a check result.
     if [[ $total_issues -eq 0 ]]; then
         info "All Opsek compliance checks passed"
     else
@@ -187,10 +153,6 @@ run_opsek_checks() {
 
     return $total_issues
 }
-
-# ==============================================================================
-# COMMAND LINE PARSING
-# ==============================================================================
 
 while [[ ${#} -gt 0 ]]; do
     case "$1" in
@@ -210,21 +172,14 @@ while [[ ${#} -gt 0 ]]; do
     esac
 done
 
-# Validate profile
 case "$PROFILE" in
     paranoid|recommended) ;;
     *) error "Unknown profile: $PROFILE"; show_help; exit 1 ;;
 esac
 
-# ==============================================================================
-# MAIN FUNCTION
-# ==============================================================================
-
 main() {
-    # Display the banner    
     show_banner
 
-    # Get macOS major version
     OS_VERSION=$(sw_vers -productVersion)
     OS_MAJOR=$(echo "$OS_VERSION" | cut -d. -f1)
 
@@ -235,12 +190,10 @@ main() {
     info "Force Yes: $FORCE_YES"
     echo
     
-    # Handle MDM profile generation
     if [[ "$GENERATE_MDM" == true ]]; then
         info "Generating MDM hardening profiles..."
         echo
 
-        # Validate MDM profile
         case "$MDM_PROFILE" in
             recommended|paranoid) ;;
             *) error "Invalid MDM profile: $MDM_PROFILE (use: recommended, paranoid)"; exit 1 ;;
@@ -256,10 +209,8 @@ main() {
     fi
 
 
-    # Initialize environment
     init_environment
 
-    # Check prerequisites
     check_prereqs
     
     # Backup directory is prepared during init_environment
@@ -269,7 +220,6 @@ main() {
         info "Backup directory: $CURRENT_BACKUP"
     fi
 
-    # Snapshot-only path: save system state and exit without hardening.
     if [[ "$SNAPSHOT_ONLY" == true ]]; then
         if [[ "$DRY_RUN" == false ]]; then
             snapshot_system_state paranoid
@@ -285,7 +235,6 @@ main() {
 
     # Skip hardening in checks-only mode so the audit reflects the live system.
     if [[ "$CHECKS_ONLY" != true ]]; then
-        # Display warning and get confirmation if interactive
         if [[ "$FORCE_YES" != true ]] && [[ "$DRY_RUN" != true ]]; then
             echo
             warn "WARNING: This script will modify system security settings."
@@ -297,20 +246,17 @@ main() {
             [[ ! $REPLY =~ ^[Yy]$ ]] && { info "Hardening cancelled by user"; exit 0; }
         fi
 
-        # Validate profile
         if ! validate_profile "$PROFILE"; then
             error "Profile validation failed"
             exit 1
         fi
 
-        # Apply selected profile
         echo
         if ! apply_profile "$PROFILE"; then
             error "Failed to apply profile: $PROFILE"
             exit 1
         fi
 
-        # Create rollback script if not dry-run
         if [[ "$DRY_RUN" == false ]]; then
             generate_rollback_script "$CURRENT_BACKUP" "$TIMESTAMP"
             write_snapshot_metadata "$CURRENT_BACKUP" "$TIMESTAMP"
@@ -321,13 +267,13 @@ main() {
         fi
     fi
 
-    # Run compliance checks if requested
     local compliance_issues=0
 
     if [[ "$ENABLE_CHECKS" == true ]]; then
         echo
-        # Avoid set -e abort when checks report issues.
-        # Markers for GUI log parsing.
+        # The GUI reads the check results between OPSEK_CHECKS_BEGIN and
+        # OPSEK_CHECKS_END. The || assignments keep set -e from stopping the run
+        # when a check reports issues.
         echo "OPSEK_CHECKS_BEGIN"
         local cis_issues=0
         run_cis_checks || cis_issues=$?
@@ -345,11 +291,9 @@ main() {
         fi
     fi
 
-    # Exit with issue count in checks-only mode.
     if [[ "$CHECKS_ONLY" == true ]]; then
         exit ${compliance_issues:-0}
     fi
 }
 
-# Run main script
 main "$@"

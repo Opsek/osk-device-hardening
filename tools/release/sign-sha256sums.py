@@ -2,9 +2,10 @@
 """Sign a release's SHA256SUMS with the release key on a YubiKey.
 
 The key is the ECCP256 key in PIV slot 9c. The signature is ECDSA P-256 over
-SHA-256, DER encoded, written next to the input as SHA256SUMS.sig. It is then
-verified against the public key from the slot's certificate (or --public-key),
-and that key must be one of the keys pinned in the apps.
+SHA-256, DER encoded. The script verifies it against the public key in the
+slot's certificate, or against the key given with --public-key, and then
+writes it next to the input as SHA256SUMS.sig. That key must be one of the
+keys pinned in the apps.
 
 Run it with the Python that ships with Homebrew's ykman, which has yubikit:
 
@@ -39,7 +40,7 @@ def fail(message):
 
 
 def pinned_keys(path):
-    """Entries of the publicKeysBase64 list, comment lines skipped."""
+    """Return the quoted entries of the publicKeysBase64 list, minus // comment lines."""
     match = re.search(r"publicKeysBase64:\s*\[String\]\s*=\s*\[(.*?)\]", path.read_text(), re.S)
     if not match:
         fail(f"no publicKeysBase64 list in {path}")

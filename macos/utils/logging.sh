@@ -1,10 +1,5 @@
 #!/usr/bin/env bash
 
-# ==============================================================================
-# Logging system for macOS hardening script
-# ==============================================================================
-
-# Color codes
 readonly RED='\033[0;31m'
 readonly GREEN='\033[0;32m'
 readonly YELLOW='\033[1;33m'
@@ -13,18 +8,16 @@ readonly CYAN='\033[0;36m'
 readonly BOLD='\033[1m'
 readonly NC='\033[0m'
 
-# Logging variables
 LOG_LEVEL="INFO"
 VERBOSE=false
 
-# Log a message with level, timestamp, and optional file output.
+# Print a colored log line, and append it to LOGFILE when LOGFILE is set.
 log_message() {
     local level="$1"
     local message="$2"
     local timestamp="$(date '+%Y-%m-%d %H:%M:%S')"
     local log_entry="[$timestamp] [$level] $message"
     
-    # Colorize output by level.
     case "$level" in
         DEBUG)
             if [[ "$VERBOSE" == true ]]; then
@@ -45,13 +38,11 @@ log_message() {
             ;;
     esac
     
-    # Write to log file
     if [[ -n "${LOGFILE:-}" ]]; then
         echo "$log_entry" >> "$LOGFILE"
     fi
 }
 
-# Level-specific log helpers.
 info() {
     log_message "INFO" "$*"
 }
@@ -74,7 +65,6 @@ debug() {
     fi
 }
 
-# Function to display banner
 show_banner() {
     echo
     echo "╔══════════════════════════════════════════════════════════════════════════════╗"
@@ -86,7 +76,6 @@ show_banner() {
     echo
 }
 
-# Function to display help
 show_help() {
     cat <<USAGE
 Opsek Hardening for macOS v${SCRIPT_VERSION:-1.0.0}
@@ -128,7 +117,6 @@ NOTES:
 USAGE
 }
 
-# Function to display summary
 show_summary() {
     local profile="$1"
     local total_issues="$2"

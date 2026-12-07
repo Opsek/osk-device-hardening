@@ -2,9 +2,9 @@
 # ==============================================================================
 # Opsek inherited environment test
 #
-# Runs as root must not let the caller's environment choose files or binaries:
-# main.sh drops BASH_ENV, ENV, CDPATH and the socketfilterfw seam and pins PATH;
-# settings.conf no longer honors an inherited LOG_ROOT.
+# A run as root must not let the caller's environment choose files or
+# binaries. main.sh drops BASH_ENV, ENV, CDPATH and the socketfilterfw seam and
+# pins PATH. settings.conf sets LOG_ROOT and ignores an inherited value.
 #
 # Run: bash macos/tests/env_test.sh   (or via macos/tests/run.sh)
 # ==============================================================================

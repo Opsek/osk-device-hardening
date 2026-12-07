@@ -7,16 +7,13 @@ secure_temp_directories() {
     for t in "${targets[@]}"; do
         log_info "Securing $t"
 
-        # Ensure entry exists in fstab
         if ! grep -Eq "^[^#].*\s+$t\s+" /etc/fstab; then
             log_warn "$t not found in /etc/fstab — skipping persistence"
             continue
         fi
 
-        # Backup fstab before modification
         backup_file /etc/fstab
 
-        # Update fstab entry safely
         if [[ "${HARDEN_DRY_RUN:-false}" == "true" ]]; then
             log_info "[dry-run] would update /etc/fstab for $t"
         else
@@ -42,7 +39,6 @@ secure_temp_directories() {
             mv /etc/fstab.hardened /etc/fstab
         fi
 
-        # Apply immediately
         if [[ "${HARDEN_DRY_RUN:-false}" == "true" ]]; then
             log_info "[dry-run] mount -o remount,$options $t"
         else

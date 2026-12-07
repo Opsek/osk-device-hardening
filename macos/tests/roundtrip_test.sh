@@ -2,23 +2,23 @@
 # ==============================================================================
 # Opsek restore round-trip test
 #
-# Restore round-trip test using real snapshot/rollback helpers from utils/backup.sh.
-# Commands are stubbed against an in-memory STATE store.
-# Asserts that capture -> harden -> rollback restores every toggle.
+# Runs the real snapshot and rollback code from utils/backup.sh against stubbed
+# commands that read and write an in-memory STATE store. Asserts that capture,
+# then hardening, then rollback restores every toggle.
 #
-# Keep INIT/harden/assert lists in sync with snapshot_system_state toggles.
+# Keep the initial state, the hardening and the assert lists in sync with the
+# toggles that snapshot_system_state captures.
 #
 # Run: bash macos/tests/roundtrip_test.sh   (or via macos/tests/run.sh)
 # ==============================================================================
 
-# Repo root derived from this file, never hardcoded.
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PASS=0; FAIL=0
 ok(){ echo "  PASS: $1"; PASS=$((PASS+1)); }
 no(){ echo "  FAIL: $1"; FAIL=$((FAIL+1)); }
 
-# ---- Simple key-value store (bash 3.2 / macOS compatible) --------------------
-# bash 3.2 lacks associative arrays; use parallel KEYS/VALS arrays.
+# Key-value store. bash 3.2, the macOS /bin/bash, has no associative arrays,
+# so each store is a pair of parallel KEYS and VALS arrays.
 STATE_KEYS=(); STATE_VALS=()
 INIT_KEYS=();  INIT_VALS=()
 
@@ -86,13 +86,13 @@ kv_keys() {
   done
 }
 
-# ---- Command stubs (getters read STATE, setters mutate STATE) ----------------
+# Command stubs. Getters read STATE and setters change it.
 spctl(){ case "$1" in
   --status) [[ "$(kv_get STATE gatekeeper)" == enabled ]] && echo "assessments enabled" || echo "assessments disabled";;
   --master-enable) kv_set STATE gatekeeper enabled;; --master-disable) kv_set STATE gatekeeper disabled;; esac; return 0; }
 
-# Application firewall stub. globalstate is 0/1/2; stealth/blockall are
-# enabled/disabled, matching socketfilterfw's real output shapes.
+# Application firewall stub. The global state is 0, 1 or 2. Stealth and
+# block-all are enabled or disabled, as in socketfilterfw's real output.
 socketfilterfw(){ case "$1" in
   --getglobalstate) echo "Firewall is set. (State = $(kv_get STATE fw_global))";;
   --getstealthmode) echo "Stealth mode $(kv_get STATE fw_stealth)";;
@@ -125,7 +125,7 @@ defaults(){ local op="$1" domain="$2" key="$3"; local last="${@: -1}" id=""
              if [[ "$id" == nat ]]; then echo "{ NAT = { Enabled = $(kv_get STATE "$id"); }; }"; else echo "$(kv_get STATE "$id")"; fi; return 0
            else return 1; fi;;
     write)
-      # defaults -bool rejects 0/1; keep helper callers honest.
+      # Like the real defaults, -bool rejects 0 and 1.
       if [[ "$*" == *"-bool"* ]]; then
         case "$last" in
           true|false|yes|no|YES|NO) ;;
@@ -136,8 +136,8 @@ defaults(){ local op="$1" domain="$2" key="$3"; local last="${@: -1}" id=""
     delete) kv_unset STATE "$id"; return 0;;
   esac; return 0; }
 
-# Not exercised in the round-trip (paranoid authorizationdb revert); stubbed so
-# snapshot_system_state's capture probe does not hit the real tools.
+# Stubbed so the authorizationdb capture in snapshot_system_state does not run
+# the real tools. The round trip does not test that revert.
 security(){ return 1; }
 plutil(){ return 1; }
 
@@ -173,7 +173,8 @@ launchctl(){ case "$1" in
 
 pgrep(){ return 1; }   # ARDAgent not running -> ARD revert not recorded (best-effort, excluded)
 
-# Neutralise the destructive / file-restore parts of the rollback (not under test here)
+# Stub the destructive and file-restore parts of the rollback, which this test
+# does not cover.
 find(){ return 0; }            # restore loop iterates over nothing
 killall(){ :; }                # MUST NOT kill the real Finder/cfprefsd
 pwpolicy(){
@@ -245,8 +246,8 @@ kv_set STATE launchd_com.apple.bluetoothaudiod loaded
 kv_set STATE launchd_com.openssh.sshd loaded
 kv_set STATE pwpolicy_global "minChars=4"
 kv_set STATE nvram_boot-args "old'args with space"
-# airport association flags + MultipleSessionEnabled are absent pre-Apply;
-# capture/restore must delete them. Bluetooth nvram override is also initially absent.
+# The airport association flags, MultipleSessionEnabled and the Bluetooth
+# nvram override are absent before Apply, so restore must delete them again.
 
 INIT_KEYS=(); INIT_VALS=()
 for k in $(kv_keys STATE); do kv_set INIT "$k" "$(kv_get STATE "$k")"; done
@@ -279,7 +280,8 @@ kv_set STATE airport_AllowEnable 0
 kv_set STATE gp_MultipleSessionEnabled 0
 
 # 4) REAL rollback generation + execution (file/destructive parts stubbed out).
-# Source in current shell so STATE mutations are visible; reset set flags after.
+# Source it in this shell so the STATE changes are visible, then reset the set
+# flags.
 generate_rollback_script "$SNAP" "$TIMESTAMP"
 source "$SNAP/rollback_hardening_$TIMESTAMP.sh" > /tmp/opsek_rb_out.txt 2>&1 || true
 set +euo pipefail 2>/dev/null || true
@@ -324,8 +326,8 @@ systemsetup(){ case "$1" in -getremoteappleevents) echo "Remote Apple Events: $(
 # =============================================================================
 echo
 echo "=== TEST B2: firewall stealth/block-all read from every known wording ==="
-# Current macOS prints "Firewall stealth mode is on". The snapshot used to look
-# for "enabled" only, so it recorded stealth as off and restore turned it off.
+# Current macOS prints "Firewall stealth mode is on". A snapshot that looks for
+# "enabled" only would record stealth as off, and restore would turn it off.
 fw_case() { # <stealth output> <blockall output> <expected stealth> <expected blockall>
   local snap; snap="$(mktemp -d)/backup_b2"; mkdir -p "$snap"
   CURRENT_BACKUP="$snap"; REVERT_JOURNAL="$snap/revert_state.sh"
@@ -367,7 +369,6 @@ grep -q "OPSEK_APPLY_OK" "$REPO/utils/common.sh" && ok "apply emits OPSEK_APPLY_
 # =============================================================================
 echo
 echo "=== TEST D: /etc/sudoers.d/timeout is backed up and rollback restores it ==="
-# /etc/sudoers.d/timeout backup/restore contract.
 PERMS="$REPO/modules/cis/permissions.sh"
 BK="$REPO/utils/backup.sh"
 grep -q 'backup_file "/etc/sudoers.d/timeout"' "$PERMS" && ok "configure_sudo_timeout backs up timeout drop-in" || no "missing backup_file /etc/sudoers.d/timeout"

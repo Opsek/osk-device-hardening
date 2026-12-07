@@ -2,11 +2,10 @@
 #
 # Opsek Hardening: macOS GUI distribution pipeline.
 #
-# End-to-end build of a notarized, ready-to-ship `OpsekHardening.dmg`.
-# Designed to run identically on a developer machine and on a GitHub Actions
-# macOS runner. Every privileged step is gated on env vars: missing
-# credentials produce a warning and stop short rather than failing the
-# whole build with a cryptic error.
+# Builds a notarized `OpsekHardening.dmg`, ready to ship. It runs the same way
+# on a developer Mac and on a GitHub Actions macOS runner. Every privileged step
+# depends on environment variables. When credentials are missing, the script
+# warns and skips that step instead of failing the build with an unclear error.
 #
 # Required tools:
 #   - xcodebuild (Xcode 15+)
@@ -26,9 +25,9 @@
 #   APP_VERSION                    - overrides MARKETING_VERSION
 #   ALLOW_DIRTY_BUILD=1            - skip the clean-tree guard
 #
-# Without notarization credentials the script still produces an unsigned
-# .app and a non-notarized .dmg for local inspection. It refuses to call
-# notarytool or stapler in that mode.
+# Without the signing variables the .app has no Developer ID signature.
+# Without the notarization variables the .dmg is not notarized, and the script
+# does not call notarytool or stapler.
 #
 # It refuses to run while no release signing key is pinned in
 # Packages/Data/Sources/Data/Updates/ReleaseSigningKey.swift: an app built
@@ -36,7 +35,6 @@
 
 set -euo pipefail
 
-# ─── Paths ────────────────────────────────────────────────────────────────────
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GUI_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 BUILD_DIR="$GUI_DIR/build"
@@ -47,20 +45,18 @@ APP_PATH="$EXPORT_DIR/Opsek Hardening.app"
 DMG_PATH="$DIST_DIR/OpsekHardening.dmg"
 EXPORT_OPTIONS="$SCRIPT_DIR/exportOptions.plist"
 
-# ─── Logging helpers ──────────────────────────────────────────────────────────
 log()  { printf '\033[0;36m[package-dmg]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[warn]\033[0m %s\n' "$*"; }
 fail() { printf '\033[0;31m[fail]\033[0m %s\n' "$*" >&2; exit 1; }
 
-# ─── Stage 1: pre-flight ──────────────────────────────────────────────────────
 log "Stage 1/8: pre-flight checks"
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
     fail "package-dmg.sh must run on macOS (uname is $(uname -s))."
 fi
 
-# Quoted entries of the publicKeysBase64 list literal, one "key:<entry>" line
-# each, comment lines skipped.
+# pinned_release_keys prints each quoted entry of the publicKeysBase64 list as
+# a "key:<entry>" line. It skips // comment lines.
 RELEASE_KEY_FILE="$GUI_DIR/Packages/Data/Sources/Data/Updates/ReleaseSigningKey.swift"
 pinned_release_keys() {
     awk '
@@ -102,15 +98,14 @@ if ! command -v create-dmg >/dev/null 2>&1; then
     fail "create-dmg not found. Install with: brew install create-dmg"
 fi
 
-# Refuse to package over uncommitted changes ; releases must be reproducible
-# from a known commit.
+# Releases must build from a known commit, so refuse a tree with uncommitted
+# changes.
 if [[ "${ALLOW_DIRTY_BUILD:-0}" != "1" ]]; then
     if ! git diff --quiet || ! git diff --cached --quiet; then
         fail "Working tree is dirty. Commit/stash, or re-run with ALLOW_DIRTY_BUILD=1."
     fi
 fi
 
-# Capture capability up front so we warn once.
 SIGNING_AVAILABLE=0
 if [[ -n "${DEVELOPER_ID_APPLICATION:-}" && -n "${DEVELOPMENT_TEAM:-}" ]]; then
     SIGNING_AVAILABLE=1
@@ -127,16 +122,13 @@ else
     warn "NOTARY_APPLE_ID / NOTARY_TEAM_ID / NOTARY_PASSWORD not set: notarization will be skipped."
 fi
 
-# ─── Stage 2: clean ───────────────────────────────────────────────────────────
 log "Stage 2/8: clean previous build artefacts"
 rm -rf "$BUILD_DIR" "$DIST_DIR"
 mkdir -p "$BUILD_DIR" "$DIST_DIR"
 
-# ─── Stage 3: regenerate xcodeproj ────────────────────────────────────────────
 log "Stage 3/8: regenerate xcodeproj via xcodegen"
 ( cd "$GUI_DIR" && xcodegen generate )
 
-# ─── Stage 4: archive ─────────────────────────────────────────────────────────
 log "Stage 4/8: xcodebuild archive"
 ARCHIVE_ARGS=(
     -project "$GUI_DIR/OpsekHardening.xcodeproj"
@@ -170,7 +162,6 @@ if [[ -n "$BUILD_SHA" ]]; then
 fi
 xcodebuild "${ARCHIVE_ARGS[@]}"
 
-# ─── Stage 5: export ──────────────────────────────────────────────────────────
 log "Stage 5/8: extract .app from archive"
 mkdir -p "$EXPORT_DIR"
 if [[ "$SIGNING_AVAILABLE" == "1" ]]; then
@@ -197,17 +188,16 @@ if [[ ! -d "$APP_PATH" ]]; then
     fail "Export step finished but $APP_PATH was not produced."
 fi
 
-# ─── Stage 6: verify signature ────────────────────────────────────────────────
 log "Stage 6/8: verify signature"
 if [[ "$SIGNING_AVAILABLE" == "1" ]]; then
     codesign --verify --deep --strict --verbose=2 "$APP_PATH"
-    # spctl is informational here : it will report "unnotarized" until stage 8 runs.
+    # This spctl result is for information only. It reports "unnotarized" until
+    # stage 8 runs.
     spctl --assess --type execute --verbose "$APP_PATH" || true
 else
     warn "Skipping codesign verification (no signing identity)."
 fi
 
-# ─── Stage 7: build DMG ───────────────────────────────────────────────────────
 log "Stage 7/8: build DMG"
 create-dmg \
     --volname "Opsek Hardening" \
@@ -219,7 +209,6 @@ create-dmg \
     "$DMG_PATH" \
     "$EXPORT_DIR"
 
-# ─── Stage 8: notarize + staple + checksum ────────────────────────────────────
 log "Stage 8/8: notarize, staple, checksum"
 if [[ "$NOTARY_AVAILABLE" == "1" ]]; then
     # Apple's notary service occasionally returns transient failures

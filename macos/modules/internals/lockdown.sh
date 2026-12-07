@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
 
-# ==============================================================================
-# Module Opsek - Lockdown Mode
-# ==============================================================================
-
-# Lockdown Mode must be enabled manually in System Settings → Privacy & Security.
-# This module is intentionally empty; it cannot be applied by script.
+# Lockdown Mode cannot be turned on from a script, so this module defines no
+# function. Turn it on in System Settings > Privacy & Security.

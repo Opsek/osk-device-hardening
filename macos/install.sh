@@ -1,8 +1,6 @@
 #!/bin/bash
 
 # ==============================================================================
-# Installation script for macOS hardening project
-#
 # Copies the script tree to a root-owned location, /Library/Opsek/macos.
 # main.sh refuses to run as root from a tree another user can change (a clone
 # in a home directory, for example), so elevated runs use this copy:
@@ -29,7 +27,6 @@ success() { echo "[SUCCESS] $*"; }
 warn()    { echo "[WARNING] $*"; }
 error()   { echo "[ERROR] $*" >&2; }
 
-# Check prerequisites
 check_prereqs() {
     info "Checking prerequisites..."
 
@@ -101,7 +98,6 @@ install_tree() {
     success "Scripts installed to $INSTALL_DIR (owner root:wheel, not writable by other users)"
 }
 
-# Create necessary directories
 create_directories() {
     info "Creating necessary directories..."
 
@@ -120,12 +116,12 @@ create_directories() {
     done
 
     # Let the non-root GUI list snapshots: /var/backups ships 700 root:wheel.
-    # 711 traverse-only on the parent, 755 on our root; backup_<ts> dirs stay 700.
+    # Set 711 (traverse only) on /var/backups and 755 on macos_hardening. Each
+    # backup_<ts> directory stays 700.
     /bin/chmod 711 /var/backups
     /bin/chmod 755 /var/backups/macos_hardening
 }
 
-# Display post-installation information
 show_post_install_info() {
     echo
     success "Installation completed successfully!"
@@ -139,7 +135,6 @@ show_post_install_info() {
     info "Documentation: https://github.com/Opsek/opsek-hardening/tree/main/macos"
 }
 
-# Main function
 main() {
     echo "╔══════════════════════════════════════════════════════════════════════════════╗"
     echo "║                                                                              ║"
@@ -155,5 +150,4 @@ main() {
     show_post_install_info
 }
 
-# Run installation
 main "$@"

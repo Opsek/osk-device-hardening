@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
 
-# ==============================================================================
-# Module CIS - Configuration utilisateurs
-# ==============================================================================
-
-# NOTE: CIS 5.8, 5.9, 5.11 and 5.12 live in modules/cis/permissions.sh.
-# They are kept there as the canonical implementations.
+# CIS 5.8, 5.9, 5.11 and 5.12 are in modules/cis/permissions.sh.
 
 # CIS 5.13 - Create a custom message for the Login Screen
 set_login_message() {

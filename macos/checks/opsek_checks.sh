@@ -1,16 +1,11 @@
 #!/usr/bin/env bash
 
-# ==============================================================================
-# Opsek Compliance Checks Module
-# ==============================================================================
-
-# Opsek compliance check for Bluetooth
 opsek_check_bluetooth() {
     info "Checking Opsek Bluetooth compliance"
 
-    # Read the live controller state, which is what System Settings reflects. The
-    # old check read the stale system ControllerPowerState key with an unanchored
-    # grep "0", so it reported a false "disabled" while Bluetooth was actually on.
+    # Read the live controller state, which is what System Settings shows. The
+    # system ControllerPowerState key can be stale and read "disabled" while
+    # Bluetooth is on.
     local state
     state="$(system_profiler SPBluetoothDataType 2>/dev/null)"
 
@@ -36,7 +31,6 @@ opsek_check_bluetooth() {
     fi
 }
 
-# Opsek compliance check for Wi-Fi
 opsek_check_wifi() {
     info "Checking Opsek Wi-Fi compliance"
     
@@ -61,9 +55,9 @@ opsek_check_wifi() {
     fi
 }
 
-# Opsek compliance check for AirDrop, Handoff and the AirPlay receiver (per user).
-# Reads the live OS state (sharingd DiscoverableMode, useractivityd, controlcenter)
-# rather than Opsek's own markers, so a change in System Settings shows on the scan.
+# Read the login user's live state (sharingd DiscoverableMode, useractivityd,
+# controlcenter) instead of Opsek's own markers, so a change made in System
+# Settings shows in the scan.
 opsek_check_airdrop_handoff() {
     info "Checking Opsek AirDrop, Handoff and AirPlay compliance"
 
@@ -97,7 +91,8 @@ opsek_check_airdrop_handoff() {
         issues=$((issues+1))
     fi
 
-    # Absent keys mean enabled; off only when every scope reads an explicit 0.
+    # Handoff. An absent key means enabled, so Handoff counts as off only when
+    # both keys read an explicit 0.
     local handoff_off=true key val
     for key in ActivityReceivingAllowed ActivityAdvertisingAllowed; do
         val="$(user_defaults_read_currenthost com.apple.coreservices.useractivityd "$key" 2>/dev/null)"
@@ -124,16 +119,14 @@ opsek_check_airdrop_handoff() {
     return $issues
 }
 
-# Opsek compliance check for keyboard security
 opsek_check_keyboard_security() {
     info "Checking Opsek keyboard security compliance"
     
     local issues=0
     
-    # Check if automatic spelling correction is disabled. Read the LOGIN USER's
-    # domain (secure_keyboard_settings writes it via user_execute), not root's:
-    # under the GUI's elevated run a bare `defaults read` hits /var/root and the
-    # warning never cleared no matter how often Paranoid was applied.
+    # Read the login user's domain, where secure_keyboard_settings writes
+    # through user_execute. Under the GUI's elevated run, a bare `defaults read`
+    # reads /var/root, and the warning would never clear.
     if user_defaults_read NSGlobalDomain NSAutomaticSpellingCorrectionEnabled 2>/dev/null | grep -q "0"; then
         success "✓ Opsek - Automatic spelling correction disabled"
     else
@@ -141,7 +134,6 @@ opsek_check_keyboard_security() {
         issues=$((issues+1))
     fi
 
-    # Check if automatic capitalization is disabled (login user's domain, as above).
     if user_defaults_read NSGlobalDomain NSAutomaticCapitalizationEnabled 2>/dev/null | grep -q "0"; then
         success "✓ Opsek - Automatic capitalization disabled"
     else

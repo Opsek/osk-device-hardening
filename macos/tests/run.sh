@@ -2,13 +2,12 @@
 # ==============================================================================
 # Opsek macOS test runner
 #
-# Runs the shell-level verification suite. There is no CI in this repo, so this
-# is the gate: run it before shipping any change to the backup / restore path.
+# Runs the shell test suite. There is no CI in this repo, so run it before you
+# ship any change to the backup and restore code.
 #
 #   bash macos/tests/run.sh
 #
-# Exit status is non-zero if any test fails, so it can be wired into a hook or a
-# documented `make verify`.
+# The exit status is non-zero when any test fails.
 # ==============================================================================
 set -uo pipefail
 

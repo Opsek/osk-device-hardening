@@ -1,15 +1,11 @@
 #!/usr/bin/env bash
 
-# ==============================================================================
-# CIS Module - System services
-# ==============================================================================
-
 # CIS 2.4.1 - Disable Remote Apple Events
 disable_remote_apple_events() {
     info "CIS 2.4.1 - Disabling Remote Apple Events"
     info "You can skip this step if the system is already secured by default (Remote Apple Events no longer exists on newer Mac models)."
-    # systemsetup needs Full Disk Access; tolerate its absence so the whole
-    # profile is not marked failed just because this one control could not run.
+    # systemsetup needs Full Disk Access. Ignore its failure so the profile is
+    # not marked failed when this control cannot run.
     execute "systemsetup -setremoteappleevents off 2>/dev/null || true"
     
 
@@ -47,14 +43,16 @@ disable_remote_login() {
 
     # The audit reads the sshd launchd job (launchctl print system/com.openssh.sshd),
     # which is readable without Full Disk Access, so tearing that job down is what
-    # flips the check to disabled. bootout stops the running job now; disable keeps
-    # it from relaunching at boot. Both are root-capable and need no FDA.
+    # flips the check to disabled. bootout stops the running job now, and
+    # disable keeps it from relaunching at boot. Both work as root and need no
+    # Full Disk Access.
     execute "launchctl bootout system/com.openssh.sshd 2>/dev/null || true"
     execute "launchctl disable system/com.openssh.sshd 2>/dev/null || true"
 
-    # The supported toggle as a complement. It needs the calling app to hold Full
-    # Disk Access (the onboarding now enforces it); -f skips the interactive
-    # confirmation, and the guard keeps a no-FDA run from failing the whole step.
+    # Also turn it off through systemsetup, the supported toggle. It needs Full
+    # Disk Access for the calling app, which onboarding requires. -f skips the
+    # prompt, and || true keeps a run without Full Disk Access from failing the
+    # step.
     execute "systemsetup -f -setremotelogin off 2>/dev/null || true"
 }
 

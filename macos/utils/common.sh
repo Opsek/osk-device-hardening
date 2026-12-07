@@ -1,12 +1,8 @@
 #!/usr/bin/env bash
 
-# ==============================================================================
-# Common utility functions for macOS hardening script
-# ==============================================================================
-
 # Refuse to source, as root, a file a non-root user could change. main.sh checks
-# its whole tree up front; this also covers callers that source utils directly
-# (the app's custom module wrapper, for example).
+# its whole tree up front. This check also covers callers that source utils
+# directly, such as the app's custom module wrapper.
 require_trusted_file() {
     local file="$1" owner mode
     [[ $EUID -eq 0 ]] || return 0
@@ -18,7 +14,6 @@ require_trusted_file() {
     fi
 }
 
-# Load configuration
 load_config() {
     local config_dir="$(dirname "${BASH_SOURCE[0]}")/../config"
     
@@ -31,14 +26,12 @@ load_config() {
     fi
 }
 
-# Check prerequisites
 check_prereqs() {
     if [[ $EUID -ne 0 ]]; then
         error "This script must be run with sudo privileges"
         exit 1
     fi
     
-    # Check macOS version
     local os_version="$(sw_vers -productVersion)"
     local major_version="$(echo "$os_version" | cut -d. -f1)"
     
@@ -51,7 +44,6 @@ check_prereqs() {
         fi
     fi
     
-    # Check required commands
     local required_commands=("defaults" "systemsetup" "networksetup" "spctl" "fdesetup")
     for cmd in "${required_commands[@]}"; do
         if ! command -v "$cmd" &> /dev/null; then
@@ -63,7 +55,8 @@ check_prereqs() {
     success "Prerequisites check passed"
 }
 
-# Execute command with backup and dry-run support
+# Run the command string with eval and append its output to LOGFILE. In dry-run
+# mode, only log it. Returns 1 when the command fails.
 execute() {
     local cmd="$1"
     debug "Execute: $cmd"
@@ -82,13 +75,9 @@ execute() {
     fi
 }
 
-# --------------------------------------------------------------------------
-# Per-user context
-#
-# Under sudo $HOME, ~ and bare defaults/security resolve to /var/root.
-# Resolve the real console user and route per-user writes through
-# user_execute / user_defaults so they land in the right account.
-# --------------------------------------------------------------------------
+# Under sudo, $HOME, ~ and a bare defaults or security command resolve to
+# /var/root. detect_target_user finds the login user, and user_execute and
+# user_defaults run the per-user writes in that account.
 
 # Globals populated by detect_target_user. Declared early for `set -u`.
 TARGET_USER="${TARGET_USER:-}"
@@ -117,7 +106,7 @@ detect_target_user() {
 }
 
 # Run a command as the target user inside their launchd context.
-# DRY_RUN-aware; returns non-zero on failure without aborting the run.
+# In dry-run mode, only log it. Returns 1 on failure and does not stop the run.
 user_execute() {
     local cmd="$1"
     debug "User execute ($TARGET_USER): $cmd"
@@ -141,7 +130,6 @@ user_execute() {
     fi
 }
 
-# Convenience wrapper for a per-user `defaults` invocation.
 user_defaults() {
     user_execute "defaults $*"
 }
@@ -165,20 +153,19 @@ user_screenlock_status() {
     launchctl asuser "$TARGET_UID" sudo -u "$TARGET_USER" sysadminctl -screenLock status 2>&1
 }
 
-# Backup a file under the target user's home. No-op if no user resolved.
+# Back up a file under the target user's home. No-op if no user resolved.
 user_backup_file() {
-    local rel="$1"   # path relative to the user home, e.g. Library/Preferences/x.plist
+    local rel="$1"   # under the home folder, for example Library/Preferences/x.plist
     [[ -z "$TARGET_HOME" ]] && return 0
     backup_file "$TARGET_HOME/$rel"
 }
 
-# Backup a per-user ByHost preference domain. `defaults -currentHost` stores
-# under ByHost/<domain>.<HardwareUUID>.plist, so a bare <domain>.plist path
-# never matches and the backup silently captures nothing (leaving Restore
-# unable to revert the setting). Resolve the real file(s) by globbing the
-# UUID suffix (plus the legacy bare name) and back up each.
+# Back up a per-user ByHost preference domain. `defaults -currentHost` writes
+# ByHost/<domain>.<HardwareUUID>.plist, so a bare <domain>.plist path never
+# matches, the backup captures nothing, and Restore cannot revert the setting.
+# Glob the UUID suffix, also try the bare name, and back up every match.
 user_backup_byhost() {
-    local domain="$1"   # e.g. com.apple.Bluetooth
+    local domain="$1"   # for example com.apple.Bluetooth
     [[ -z "$TARGET_HOME" ]] && return 0
     local dir="$TARGET_HOME/Library/Preferences/ByHost"
     local f
@@ -188,7 +175,8 @@ user_backup_byhost() {
     return 0
 }
 
-# Backup file before modification
+# Copy the file into CURRENT_BACKUP under its absolute path. An existing copy
+# is kept, so the snapshot holds the file as it was before the first change.
 backup_file() {
     local file="$1"
 
@@ -213,7 +201,6 @@ backup_file() {
 
     execute "mkdir -p '$backup_path'"
 
-    # 🔐 Preserve original backup if it already exists
     if [[ -f "$backup_file" ]]; then
         debug "Backup already exists, preserving original: $backup_file"
         return 0
@@ -223,13 +210,11 @@ backup_file() {
     debug "Backed up: $file -> $backup_file"
 }
 
-# Check if a function exists
 function_exists() {
     local func_name="$1"
     declare -f "$func_name" > /dev/null 2>&1
 }
 
-# Trim leading/trailing whitespace from a string
 _trim() {
     local var="$1"
     # remove leading whitespace
@@ -239,7 +224,6 @@ _trim() {
     printf '%s' "$var"
 }
 
-# Load a module
 load_module() {
     local module_path="$1"
     
@@ -254,7 +238,6 @@ load_module() {
     fi
 }
 
-# Load all modules from a directory
 load_modules() {
     local module_dir="$1"
     
@@ -270,30 +253,25 @@ load_modules() {
     done
 }
 
-# Validate a profile
 validate_profile() {
     local profile="$1"
     local profile_functions
     
-    # Load profile functions
     case "$profile" in
         paranoid) profile_functions="$PROFILE_PARANOID" ;;
         recommended) profile_functions="$PROFILE_RECOMMENDED" ;;
         *) error "Unknown profile: $profile"; return 1 ;;
     esac
 
-    # Normalize profile function list into an array (split on newlines, trim whitespace)
     local -a profile_array=()
     while IFS= read -r line; do
         profile_array+=("$line")
     done <<< "$profile_functions"
 
-    # Check which functions exist (treat missing ones as warnings)
     local missing_count=0
     local missing_list=""
     for rawfunc in "${profile_array[@]}"; do
         func="$(_trim "$rawfunc")"
-        # skip empty lines
         [[ -z "$func" ]] && continue
 
         if ! function_exists "$func"; then
@@ -309,18 +287,17 @@ validate_profile() {
         success "Profile validation passed: $profile"
     fi
 
-    # Return success to allow partial application of profiles (missing functions will be skipped)
+    # Missing functions only warn here. apply_profile skips them and counts them
+    # as failures.
     return 0
 }
 
-# Apply a profile
 apply_profile() {
     local profile="$1"
     local profile_functions
     
     info "Applying profile: $profile"
     
-    # Load profile functions
     case "$profile" in
         paranoid) profile_functions="$PROFILE_PARANOID" ;;
         recommended) profile_functions="$PROFILE_RECOMMENDED" ;;
@@ -330,7 +307,6 @@ apply_profile() {
     # Snapshot toggle state before hardening so Restore can revert. No-op in dry-run.
     snapshot_system_state "$profile"
 
-    # Execute each function from normalized array
     local -a profile_array=()
     while IFS= read -r line; do
         profile_array+=("$line")
@@ -369,7 +345,7 @@ apply_profile() {
 }
 
 # Remove snapshots (and their .meta sidecars) older than the retention window,
-# so /var/backups does not grow without bound. DRY_RUN-aware.
+# so /var/backups does not grow without bound. In dry-run mode, only log.
 cleanup_old_backups() {
     local retention="${BACKUP_RETENTION_DAYS:-30}"
     [[ -d "$BACKUP_ROOT" ]] || return 0
@@ -382,22 +358,18 @@ cleanup_old_backups() {
     info "Old backups cleaned up (older than $retention days)"
 }
 
-# Initialize environment
 init_environment() {
-    # Load configuration
     load_config
 
     # Resolve the real login user before per-user writes begin.
     detect_target_user
 
-    # Initialize global variables
     readonly TIMESTAMP="$(date +%Y%m%d_%H%M%S)"
     readonly HOSTNAME="$(hostname -s)"
     readonly CURRENT_BACKUP="$BACKUP_ROOT/backup_$TIMESTAMP"
     readonly REVERT_JOURNAL="$CURRENT_BACKUP/revert_state.sh"
     readonly LOGFILE="$LOG_ROOT/macos_hardening_$TIMESTAMP.log"
     
-    # Create log directory and backup tree unless snapshot-less mode is active.
     if [[ "$DRY_RUN" == false ]]; then
         execute "mkdir -p '$(dirname "$LOGFILE")'"
 
@@ -413,20 +385,17 @@ init_environment() {
 
             execute "chmod 700 '$CURRENT_BACKUP'"
 
-            # Initialize the revert journal in the snapshot directory.
             init_revert_journal
         fi
 
         execute "chmod 600 '$LOGFILE'"
     fi
     
-    # Load modules
     local script_dir="$(dirname "${BASH_SOURCE[0]}")"
     load_modules "$script_dir/../modules/cis"
     load_modules "$script_dir/../modules/internals"
     load_modules "$script_dir/../checks"
     
-    # Load profiles
     if [[ -f "$script_dir/../config/profiles.conf" ]]; then
         require_trusted_file "$script_dir/../config/profiles.conf"
         source "$script_dir/../config/profiles.conf"

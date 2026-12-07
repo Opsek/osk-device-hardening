@@ -1,14 +1,11 @@
 #!/bin/bash
 
-# Modern macOS MDM Hardening Policies (10.15+)
-# Valid payloads only – compatible with Jamf / Intune / Kandji / Mosyle
+# MDM payloads for profile_generator.sh. Each add_*_policy function prints one
+# payload dict. The payloads target macOS 10.15 and later and work with Jamf,
+# Intune, Kandji and Mosyle.
 
-# Helper: UUID generator must exist in parent script
-# generate_uuid()
+# The caller defines generate_uuid. profile_generator.sh does.
 
-############################
-# PASSWORD POLICY
-############################
 add_password_policy() {
   local min_length="$1"
   local min_complex="$2"
@@ -42,9 +39,6 @@ cat <<EOF
 EOF
 }
 
-############################
-# SCREEN LOCK
-############################
 add_screensaver_policy() {
   local idle_time="$1"
 
@@ -70,9 +64,6 @@ cat <<EOF
 EOF
 }
 
-############################
-# FILEVAULT (KEEP ON)
-############################
 # dontAllowFDEDisable only stops a user from turning FileVault off. It does not
 # turn FileVault on: a Mac without it stays unencrypted after the profile is
 # installed. Turning it on needs the FileVault payload (com.apple.MCX.FileVault2)
@@ -99,9 +90,7 @@ add_filevault_policy() {
         </dict>
 EOF
 }
-############################
-# FIREWALL
-############################
+
 add_firewall_policy() {
   local stealth="$1"
 
@@ -125,9 +114,6 @@ cat <<EOF
 EOF
 }
 
-############################
-# GATEKEEPER (STRICT)
-############################
 add_gatekeeper_policy() {
 cat <<EOF
 <dict>
@@ -151,9 +137,6 @@ cat <<EOF
 EOF
 }
 
-############################
-# AUTO UPDATES
-############################
 add_updates_policy() {
 cat <<EOF
 <dict>
@@ -180,9 +163,6 @@ EOF
 }
 
 
-############################
-# DNS OVER HTTPS (DoH)
-############################
 add_dns_policy() {
 cat <<EOF
 <dict>
@@ -207,9 +187,6 @@ cat <<EOF
 EOF
 }
 
-############################
-# RESTRICTIONS (CORE)
-############################
 add_core_restrictions_policy() {
 cat <<EOF
 <dict>
@@ -243,9 +220,6 @@ cat <<EOF
 EOF
 }
 
-############################
-# PRIVACY / TELEMETRY RESTRICTIONS
-############################
 add_privacy_restrictions_policy() {
 cat <<EOF
 <dict>
@@ -267,9 +241,6 @@ cat <<EOF
 EOF
 }
 
-############################
-# BLUETOOTH RESTRICTIONS
-############################
 add_bluetooth_restrictions_policy() {
 cat <<EOF
 <dict>
@@ -289,9 +260,6 @@ cat <<EOF
 EOF
 }
 
-############################
-# LOGIN WINDOW
-############################
 add_loginwindow_policy() {
 cat <<EOF
 <dict>
@@ -313,15 +281,11 @@ cat <<EOF
 EOF
 }
 
-# SSH / Remote Login cannot be disabled through a configuration profile
-# payload (there is no com.apple.sshd profile type). It is a shell-only
-# control, applied by disable_remote_login and listed in
-# PROFILE_PARANOID_SHELL_REQUIRED. No MDM payload is emitted for it, rather
-# than shipping a no-op that looks like it disables SSH but does nothing.
+# A configuration profile cannot turn off SSH (Remote Login): there is no
+# com.apple.sshd payload type. disable_remote_login in the shell profile turns
+# it off. No MDM payload is emitted for it, rather than a payload that looks
+# like it turns off SSH but does nothing.
 
-############################
-# SAFARI HARDENING
-############################
 add_safari_policy() {
 cat <<EOF
 <dict>
@@ -360,9 +324,6 @@ EOF
 }
 
 
-############################
-# SCREEN SHARING / REMOTE MGMT BLOCK
-############################
 add_remote_access_policy() {
 cat <<EOF
 <dict>
@@ -385,9 +346,6 @@ EOF
 }
 
 
-############################
-# SHARING RESTRICTIONS
-############################
 add_sharing_restrictions_policy() {
 cat <<EOF
 <dict>
@@ -414,9 +372,6 @@ EOF
 
 
 
-############################
-# AUTO LOGIN HARD DISABLE
-############################
 add_autologin_policy() {
 cat <<EOF
 <dict>

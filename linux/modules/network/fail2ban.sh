@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 
 install_fail2ban() {
-    # Check if fail2ban is enabled in current profile
     local fail2ban_enabled
     fail2ban_enabled=$(get_profile_setting "FAIL2BAN_ENABLED")
     if [[ "$fail2ban_enabled" != "yes" ]]; then
@@ -11,7 +10,6 @@ install_fail2ban() {
 
     log_info "Installing Fail2ban intrusion prevention system (paranoid mode)"
 
-    # Install fail2ban based on distribution
     case "$PLATFORM_FAMILY" in
         debian)
             # python3-systemd is needed by "backend = systemd" in jail.local
@@ -22,7 +20,7 @@ install_fail2ban() {
             }
             ;;
         rhel|fedora)
-            # EPEL repository might be needed for RHEL/CentOS
+            # On RHEL and CentOS, fail2ban comes from EPEL.
             if [[ "$PLATFORM_FAMILY" == "rhel" ]]; then
                 pkg_install epel-release || {
                     log_error "Failed to install EPEL repository"
@@ -46,13 +44,11 @@ install_fail2ban() {
         return 0
     fi
 
-    # Verify installation
     if ! command -v fail2ban-client >/dev/null 2>&1; then
         log_error "fail2ban-client command not found after installation"
         return 1
     fi
 
-    # Create required directories
     mkdir -p /etc/fail2ban/jail.d || {
         log_error "Failed to create fail2ban configuration directories"
         return 1
@@ -62,7 +58,6 @@ install_fail2ban() {
 }
 
 configure_fail2ban() {
-    # Check if fail2ban is enabled in current profile
     local fail2ban_enabled
     fail2ban_enabled=$(get_profile_setting "FAIL2BAN_ENABLED")
     if [[ "$fail2ban_enabled" != "yes" ]]; then
@@ -73,7 +68,6 @@ configure_fail2ban() {
     log_info "Configuring Fail2ban security policies (paranoid mode)"
     log_info "Setting up strict intrusion detection rules and ban policies"
     
-    # Ensure fail2ban configuration directory exists
     if [[ ! -d /etc/fail2ban ]]; then
         log_info "Creating fail2ban configuration directory"
         if [[ "${HARDEN_DRY_RUN:-false}" == "true" ]]; then
@@ -101,7 +95,8 @@ configure_fail2ban() {
     }
     
     # Watch every port sshd listens on (a drop-in can add one, and the firewall
-    # opens them all). The profile port when sshd's own view is not available.
+    # opens them all). Use the profile port when sshd_config_ports is not loaded
+    # or prints nothing.
     local ssh_port
     ssh_port=$(get_profile_setting "SSH_PORT")
     if declare -F sshd_config_ports >/dev/null; then
@@ -142,7 +137,6 @@ JAIL
 }
 
 enable_fail2ban_service() {
-    # Check profile setting
     local fail2ban_enabled
     fail2ban_enabled=$(get_profile_setting "FAIL2BAN_ENABLED")
     
@@ -158,7 +152,6 @@ enable_fail2ban_service() {
     
     log_info "Enabling and restarting Fail2ban service"
 
-    # Copy default configuration if it doesn't exist
     if [[ ! -f /etc/fail2ban/jail.local ]]; then
         cp /etc/fail2ban/jail.conf /etc/fail2ban/jail.local 2>/dev/null || {
             log_error "Failed to create initial jail.local configuration"
@@ -178,7 +171,6 @@ enable_fail2ban_service() {
         return 1
     }
 
-    # Verify service is running
     if ! systemctl is-active fail2ban.service >/dev/null 2>&1; then
         log_error "fail2ban service is not running after restart attempt"
         return 1

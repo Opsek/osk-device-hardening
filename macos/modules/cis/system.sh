@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
 
-# ==============================================================================
-# CIS Module - System configuration
-# ==============================================================================
-
 # CIS 1.1 - Verify all Apple provided software is current
 update_system() {
     info "CIS 1.1 - Configuring automatic software updates"
@@ -22,8 +18,8 @@ update_system() {
 configure_time_sync() {
     info "CIS 2.2.2 - Configuring network time synchronization"
     
-    # systemsetup needs Full Disk Access; tolerate its absence so the profile
-    # is not marked failed when this control cannot run.
+    # systemsetup needs Full Disk Access. Ignore its failure so the profile is
+    # not marked failed when this control cannot run.
     execute "systemsetup -setusingnetworktime on 2>/dev/null || true"
     execute "systemsetup -setnetworktimeserver time.apple.com 2>/dev/null || true"
 
@@ -100,11 +96,10 @@ enable_firewall_block_all() {
         return 0
     fi
 
-    # Firewall state (including block-all) is captured for Restore by
-    # snapshot_system_state into firewall_restore.sh; the daemon-owned
-    # com.apple.alf.plist is intentionally not backed up (see enable_firewall).
+    # snapshot_system_state captures the firewall state, block-all included,
+    # into firewall_restore.sh. com.apple.alf.plist is not backed up (see
+    # enable_firewall).
 
-    # Ensure the firewall is on first, then block all non-essential incoming.
     execute "$fw --setglobalstate on"
     execute "$fw --setblockall on"
 
@@ -127,7 +122,6 @@ enable_security_auditing() {
     
     execute "launchctl load -w /System/Library/LaunchDaemons/com.apple.auditd.plist 2>/dev/null || true"
     
-    # Configure audit flags
     if [[ -f /etc/security/audit_control ]]; then
         execute "sed -i '' 's/^flags:.*/flags:lo,aa/' /etc/security/audit_control"
     fi

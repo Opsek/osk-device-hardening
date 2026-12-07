@@ -8,12 +8,11 @@ lock_system_accounts() {
 
     while IFS=: read -r name _ uid gid gecos home shell; do
 
-        # Skip root explicitly
         if [[ "$name" == "root" ]]; then
             continue
         fi
 
-        # Lock only non-login system accounts
+        # UIDs below 1000 are system accounts, which need no login shell.
         if [[ $uid -lt 1000 && $shell != */nologin && $shell != */false ]]; then
             if [[ "${HARDEN_DRY_RUN:-false}" == "true" ]]; then
                 log_info "[dry-run] usermod -s /usr/sbin/nologin $name"
@@ -54,7 +53,6 @@ secure_login_defs() {
     min_days=$(get_profile_setting "PASSWORD_MIN_DAYS")
     warn_age=$(get_profile_setting "PASSWORD_WARN_AGE")
     
-    # Configure password aging policies
     log_info "Setting password maximum age to $max_days days"
     apply_line /etc/login.defs "^PASS_MAX_DAYS" "PASS_MAX_DAYS   $max_days"
     
@@ -64,7 +62,6 @@ secure_login_defs() {
     log_info "Setting password warning period to $warn_age days"
     apply_line /etc/login.defs "^PASS_WARN_AGE" "PASS_WARN_AGE   $warn_age"
     
-    # Configure default UMASK for new files
     log_info "Setting secure default UMASK"
     apply_line /etc/login.defs "^UMASK" "UMASK           027"
     

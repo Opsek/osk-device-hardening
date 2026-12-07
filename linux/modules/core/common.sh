@@ -6,10 +6,8 @@ HARDEN_LOG_FILE="/var/log/linux-harden.log"
 HARDEN_BACKUP_DIR_BASE="/var/backups/linux-harden"
 HARDEN_VERBOSE="${HARDEN_VERBOSE:-false}"
 
-# Profile settings and configurations
 declare -A PROFILE_SETTINGS
 
-# Initialize minimal profile with basic security measures
 init_minimal_profile() {
     log_info "Initializing minimal security profile"
     PROFILE_SETTINGS["PROFILE_NAME"]="minimal"
@@ -25,7 +23,6 @@ init_minimal_profile() {
     PROFILE_SETTINGS["FAIL2BAN_ENABLED"]="no"
 }
 
-# Initialize recommended profile with balanced security
 init_recommended_profile() {
     log_info "Initializing recommended security profile"
     PROFILE_SETTINGS["PROFILE_NAME"]="recommended"
@@ -48,10 +45,10 @@ get_paranoid_ssh_port() {
     local max_attempts=20
     local attempt=0
 
-    # If a port was previously selected, keep it while it is free or held
-    # by SSH itself. After a first paranoid run sshd (or systemd, for
-    # ssh.socket) listens on it, and treating that as "in use" moved SSH to
-    # a new random port on every run.
+    # Keep the stored port while it is free or held by SSH itself. After a
+    # paranoid run, sshd (or systemd, for ssh.socket) listens on it. Treating
+    # that listener as "in use" would move SSH to a new random port on every
+    # run.
     if [[ -f "$port_file" ]]; then
         port=$(cat "$port_file")
         if ! ss -ltn | awk '{print $4}' | grep -q ":$port$"; then
@@ -65,7 +62,6 @@ get_paranoid_ssh_port() {
         fi
     fi
 
-    # Try picking a free random port
     while (( attempt < max_attempts )); do
         port=$(shuf -i 20000-60000 -n 1)
         if ! ss -ltn | awk '{print $4}' | grep -q ":$port$"; then
@@ -85,14 +81,12 @@ get_paranoid_ssh_port() {
 }
 
 
-# Initialize paranoid profile with maximum security
 init_paranoid_profile() {
     log_info "Initializing paranoid security profile"
     PROFILE_SETTINGS["PROFILE_NAME"]="paranoid"
     PROFILE_SETTINGS["PASSWORD_MAX_DAYS"]=30
     PROFILE_SETTINGS["PASSWORD_MIN_DAYS"]=21
     PROFILE_SETTINGS["PASSWORD_WARN_AGE"]=14
-        # Pick a safe SSH port
     PROFILE_SETTINGS["SSH_PORT"]="$(get_paranoid_ssh_port)" || {
         log_error "Cannot initialize paranoid profile without a valid SSH port"
         return 1
@@ -105,7 +99,6 @@ init_paranoid_profile() {
     PROFILE_SETTINGS["FAIL2BAN_ENABLED"]="yes"
 }
 
-# Initialize profile settings based on selected profile
 init_profile() {
     local profile="${1:-recommended}"
     log_info "Setting up hardening profile: $profile"
@@ -130,7 +123,6 @@ init_profile() {
     log_info "Profile $profile initialized successfully"
 }
 
-# Get a setting value from the current profile
 get_profile_setting() {
     local key="$1"
     if [[ -z "${PROFILE_SETTINGS[$key]:-}" ]]; then
@@ -171,7 +163,6 @@ log_verbose() {
     fi
 }
 
-# Function to log section headers with visual separation
 log_section() {
     echo
     echo "==============================================================================="
@@ -210,7 +201,8 @@ backup_file() {
 }
 
 apply_line() {
-  # Ensure a key=value or config line exists (replace or append)
+  # Replace every line of $file that matches ^$pattern with $line, or append
+  # $line when no line matches.
   local file="$1"; shift
   local pattern="$1"; shift
   local line="$1"; shift
@@ -385,7 +377,7 @@ ensure_sshd_conf() {
   # Include (drop-ins such as 50-cloud-init.conf or 50-redhat.conf would win
   # otherwise) and above the first Match (most directives are not allowed in a
   # Match block), or replace the key where it already sits before both. Later
-  # copies in the global section are dropped; Match blocks are left alone.
+  # copies in the global section are dropped. Match blocks are left alone.
   # "Keyword=value" is the same keyword as "Keyword value".
   local tmp
   tmp=$(mktemp "$file.XXXXXX")

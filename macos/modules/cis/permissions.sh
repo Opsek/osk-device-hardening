@@ -1,14 +1,9 @@
 #!/usr/bin/env bash
 
-# ==============================================================================
-# CIS Module - Permissions and security
-# ==============================================================================
-
 # CIS 5.1.1 - Secure Home Folders
 secure_home_folders() {
     info "CIS 5.1.1 - Securing home folder permissions"
     
-    # Set proper permissions for existing user home folders
     for user_home in /Users/*; do
         if [[ -L "$user_home" ]]; then
             warn "Skipping symlinked /Users entry: $user_home"
@@ -59,8 +54,9 @@ fix_library_permissions() {
 configure_password_policy() {
     info "CIS 5.2 - Configuring password policy"
 
-    # Apply content rules only; skip expiration to avoid locking out users with
-    # existing passwords. Content rules do not reject the current password.
+    # Set content rules only. An expiration rule would lock out users whose
+    # passwords are older than the limit. Content rules do not reject the
+    # current password.
     execute "pwpolicy -n /Local/Default -setglobalpolicy 'minChars=14 requiresAlpha=1 requiresNumeric=1'"
 
 }
@@ -72,7 +68,6 @@ configure_sudo_timeout() {
     backup_file "/etc/sudoers"
     backup_file "/etc/sudoers.d/timeout"
     
-    # Write secure sudoers.d drop-in and validate with visudo
     execute "printf 'Defaults timestamp_timeout=0\n' | tee /etc/sudoers.d/timeout >/dev/null"
     execute "chmod 440 /etc/sudoers.d/timeout"
     
@@ -144,8 +139,8 @@ disable_automatic_login() {
 require_password_wake() {
     info "CIS 5.9 - Requiring password on wake"
 
-    # Not scriptable on macOS 13+; sysadminctl requires a password and the
-    # defaults keys are ignored. Detect state and warn.
+    # On macOS 13 and later, no script can set this. sysadminctl asks for a
+    # password, and the defaults keys are ignored. Read the state and warn.
     local status
     status="$(user_screenlock_status 2>/dev/null)"
 

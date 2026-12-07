@@ -1,9 +1,8 @@
 #!/bin/bash
 
-# MDM Profile Generator for macOS Hardening
-# Supports two security levels: recommended and paranoid
-# Usage: ./generate_mdm_profile.sh <profile_type>
-# Example: ./generate_mdm_profile.sh recommended
+# Builds the MDM configuration profile (.mobileconfig) for the recommended or
+# paranoid level. main.sh sources this file for --generate-mdm and
+# --mdm-stdout. Run it directly with one argument: recommended or paranoid.
 
 set -euo pipefail
 
@@ -11,26 +10,22 @@ if [[ -z "${SCRIPT_DIR:-}" ]]; then
     SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 fi
 
-# Source the policies file
 source "${SCRIPT_DIR}/modules/mdm/policies.sh"
 
-# Source profile metadata when available so generation can warn about shell-only
-# controls that still need the traditional paranoid hardening script.
+# profiles.conf lists the paranoid controls that only the shell script
+# applies. print_paranoid_shell_required_warning prints them.
 if [[ -f "${SCRIPT_DIR}/config/profiles.conf" ]]; then
     source "${SCRIPT_DIR}/config/profiles.conf"
 fi
 
-# Generate a unique UUID for the profile
 generate_uuid() {
     uuidgen | tr '[:upper:]' '[:lower:]'
 }
 
-# Get the current timestamp
 get_timestamp() {
     date -u +"%Y-%m-%dT%H:%M:%SZ"
 }
 
-# Create the MDM profile header
 create_profile_header() {
     local profile_type="$1"
     local profile_uuid="$2"
@@ -46,7 +41,6 @@ create_profile_header() {
 EOF
 }
 
-# Create the MDM profile footer
 create_profile_footer() {
     local profile_type="$1"
     local profile_uuid="$2"
@@ -77,7 +71,6 @@ create_profile_footer() {
 EOF
 }
 
-# Generate recommended profile
 generate_recommended_profile() {
     local output_file="$1"
     local profile_uuid="$(generate_uuid)"
@@ -97,7 +90,6 @@ generate_recommended_profile() {
     } > "$output_file"
 }
 
-# Generate paranoid profile
 generate_paranoid_profile() {
     local output_file="$1"
     local profile_uuid="$(generate_uuid)"
@@ -156,28 +148,24 @@ print_paranoid_shell_required_warning() {
     echo "========================================================================"
 }
 
-# Main function to generate MDM profile
+# Write the profile to a timestamped .mobileconfig file in $2, or in
+# mdm_profiles by default, then print the installation steps.
 generate_mdm_profile() {
     local profile_type="$1"
     
-    # Validate input
     if [[ -z "$profile_type" ]]; then
         echo "Error: Profile type is required"
         echo "Usage: generate_mdm_profile <recommended|paranoid>"
         return 1
     fi
     
-    # Normalize profile type to lowercase
     profile_type=$(echo "$profile_type" | tr '[:upper:]' '[:lower:]')
     
-    # Create output directory if it doesn't exist
     local output_dir="${2:-${SCRIPT_DIR}/mdm_profiles}"
     mkdir -p "$output_dir"
     
-    # Set output filename
     local output_file="${output_dir}/macos_hardening_${profile_type}_$(date +%Y%m%d_%H%M%S).mobileconfig"
     
-    # Generate appropriate profile
     case "$profile_type" in
         recommended)
             echo "Generating recommended security profile..."
@@ -194,7 +182,6 @@ generate_mdm_profile() {
             ;;
     esac
     
-    # Verify file was created
     if [[ -f "$output_file" ]]; then
         echo "✓ Profile generated: $output_file"
         if [[ "$profile_type" == "paranoid" ]]; then
@@ -257,7 +244,6 @@ generate_mdm_profile() {
     fi
 }
 
-# Run the main function if script is executed directly
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     if [[ $# -eq 0 ]]; then
         echo "Usage: $0 <recommended|paranoid>"

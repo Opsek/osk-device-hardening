@@ -82,7 +82,6 @@ update_rhel_system() {
 disable_popularity_contest() {
     log_info "Disabling popularity-contest package (telemetry service)"
     
-    # Only applicable to Debian/Ubuntu-based distributions
     if [[ "$PLATFORM_FAMILY" != "debian" ]]; then
         log_info "Not a Debian/Ubuntu system; skipping popularity-contest disabling"
         return 0
@@ -95,7 +94,6 @@ disable_popularity_contest() {
         return 0
     fi
 
-    # Check if popularity-contest is installed
     if dpkg -l | grep -q "^ii.*popularity-contest"; then
         log_info "Removing popularity-contest package..."
         if ! apt-get remove -y popularity-contest 2>/dev/null; then
@@ -107,7 +105,6 @@ disable_popularity_contest() {
         log_info "popularity-contest package is not installed"
     fi
 
-    # Prevent it from being automatically installed by adding to apt hold list
     log_info "Adding popularity-contest to apt hold list to prevent auto-installation..."
     if ! apt-mark hold popularity-contest 2>/dev/null; then
         log_warn "Could not add popularity-contest to hold list (package may not exist in repos)"

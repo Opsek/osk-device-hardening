@@ -1,10 +1,5 @@
 #!/usr/bin/env bash
 
-# ==============================================================================
-# Module Opsek - Bluetooth Management
-# ==============================================================================
-
-# Opsek - Completely disable Bluetooth
 disable_bluetooth_completely() {
     info "Opsek - Completely disabling Bluetooth"
     
@@ -19,7 +14,6 @@ disable_bluetooth_completely() {
     
 }
 
-# Enhanced Opsek function to disable all Bluetooth services
 disable_all_bluetooth_services() {
     info "Opsek - Disabling all Bluetooth services and daemons"
     

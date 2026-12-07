@@ -1,18 +1,11 @@
 #!/usr/bin/env bash
 
-# ==============================================================================
-# Backup system for macOS hardening script
-# ==============================================================================
-
-# -----------------------------------------------------------------------------
-# Revert journal
+# The revert journal (revert_state.sh) holds the commands that return live
+# system toggles to their values from before Apply. backup_file and
+# restore_from_backup handle file edits.
 #
-# Records the commands needed to return live system toggles to their pre-Apply
-# values. File edits are handled by backup_file / restore_from_backup.
-#
-# DISCIPLINE: add a capture in snapshot_system_state for every toggle-based
-# hardening function. Plist-backed settings belong in backup_file, not here.
-# -----------------------------------------------------------------------------
+# Every hardening function that flips a toggle needs a capture in
+# snapshot_system_state. Settings stored in a plist belong in backup_file.
 
 # Shell-quote a value for eval'd revert journal lines.
 shell_quote() {
@@ -73,7 +66,8 @@ _record_defaults_revert() {
 }
 
 # Capture pre-Apply state of live toggles into the revert journal.
-# Common toggles always run; paranoid toggles are gated on the profile.
+# Toggles common to both profiles are always captured. The others are captured
+# for every profile except recommended.
 snapshot_system_state() {
     local profile="${1:-recommended}"
 
@@ -83,9 +77,9 @@ snapshot_system_state() {
 
     debug "Capturing system state for revert journal (profile: $profile)"
 
-    # --- Common to recommended and paranoid -----------------------------------
+    # Captured for every profile.
 
-    # Gatekeeper (enable_gatekeeper). Faithful: re-disable if it was off.
+    # Gatekeeper (enable_gatekeeper). Restore turns it off again if it was off.
     if spctl --status 2>/dev/null | grep -q "assessments enabled"; then
         record_revert "spctl --master-enable"
     else
@@ -108,7 +102,7 @@ snapshot_system_state() {
         fw_global="$("$fw" --getglobalstate 2>/dev/null || true)"
         fw_stealth="$("$fw" --getstealthmode 2>/dev/null || true)"
         fw_block="$("$fw" --getblockall 2>/dev/null || true)"
-        # "(State = 0)" is the only off state; 1 and 2 are both on.
+        # "(State = 0)" is the only off state. 1 and 2 are both on.
         echo "$fw_global"  | grep -q  "State = 0" && g=off || g=on
         # The stealth and block-all wording changed across macOS releases
         # ("Stealth mode enabled" before, "Firewall stealth mode is on" now).
@@ -116,7 +110,8 @@ snapshot_system_state() {
         # guessed, so restore never turns a protection off by mistake.
         s="$(_fw_switch_state "$fw_stealth")"
         b="$(_fw_switch_state "$fw_block")"
-        # Global state last: if it ends up off, stealth/blockall are moot anyway.
+        # Global state last: if it ends up off, stealth and block-all have no
+        # effect.
         {
             [[ -n "$s" ]] && printf "'%s' --setstealthmode %s\n" "$fw" "$s"
             [[ -n "$b" ]] && printf "'%s' --setblockall %s\n"    "$fw" "$b"
@@ -131,9 +126,9 @@ snapshot_system_state() {
         record_revert "launchctl enable system/com.apple.AEServer"
     fi
 
-    # Network time (configure_time_sync) is intentionally NOT journaled: no audit
-    # check reads it, and systemsetup -setusingnetworktime needs Full Disk Access
-    # so it only ever produced a guaranteed-to-fail revert line.
+    # Network time (configure_time_sync) is not journaled. No audit check reads
+    # it, and systemsetup -setusingnetworktime needs Full Disk Access, so its
+    # revert line would always fail.
 
     # Internet Sharing NAT (disable_internet_sharing). A SystemConfiguration
     # plist owned by configd, so it is reverted via defaults (the restore loop
@@ -168,9 +163,8 @@ snapshot_system_state() {
         fi
     done
 
-    # --- Aggressive toggles (paranoid, and custom per-module runs) ------------
-    # Capture all aggressive toggles for non-recommended profiles. Recording an
-    # unchanged toggle is harmless.
+    # Aggressive toggles, captured for paranoid and for custom per-module runs.
+    # Recording a toggle that the run leaves unchanged does no harm.
     if [[ "$profile" != "recommended" ]]; then
         # Sharing / remote-access daemons (disable_screen_sharing,
         # disable_file_sharing, disable_http_server, disable_nfs_server,
@@ -187,9 +181,9 @@ snapshot_system_state() {
         _record_launchd_revert "com.apple.alf.useragent" "/System/Library/LaunchDaemons/com.apple.alf.useragent.plist"
         _record_launchd_revert "com.openssh.sshd" "/System/Library/LaunchDaemons/ssh.plist"
 
-        # Bluetooth service daemons/agents (disable_all_bluetooth_services). Power
-        # state itself reverts via the Bluetooth plists; these reload the helper
-        # services that were unloaded. Best effort: only if currently loaded.
+        # Bluetooth daemons and agents (disable_all_bluetooth_services). Power
+        # state reverts through the Bluetooth plists. These lines reload the
+        # helper services, best effort, for each job that is loaded now.
         local bt_svc
         for bt_svc in com.apple.bluetoothReporter com.apple.bluetoothaudiod com.apple.BluetoothReporter com.apple.bluetooth.cupsd; do
             _record_launchd_revert "$bt_svc" "/System/Library/LaunchDaemons/$bt_svc.plist"
@@ -201,19 +195,19 @@ snapshot_system_state() {
         _record_defaults_revert "/Library/Preferences/SystemConfiguration/com.apple.airport.preferences" "DisableAssociation" "bool"
         _record_defaults_revert "/Library/Preferences/SystemConfiguration/com.apple.airport.preferences" "AllowEnable" "bool"
 
-        # Location services (disable_location_services). Owned by the locationd
-        # daemon; journal the inverse so the revert does not depend on a raw cp.
+        # Location services (disable_location_services). The locationd daemon
+        # owns the plist, so journal the inverse instead of relying on a raw cp.
         _record_defaults_revert "/var/db/locationd/Library/Preferences/ByHost/com.apple.locationd" "LocationServicesEnabled" "bool"
 
-        # Fast user switching (disable_fast_user_switching) writes the SYSTEM
-        # .GlobalPreferences, which no backup_file captures (the function backs up
-        # loginwindow.plist by mistake). Journal the inverse here.
+        # Fast user switching (disable_fast_user_switching) writes
+        # MultipleSessionEnabled in the system .GlobalPreferences. Journal the
+        # inverse.
         _record_defaults_revert "/Library/Preferences/.GlobalPreferences" "MultipleSessionEnabled" "bool"
 
         # Admin password for system-wide preferences (require_admin_system_prefs)
-        # flips the system.preferences authorization right's "shared" flag. It is
-        # not file-backed; capture the current value and journal a best-effort
-        # restore through authorizationdb.
+        # flips the "shared" flag of the system.preferences authorization
+        # right. No file holds it, so capture the current value and journal a
+        # best-effort restore through authorizationdb.
         local sp_shared
         sp_shared="$(security authorizationdb read system.preferences 2>/dev/null | plutil -extract shared raw - 2>/dev/null || true)"
         if [[ "$sp_shared" == "true" || "$sp_shared" == "false" ]]; then
@@ -247,8 +241,9 @@ snapshot_system_state() {
         done <<< "$services"
 
         # Bluetooth runtime (disable_bluetooth_completely,
-        # disable_all_bluetooth_services). The plist (ControllerPowerState) is
-        # file-backed; here we revert the nvram override and reload blued.
+        # disable_all_bluetooth_services). backup_file covers the
+        # ControllerPowerState plist. Here, journal the nvram override and a
+        # reload of blued.
         local bt_nvram
         bt_nvram="$(nvram bluetoothHostControllerSwitchBehavior 2>/dev/null | awk '{print $2}' || true)"
         if [[ -n "$bt_nvram" ]]; then
@@ -290,7 +285,6 @@ snapshot_system_state() {
     return 0
 }
 
-# Generate rollback script
 generate_rollback_script() {
     local backup_dir="$1"
     local timestamp="$2"
@@ -444,7 +438,7 @@ ROLL
 }
 
 # Write a world-readable <backup_dir>.meta sidecar so the non-root GUI can show
-# the file count, size and rollback name without descending into the 700
+# the change count, size and rollback name without descending into the 700
 # snapshot dir. Format: fileCount|sizeBytes|rollbackScriptName
 write_snapshot_metadata() {
     local backup_dir="$1"
@@ -460,8 +454,9 @@ write_snapshot_metadata() {
     fi
     [[ -d "$backup_dir" ]] || return 0
 
-    # Count restorable changes: backed-up files plus non-empty journal lines.
-    # `|| true` guards against pipefail from find/du.
+    # Count restorable changes: backed-up files plus journal lines that are not
+    # blank or comments. `|| true` keeps a failed find or du from stopping the
+    # run under pipefail.
     local file_count revert_count change_count size_kb size_bytes meta_file
     file_count="$(find "$backup_dir" -type f ! -name 'rollback_hardening_*.sh' ! -name 'revert_state.sh' 2>/dev/null | wc -l | tr -d ' ' || true)"
     revert_count=0

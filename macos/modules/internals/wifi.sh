@@ -1,17 +1,10 @@
 #!/usr/bin/env bash
 
-# ==============================================================================
-# Module Opsek - Wi-Fi Management
-# ==============================================================================
-
-# Opsek - Disable Wi-Fi
 disable_wifi() {
     info "Opsek - Disabling Wi-Fi"
 
-    # Get all Wi-Fi interfaces
     local wifi_interfaces=$(networksetup -listallhardwareports | awk '/Wi-Fi|AirPort/ {getline; print $2}')
 
-    # Backup files before modification
     user_backup_file "Library/Preferences/com.apple.systemuiserver.plist"
     backup_file "/Library/Preferences/SystemConfiguration/com.apple.airport.preferences.plist"
 
@@ -22,7 +15,6 @@ disable_wifi() {
         fi
     done
 
-    # Disable Wi-Fi menu bar icon (per-user)
     user_execute "defaults write com.apple.systemuiserver 'NSStatusItem Visible com.apple.menu.airport' -bool false"
 
     # Prevent automatic joining of Wi-Fi networks

@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
 
-# Check if SSH server is installed
 is_ssh_installed() {
-    # Check for sshd binary
     if command -v sshd >/dev/null 2>&1; then
         return 0
     fi
     
-    # Check for common SSH server packages based on distribution
     case "$PLATFORM_FAMILY" in
         debian)
             # dpkg -l also lists removed and purged packages ("rc", "un")
@@ -50,7 +47,7 @@ label_ssh_port_selinux() {
     if ! command -v semanage >/dev/null 2>&1; then
         case "$PLATFORM_FAMILY" in
             rhel)
-                # RHEL/CentOS 7 ship semanage in policycoreutils-python
+                # RHEL 7 and CentOS 7 ship semanage in policycoreutils-python
                 if [[ "${PLATFORM_VERSION%%.*}" == "7" ]]; then
                     pkg="policycoreutils-python"
                 fi
@@ -82,7 +79,6 @@ label_ssh_port_selinux() {
 }
 
 configure_ssh_security() {
-    # First check if SSH is installed
     if ! is_ssh_installed; then
         log_info "SSH server not detected - skipping SSH hardening"
         return 0
@@ -92,7 +88,6 @@ configure_ssh_security() {
     log_info "Configuring SSH security settings for enhanced protection"
     log_info "Setting up SSH protocol and authentication restrictions"
     
-    # Get SSH configuration from profile
     local ssh_port
     local permit_root_login
     local password_auth
@@ -101,7 +96,6 @@ configure_ssh_security() {
     permit_root_login=$(get_profile_setting "SSH_PERMIT_ROOT_LOGIN")
     password_auth=$(get_profile_setting "SSH_PASSWORD_AUTH")
     
-    # Basic SSH protocol and authentication settings from profile
     ensure_sshd_conf Protocol 2
     # Label first: if labeling fails the run stops before sshd_config names a
     # port that SELinux would not let sshd bind.
@@ -112,14 +106,12 @@ configure_ssh_security() {
     ensure_sshd_conf PubkeyAuthentication yes
     ensure_sshd_conf PermitEmptyPasswords no
     
-    # Authentication and session settings
     ensure_sshd_conf ChallengeResponseAuthentication no
     ensure_sshd_conf UsePAM yes
     ensure_sshd_conf MaxAuthTries 3
     ensure_sshd_conf MaxSessions 5
     ensure_sshd_conf LoginGraceTime 30
     
-    # Connection and forwarding settings
     ensure_sshd_conf X11Forwarding no
     ensure_sshd_conf AllowTcpForwarding no
     ensure_sshd_conf AllowAgentForwarding no
@@ -128,8 +120,8 @@ configure_ssh_security() {
 }
 
 # Print every Port sshd is configured with, one per line (a drop-in can add
-# one). sshd -T resolves Include drop-ins; reading sshd_config is the fallback
-# when sshd -T cannot run.
+# one). sshd -T resolves Include drop-ins. When sshd -T cannot run, read
+# sshd_config instead. Print 22 when no Port is set.
 sshd_config_ports() {
     local ports=""
     ports=$(sshd -T 2>/dev/null | awk '$1 == "port" && !seen[$2]++ { print $2 }') || true
@@ -224,7 +216,7 @@ validate_sshd_config() {
     local -a keyarg=()
 
     # Debian's sshd -t needs its privilege separation directory, which only the
-    # service creates; a socket activated host may never have started it
+    # service creates, and a socket activated host may never have started it.
     if [[ "$PLATFORM_FAMILY" == "debian" && ! -d /run/sshd ]]; then
         install -d -m 0755 /run/sshd
     fi
@@ -297,7 +289,6 @@ restart_ssh_service() {
     local was_running=false
     local unit
 
-    # Detect service name
     if systemctl list-unit-files | grep '^sshd\.service'; then
         ssh_service="sshd"
     elif systemctl list-unit-files | grep '^ssh\.service'; then
@@ -315,7 +306,6 @@ restart_ssh_service() {
         fi
     done
 
-    # Check if it is currently active, directly or through its socket
     if systemctl is-active --quiet "$ssh_service" || [[ -n "$ssh_socket" ]]; then
         was_running=true
     fi

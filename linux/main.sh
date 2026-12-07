@@ -6,10 +6,8 @@ set -euo pipefail
 unset BASH_ENV ENV CDPATH
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 
-# Default values
 VERBOSE=false
 
-# Load common helpers
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 MODULES_DIR="$SCRIPT_DIR/modules"
 COMMON_SH="$MODULES_DIR/core/common.sh"
@@ -49,10 +47,6 @@ if [[ $EUID -eq 0 ]]; then
     fi
 fi
 
-# ==============================================================================
-# USAGE AND HELP
-# ==============================================================================
-
 usage() {
     cat << EOF
 Opsek Hardening for Linux
@@ -86,7 +80,6 @@ fi
 # shellcheck source=/dev/null
 source "$COMMON_SH"
 
-# Execute system info collection
 system_info() {
     source "$MODULES_DIR/system/info.sh"
     get_hostname_info
@@ -101,7 +94,6 @@ system_info() {
     get_logged_users
 }
 
-# Update system packages
 system_updates() {
     source "$MODULES_DIR/system/updates.sh"
     case "$PLATFORM_FAMILY" in
@@ -117,30 +109,25 @@ system_updates() {
     esac
 }
 
-# Disable telemetry and privacy-invasive services
 disable_telemetry() {
     source "$MODULES_DIR/system/updates.sh"
     disable_popularity_contest
 }
 
-# Configure users and groups
 users_groups() {
     source "$MODULES_DIR/access/users.sh"
     lock_system_accounts
     secure_login_defs
 }
 
-# Harden SSH configuration if installed
 ssh_hardening() {
     source "$MODULES_DIR/access/ssh.sh"
-    # Only configure and restart if SSH is installed
     if is_ssh_installed; then
         configure_ssh_security
         restart_ssh_service
     fi
 }
 
-# Configure firewall
 firewall_setup() {
     source "$MODULES_DIR/network/firewall.sh"
     case "$PLATFORM_FAMILY" in
@@ -156,21 +143,18 @@ firewall_setup() {
     esac
 }
 
-# Harden system services
 services_hardening() {
     source "$MODULES_DIR/services/services.sh"
     disable_unnecessary_services
     ensure_time_synchronization
 }
 
-# Configure filesystem security
 filesystem_hardening() {
     source "$MODULES_DIR/filesystem/filesystem.sh"
     secure_temp_directories
     check_partition_entries
 }
 
-# Apply sysctl kernel parameters
 sysctl_hardening() {
     source "$MODULES_DIR/system/kernel.sh"
     harden_ipv4_settings
@@ -179,7 +163,6 @@ sysctl_hardening() {
 }
 
 
-# Setup fail2ban
 fail2ban_setup() {
     source "$MODULES_DIR/network/fail2ban.sh"
     install_fail2ban
@@ -187,26 +170,22 @@ fail2ban_setup() {
     enable_fail2ban_service
 }
 
-# Configure cron and at
 cron_at_hardening() {
     source "$MODULES_DIR/services/cron.sh"
     remove_deny_files
     configure_allow_files
 }
 
-# Setup system banners
 banners_setup() {
     source "$MODULES_DIR/access/banners.sh"
     configure_all_banners
 }
 
-# Configure system logging
 logging_setup() {
     source "$MODULES_DIR/system/logging.sh"
     configure_system_logging
 }
 
-# Set secure permissions
 permissions_hardening() {
     source "$MODULES_DIR/filesystem/permissions.sh"
     secure_authentication_files
@@ -214,20 +193,17 @@ permissions_hardening() {
     secure_critical_directories
 }
 
-# Configure network security
 network_hardening() {
     source "$MODULES_DIR/network/network.sh"
     configure_module_blacklist
 }
 
-# Setup sudo configuration
 sudo_hardening() {
     source "$MODULES_DIR/access/sudo.sh"
     install_sudo
     configure_sudo_defaults
 }
 
-# Run all hardening modules
 run_all_modules() {
     log_section "Starting system hardening with profile: $PROFILE"
     log_info "Using security profile: $PROFILE"
@@ -252,7 +228,6 @@ run_all_modules() {
     log_section "System hardening completed"
 }
 
-# Main execution
 main() {
     require_root || exit 1
     detect_platform
@@ -265,7 +240,6 @@ main() {
     FORCE_YES=false
     VERBOSE=false
     
-    # Parse command line arguments
     while [[ $# -gt 0 ]]; do
         case "$1" in
             -h|--help)
@@ -310,23 +284,20 @@ main() {
         esac
     done
 
-    # Set profile-specific variables
+    # The modules read HARDEN_DRY_RUN and HARDEN_VERBOSE.
     export HARDEN_PROFILE="$PROFILE"
     export HARDEN_DRY_RUN="$DRY_RUN"
     export HARDEN_FORCE_YES="$FORCE_YES"
     export HARDEN_VERBOSE="$VERBOSE"
 
-    # Initialize profile settings
     init_profile "$PROFILE"
     
-    # Show configuration summary
     log_section "Configuration Summary"
     log_info "Profile: $PROFILE"
     log_info "Dry Run: $DRY_RUN"
     log_info "Force Yes: $FORCE_YES"
     echo
 
-    # Ask for confirmation unless --yes is specified
     if [[ "$FORCE_YES" != "true" ]]; then
         read -p "Do you want to continue with the hardening process? (y/N) " -n 1 -r
         echo
@@ -336,10 +307,8 @@ main() {
         fi
     fi
 
-    # Run all modules with profile-based configurations
     run_all_modules
 
-    # Show completion message
     echo
     log_section "Hardening completed"
     log_info "Profile: $PROFILE"

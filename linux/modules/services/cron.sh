@@ -12,7 +12,6 @@ remove_deny_files() {
                 log_info "$line"
             done
 
-            # Backup before deletion
             backup_file "$f"
 
             if [[ "${HARDEN_DRY_RUN:-false}" == "true" ]]; then
