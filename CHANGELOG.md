@@ -87,6 +87,9 @@ were found during the fixes.
   - The scripts create `/var/log/sudo.log` before they set its owner and
     mode.
   - `--dry-run` doesn't change the SSH port cache or `sudoers`.
+  - When `/tmp` or `/var/tmp` has its own line in `/etc/fstab`, the run
+    finishes. An `awk` error in that step stopped the run before the kernel,
+    Fail2ban, logging, permissions and `sudo` steps.
 - Windows:
   - The screen timeout check reads the real values of `powercfg`.
   - The script turns on LSA protection and Credential Guard without the UEFI

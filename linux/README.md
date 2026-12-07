@@ -31,10 +31,9 @@ Read these warnings before you apply a profile:
   NetworkManager and systemd-networkd handle router advertisements
   themselves, so they are not affected. The Strict profile turns IPv6 off.
 - Separate `/tmp`. When `/tmp` or `/var/tmp` has its own line in
-  `/etc/fstab`, the run stops at the `/tmp` step. By then, it has changed
-  the updates, the accounts, SSH, the firewall and the services. The kernel
-  settings, the module block, Fail2ban, `cron`, the banner, logging,
-  permissions and `sudo` don't change.
+  `/etc/fstab`, the run mounts it with `noexec`. Programs can't run files
+  from that folder any more. Installers and build tools that run files from
+  `/tmp` then fail.
 - Packages. The run installs all available updates. It can also install
   the packages that it needs, such as `ufw`, `firewalld`, `sudo` and
   `fail2ban`.
@@ -144,6 +143,6 @@ example, IPv6 stays off, and Fail2ban keeps running.
 | `This script must be run as root (sudo) to perform system hardening` | Run `main.sh` with `sudo` |
 | `sshd_config cannot be applied, sshd was not reloaded or restarted` | The script put the previous `sshd_config` back, and stopped. Fix the error in the message, then run the script again |
 | You can't log in over SSH after a run | Log in on the console. Restore `sshd_config` from the backup folder, check the port in `/etc/ssh/paranoid_ssh_port`, and allow it in the firewall |
-| The run stops after `Securing /tmp` or `Securing /var/tmp` | The step that changes the `/etc/fstab` line of `/tmp` or `/var/tmp` fails in this version. The steps after it don't run |
+| A program fails with `Permission denied` when it runs a file in `/tmp` | The run mounted `/tmp` with `noexec`. Remove `noexec` from the `/tmp` line in `/etc/fstab`, then run `sudo mount -o remount,exec /tmp` |
 | `Failed to install EPEL repository` | On RHEL, CentOS, AlmaLinux and Rocky Linux, the Fail2ban step of the Strict profile installs `epel-release` first. Install `epel-release` yourself, then run the script again |
 | The run stops at a question in an automated session | Run the script in a terminal, and answer the question |
