@@ -200,6 +200,40 @@ backup_file() {
     log_verbose "Backup created: $dest_file"
 }
 
+# Prints the AuthorizedKeysFile patterns of sshd, one per line. Without a
+# working sshd -T, prints the sshd defaults.
+ssh_authorized_keys_patterns() {
+    local settings
+    local -a key_files=()
+
+    settings=$(sshd -T 2>/dev/null) || settings=""
+    read -r -a key_files <<<"$(awk '$1 == "authorizedkeysfile" { $1 = ""; print; exit }' <<<"$settings")"
+    if [[ ${#key_files[@]} -eq 0 ]]; then
+        key_files=(.ssh/authorized_keys .ssh/authorized_keys2)
+    fi
+    printf '%s\n' "${key_files[@]}"
+}
+
+# True when one of the key files of an account holds a line that is not blank
+# or a comment. Arguments: name, UID, home, then the AuthorizedKeysFile
+# patterns. sshd expands %h, %u and %U, and reads a relative path from home.
+account_has_ssh_key() {
+    local name="$1" uid="$2" home="$3" f path
+    shift 3
+
+    for f in "$@"; do
+        [[ "$f" == "none" ]] && continue
+        path="${f//%h/$home}"
+        path="${path//%u/$name}"
+        path="${path//%U/$uid}"
+        [[ "$path" == /* ]] || path="$home/$path"
+        if [[ -f "$path" ]] && grep -Eq '^[[:space:]]*[^#[:space:]]' "$path"; then
+            return 0
+        fi
+    done
+    return 1
+}
+
 apply_line() {
   # Replace every line of $file that matches ^$pattern with $line, or append
   # $line when no line matches.

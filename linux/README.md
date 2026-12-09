@@ -122,6 +122,16 @@ The earliest folder of a real run holds the original files.
 3. Check the file and restart the service. For SSH, run `sudo sshd -t`, then
    restart `ssh` or `sshd` with `systemctl`.
 
+To give an account its login shell back, find the account in the
+`login-shells` file of the run. Then set the shell with `usermod`. Don't copy
+`/etc/passwd` back, because the copy doesn't have the accounts that were
+added after the run.
+
+```bash
+sudo cat /var/backups/linux-harden/<YYYYMMDD-HHMMSS>/login-shells
+sudo usermod -s <shell> <name>
+```
+
 The run also creates files that have no copy. Delete them to undo their
 changes. The [Linux reference](reference.md#files) lists them. Package
 upgrades, firewall rules and service states are not saved.
@@ -144,6 +154,7 @@ example, IPv6 stays off, and Fail2ban keeps running.
 | `ERROR: refusing to run as root from <folder>.` | Install the scripts with `sudo ./install.sh`, and run `/opt/opsek/linux/main.sh` |
 | `This script must be run as root (sudo) to perform system hardening` | Run `main.sh` with `sudo` |
 | `sshd_config cannot be applied, sshd was not reloaded or restarted` | The script put the previous `sshd_config` back, and stopped. Fix the error in the message, then run the script again |
+| `Kept the login shell of <name> (UID <uid>), because ...` | The account has a UID in the system range, and a sign that someone logs in to it, such as a password or an SSH key. The run left its shell as it was. If nobody needs to log in to it, run `sudo usermod -s /usr/sbin/nologin <name>` |
 | `No account other than root has an SSH key: PasswordAuthentication is left unchanged` | SSH password login is still on. Add a key to `~/.ssh/authorized_keys` of a normal user, test the key login, then run the script again |
 | You can't log in over SSH after a run | Log in on the console. Restore `sshd_config` from the backup folder, check the port in `/etc/ssh/paranoid_ssh_port`, and allow it in the firewall |
 | A program fails with `Permission denied` when it runs a file in `/tmp` | The run mounted `/tmp` with `noexec`. Remove `noexec` from the `/tmp` line in `/etc/fstab`, then run `sudo mount -o remount,exec /tmp` |

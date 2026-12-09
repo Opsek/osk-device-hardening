@@ -47,7 +47,7 @@ The Strict profile is called `paranoid` in the scripts.
 | SSH | Applies when an SSH server is installed. Turns off root login. Turns off password login when an account other than root has a key in one of its `AuthorizedKeysFile` files, or when `AuthorizedKeysCommand` or `TrustedUserCAKeys` is set. Otherwise, leaves password login as it is, and logs a warning. Allows 3 authentication attempts for each connection, 5 sessions, and 30 seconds to log in. Drops a connection that doesn't answer for 10 minutes. No X11, TCP or agent forwarding. Checks the new settings with `sshd -t` before it reloads SSH | A random SSH port between 20000 and 60000. With SELinux on, the port gets the `ssh_port_t` label |
 | Firewall, UFW | Resets UFW. Blocks incoming connections, and allows outgoing ones. Allows the SSH ports when SSH runs or starts at boot. Asks before it opens a port for a running Apache or nginx server. Sets low logging | Blocks port 22, unless SSH also listens on it. Limits the rate of connections to the SSH port. Sets high logging |
 | Firewall, firewalld | Sets the default zone to `public`. Opens the SSH ports when SSH runs or starts at boot. Keeps the services that the zone already allows | Opens the new SSH port |
-| Accounts | Sets the login shell to `/usr/sbin/nologin` for each account below UID 1000, except root, that has a login shell. Passwords don't change. In `/etc/login.defs`, new passwords expire after 90 days, with at least 7 days between changes and a warning 14 days before. Sets `UMASK 027`. Existing accounts keep their password expiry | New passwords expire after 30 days, with at least 21 days between changes |
+| Accounts | Sets the login shell to `/usr/sbin/nologin` for each system account that has a login shell. A system account has a UID from 1 to `UID_MIN` minus 1 in `/etc/login.defs`, or to `SYS_UID_MAX` when that is lower, and 999 at most. An account keeps its shell, with a warning in the log, when it started the run with `sudo`, is in the `sudo`, `wheel`, or `admin` group, has a password, or has a key in one of its `AuthorizedKeysFile` files. Saves the old shells in `login-shells`. Passwords don't change. In `/etc/login.defs`, new passwords expire after 90 days, with at least 7 days between changes and a warning 14 days before. Sets `UMASK 027`. Existing accounts keep their password expiry | New passwords expire after 30 days, with at least 21 days between changes |
 | `sudo` | Logs to `/var/log/sudo.log`. Needs a terminal (`requiretty`, `use_pty`). Allows 3 password attempts. Installs `sudo` if it is missing | Nothing |
 | Services | Turns off the `telnet`, `vsftpd`, `xinetd` and `tftp` services. Turns on time synchronization | Also turns off `avahi-daemon` and `cups` (local discovery and printing) |
 | Kernel and network | Turns off IPv4 forwarding, ICMP redirects and source routing. Ignores ICMP broadcasts and bogus error responses. Turns on SYN cookies. Turns off IPv6 redirects and router advertisements (`accept_ra`). Sets `randomize_va_space` to `2`, `kptr_restrict` to `2` and `dmesg_restrict` to `1` | Turns off IPv6 |
@@ -65,6 +65,7 @@ The Strict profile is called `paranoid` in the scripts.
 | Installed scripts | `/opt/opsek/linux` |
 | Log | `/var/log/linux-harden.log`. Each run adds to it, a dry run included |
 | Copies of changed files | `/var/backups/linux-harden/<YYYYMMDD-HHMMSS>/`, one folder for each run, with the original paths inside |
+| Original login shells | `login-shells` in the folder of the run, with one `<name>:<shell>` line for each account that the run changed |
 | Strict SSH port | `/etc/ssh/paranoid_ssh_port` |
 
 A run creates these files, and keeps no copy of them. To undo their changes,
@@ -77,5 +78,4 @@ delete them:
 - `/etc/fail2ban/jail.local`, in Strict
 - `/etc/ssh/paranoid_ssh_port`, in Strict
 
-A run doesn't save package upgrades, firewall rules, service states or the
-original login shells of system accounts.
+A run doesn't save package upgrades, firewall rules, or service states.

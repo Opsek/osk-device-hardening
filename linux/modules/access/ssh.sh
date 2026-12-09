@@ -84,7 +84,7 @@ label_ssh_port_selinux() {
 # AuthorizedKeysCommand or TrustedUserCAKeys setting also counts, because
 # the keys then come from a source that this check cannot read.
 ssh_key_login_available() {
-    local settings value user uid home shell f path
+    local settings value user uid home shell
     local -a key_files=()
 
     settings=$(sshd -T 2>/dev/null) || settings=""
@@ -94,26 +94,16 @@ ssh_key_login_available() {
             return 0
         fi
     done
-    read -r -a key_files <<<"$(awk '$1 == "authorizedkeysfile" { $1 = ""; print; exit }' <<<"$settings")"
-    if [[ ${#key_files[@]} -eq 0 ]]; then
-        key_files=(.ssh/authorized_keys .ssh/authorized_keys2)
-    fi
+    mapfile -t key_files < <(ssh_authorized_keys_patterns)
 
     while IFS=: read -r user _ uid _ _ home shell; do
         [[ "$uid" == "0" ]] && continue
         case "$shell" in
             ""|*/nologin|*/false) continue ;;
         esac
-        for f in "${key_files[@]}"; do
-            [[ "$f" == "none" ]] && continue
-            path="${f//%h/$home}"
-            path="${path//%u/$user}"
-            path="${path//%U/$uid}"
-            [[ "$path" == /* ]] || path="$home/$path"
-            if [[ -f "$path" ]] && grep -Eq '^[[:space:]]*[^#[:space:]]' "$path"; then
-                return 0
-            fi
-        done
+        if account_has_ssh_key "$user" "$uid" "$home" "${key_files[@]}"; then
+            return 0
+        fi
     done < <(getent passwd)
     return 1
 }
