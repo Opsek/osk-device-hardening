@@ -1,9 +1,10 @@
 # Release Opsek Hardening
 
 This guide is for maintainers who publish releases on
-`github.com/Opsek/opsek-hardening`. It covers the release keys, a macOS
-release, and a lost YubiKey. To learn what the apps do with the files you
-publish, read [How the apps check an update](update-verification.md).
+`github.com/Opsek/opsek-hardening`. It covers the release keys, the Apple
+signing setup, a macOS release, and a lost YubiKey. To learn what the apps do
+with the files you publish, read
+[How the apps check an update](update-verification.md).
 
 ## What a release contains
 
@@ -40,7 +41,8 @@ the MSI for its own architecture: `OpsekHardening-<version>-win-x64.msi` or
   works.
 - A signing Mac with the Command Line Tools (`codesign`, `notarytool` and
   `stapler`) and `create-dmg`. The login keychain must hold the Developer ID
-  Application certificate and its private key.
+  Application certificate, its private key, and the notary credentials.
+  [Set up Apple signing](#set-up-apple-signing) puts them there.
 
 ## Set up the release keys
 
@@ -49,28 +51,51 @@ its own YubiKey 5. The private key never leaves the YubiKey. The apps accept
 a signature from either key, so the loss of one YubiKey does not stop
 releases.
 
+The release key uses only the PIV application of the YubiKey. Passkeys,
+one-time passwords, and OpenPGP keys on the same YubiKey stay as they are.
+
 ### Create the key on each YubiKey
 
 Do these steps for YubiKey 1, then for YubiKey 2. Connect one YubiKey at a
 time.
 
-1. Skip this step on a new YubiKey. If the PIV application of the YubiKey
-   was used before, reset it. The reset erases every PIV key and certificate
-   on the YubiKey.
+1. Check the YubiKey and its PIV application.
 
    ```bash
-   ykman piv reset
+   ykman list --serials
+   ykman piv info
    ```
 
+   `ykman list --serials` must print one serial. Then act on the output of
+   `ykman piv info`:
+
+   - If it warns about the default PIN, PUK, and management key, and it lists
+     no slot, PIV is unused. Go to step 2.
+   - If it lists `Slot 9C`, use another YubiKey. Step 3 would replace the
+     key in slot 9c.
+   - If it lists other slots that you use, such as for smart card login,
+     don't reset PIV. Keep your PIN and PUK in step 2.
+   - If it lists keys that nobody needs, reset PIV. The reset erases every
+     PIV key and certificate on the YubiKey.
+
+     ```bash
+     ykman piv reset
+     ```
+
 2. Set a new PIN, a new PUK, and a management key that the PIN protects. The
-   factory PIN is `123456`, and the factory PUK is `12345678`. Keep the new
-   PIN and PUK offline.
+   PIN and the PUK have 6 to 8 characters each. The factory PIN is `123456`,
+   and the factory PUK is `12345678`. Every signature asks for the PIN.
+   Keep the new PIN and PUK offline.
 
    ```bash
    ykman piv access change-pin
    ykman piv access change-puk
    ykman piv access change-management-key --generate --protect
    ```
+
+   If you kept your PIN and PUK in step 1, skip the first two commands. In
+   that case, run the third command only if `ykman piv info` warns about the
+   default management key.
 
 3. Generate the key in slot 9c. With these policies, every signature needs
    the PIN and a touch. Set `N` to the number of the YubiKey.
@@ -154,6 +179,100 @@ Debug builds and tests work with an empty list.
 
 3. Commit the change.
 
+## Set up Apple signing
+
+Do these steps once on the signing Mac. Only the Account Holder of the Apple
+Developer team can create a Developer ID certificate.
+
+### Create the Developer ID certificate
+
+1. Open Keychain Access, and select the **login** keychain in the sidebar.
+
+   ```bash
+   open -a "Keychain Access"
+   ```
+
+2. In the menu bar, choose **Keychain Access** > **Certificate Assistant** >
+   **Request a Certificate from a Certificate Authority**.
+3. Fill in the form with these values:
+
+   - **User Email Address**: the email address of your Apple Developer
+     account.
+   - **Common Name**: a name for the key, such as `Opsek Developer ID`. Apple
+     takes the name of the certificate from your account.
+   - **CA Email Address**: leave it empty.
+   - **Request is**: **Saved to disk**.
+
+4. Click **Continue**, and save the `.certSigningRequest` file. Keychain
+   Access adds the private key to the login keychain.
+5. On developer.apple.com/account, open **Certificates, Identifiers &
+   Profiles** > **Certificates**, and click **+**.
+6. Under **Software**, select **Developer ID Application**, and click
+   **Continue**.
+7. If the page asks for a Developer ID Certificate Intermediary, select
+   **G2 Sub-CA**.
+8. Click **Choose File**, then select the `.certSigningRequest` file.
+9. Click **Continue**, then click **Download**.
+10. Double-click the downloaded `.cer` file. If macOS asks for a keychain,
+    select **login**.
+11. Check the signing identity.
+
+    ```bash
+    security find-identity -v -p codesigning
+    ```
+
+    The output must list `Developer ID Application: <Name> (<TEAMID>)`. Use
+    this text as `IDENTITY` in
+    [Sign, notarize and staple](#3-sign-notarize-and-staple).
+
+    If the output lists no identity, and Keychain Access says that the
+    certificate is not trusted, install the Developer ID G2 intermediate
+    certificate from Apple. Then run the check again.
+
+    ```bash
+    curl -fsSLO https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer
+    open DeveloperIDG2CA.cer
+    ```
+
+12. Back up the certificate and its private key. In Keychain Access, open
+    **login** > **My Certificates**. Right-click the certificate, and choose
+    **Export**. Save a `.p12` file with a strong password, and keep it
+    offline. Without the backup, a new signing Mac needs a new certificate.
+
+### Store the notary credentials
+
+`notarytool` sends each DMG to Apple with an app-specific password of your
+Apple Account. The Apple Account needs two-factor authentication. The
+password also gives access to the iCloud mail, contacts, and calendars of
+that account, so keep it secret.
+
+1. On account.apple.com, open **Sign-In and Security** > **App-Specific
+   Passwords**.
+2. Select **Generate an app-specific password**. Name the password
+   `opsek-notary`, and copy it.
+3. Store the credentials in the login keychain. Your Team ID is under
+   **Membership details** on developer.apple.com/account.
+
+   ```bash
+   xcrun notarytool store-credentials opsek-notary --apple-id <apple-account-email> --team-id <TEAMID>
+   ```
+
+   Paste the app-specific password when `notarytool` asks for it.
+   `notarytool` checks the credentials with Apple before it saves them. The
+   commands in this guide read them by the name `opsek-notary`.
+
+4. Check the stored credentials.
+
+   ```bash
+   xcrun notarytool history --keychain-profile opsek-notary
+   ```
+
+   The command must finish without an error. Before the first release, the
+   list is empty.
+
+If the password leaks, remove it on the **App-Specific Passwords** page. Then
+do these steps again with a new password.
+
 ## Publish a macOS release
 
 Do these steps for each version. The examples use version 1.0.0.
@@ -209,16 +328,10 @@ repository on the signing Mac.
 
 ### 3. Sign, notarize and staple
 
-Do this step on the signing Mac, from the root of the repository.
+Do this step on the signing Mac, from the root of the repository. Before the
+first release, do the steps in [Set up Apple signing](#set-up-apple-signing).
 
-1. Store the notary credentials. You do this once. `notarytool` asks for an
-   app-specific password, which you create on appleid.apple.com.
-
-   ```bash
-   xcrun notarytool store-credentials opsek-notary --apple-id <apple-id> --team-id <TEAMID>
-   ```
-
-2. Take the app out of the DMG. Sign it with the hardened runtime and a
+1. Take the app out of the DMG. Sign it with the hardened runtime and a
    secure timestamp, and check it.
 
    ```bash
@@ -238,7 +351,7 @@ Do this step on the signing Mac, from the root of the repository.
 
    The last command must print the release version.
 
-3. Build the DMG with the layout of `package-dmg.sh`, in a Terminal window
+2. Build the DMG with the layout of `package-dmg.sh`, in a Terminal window
    of the desktop session. Then sign the DMG, notarize it and staple the
    ticket.
 
@@ -321,8 +434,13 @@ Do this step on the signing Mac, from the root of the repository.
 Apps without that release accept the removed key. If the key was
 compromised, say so in the release notes.
 
-If the PIN of a YubiKey is blocked, unblock it with the PUK:
+Three wrong PINs block PIV. If the PIN of a YubiKey is blocked, unblock it
+with the PUK:
 
 ```bash
 ykman piv access unblock-pin
 ```
+
+Three wrong PUKs block the PUK too. After that, only `ykman piv reset` makes
+PIV usable again, and the reset erases the release key. Replace the key of
+that YubiKey with steps 1 and 2 of this section.
