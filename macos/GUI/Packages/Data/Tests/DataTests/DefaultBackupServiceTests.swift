@@ -207,10 +207,44 @@ final class DefaultBackupServiceTests: XCTestCase {
 
     func testListSnapshotsThrowsWhenRootUnreadable() async throws {
         try makeSnapshot(name: "backup_20260101_120000", withRollback: true)
-        // Drop the root to 000 so the directory read fails with a permission
-        // error, like the real /var/backups 700 case.
+        // Drop the root to 000 under a searchable parent. The directory read
+        // then fails with a permission error that the user must repair.
         try FileManager.default.setAttributes(
             [.posixPermissions: 0o000], ofItemAtPath: fixtureRoot.path)
+
+        do {
+            _ = try await service.listSnapshots()
+            XCTFail("Expected backupRootInaccessible")
+        } catch BackupError.backupRootInaccessible {
+            // expected
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+
+    func testListSnapshotsReturnsEmptyWhenParentNotSearchable() async throws {
+        // Mirrors a new Mac: /var/backups is 700 root:wheel until the first Apply.
+        let root = fixtureRoot.appendingPathComponent("macos_hardening", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let service = DefaultBackupService(backupRoot: root, shell: shell)
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0o600], ofItemAtPath: fixtureRoot.path)
+
+        let snapshots = try await service.listSnapshots()
+        XCTAssertTrue(snapshots.isEmpty)
+    }
+
+    func testListSnapshotsThrowsWhenRootLockedUnderSearchableParent() async throws {
+        let root = fixtureRoot.appendingPathComponent("macos_hardening", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let service = DefaultBackupService(backupRoot: root, shell: shell)
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0o000], ofItemAtPath: root.path)
+        // tearDown restores only fixtureRoot. Unlock the root so removal works.
+        defer {
+            try? FileManager.default.setAttributes(
+                [.posixPermissions: 0o755], ofItemAtPath: root.path)
+        }
 
         do {
             _ = try await service.listSnapshots()

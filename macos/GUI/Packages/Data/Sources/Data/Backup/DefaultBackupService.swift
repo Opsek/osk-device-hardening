@@ -26,9 +26,12 @@ public final class DefaultBackupService: BackupServicing {
     public func listSnapshots() async throws -> [Snapshot] {
         let fileManager = FileManager.default
 
-        // Read the root directly to tell "no backups yet" (no such file) apart
-        // from "not allowed to read it" (/var/backups is 700 root:wheel).
-        // A fileExists check cannot tell these two cases apart.
+        // Read the root directly. A fileExists check cannot tell "no backups
+        // yet" apart from "not allowed to read it".
+        // macOS ships /var/backups as 700 root:wheel, and the first Apply sets
+        // it to 711. A parent the user cannot search means no Apply has run, so
+        // no snapshot exists yet. A permission error under a searchable parent
+        // means the root itself needs repair.
         let contents: [URL]
         do {
             contents = try fileManager.contentsOfDirectory(
@@ -41,6 +44,11 @@ public final class DefaultBackupService: BackupServicing {
             logger.info("Backup root missing: \(self.backupRoot.path)")
             return []
         } catch let error as CocoaError where error.code == .fileReadNoPermission {
+            let parent = backupRoot.deletingLastPathComponent()
+            if access(parent.path, X_OK) != 0 {
+                logger.info("Backup root parent not searchable before first Apply: \(parent.path)")
+                return []
+            }
             logger.error("Backup root not readable: \(self.backupRoot.path)")
             throw BackupError.backupRootInaccessible(backupRoot)
         } catch {
