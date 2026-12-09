@@ -427,8 +427,9 @@ first release, do the steps in [Set up Apple signing](#set-up-apple-signing).
 
 ## Replace a lost or compromised YubiKey
 
-1. Remove the key of that YubiKey from both lists. If a replacement YubiKey
-   is ready, create its key and add it in the same change.
+1. Remove the key of that YubiKey from both lists, and from **Verify your
+   download** in `README.md`. If a replacement YubiKey is ready, create its
+   key and add it in the same change.
 2. Publish a new release with those lists. Sign it with the other YubiKey.
 
 Apps without that release accept the removed key. If the key was
