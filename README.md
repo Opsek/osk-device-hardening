@@ -14,7 +14,7 @@ Hardening, scan, apply a profile and undo the changes.
 
 | System | Guide | What you use |
 |---|---|---|
-| macOS 13 or later | [macOS guide](macos/README.md) | The app from the [latest release](https://github.com/Opsek/osk-hardening/releases/latest), or the scripts |
+| macOS 13 or later | [macOS guide](macos/README.md) | The app from the [latest release](https://github.com/Opsek/osk-device-hardening/releases/latest), or the scripts |
 | Windows 11 | [Windows guide](windows/README.md) | The PowerShell script. The app ships in a later release, and you can build it from source |
 | Debian, Ubuntu, Raspberry Pi OS, Fedora, RHEL, CentOS, AlmaLinux, Rocky Linux | [Linux guide](linux/README.md) | The scripts |
 

@@ -24,7 +24,7 @@ public final class GitHubReleaseUpdateService: UpdateChecking {
 
     public convenience init(
         owner: String = "Opsek",
-        repo: String = "osk-hardening",
+        repo: String = "osk-device-hardening",
         urlSession: URLSession = .shared
     ) {
         self.init(

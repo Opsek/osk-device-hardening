@@ -45,8 +45,8 @@ public final class AboutSettingsViewModel: ObservableObject {
               buildNumber.contains(where: { hexLetters.contains($0) })
         else { return nil }
         // Same repo as the update checker: `GitHubReleaseUpdateService`
-        // defaults to Opsek/osk-hardening. The two must not disagree.
-        return URL(string: "https://github.com/Opsek/osk-hardening/commit/\(buildNumber)")
+        // defaults to Opsek/osk-device-hardening. The two must not disagree.
+        return URL(string: "https://github.com/Opsek/osk-device-hardening/commit/\(buildNumber)")
     }
 
     public func checkForUpdates() async {

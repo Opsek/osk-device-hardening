@@ -9,7 +9,7 @@ Maintainers publish releases with [Release Opsek Hardening](RELEASING.md).
 
 The apps connect to the network only when you click **Check for updates** in
 **Settings** > **Updates**. They then ask the GitHub API for the latest
-release of `Opsek/osk-hardening`. They send no telemetry.
+release of `Opsek/osk-device-hardening`. They send no telemetry.
 
 The app compares the version of the release with its own version. It offers
 **Download and verify** only when the release is newer.

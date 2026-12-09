@@ -27,7 +27,7 @@ public sealed class AppDependencyContainer
     /// </summary>
     public static string InstalledVersion { get; } = ReadInformationalVersion();
 
-    private const string RepositorySlug = "Opsek/osk-hardening";
+    private const string RepositorySlug = "Opsek/osk-device-hardening";
 
     private static readonly HttpClient SharedHttpClient = new();
 

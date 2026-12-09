@@ -46,8 +46,8 @@ Read these warnings before you apply a profile:
 ## Install the scripts
 
 ```bash
-git clone https://github.com/Opsek/osk-hardening.git
-cd osk-hardening/linux
+git clone https://github.com/Opsek/osk-device-hardening.git
+cd osk-device-hardening/linux
 sudo ./install.sh
 ```
 

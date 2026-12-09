@@ -4,13 +4,13 @@ import Domain
 
 final class GitHubReleaseUpdateServiceTests: XCTestCase {
     private let owner = "Opsek"
-    private let repo = "osk-hardening"
+    private let repo = "osk-device-hardening"
 
     func testDecodeMinimalRelease() throws {
         let json = """
         {
           "tag_name": "v0.2.0",
-          "html_url": "https://github.com/Opsek/osk-hardening/releases/tag/v0.2.0",
+          "html_url": "https://github.com/Opsek/osk-device-hardening/releases/tag/v0.2.0",
           "body": "Bug fixes",
           "published_at": "2026-05-24T10:00:00Z",
           "assets": []
@@ -19,7 +19,7 @@ final class GitHubReleaseUpdateServiceTests: XCTestCase {
 
         let release = try GitHubReleaseUpdateService.decode(json, owner: owner, repo: repo)
         XCTAssertEqual(release.version, "0.2.0")
-        XCTAssertEqual(release.pageURL.absoluteString, "https://github.com/Opsek/osk-hardening/releases/tag/v0.2.0")
+        XCTAssertEqual(release.pageURL.absoluteString, "https://github.com/Opsek/osk-device-hardening/releases/tag/v0.2.0")
         XCTAssertNil(release.assetURL)
         XCTAssertEqual(release.notes, "Bug fixes")
         XCTAssertNotNil(release.publishedAt)
@@ -139,7 +139,7 @@ final class GitHubReleaseUpdateServiceTests: XCTestCase {
         """.data(using: .utf8)!
 
         let release = try GitHubReleaseUpdateService.decode(json, owner: owner, repo: repo)
-        XCTAssertEqual(release.pageURL.absoluteString, "https://github.com/Opsek/osk-hardening/releases/tag/v0.4.0")
+        XCTAssertEqual(release.pageURL.absoluteString, "https://github.com/Opsek/osk-device-hardening/releases/tag/v0.4.0")
     }
 
     func testDecodeFallsBackToReleasesPageWhenTagMissing() throws {
@@ -148,7 +148,7 @@ final class GitHubReleaseUpdateServiceTests: XCTestCase {
         """.data(using: .utf8)!
 
         let release = try GitHubReleaseUpdateService.decode(json, owner: owner, repo: repo)
-        XCTAssertEqual(release.pageURL.absoluteString, "https://github.com/Opsek/osk-hardening/releases")
+        XCTAssertEqual(release.pageURL.absoluteString, "https://github.com/Opsek/osk-device-hardening/releases")
     }
 
     func testDecodeStripsLeadingVFromTag() throws {

@@ -119,6 +119,6 @@ were found during the fixes.
 ### Changed
 
 - The apps are renamed from Opsek Security to Opsek Hardening. The
-  repository is [Opsek/osk-hardening](https://github.com/Opsek/osk-hardening).
+  repository is [Opsek/osk-device-hardening](https://github.com/Opsek/osk-device-hardening).
 
-[1.0.0]: https://github.com/Opsek/osk-hardening/releases/tag/v1.0.0
+[1.0.0]: https://github.com/Opsek/osk-device-hardening/releases/tag/v1.0.0
