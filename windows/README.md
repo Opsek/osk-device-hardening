@@ -41,7 +41,7 @@ lists each module and its profile.
    you run it.
 
    ```powershell
-   Invoke-WebRequest -Uri "https://raw.githubusercontent.com/Opsek/opsek-hardening/main/windows/hardening-windows.ps1" -OutFile ".\hardening-windows.ps1"
+   Invoke-WebRequest -Uri "https://raw.githubusercontent.com/Opsek/osk-hardening/main/windows/hardening-windows.ps1" -OutFile ".\hardening-windows.ps1"
    ```
 
 4. Run the check.

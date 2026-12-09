@@ -179,7 +179,7 @@ public sealed class ReleaseUpdateVerificationTests : IDisposable
     public void Parse_PicksTheInstallerNamedForTagAndArchitecture_IgnoresHtmlUrl(string architecture, string expectedUrl)
     {
         using var client = new HttpClient(new MapHandler([]));
-        var service = new GitHubUpdateService(client, "Opsek/opsek-hardening", "1.0.0", Pinned, _downloads, architecture);
+        var service = new GitHubUpdateService(client, "Opsek/osk-hardening", "1.0.0", Pinned, _downloads, architecture);
         var json = """
         {
           "tag_name": "v1.1.0",
@@ -198,7 +198,7 @@ public sealed class ReleaseUpdateVerificationTests : IDisposable
 
         var result = service.Parse(json);
 
-        Assert.Equal("https://github.com/Opsek/opsek-hardening/releases/tag/v1.1.0", result.ReleaseUrl?.ToString());
+        Assert.Equal("https://github.com/Opsek/osk-hardening/releases/tag/v1.1.0", result.ReleaseUrl?.ToString());
         Assert.Equal("1.1.0", result.Installer?.Version);
         Assert.Equal($"OpsekHardening-1.1.0-{architecture}.msi", result.Installer?.Name);
         Assert.Equal(expectedUrl, result.Installer?.Url.ToString());
@@ -255,7 +255,7 @@ public sealed class ReleaseUpdateVerificationTests : IDisposable
     // Download
 
     private GitHubUpdateService Service(HttpClient client, IReadOnlyList<string> keys) =>
-        new(client, "Opsek/opsek-hardening", "1.0.0", keys, _downloads, "win-x64");
+        new(client, "Opsek/osk-hardening", "1.0.0", keys, _downloads, "win-x64");
 
     private Dictionary<string, (HttpStatusCode, byte[])> Publish(
         byte[] served,

@@ -4,7 +4,7 @@ This file lists the notable changes to Opsek Hardening. The format follows
 [Keep a Changelog](https://keepachangelog.com), and the versions follow
 [Semantic Versioning](https://semver.org).
 
-## [1.0.0] - Unreleased
+## [1.0.0] - 2026-12-09
 
 The first public release contains the macOS app and the hardening scripts for
 macOS, Windows and Linux. The source of the Windows app is in the repository.
@@ -119,6 +119,6 @@ were found during the fixes.
 ### Changed
 
 - The apps are renamed from Opsek Security to Opsek Hardening. The
-  repository is [Opsek/opsek-hardening](https://github.com/Opsek/opsek-hardening).
+  repository is [Opsek/osk-hardening](https://github.com/Opsek/osk-hardening).
 
-[1.0.0]: https://github.com/Opsek/opsek-hardening/releases/tag/v1.0.0
+[1.0.0]: https://github.com/Opsek/osk-hardening/releases/tag/v1.0.0

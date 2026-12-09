@@ -132,7 +132,7 @@ show_post_install_info() {
     echo
     info "To change settings, edit config/settings.conf in your clone, then run sudo ./install.sh again."
     info "Run sudo ./install.sh again after every update of your clone."
-    info "Documentation: https://github.com/Opsek/opsek-hardening/tree/main/macos"
+    info "Documentation: https://github.com/Opsek/osk-hardening/tree/main/macos"
 }
 
 main() {

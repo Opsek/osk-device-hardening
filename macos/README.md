@@ -26,7 +26,7 @@ The [macOS reference](reference.md) lists what each profile changes.
 ## Install the app
 
 1. Download `OpsekHardening-<version>.dmg` from the
-   [latest release](https://github.com/Opsek/opsek-hardening/releases/latest).
+   [latest release](https://github.com/Opsek/osk-hardening/releases/latest).
 2. Open the DMG, and drag **Opsek Hardening** into **Applications**.
 3. Open **Opsek Hardening**.
 4. If the app shows **1 permission needs attention**, click **Review**, and
@@ -44,8 +44,8 @@ You can check the DMG before you open it, with the same checks as the app.
    folder of the DMG.
 
    ```bash
-   curl -LO https://github.com/Opsek/opsek-hardening/releases/latest/download/SHA256SUMS
-   curl -LO https://github.com/Opsek/opsek-hardening/releases/latest/download/SHA256SUMS.sig
+   curl -LO https://github.com/Opsek/osk-hardening/releases/latest/download/SHA256SUMS
+   curl -LO https://github.com/Opsek/osk-hardening/releases/latest/download/SHA256SUMS.sig
    ```
 
 2. Copy a release key from the `publicKeysBase64` list in
@@ -139,8 +139,8 @@ The scripts give the same checks and changes as the app, in Terminal.
 ### Install the scripts
 
 ```bash
-git clone https://github.com/Opsek/opsek-hardening.git
-cd opsek-hardening/macos
+git clone https://github.com/Opsek/osk-hardening.git
+cd osk-hardening/macos
 sudo ./install.sh
 ```
 
@@ -288,5 +288,5 @@ The scripts don't turn these settings on. Turn them on in **System Settings**:
 | The checks of Remote Login, Remote Apple Events or network time fail after an apply | Give Full Disk Access to the app or to Terminal, then apply again |
 | The scan still reports issues after the Recommended profile | Some checks pass only after the Strict profile, or after you change a setting yourself. FileVault and the lock screen are examples |
 | Wi-Fi or Bluetooth stays off after Strict | Restore the restore point that you saved before the apply |
-| `This build cannot verify downloads, so it did not download the update.` | This build of the app has no release key. Download the DMG from the [releases page](https://github.com/Opsek/opsek-hardening/releases) |
+| `This build cannot verify downloads, so it did not download the update.` | This build of the app has no release key. Download the DMG from the [releases page](https://github.com/Opsek/osk-hardening/releases) |
 | `Invalid MDM profile` | Use `--mdm-profile recommended` or `--mdm-profile paranoid` |

@@ -130,11 +130,11 @@ public sealed partial class SettingsPage : UserControl
         await Windows.System.Launcher.LaunchUriAsync(new Uri("https://www.opsek.io"));
 
     private async void OnAuditsClicked(object sender, RoutedEventArgs e) =>
-        await Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/Opsek/opsek-hardening/tree/main/audits"));
+        await Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/Opsek/osk-hardening/tree/main/audits"));
 
     private async void OnPrivacyClicked(object sender, RoutedEventArgs e) =>
         await Windows.System.Launcher.LaunchUriAsync(new Uri("https://www.opsek.io/"));
 
     private async void OnGitHubClicked(object sender, RoutedEventArgs e) =>
-        await Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/Opsek/opsek-hardening"));
+        await Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/Opsek/osk-hardening"));
 }

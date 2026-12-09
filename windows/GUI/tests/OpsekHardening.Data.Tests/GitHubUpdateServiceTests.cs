@@ -29,7 +29,7 @@ public class GitHubUpdateServiceTests
     public async Task Check_NoReleasePublished_IsNotAnError()
     {
         using var client = new HttpClient(new StatusHandler(HttpStatusCode.NotFound));
-        var service = new GitHubUpdateService(client, "Opsek/opsek-hardening", "1.0.0");
+        var service = new GitHubUpdateService(client, "Opsek/osk-hardening", "1.0.0");
 
         var result = await service.CheckAsync();
 
@@ -41,7 +41,7 @@ public class GitHubUpdateServiceTests
     public async Task Check_ServerError_Throws()
     {
         using var client = new HttpClient(new StatusHandler(HttpStatusCode.InternalServerError));
-        var service = new GitHubUpdateService(client, "Opsek/opsek-hardening", "1.0.0");
+        var service = new GitHubUpdateService(client, "Opsek/osk-hardening", "1.0.0");
 
         await Assert.ThrowsAsync<HttpRequestException>(() => service.CheckAsync());
     }

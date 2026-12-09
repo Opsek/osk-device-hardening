@@ -219,7 +219,7 @@ final class GitHubReleaseDownloadTests: XCTestCase {
     private func release(version: String = "1.1.0", assetName: String = "OpsekHardening-1.1.0.dmg") -> AppRelease {
         AppRelease(
             version: version,
-            pageURL: URL(string: "https://github.com/Opsek/opsek-hardening/releases/tag/v\(version)")!,
+            pageURL: URL(string: "https://github.com/Opsek/osk-hardening/releases/tag/v\(version)")!,
             assetURL: URL(string: "https://dl.example/\(assetName)")!,
             assetName: assetName,
             checksumsURL: URL(string: "https://dl.example/SHA256SUMS")!,
@@ -232,7 +232,7 @@ final class GitHubReleaseDownloadTests: XCTestCase {
     private func service(keys: [String]) -> GitHubReleaseUpdateService {
         GitHubReleaseUpdateService(
             owner: "Opsek",
-            repo: "opsek-hardening",
+            repo: "osk-hardening",
             urlSession: session,
             signingKeysBase64: keys,
             downloadsDirectory: downloads

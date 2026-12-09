@@ -1,7 +1,7 @@
 # Release Opsek Hardening
 
 This guide is for maintainers who publish releases on
-`github.com/Opsek/opsek-hardening`. It covers the release keys, the Apple
+`github.com/Opsek/osk-hardening`. It covers the release keys, the Apple
 signing setup, a macOS release, and a lost YubiKey. To learn what the apps do
 with the files you publish, read
 [How the apps check an update](update-verification.md).
@@ -304,7 +304,7 @@ The update check compares the app version (`MARKETING_VERSION`) with the tag,
 so the two must be equal.
 
 Build and tag the commit as it is on `main` of
-`github.com/Opsek/opsek-hardening`, after the merge. The build number of the
+`github.com/Opsek/osk-hardening`, after the merge. The build number of the
 app is the short hash of the commit. The **About** section of the app
 settings links that hash to the commit on GitHub.
 
@@ -420,7 +420,7 @@ first release, do the steps in [Set up Apple signing](#set-up-apple-signing).
 3. Publish the release with the three files, under their exact names.
 
    ```bash
-   gh release create "v$VERSION" --repo Opsek/opsek-hardening --verify-tag \
+   gh release create "v$VERSION" --repo Opsek/osk-hardening --verify-tag \
    	--title "Opsek Hardening $VERSION" --notes-file release/notes.md \
    	"release/OpsekHardening-$VERSION.dmg" release/SHA256SUMS release/SHA256SUMS.sig
    ```
