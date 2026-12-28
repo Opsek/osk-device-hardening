@@ -4,6 +4,48 @@ This file lists the notable changes to Opsek Hardening. The format follows
 [Keep a Changelog](https://keepachangelog.com), and the versions follow
 [Semantic Versioning](https://semver.org).
 
+## [1.1.0] - 2026-12-28
+
+This release makes the macOS app easier to understand, and its results more
+exact. The hardening steps for Linux and Windows stay the same.
+
+### Added
+
+- macOS app:
+  - Every check opens to show what it does and why it matters, also when it
+    passes.
+  - Each tab starts with a short introduction, and each MDM setting has a
+    plain description.
+  - The app explains why it asks for Full Disk Access, and shows how to turn
+    it on.
+  - The version in the sidebar opens the release on GitHub.
+
+### Changed
+
+- macOS:
+  - The default scan treats Wi-Fi as optional, so Wi-Fi has no effect on the
+    score. Strict still turns it off.
+  - A setting that the scan can't read shows as unknown. It counts neither as
+    passed nor as failed.
+  - The dashboard separates the fixes that the app can apply from the steps
+    that you do by hand.
+  - A custom MDM profile keeps the values of the preset that you start with.
+    It used the Strict values, so one extra restriction also tightened the
+    password policy.
+
+### Fixed
+
+- macOS:
+  - The language that you choose in Settings applies to the whole app. The
+    app stayed in English.
+  - A scan that stops early doesn't replace the last score.
+  - After an apply, the app lists the steps that failed and the steps to do
+    by hand. It could show them as applied.
+  - The app confirms a new restore point only after it finds the saved files.
+  - A restore reports the files and settings that it couldn't bring back.
+  - The app doesn't get stuck when it creates or deletes a restore point, or
+    generates an MDM profile.
+
 ## [1.0.0] - 2026-12-09
 
 The first public release contains the macOS app and the hardening scripts for
@@ -121,4 +163,5 @@ were found during the fixes.
 - The apps are renamed from Opsek Security to Opsek Hardening. The
   repository is [Opsek/osk-device-hardening](https://github.com/Opsek/osk-device-hardening).
 
+[1.1.0]: https://github.com/Opsek/osk-device-hardening/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Opsek/osk-device-hardening/releases/tag/v1.0.0

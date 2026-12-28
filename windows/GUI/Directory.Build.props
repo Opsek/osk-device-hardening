@@ -17,10 +17,10 @@
     <Description>Opsek Hardening for Windows: audits and hardens Windows security settings.</Description>
     <Copyright>Copyright (c) Opsek</Copyright>
     <Authors>Opsek</Authors>
-    <Version>1.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
-    <InformationalVersion>1.0.0</InformationalVersion>
+    <Version>1.1.0</Version>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <FileVersion>1.1.0.0</FileVersion>
+    <InformationalVersion>1.1.0</InformationalVersion>
     <!-- No git hash suffix, so the version in Properties stays stable. -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <!-- WinUI class libraries can emit duplicate Windows App SDK native assets into the publish output. -->

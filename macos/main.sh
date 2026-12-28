@@ -2,7 +2,7 @@
 
 # Opsek Hardening for macOS. Applies a hardening profile, runs the compliance
 # checks, saves a restore point, or writes an MDM profile.
-# Version: 1.0.0
+# Version: 1.1.0
 # Compatible with: macOS 13+ (Ventura, Sonoma, Sequoia)
 
 set -euo pipefail
@@ -19,7 +19,7 @@ if [[ $EUID -eq 0 ]]; then
     unset TMPDIR
 fi
 
-readonly SCRIPT_VERSION="1.0.0"
+readonly SCRIPT_VERSION="1.1.0"
 readonly SCRIPT_DIR="$(cd "$(/usr/bin/dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
 # Root-owned copy of this tree, written by install.sh and by the app.
