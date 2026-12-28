@@ -24,7 +24,7 @@ public final class SnapshotsViewModel: ObservableObject {
     /// bind it to `.sheet(item:)` and clear it on dismiss.
     @Published public var restoreResult: OperationResult?
 
-    /// Invoked after a restore finishes successfully. The app shell wires
+    /// Invoked once a restore may have changed settings. The app shell wires
     /// this so dependent surfaces (Dashboard score, module states) can react.
     public var onRestoreCompleted: (() -> Void)?
 
@@ -87,7 +87,7 @@ public final class SnapshotsViewModel: ObservableObject {
             _ = try? await purgeOldSnapshotsUseCase(retentionDays: settings.snapshotRetentionDays)
             snapshots = try await listSnapshots()
         } catch {
-            loadError = error.localizedDescription
+            loadError = LocalizedFailure.message(for: error)
         }
     }
 
@@ -110,8 +110,19 @@ public final class SnapshotsViewModel: ObservableObject {
             activeRestoreID = nil
         }
 
+        var invalidated = false
+        func invalidateIfNeeded() {
+            guard !invalidated else { return }
+            invalidated = true
+            onRestoreCompleted?()
+        }
         do {
+            var stdout = ""
             for try await chunk in restoreSnapshot(snapshot) {
+                if case .stdout(let text) = chunk, !text.isEmpty {
+                    invalidateIfNeeded()
+                    stdout += text
+                }
                 switch chunk {
                 case .stdout(let text), .stderr(let text):
                     if logBuffer.appendChunk(ANSIStripper.strip(text)) {
@@ -125,38 +136,41 @@ public final class SnapshotsViewModel: ObservableObject {
             // The rollback prints a definitive sentinel as its last line. The
             // streaming shell path cannot see the process exit code, so without
             // the sentinel a crashed or cancelled rollback would look like success.
-            let transcript = restoreLog.map(\.text).joined(separator: "\n")
-            if transcript.contains("OPSEK_ROLLBACK_FAILED") {
+            let outcome = RollbackOutcome(stdout: stdout)
+            switch outcome {
+            case .failed:
                 restoreError = String(localized: L.Snapshots.VM.restoreFailed)
                 setRestoreResult(.failure, snapshot: snapshot, message: restoreError!)
-            } else if transcript.contains("OPSEK_ROLLBACK_PARTIAL") {
+            case .partial:
                 restoreError = String(localized: L.Snapshots.VM.restorePartial)
                 setRestoreResult(.warning, snapshot: snapshot, message: restoreError!)
-            } else if !transcript.contains("OPSEK_ROLLBACK_OK") {
+            case .unconfirmed:
                 restoreError = String(localized: L.Snapshots.VM.restoreUnconfirmed)
                 setRestoreResult(.failure, snapshot: snapshot, message: restoreError!)
-            } else {
+            case .success:
                 setRestoreResult(
                     .success,
                     snapshot: snapshot,
                     message: String(localized: L.Snapshots.VM.restoreSuccess(snapshot.id.lastPathComponent))
                 )
             }
-            // OPSEK_ROLLBACK_OK and OPSEK_ROLLBACK_PARTIAL both mean the
-            // rollback put files back, so the system changed and the audit is
-            // stale, even when a partial restore also set restoreError.
-            let systemMutated = transcript.contains("OPSEK_ROLLBACK_OK")
-                || transcript.contains("OPSEK_ROLLBACK_PARTIAL")
+            // A truncated stream can follow a successful file copy.
+            invalidateIfNeeded()
             await refresh()
-            if systemMutated {
-                onRestoreCompleted?()
-            }
         } catch {
+            if (error as? ShellExecutionError) != .userCancelledAuthorization {
+                invalidateIfNeeded()
+            }
             if logBuffer.finalize() {
                 restoreLog = logBuffer.lines
             }
-            restoreError = error.localizedDescription
-            setRestoreResult(.failure, snapshot: snapshot, message: error.localizedDescription)
+            if case let BackupError.restoreFailed(detail) = error, !detail.isEmpty {
+                _ = logBuffer.appendChunk(detail + "\n")
+                restoreLog = logBuffer.lines
+            }
+            let message = LocalizedFailure.message(for: error)
+            restoreError = message
+            setRestoreResult(.failure, snapshot: snapshot, message: message)
         }
     }
 
@@ -192,8 +206,11 @@ public final class SnapshotsViewModel: ObservableObject {
     // MARK: - Purge
 
     public func purgeAllSnapshots() async {
+        guard !isPurging, !isRestoring, !isCreatingSnapshot else { return }
         isPurging = true
         setPurgeMessage(nil)
+        setActionMessage(nil)
+        loadError = nil
         defer { isPurging = false }
         do {
             let removed = try await purgeAllSnapshotsUseCase()
@@ -204,7 +221,7 @@ public final class SnapshotsViewModel: ObservableObject {
             }
             await refresh()
         } catch {
-            setPurgeMessage(error.localizedDescription)
+            loadError = LocalizedFailure.message(for: error)
         }
     }
 
@@ -217,7 +234,7 @@ public final class SnapshotsViewModel: ObservableObject {
             setActionMessage(String(localized: L.Snapshots.VM.deleted(snapshot.id.lastPathComponent)))
             await refresh()
         } catch {
-            setActionMessage(error.localizedDescription)
+            setActionMessage(LocalizedFailure.message(for: error))
         }
     }
 
@@ -228,18 +245,20 @@ public final class SnapshotsViewModel: ObservableObject {
         setActionMessage(nil)
         defer { isCreatingSnapshot = false }
         do {
-            let outcome = try await createSnapshotUseCase()
-            let path = outcome.snapshot?.id.path ?? outcome.plannedPath.path
-            setActionMessage(String(localized: L.Snapshots.VM.savedAt(path)))
+            if let snapshot = try await createSnapshotUseCase() {
+                setActionMessage(String(localized: L.Snapshots.VM.savedAt(snapshot.id.path)))
+            } else {
+                setActionMessage(String(localized: L.Modules.Fact.restoreUnconfirmed))
+            }
             await refresh()
         } catch let error as ShellExecutionError {
             if case .userCancelledAuthorization = error {
                 setActionMessage(String(localized: L.Snapshots.VM.createCancelled))
             } else {
-                setActionMessage(error.localizedDescription)
+                setActionMessage(LocalizedFailure.message(for: error))
             }
         } catch {
-            setActionMessage(error.localizedDescription)
+            setActionMessage(LocalizedFailure.message(for: error))
         }
     }
 

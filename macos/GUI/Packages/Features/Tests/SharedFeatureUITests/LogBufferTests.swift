@@ -8,6 +8,35 @@ final class LogBufferTests: XCTestCase {
         XCTAssertEqual(buffer.lines.map(\.text), ["line one", "line two"])
     }
 
+    func testAppleScriptCarriageReturnsSeparateModuleOutcomesFromMarkers() {
+        let buffer = LogBuffer()
+        let failed = "[WARNING] enable_firewall failed"
+        let marker = "OPSEK_APPLY_FAILED failures=1"
+        XCTAssertTrue(buffer.appendChunk(failed + "\r" + marker + "\rOPSEK_CHECKS_BEGIN\rOPSEK_CHECKS_END\n"))
+        XCTAssertEqual(buffer.lines.map(\.text), [failed, marker, "OPSEK_CHECKS_BEGIN", "OPSEK_CHECKS_END"])
+        XCTAssertEqual(buffer.completedFunctionCount, 1)
+        XCTAssertFalse(buffer.finalize())
+    }
+
+    func testMixedLineEndingsAreIndependentOfChunkBoundaries() {
+        let buffer = LogBuffer()
+        XCTAssertTrue(buffer.appendChunk("one\r\ntwo\r"))
+        XCTAssertEqual(buffer.lines.map(\.text), ["one", "two"])
+        XCTAssertFalse(buffer.appendChunk(""))
+        XCTAssertFalse(buffer.appendChunk("\n"))
+        XCTAssertTrue(buffer.appendChunk("\nthree\rfour\nfive"))
+        XCTAssertTrue(buffer.finalize())
+        XCTAssertEqual(buffer.lines.map(\.text), ["one", "two", "", "three", "four", "five"])
+    }
+
+    func testResetForgetsTrailingCarriageReturn() {
+        let buffer = LogBuffer()
+        buffer.appendChunk("previous\r")
+        buffer.reset()
+        buffer.appendChunk("\nnew\r")
+        XCTAssertEqual(buffer.lines.map(\.text), ["", "new"])
+    }
+
     func testWithholdsPartialLineUntilNewlineArrives() {
         let buffer = LogBuffer()
         XCTAssertFalse(buffer.appendChunk("partial "))

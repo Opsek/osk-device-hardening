@@ -25,7 +25,7 @@ let package = Package(
         ),
         .target(
             name: "SettingsFeature",
-            dependencies: ["Core", "Domain", "DesignSystem", "Localization"]
+            dependencies: ["Core", "Domain", "DesignSystem", "Localization", "SharedFeatureUI"]
         ),
         .target(
             name: "DashboardFeature",
@@ -41,11 +41,11 @@ let package = Package(
         ),
         .target(
             name: "MDMFeature",
-            dependencies: ["Core", "Domain", "DesignSystem", "Localization"]
+            dependencies: ["Core", "Domain", "DesignSystem", "Localization", "SharedFeatureUI"]
         ),
         .testTarget(
             name: "SharedFeatureUITests",
-            dependencies: ["SharedFeatureUI"]
+            dependencies: ["SharedFeatureUI", "Domain", "Localization"]
         ),
         .testTarget(
             name: "SettingsFeatureTests",

@@ -65,28 +65,44 @@ configure_password_policy() {
 configure_sudo_timeout() {
     info "CIS 5.3 - Configuring sudo timeout"
     
+    local had_timeout=false captured_timeout=false
     backup_file "/etc/sudoers"
     backup_file "/etc/sudoers.d/timeout"
-    
-    execute "printf 'Defaults timestamp_timeout=0\n' | tee /etc/sudoers.d/timeout >/dev/null"
-    execute "chmod 440 /etc/sudoers.d/timeout"
-    
-    # Validate syntax to avoid locking out sudo. Skipped under --dry-run: the
-    # drop-in was never actually written, so validating it would fail on a
-    # nonexistent file and report a false error.
     if [[ "${DRY_RUN:-false}" != true ]]; then
-        if ! visudo -cf /etc/sudoers >/dev/null 2>&1; then
-            warn "visudo reported issues in /etc/sudoers; attempting rollback"
-            restore_from_backup "$CURRENT_BACKUP" "/etc/sudoers" || true
-            return 1
+        if [[ -e /etc/sudoers.d/timeout || -L /etc/sudoers.d/timeout ]]; then
+            had_timeout=true
         fi
-        if ! visudo -cf /etc/sudoers.d/timeout >/dev/null 2>&1; then
-            warn "visudo reported issues in /etc/sudoers.d/timeout; removing file"
-            execute "rm -f /etc/sudoers.d/timeout"
-            return 1
+        if [[ "${BACKUP_ENABLED:-true}" == true && "${OSSEC_GUI_SKIP_BACKUP:-}" != 1 ]]; then
+            [[ -n "${CURRENT_BACKUP:-}" && -d "$CURRENT_BACKUP" ]] || return 1
+            if [[ "$had_timeout" == false ]]; then
+                : > "$CURRENT_BACKUP/.sudo_timeout_absent.meta" || return 1
+            elif [[ -f "$CURRENT_BACKUP/etc/sudoers.d/timeout" ]] &&
+                cmp -s /etc/sudoers.d/timeout "$CURRENT_BACKUP/etc/sudoers.d/timeout"; then
+                captured_timeout=true
+            else
+                warn "Could not back up the existing sudo timeout. Leaving it unchanged."
+                return 1
+            fi
         fi
     fi
 
+    if execute "printf 'Defaults timestamp_timeout=0\n' | tee /etc/sudoers.d/timeout >/dev/null" &&
+       execute "chmod 440 /etc/sudoers.d/timeout"; then
+        [[ "${DRY_RUN:-false}" == true ]] && return 0
+        if visudo -cf /etc/sudoers >/dev/null 2>&1 &&
+           visudo -cf /etc/sudoers.d/timeout >/dev/null 2>&1; then
+            return 0
+        fi
+    fi
+
+    # Only this drop-in was edited. Recover the prior file if available.
+    warn "Could not apply or validate the sudo timeout."
+    if [[ "$captured_timeout" == true ]]; then
+        restore_from_backup "$CURRENT_BACKUP" "/etc/sudoers.d/timeout" || true
+    elif [[ "$had_timeout" == false && "${DRY_RUN:-false}" != true ]]; then
+        execute "rm -f /etc/sudoers.d/timeout"
+    fi
+    return 1
 }
 
 # CIS 5.4 - Automatically lock the login keychain for inactivity
@@ -142,11 +158,12 @@ require_password_wake() {
     # On macOS 13 and later, no script can set this. sysadminctl asks for a
     # password, and the defaults keys are ignored. Read the state and warn.
     local status
-    status="$(user_screenlock_status 2>/dev/null)"
+    status="$(user_screenlock_status 2>/dev/null || true)"
 
-    if echo "$status" | grep -qi "screenLock delay is immediate"; then
-        success "CIS 5.9 - A password is already required immediately after the screen saver"
+    if _screen_lock_is_prompt "$status"; then
+        success "CIS 5.9 - A password is already required within 5 seconds of the screen saver"
     else
+        OPSEK_MANUAL_REQUIRED=true
         warn "CIS 5.9 - Set Require password to Immediately in System Settings > Lock Screen. This cannot be set from a script on this macOS; the MDM profile can enforce it."
     fi
 }

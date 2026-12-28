@@ -211,7 +211,8 @@ snapshot_system_state() {
         local sp_shared
         sp_shared="$(security authorizationdb read system.preferences 2>/dev/null | plutil -extract shared raw - 2>/dev/null || true)"
         if [[ "$sp_shared" == "true" || "$sp_shared" == "false" ]]; then
-            record_revert "__opsek_tmp=\$(mktemp) && security authorizationdb read system.preferences > \"\$__opsek_tmp\" 2>/dev/null && defaults write \"\$__opsek_tmp\" shared -bool $sp_shared && security authorizationdb write system.preferences < \"\$__opsek_tmp\"; rm -f \"\$__opsek_tmp\""
+            # Keep the write status separate from temporary file cleanup.
+            record_revert "(__opsek_tmp=\$(mktemp) || exit 1; security authorizationdb read system.preferences > \"\$__opsek_tmp\" 2>/dev/null && defaults write \"\$__opsek_tmp\" shared -bool $sp_shared && security authorizationdb write system.preferences < \"\$__opsek_tmp\"; __opsek_status=\$?; rm -f \"\$__opsek_tmp\"; exit \"\$__opsek_status\")"
         fi
 
         # Remote Management / ARD (disable_remote_management). Best effort: only
@@ -322,6 +323,7 @@ while IFS= read -r -d '' src; do
     # and overwritten by its daemon, clobbering the firewall toggle. These are
     # reverted through the journal / dedicated firewall pass instead.
     case "$dest" in
+        /etc/sudoers.d/timeout|/var/db/pwpolicy/account_policies.plist|/.opsek_kind) continue ;;
         /Library/Preferences/SystemConfiguration/*) continue ;;
         /Library/Preferences/com.apple.alf.plist) continue ;;
     esac
@@ -357,25 +359,30 @@ if [[ -f "$BACKUP_DIR/etc/sudoers" ]]; then
         cp "$BACKUP_DIR/etc/sudoers" "/etc/sudoers"
         chmod 0440 /etc/sudoers
     else
-        echo "ERROR: Backup sudoers file is invalid, restore aborted"
+        echo "ERROR: Invalid sudoers backup. Skipping this file."
+        restore_failures=$((restore_failures + 1))
     fi
 fi
 
-# Remove timeout sudoers file if it exists
+# An uncaptured drop-in must stay untouched (including manual snapshots).
 if [[ -f "$BACKUP_DIR/etc/sudoers.d/timeout" ]]; then
-    cp -p "$BACKUP_DIR/etc/sudoers.d/timeout" "/etc/sudoers.d/timeout"
-    chmod 440 /etc/sudoers.d/timeout
-    echo "Restored /etc/sudoers.d/timeout"
-else
-    rm -f /etc/sudoers.d/timeout 2>/dev/null || true
+    if cp -p "$BACKUP_DIR/etc/sudoers.d/timeout" "/etc/sudoers.d/timeout" && chmod 440 /etc/sudoers.d/timeout; then
+        echo "Restored /etc/sudoers.d/timeout"
+    else
+        restore_failures=$((restore_failures + 1))
+    fi
+elif [[ -f "$BACKUP_DIR/.sudo_timeout_absent.meta" ]]; then
+    if ! rm -f /etc/sudoers.d/timeout; then
+        restore_failures=$((restore_failures + 1))
+    fi
 fi
 
-# Restore saved account policies, or clear them. Global policy is handled by the revert journal.
-if [[ -f "$BACKUP_DIR/var/db/pwpolicy/account_policies.plist" ]]; then
+# A missing or empty policy export never proves the original policy was absent.
+if [[ -s "$BACKUP_DIR/var/db/pwpolicy/account_policies.plist" ]]; then
     echo "Restoring account password policies from snapshot"
-    pwpolicy -setaccountpolicies "$BACKUP_DIR/var/db/pwpolicy/account_policies.plist" 2>/dev/null || true
-else
-    pwpolicy -clearaccountpolicies 2>/dev/null || true
+    if ! pwpolicy -setaccountpolicies "$BACKUP_DIR/var/db/pwpolicy/account_policies.plist"; then
+        restore_failures=$((restore_failures + 1))
+    fi
 fi
 
 # Replay the revert journal. Best-effort: missing services or unset nvram
@@ -412,7 +419,12 @@ if [[ -f "$BACKUP_DIR/firewall_restore.sh" ]]; then
     echo "Re-applying firewall state (final pass)"
     while IFS= read -r fwline; do
         case "$fwline" in ''|\#*) continue ;; esac
-        eval "$fwline" >/dev/null 2>&1 || true
+        if eval "$fwline" >/dev/null 2>&1; then
+            reverted=$((reverted + 1))
+        else
+            revert_warnings=$((revert_warnings + 1))
+            echo "  warning: could not restore firewall setting: $fwline"
+        fi
     done < "$BACKUP_DIR/firewall_restore.sh"
 fi
 
@@ -425,11 +437,10 @@ echo "Note: a few steps are intentionally not reverted because undoing them woul
 echo "weaken the Mac or cannot be undone safely. The root account stays disabled,"
 echo "tightened file permissions are left in place, and a removed Guest home is not"
 echo "recreated."
-# File restore failures determine OK vs PARTIAL. Toggle warnings are best-effort.
-if [[ "$restore_failures" -eq 0 ]]; then
+if [[ "$restore_failures" -eq 0 && "$revert_warnings" -eq 0 ]]; then
     echo "OPSEK_ROLLBACK_OK"
 else
-    echo "OPSEK_ROLLBACK_PARTIAL restore_failures=$restore_failures"
+    echo "OPSEK_ROLLBACK_PARTIAL restore_failures=$restore_failures revert_warnings=$revert_warnings"
 fi
 ROLL
     
@@ -438,7 +449,7 @@ ROLL
 }
 
 # Write a world-readable <backup_dir>.meta sidecar so the non-root GUI can show
-# the change count, size and rollback name without descending into the 700
+# the saved item count, size and rollback name without descending into the 700
 # snapshot dir. Format: fileCount|sizeBytes|rollbackScriptName
 write_snapshot_metadata() {
     local backup_dir="$1"
@@ -454,21 +465,22 @@ write_snapshot_metadata() {
     fi
     [[ -d "$backup_dir" ]] || return 0
 
-    # Count restorable changes: backed-up files plus journal lines that are not
-    # blank or comments. `|| true` keeps a failed find or du from stopping the
-    # run under pipefail.
-    local file_count revert_count change_count size_kb size_bytes meta_file
-    file_count="$(find "$backup_dir" -type f ! -name 'rollback_hardening_*.sh' ! -name 'revert_state.sh' 2>/dev/null | wc -l | tr -d ' ' || true)"
-    revert_count=0
-    if [[ -f "$backup_dir/revert_state.sh" ]]; then
-        revert_count="$(grep -cvE '^[[:space:]]*(#|$)' "$backup_dir/revert_state.sh" 2>/dev/null | tr -d ' ' || true)"
-    fi
-    change_count=$(( ${file_count:-0} + ${revert_count:-0} ))
+    # Count saved files and commands, excluding the scripts and bookkeeping.
+    local file_count command_count journal item_count size_kb size_bytes meta_file
+    file_count="$(find "$backup_dir" -type f ! -name 'rollback_hardening_*.sh' \
+        ! -name 'revert_state.sh' ! -name 'firewall_restore.sh' ! -name '*.meta' \
+        ! -name '.opsek_kind' 2>/dev/null | wc -l | tr -d ' ' || true)"
+    item_count=${file_count:-0}
+    for journal in "$backup_dir/revert_state.sh" "$backup_dir/firewall_restore.sh"; do
+        [[ -f "$journal" ]] || continue
+        command_count="$(grep -cvE '^[[:space:]]*(#|$)' "$journal" 2>/dev/null | tr -d ' ' || true)"
+        item_count=$((item_count + ${command_count:-0}))
+    done
     size_kb="$(du -sk "$backup_dir" 2>/dev/null | awk '{print $1}' || true)"
     size_bytes=$(( ${size_kb:-0} * 1024 ))
     meta_file="${backup_dir}.meta"
 
-    printf '%s|%s|%s\n' "${change_count:-0}" "${size_bytes:-0}" "rollback_hardening_${timestamp}.sh" \
+    printf '%s|%s|%s\n' "${item_count:-0}" "${size_bytes:-0}" "rollback_hardening_${timestamp}.sh" \
         > "$meta_file" 2>/dev/null || true
     chmod 644 "$meta_file" 2>/dev/null || true
     debug "Snapshot metadata written: $meta_file"

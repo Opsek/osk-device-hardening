@@ -84,6 +84,55 @@ final class SnapshotsViewModelTests: XCTestCase {
         XCTAssertNotNil(vm.restoreError)
     }
 
+    func testInterruptedRestoreInvalidatesTheAuditExactlyOnce() async {
+        for throwsError in [false, true] {
+            let backup = StubBackupService()
+            backup.stubbedRestoreChunks = [.stdout("Restored /example\n")]
+            if throwsError { backup.stubbedRestoreError = ShellExecutionError.nonZeroExit(status: 1) }
+            let vm = makeViewModel(backup: backup)
+            var callbacks = 0
+            vm.onRestoreCompleted = { callbacks += 1 }
+            await vm.restore(makeSnapshot(name: "backup_a", restorable: true))
+            XCTAssertEqual(callbacks, 1)
+            XCTAssertNotNil(vm.restoreError)
+        }
+    }
+
+    func testCancelledAuthorizationPreservesTheAudit() async {
+        let backup = StubBackupService()
+        backup.stubbedRestoreError = ShellExecutionError.userCancelledAuthorization
+        let vm = makeViewModel(backup: backup)
+        vm.onRestoreCompleted = { XCTFail("No rollback ran") }
+        await vm.restore(makeSnapshot(name: "backup_a", restorable: true))
+        XCTAssertNotNil(vm.restoreError)
+    }
+
+    func testRestoreRejectsMisleadingSuccess() async {
+        let backup = StubBackupService()
+        let snapshot = makeSnapshot(name: "backup_a", restorable: true)
+        for output in ["System toggles reverted: 1 (warnings: 2).\rOPSEK_ROLLBACK_OK",
+                       "warning: OPSEK_ROLLBACK_OK", "OPSEK_ROLLBACK_OK\nmore output", ""] {
+            backup.stubbedRestoreChunks = [.stdout(output), .stderr("OPSEK_ROLLBACK_OK\n")]
+            let vm = makeViewModel(backup: backup)
+            await vm.restore(snapshot)
+            XCTAssertNotNil(vm.restoreError)
+        }
+    }
+
+    func testManualSnapshotRequiresMatchingRestorableDirectory() async throws {
+        let backup = StubBackupService()
+        let stub = StubHardener()
+        let snapshot = makeSnapshot(name: "backup_20261218_120015", restorable: true)
+        backup.stubbedSnapshots = [snapshot]
+        let create = CreateSnapshotUseCase(hardener: stub, backupService: backup)
+        stub.stubbedSnapshotOutput = "OPSEK_SNAPSHOT \(snapshot.id.path)\r"
+        let found = try await create()
+        XCTAssertEqual(found?.id, snapshot.id)
+        backup.stubbedSnapshots = [makeSnapshot(name: snapshot.id.lastPathComponent, restorable: false)]
+        let unavailable = try await create()
+        XCTAssertNil(unavailable)
+    }
+
     func testRestoreWithoutSuccessSentinelSurfacesError() async {
         let backup = StubBackupService()
         // The streaming shell path cannot read the process exit code, so a run
@@ -127,6 +176,19 @@ final class SnapshotsViewModelTests: XCTestCase {
 
         XCTAssertEqual(vm.restoreError, "rollback exited 1")
         XCTAssertFalse(vm.isRestoring)
+    }
+
+    func testRefreshAppliesTheRetentionPeriodAndListsAfterAFailedPurge() async throws {
+        let backup = StubBackupService()
+        backup.stubbedSnapshots = [makeSnapshot(name: "backup_old", restorable: true)]
+        backup.stubbedDeleteError = NSError(domain: "test", code: 9)
+        let vm = makeViewModel(backup: backup)
+        await vm.refresh()
+        let days = Date().timeIntervalSince(try XCTUnwrap(backup.lastPurgeCutoff)) / 86_400
+        XCTAssertEqual(days, Double(AppSettings.default.snapshotRetentionDays), accuracy: 0.1)
+        XCTAssertEqual(vm.snapshots.count, 1)
+        XCTAssertNil(vm.loadError)
+        XCTAssertFalse(backup.didDeleteAll)
     }
 
     func testPurgeReportsCountWhenSomethingDeleted() async {

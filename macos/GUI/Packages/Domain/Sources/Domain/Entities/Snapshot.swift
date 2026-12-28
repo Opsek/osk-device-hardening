@@ -35,3 +35,32 @@ public struct Snapshot: Identifiable, Sendable, Hashable {
 
     public var isRestorable: Bool { rollbackScriptPath != nil }
 }
+
+/// Both streaming and synchronous restores require one terminal stdout marker.
+public enum RollbackOutcome: Sendable, Equatable {
+    case success, partial, failed, unconfirmed
+
+    public init(stdout: String) {
+        let lines = stdout.split(whereSeparator: \.isNewline)
+        let markers = lines.filter { $0.hasPrefix("OPSEK_ROLLBACK_") }
+        if markers.contains(where: { $0.hasPrefix("OPSEK_ROLLBACK_FAILED") }) {
+            self = .failed
+            return
+        }
+        guard markers.count == 1, let terminal = markers.first, terminal == lines.last else {
+            self = .unconfirmed
+            return
+        }
+        if terminal == "OPSEK_ROLLBACK_PARTIAL" || terminal.hasPrefix("OPSEK_ROLLBACK_PARTIAL ") {
+            self = .partial
+        } else if terminal == "OPSEK_ROLLBACK_OK" {
+            // Older rollback scripts could report OK despite failed journal commands.
+            let warnings = lines.contains {
+                $0.contains("System toggles reverted:") && $0.contains("(warnings:") && !$0.contains("(warnings: 0)")
+            }
+            self = warnings ? .partial : .success
+        } else {
+            self = .unconfirmed
+        }
+    }
+}

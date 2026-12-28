@@ -181,6 +181,8 @@ public final class DefaultShellExecutionService: ShellExecuting {
                     if invocation.elevated,
                        Self.indicatesUserCancellation(exitCode: proc.terminationStatus, stderr: stderrBuffer.value) {
                         continuation.finish(throwing: ShellExecutionError.userCancelledAuthorization)
+                    } else if proc.terminationStatus != 0 {
+                        continuation.finish(throwing: ShellExecutionError.nonZeroExit(status: proc.terminationStatus))
                     } else {
                         continuation.finish()
                     }

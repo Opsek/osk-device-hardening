@@ -3,12 +3,7 @@
 # CIS 2.4.1 - Disable Remote Apple Events
 disable_remote_apple_events() {
     info "CIS 2.4.1 - Disabling Remote Apple Events"
-    info "You can skip this step if the system is already secured by default (Remote Apple Events no longer exists on newer Mac models)."
-    # systemsetup needs Full Disk Access. Ignore its failure so the profile is
-    # not marked failed when this control cannot run.
-    execute "systemsetup -setremoteappleevents off 2>/dev/null || true"
-    
-
+    run_systemsetup -setremoteappleevents off
 }
 
 # CIS 2.4.2 - Disable Internet Sharing

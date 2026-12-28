@@ -7,7 +7,7 @@ final class CapturingShellService: ShellExecuting, @unchecked Sendable {
     private(set) var lastInvocation: ScriptInvocation?
     var stubbedResult: ScriptResult = ScriptResult(
         exitCode: 0,
-        stdout: "",
+        stdout: "OPSEK_ROLLBACK_OK\n",
         stderr: "",
         duration: .zero
     )
@@ -46,7 +46,7 @@ final class DefaultBackupServiceTests: XCTestCase {
 
     override func setUpWithError() throws {
         try super.setUpWithError()
-        fixtureRoot = FileManager.default.temporaryDirectory
+        fixtureRoot = TestFixtures.directory
             .appendingPathComponent("ossec-backup-tests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: fixtureRoot, withIntermediateDirectories: true)
         shell = CapturingShellService()
@@ -192,6 +192,23 @@ final class DefaultBackupServiceTests: XCTestCase {
         let snapshots = try await service.listSnapshots()
         XCTAssertEqual(snapshots.first?.kind, .manual)
         XCTAssertNil(snapshots.last?.kind)
+    }
+
+    func testScriptMarkerMustMatchTheFullListedPath() async throws {
+        let dir = try makeSnapshot(name: "backup_20260101_120000", withRollback: true)
+        let confirmed = await service.confirmedSnapshot(from: "OPSEK_SNAPSHOT \(dir.path)\r")
+        XCTAssertEqual(confirmed?.id.path, dir.path)
+        let other = await service.confirmedSnapshot(from: "OPSEK_SNAPSHOT /other/\(dir.lastPathComponent)\r")
+        XCTAssertNil(other)
+    }
+
+    func testRecordKindPrioritizesConfirmedDirectoryOverANewerPoint() async throws {
+        let confirmed = try makeSnapshot(name: "backup_20260101_120000", withRollback: true)
+        try makeSnapshot(name: "backup_20260101_120007", withRollback: true)
+        await service.recordKind(.manual, near: confirmed)
+        let snapshots = try await service.listSnapshots()
+        XCTAssertNil(snapshots.first?.kind)
+        XCTAssertEqual(snapshots.last?.kind, .manual)
     }
 
     func testRecordKindNoOpsWhenNothingNearby() async throws {
@@ -342,7 +359,7 @@ final class DefaultBackupServiceTests: XCTestCase {
     func testRestoreRefusesASnapshotOutsideTheBackupRoot() async throws {
         // A snapshot value pointing somewhere else (for example a planted
         // directory) never reaches the elevated shell.
-        let elsewhere = FileManager.default.temporaryDirectory
+        let elsewhere = TestFixtures.directory
             .appendingPathComponent("planted-\(UUID().uuidString)/backup_20260101_120000")
         let snapshot = Snapshot(
             id: elsewhere,
@@ -386,8 +403,11 @@ final class DefaultBackupServiceTests: XCTestCase {
     /// for uid 0. Returns exit code and stderr.
     private func runGuard(owner: uid_t, root: URL, rollback: URL) throws -> (Int32, String) {
         let process = Process()
+        process.environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "TMPDIR": TestFixtures.directory.path]
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = ["-c", DefaultBackupService.rollbackGuardScript, "opsek-restore",
+        let guardScript = DefaultBackupService.rollbackGuardScript
+            .replacingOccurrences(of: "timeout=/etc/sudoers.d/timeout", with: #"timeout="$root/fixture-timeout""#)
+        process.arguments = ["-c", guardScript, "opsek-restore",
                              String(owner), root.path, rollback.path]
         let stderr = Pipe()
         process.standardError = stderr
@@ -412,6 +432,32 @@ final class DefaultBackupServiceTests: XCTestCase {
         let rollback = try makeGuardFixture()
         let (status, stderr) = try runGuard(owner: getuid(), root: fixtureRoot, rollback: rollback)
         XCTAssertEqual(status, 42, stderr)
+    }
+
+    func testGuardRejectsLegacyScriptThatCouldDeleteAnUncapturedTimeout() throws {
+        let rollback = try makeGuardFixture()
+        // The legacy deletion is a comment. No real sudoers file is accessed.
+        try "#!/bin/bash\n# rm -f /etc/sudoers.d/timeout\nexit 42\n".write(
+            to: rollback, atomically: false, encoding: .utf8)
+        try "original".write(to: fixtureRoot.appendingPathComponent("fixture-timeout"),
+            atomically: false, encoding: .utf8)
+        let (status, stderr) = try runGuard(owner: getuid(), root: fixtureRoot, rollback: rollback)
+        XCTAssertEqual(status, 97, stderr)
+        XCTAssertTrue(stderr.contains("sudo timeout"), stderr)
+    }
+
+    func testGuardLetsALegacyScriptRemoveTheTimeoutThatStrictWrote() throws {
+        let rollback = try makeGuardFixture()
+        try "#!/bin/bash\n# rm -f /etc/sudoers.d/timeout\nexit 42\n".write(
+            to: rollback, atomically: false, encoding: .utf8)
+        let timeout = fixtureRoot.appendingPathComponent("fixture-timeout")
+        try "Defaults timestamp_timeout=0\n".write(to: timeout, atomically: false, encoding: .utf8)
+        var (status, stderr) = try runGuard(owner: getuid(), root: fixtureRoot, rollback: rollback)
+        XCTAssertEqual(status, 42, stderr)
+
+        try "Defaults timestamp_timeout=0\nDefaults insults\n".write(to: timeout, atomically: false, encoding: .utf8)
+        (status, stderr) = try runGuard(owner: getuid(), root: fixtureRoot, rollback: rollback)
+        XCTAssertEqual(status, 97, stderr)
     }
 
     func testGuardRefusesFilesNotOwnedByTheExpectedOwner() throws {
@@ -476,6 +522,19 @@ final class DefaultBackupServiceTests: XCTestCase {
         let invocation = try XCTUnwrap(shell.lastInvocation)
         XCTAssertEqual(invocation.arguments.last, rollback.path)
         XCTAssertTrue(invocation.elevated)
+    }
+
+    func testRestoreRejectsUnconfirmedOrPartialOutputEvenOnExitZero() async throws {
+        try makeSnapshot(name: "backup_20260101_120000", withRollback: true)
+        let snapshots = try await service.listSnapshots()
+        let snapshot = try XCTUnwrap(snapshots.first)
+        for stdout in ["", "OPSEK_ROLLBACK_PARTIAL restore_failures=0 revert_warnings=1"] {
+            shell.stubbedResult = ScriptResult(exitCode: 0, stdout: stdout, stderr: "", duration: .zero)
+            do {
+                try await service.restore(snapshot)
+                XCTFail("An incomplete restore must not return success")
+            } catch BackupError.restoreFailed { }
+        }
     }
 
     func testRestorePropagatesNonZeroExit() async throws {

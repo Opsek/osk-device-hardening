@@ -9,13 +9,14 @@ public protocol ShellExecuting: Sendable {
     /// through osascript with administrator privileges.
     func run(_ invocation: ScriptInvocation) async throws -> ScriptResult
 
-    /// Streaming variant: emits each stdout/stderr chunk as it arrives.
-    /// Backs the live log view in DashboardFeature.
+    /// Emits stdout and stderr until both pipes drain, then throws on a
+    /// nonzero process status. Use run(_:) to interpret exit codes as data.
     func stream(_ invocation: ScriptInvocation) -> AsyncThrowingStream<ScriptOutputChunk, Error>
 }
 
 public enum ShellExecutionError: Error, Sendable, Equatable, LocalizedError {
     case launchFailed(message: String)
+    case nonZeroExit(status: Int32)
     case scriptNotFound(URL)
     /// The user cancelled the macOS authorization prompt for an elevated call.
     /// osascript prints "execution error: User canceled. (-128)" to stderr and
@@ -26,6 +27,8 @@ public enum ShellExecutionError: Error, Sendable, Equatable, LocalizedError {
         switch self {
         case .launchFailed(let message):
             return "The hardening script could not be started: \(message)"
+        case .nonZeroExit(let status):
+            return "The command failed with status \(status). Some changes may have been made."
         case .scriptNotFound(let url):
             return "The hardening script was not found at \(url.path)."
         case .userCancelledAuthorization:

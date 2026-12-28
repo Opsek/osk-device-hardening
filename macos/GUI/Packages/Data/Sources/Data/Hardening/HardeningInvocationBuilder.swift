@@ -67,6 +67,7 @@ public enum HardeningInvocationBuilder {
               """
             : "# Snapshot enabled. using script's native backup_file helper."
 
+        let wifiProfile = request.selectedFunctionIDs.contains("disable_wifi") ? "paranoid" : "recommended"
         let functionCalls = request.selectedFunctionIDs
             .map { "__opsec_run_one \(posixQuote($0))" }
             .joined(separator: "\n")
@@ -130,7 +131,7 @@ public enum HardeningInvocationBuilder {
             cis_check_user_settings || user_issues=$?
             total_issues=$((total_issues + user_issues))
             if [[ $total_issues -eq 0 ]]; then
-                info "All CIS compliance checks passed"
+                info "No CIS compliance issues detected"
             else
                 info "$total_issues CIS compliance issues found"
             fi
@@ -144,10 +145,10 @@ public enum HardeningInvocationBuilder {
                 opsek_check_bluetooth || total_issues=$((total_issues+1))
             fi
             if function_exists "opsek_check_wifi"; then
-                opsek_check_wifi || total_issues=$((total_issues+1))
+                PROFILE=\(wifiProfile) opsek_check_wifi || total_issues=$((total_issues+1))
             fi
             if function_exists "opsek_check_keyboard_security"; then
-                opsek_check_keyboard_security || total_issues=$((total_issues+1))
+                opsek_check_keyboard_security || total_issues=$((total_issues + $?))
             fi
             if function_exists "opsek_check_airdrop_handoff"; then
                 local airdrop_issues=0
@@ -155,7 +156,7 @@ public enum HardeningInvocationBuilder {
                 total_issues=$((total_issues + airdrop_issues))
             fi
             if [[ $total_issues -eq 0 ]]; then
-                info "All Opsek compliance checks passed"
+                info "No Opsek compliance issues detected"
             else
                 info "$total_issues Opsek compliance issues found"
             fi
@@ -163,31 +164,33 @@ public enum HardeningInvocationBuilder {
         }
 
         __opsec_run_one() {
-            local func="$1"
+            local func="$1" outcome=FAILED
+            # Bash dynamic scope lets check-only modules request manual action.
+            local OPSEK_MANUAL_REQUIRED=false
             if function_exists "$func"; then
                 info "Executing: $func"
                 if "$func"; then
-                    success "$func completed"
+                    if [[ "$OPSEK_MANUAL_REQUIRED" == true ]]; then
+                        outcome=MANUAL
+                    else
+                        outcome=OK
+                        success "$func completed"
+                    fi
                 else
                     warn "$func failed"
-                    apply_failures=$((apply_failures + 1))
                 fi
             else
                 warn "Function not found: $func"
+            fi
+            if [[ "$outcome" == FAILED ]]; then
                 apply_failures=$((apply_failures + 1))
             fi
+            echo "OPSEK_MODULE $func $outcome"
         }
 
         info "=== Applying custom module selection ==="
         \(functionCalls)
         info "=== Custom selection complete ==="
-
-        # Machine-checkable outcome for the GUI, mirroring main.sh.
-        if [[ "$apply_failures" -eq 0 ]]; then
-            echo "OPSEK_APPLY_OK"
-        else
-            echo "OPSEK_APPLY_FAILED failures=$apply_failures"
-        fi
 
         # Re-run compliance checks after apply (matches main.sh --checks).
         if [[ "$DRY_RUN" == false ]]; then
@@ -203,6 +206,14 @@ public enum HardeningInvocationBuilder {
             generate_rollback_script "$CURRENT_BACKUP" "$TIMESTAMP"
             write_snapshot_metadata "$CURRENT_BACKUP" "$TIMESTAMP"
             success "Snapshot stored in: $CURRENT_BACKUP"
+            echo "OPSEK_SNAPSHOT $CURRENT_BACKUP"
+        fi
+
+        # Only confirm the run after checks and any rollback artifacts are complete.
+        if [[ "$apply_failures" -eq 0 ]]; then
+            echo "OPSEK_APPLY_OK"
+        else
+            echo "OPSEK_APPLY_FAILED failures=$apply_failures"
         fi
         """
     }

@@ -283,9 +283,9 @@ kv_set STATE gp_MultipleSessionEnabled 0
 # Source it in this shell so the STATE changes are visible, then reset the set
 # flags.
 generate_rollback_script "$SNAP" "$TIMESTAMP"
-source "$SNAP/rollback_hardening_$TIMESTAMP.sh" > /tmp/opsek_rb_out.txt 2>&1 || true
+source "$SNAP/rollback_hardening_$TIMESTAMP.sh" > "$SNAP/../opsek_rb_out.txt" 2>&1 || true
 set +euo pipefail 2>/dev/null || true
-OUT="$(cat /tmp/opsek_rb_out.txt)"
+OUT="$(cat "$SNAP/../opsek_rb_out.txt")"
 
 # 5) Assert the system returned to its exact pre-Apply state
 for k in $(kv_keys INIT); do
@@ -373,7 +373,7 @@ PERMS="$REPO/modules/cis/permissions.sh"
 BK="$REPO/utils/backup.sh"
 grep -q 'backup_file "/etc/sudoers.d/timeout"' "$PERMS" && ok "configure_sudo_timeout backs up timeout drop-in" || no "missing backup_file /etc/sudoers.d/timeout"
 grep -q 'cp -p "$BACKUP_DIR/etc/sudoers.d/timeout" "/etc/sudoers.d/timeout"' "$BK" && ok "rollback restores backed-up timeout drop-in" || no "rollback does not restore /etc/sudoers.d/timeout"
-grep -q 'rm -f /etc/sudoers.d/timeout' "$BK" && ok "rollback still removes timeout drop-in when no backup exists" || no "rollback no longer removes timeout drop-in"
+grep -q 'rm -f /etc/sudoers.d/timeout' "$BK" && ok "rollback can remove a timeout drop-in recorded as initially absent" || no "rollback no longer removes timeout drop-in"
 
 # =============================================================================
 echo

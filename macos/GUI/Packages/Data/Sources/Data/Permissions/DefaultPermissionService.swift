@@ -9,14 +9,26 @@ import Domain
 public final class DefaultPermissionService: PermissionChecking {
     private let scriptLocator: ScriptLocator
     private let fullDiskAccessProbePaths: [URL]
+    private let groupProbe: URL
+    static let systemGroupProbe = URL(fileURLWithPath: "/usr/bin/id")
     private let logger = AppLogger(category: .permissions)
 
-    public init(
+    public convenience init(
         scriptLocator: ScriptLocator = ScriptLocator(),
         fullDiskAccessProbePaths: [URL]? = nil
     ) {
+        self.init(
+            scriptLocator: scriptLocator,
+            fullDiskAccessProbePaths: fullDiskAccessProbePaths ?? Self.defaultFullDiskAccessProbePaths(),
+            groupProbe: Self.systemGroupProbe
+        )
+    }
+
+    /// Internal so tests can run the normal process and parsing path with fixture groups.
+    init(scriptLocator: ScriptLocator, fullDiskAccessProbePaths: [URL], groupProbe: URL) {
         self.scriptLocator = scriptLocator
-        self.fullDiskAccessProbePaths = fullDiskAccessProbePaths ?? DefaultPermissionService.defaultFullDiskAccessProbePaths()
+        self.fullDiskAccessProbePaths = fullDiskAccessProbePaths
+        self.groupProbe = groupProbe
     }
 
     /// Paths that can only be read with Full Disk Access. The TCC databases are
@@ -114,7 +126,7 @@ public final class DefaultPermissionService: PermissionChecking {
 
     private func currentUserGroups() -> Set<String> {
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/id")
+        process.executableURL = groupProbe
         process.arguments = ["-Gn"]
         let pipe = Pipe()
         process.standardOutput = pipe

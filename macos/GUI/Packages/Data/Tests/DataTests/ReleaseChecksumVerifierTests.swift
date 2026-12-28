@@ -172,7 +172,7 @@ final class ReleaseChecksumVerifierTests: XCTestCase {
     }
 
     func testVerifyFileMatchesAndMismatches() throws {
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let file = TestFixtures.directory.appendingPathComponent(UUID().uuidString)
         try installer.write(to: file)
         defer { try? FileManager.default.removeItem(at: file) }
 
@@ -184,7 +184,7 @@ final class ReleaseChecksumVerifierTests: XCTestCase {
     }
 
     func testVerifyMissingFileIsAFileSystemError() {
-        let missing = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let missing = TestFixtures.directory.appendingPathComponent(UUID().uuidString)
 
         XCTAssertThrowsError(try ReleaseChecksumVerifier.verifyFile(at: missing, expectedDigest: installerDigest)) {
             guard case .fileSystem = $0 as? UpdateDownloadError else {
@@ -203,7 +203,7 @@ final class GitHubReleaseDownloadTests: XCTestCase {
     private var session: URLSession!
 
     override func setUpWithError() throws {
-        downloads = FileManager.default.temporaryDirectory.appendingPathComponent("opsek-dl-\(UUID().uuidString)")
+        downloads = TestFixtures.directory.appendingPathComponent("opsek-dl-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: downloads, withIntermediateDirectories: true)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubURLProtocol.self]

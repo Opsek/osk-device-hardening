@@ -17,12 +17,8 @@ update_system() {
 # CIS 2.2.2 - Ensure time set is within appropriate limits
 configure_time_sync() {
     info "CIS 2.2.2 - Configuring network time synchronization"
-    
-    # systemsetup needs Full Disk Access. Ignore its failure so the profile is
-    # not marked failed when this control cannot run.
-    execute "systemsetup -setusingnetworktime on 2>/dev/null || true"
-    execute "systemsetup -setnetworktimeserver time.apple.com 2>/dev/null || true"
-
+    run_systemsetup -setusingnetworktime on
+    run_systemsetup -setnetworktimeserver time.apple.com
 }
 
 # CIS 2.3.1 - Set an inactivity interval of 20 minutes or less for the screen saver
@@ -49,8 +45,9 @@ enable_filevault() {
     if fdesetup status | grep -q "FileVault is On"; then
         success "FileVault is already enabled"
     else
+        OPSEK_MANUAL_REQUIRED=true
         warn "FileVault is not enabled"
-        warn "FileVault must be enabled manually via System Preferences > Security & Privacy"
+        warn "FileVault must be enabled manually via System Settings > Privacy & Security > FileVault"
         warn "Refer to https://support.apple.com/en-us/HT204837 for instructions"
     fi
 }

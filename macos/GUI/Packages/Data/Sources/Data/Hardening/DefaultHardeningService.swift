@@ -28,7 +28,7 @@ public final class DefaultHardeningService: HardeningApplying {
         streamElevated { try self.buildCustomInvocation(for: request) }
     }
 
-    public func createSnapshot() async throws {
+    public func createSnapshot() async throws -> String {
         guard let mainScript = scriptLocator.locateElevatedMainScript() else {
             throw HardeningError.scriptUnavailable
         }
@@ -42,6 +42,7 @@ public final class DefaultHardeningService: HardeningApplying {
         guard result.exitCode == 0 else {
             throw HardeningError.applyFailed(exitCode: result.exitCode)
         }
+        return result.stdout
     }
 
     // MARK: - Internals

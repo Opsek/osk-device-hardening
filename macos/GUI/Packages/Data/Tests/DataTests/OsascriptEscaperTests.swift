@@ -188,7 +188,7 @@ final class OsascriptEscaperTests: XCTestCase {
     /// source it and must see only the pinned PATH.
     func testEnvPrefixDropsInheritedBashEnv() throws {
         let fm = FileManager.default
-        let dir = fm.temporaryDirectory.appendingPathComponent("opsek-env-\(UUID().uuidString)")
+        let dir = TestFixtures.directory.appendingPathComponent("opsek-env-\(UUID().uuidString)")
         try fm.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: dir) }
         let marker = dir.appendingPathComponent("sourced")

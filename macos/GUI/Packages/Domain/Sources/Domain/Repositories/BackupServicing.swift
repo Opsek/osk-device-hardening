@@ -42,6 +42,16 @@ public protocol BackupServicing: Sendable {
 }
 
 public extension BackupServicing {
+    /// Trust a unique script marker only when the listing confirms a restore point there.
+    func confirmedSnapshot(from stdout: String) async -> Snapshot? {
+        let marker = "OPSEK_SNAPSHOT "
+        let paths = stdout.split(whereSeparator: \.isNewline)
+            .filter { $0.hasPrefix(marker) }
+            .map { String($0.dropFirst(marker.count)) }
+        guard paths.count == 1, let snapshots = try? await listSnapshots() else { return nil }
+        return snapshots.first { $0.id.path == paths[0] && $0.isRestorable }
+    }
+
     /// Kind recording is best-effort metadata. Conformers that do not persist
     /// snapshot kinds (test stubs, previews) inherit this no-op so the marker
     /// stays optional across the board.

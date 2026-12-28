@@ -7,7 +7,7 @@ final class DefaultShellExecutionServiceTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        service = DefaultShellExecutionService()
+        service = DefaultShellExecutionService(scriptTree: nil)
     }
 
     func testRunEchoReturnsStdoutAndZeroExit() async throws {
@@ -30,14 +30,13 @@ final class DefaultShellExecutionServiceTests: XCTestCase {
     }
 
     func testRunMissingExecutableThrowsScriptNotFound() async {
-        let invocation = ScriptInvocation(
-            executable: URL(fileURLWithPath: "/nonexistent/binary")
-        )
+        let missing = TestFixtures.directory.appendingPathComponent(UUID().uuidString)
+        let invocation = ScriptInvocation(executable: missing)
         do {
             _ = try await service.run(invocation)
             XCTFail("Expected scriptNotFound error")
         } catch ShellExecutionError.scriptNotFound(let url) {
-            XCTAssertEqual(url.path, "/nonexistent/binary")
+            XCTAssertEqual(url.path, missing.path)
         } catch {
             XCTFail("Unexpected error: \(error)")
         }
@@ -64,17 +63,38 @@ final class DefaultShellExecutionServiceTests: XCTestCase {
         XCTAssertEqual(assembled, "onetwothree")
     }
 
-    func testStreamMissingExecutableFinishesWithError() async {
+    func testStreamDrainsBothPipesBeforeThrowingOnNonZeroExit() async {
         let invocation = ScriptInvocation(
-            executable: URL(fileURLWithPath: "/nonexistent/binary")
+            executable: URL(fileURLWithPath: "/bin/sh"),
+            arguments: ["-c", "printf started; printf 'simulated failure' >&2; exit 7"]
         )
+        var stdout = ""
+        var stderr = ""
+        do {
+            for try await chunk in service.stream(invocation) {
+                switch chunk {
+                case .stdout(let text): stdout.append(text)
+                case .stderr(let text): stderr.append(text)
+                }
+            }
+            XCTFail("An unsuccessful process must not finish its stream normally")
+        } catch {
+            XCTAssertEqual(error as? ShellExecutionError, .nonZeroExit(status: 7))
+        }
+        XCTAssertEqual(stdout, "started")
+        XCTAssertEqual(stderr, "simulated failure")
+    }
+
+    func testStreamMissingExecutableFinishesWithError() async {
+        let missing = TestFixtures.directory.appendingPathComponent(UUID().uuidString)
+        let invocation = ScriptInvocation(executable: missing)
         do {
             for try await _ in service.stream(invocation) {
                 XCTFail("Should not emit chunks for missing executable")
             }
             XCTFail("Stream should have thrown")
-        } catch ShellExecutionError.scriptNotFound {
-            // expected
+        } catch ShellExecutionError.scriptNotFound(let url) {
+            XCTAssertEqual(url.path, missing.path)
         } catch {
             XCTFail("Unexpected error: \(error)")
         }
@@ -114,7 +134,7 @@ final class DefaultShellExecutionServiceTests: XCTestCase {
 
 final class DefaultShellExecutionServiceInstallTests: XCTestCase {
     private func makeSourceTree() throws -> URL {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("opsek-src-\(UUID().uuidString)")
+        let root = TestFixtures.directory.appendingPathComponent("opsek-src-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         try "#!/bin/bash\n".write(to: root.appendingPathComponent("main.sh"), atomically: true, encoding: .utf8)
         return root
@@ -143,7 +163,7 @@ final class DefaultShellExecutionServiceInstallTests: XCTestCase {
     }
 
     func testElevatedRunWithoutSourceTreeThrowsScriptNotFound() {
-        let missing = URL(fileURLWithPath: "/nonexistent/opsek-src")
+        let missing = TestFixtures.directory.appendingPathComponent(UUID().uuidString)
         let service = DefaultShellExecutionService(scriptTree: ScriptTreeInstall(sourceRoot: missing))
         let invocation = ScriptInvocation(
             executable: URL(fileURLWithPath: "/Library/Opsek/macos/main.sh"),
@@ -153,7 +173,7 @@ final class DefaultShellExecutionServiceInstallTests: XCTestCase {
             guard case ShellExecutionError.scriptNotFound(let url) = error else {
                 return XCTFail("Unexpected error: \(error)")
             }
-            XCTAssertEqual(url.path, "/nonexistent/opsek-src/main.sh")
+            XCTAssertEqual(url.path, missing.appendingPathComponent("main.sh").path)
         }
     }
 
@@ -180,7 +200,7 @@ final class DefaultShellExecutionServiceInstallTests: XCTestCase {
 
 final class ScriptLocatorElevatedTests: XCTestCase {
     func testElevatedMainScriptIsInstalledCopyWhenSourceExists() throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("opsek-loc-\(UUID().uuidString)")
+        let root = TestFixtures.directory.appendingPathComponent("opsek-loc-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
         try "#!/bin/bash\n".write(to: root.appendingPathComponent("main.sh"), atomically: true, encoding: .utf8)

@@ -14,7 +14,7 @@ public enum ModuleCatalog {
               inRecommended: true, inParanoid: true),
         .init(id: "configure_screensaver", group: .system,
               displayName: "Configure screen saver",
-              summary: "Shorter idle timeout and require password to dismiss.",
+              summary: "Start the screen saver after 20 minutes of inactivity.",
               inRecommended: true, inParanoid: true),
         .init(id: "configure_hibernate_mode", group: .system,
               displayName: "Secure hibernate mode",
@@ -92,8 +92,8 @@ public enum ModuleCatalog {
               summary: "Reject apps that aren't notarized or signed by an identified developer.",
               inRecommended: true, inParanoid: true),
         .init(id: "enable_filevault", group: .security,
-              displayName: "Enable FileVault",
-              summary: "Full-disk encryption of the boot volume.",
+              displayName: "Check FileVault",
+              summary: "Check disk encryption. If it is off, turn it on manually in System Settings.",
               inRecommended: true, inParanoid: true),
         .init(id: "disable_automatic_login", group: .security,
               displayName: "Disable automatic login",
@@ -101,7 +101,7 @@ public enum ModuleCatalog {
               inRecommended: true, inParanoid: true),
         .init(id: "require_password_wake", group: .security,
               displayName: "Password on wake",
-              summary: "Demand password immediately after sleep or screen saver.",
+              summary: "Check that a password is required immediately after sleep. Change this manually in Lock Screen settings.",
               inRecommended: true, inParanoid: true),
         .init(id: "disable_guest_account", group: .security,
               displayName: "Disable Guest account",
@@ -255,7 +255,7 @@ public enum ModuleCatalog {
               inRecommended: false, inParanoid: true),
         .init(id: "secure_keyboard_settings", group: .privacy,
               displayName: "Secure keyboard input",
-              summary: "Disable telemetry on the typing layer.",
+              summary: "Change key repeat and enable keyboard navigation. Disable press-and-hold accents, auto-correction, capitalization and punctuation substitutions.",
               inRecommended: false, inParanoid: true)
     ]
 

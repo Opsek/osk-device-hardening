@@ -36,6 +36,7 @@ public final class ModulesViewModel: ObservableObject {
     @Published public private(set) var holdApply: HoldApply?
 
     public struct HoldApply: Equatable, Sendable {
+        let ids: Set<String>
         public let behavior: BackupBehavior
     }
 
@@ -55,6 +56,7 @@ public final class ModulesViewModel: ObservableObject {
     /// user always sees the safety net. Nil when no apply has succeeded yet
     /// or the user skipped it.
     @Published public private(set) var lastSnapshotPath: String?
+    @Published public private(set) var lastSnapshotUnconfirmed = false
 
     /// Modules applied by real (non-preview) applies this session, and the
     /// most recent apply's time and size. Session-only: the system can
@@ -75,6 +77,7 @@ public final class ModulesViewModel: ObservableObject {
 
     public struct PendingApply: Equatable, Sendable {
         public let plannedSnapshotPath: URL
+        let ids: Set<String>
         public let count: Int
         public let applyTitle: String
         public let appliesSummary: String
@@ -89,6 +92,7 @@ public final class ModulesViewModel: ObservableObject {
         case custom
     }
 
+    private let failedChecks: (String) -> Set<String>
     private let applyCustom: ApplyCustomModulesUseCase
     private let backupService: BackupServicing
     private let settingsStore: SettingsStoring
@@ -103,8 +107,10 @@ public final class ModulesViewModel: ObservableObject {
     public init(
         applyCustom: ApplyCustomModulesUseCase,
         backupService: BackupServicing,
-        settingsStore: SettingsStoring
+        settingsStore: SettingsStoring,
+        failedChecks: @escaping (String) -> Set<String> = { _ in [] }
     ) {
+        self.failedChecks = failedChecks
         self.applyCustom = applyCustom
         self.backupService = backupService
         self.settingsStore = settingsStore
@@ -118,13 +124,13 @@ public final class ModulesViewModel: ObservableObject {
     // MARK: - Selection
 
     public func isSelected(_ moduleID: String) -> Bool {
-        selectedIDs.contains(moduleID)
+        selectedIDs.contains(moduleID) && !appliedIDs.contains(moduleID)
     }
 
     public func toggle(_ moduleID: String) {
         // Applied modules are already in place for this session. The user
         // cannot toggle them off or queue them for another apply.
-        guard !appliedIDs.contains(moduleID) else { return }
+        guard !isApplying, !appliedIDs.contains(moduleID) else { return }
         if selectedIDs.contains(moduleID) {
             selectedIDs.remove(moduleID)
         } else {
@@ -133,19 +139,20 @@ public final class ModulesViewModel: ObservableObject {
     }
 
     public func setSelection(_ ids: Set<String>) {
+        guard !isApplying else { return }
         selectedIDs = ids
     }
 
     public func selectRecommendedPreset() {
-        selectedIDs = ModuleCatalog.recommendedSelection.union(appliedIDs)
+        setSelection(ModuleCatalog.recommendedSelection)
     }
 
     public func selectParanoidPreset() {
-        selectedIDs = ModuleCatalog.paranoidSelection.union(appliedIDs)
+        setSelection(ModuleCatalog.paranoidSelection)
     }
 
     public func resetSelection() {
-        selectedIDs = appliedIDs
+        setSelection([])
     }
 
     /// Drops the session's applied badges. After a restore point rollback,
@@ -155,40 +162,31 @@ public final class ModulesViewModel: ObservableObject {
         appliedAt = nil
         lastApplyCount = 0
         lastSnapshotPath = nil
+        lastSnapshotUnconfirmed = false
     }
 
-    public var selectionCount: Int { selectedIDs.union(appliedIDs).count }
-    public var hasSelection: Bool {
-        // Count only the modules that are selected but not applied yet.
-        // Applying an applied module again is pointless.
-        !selectedIDs.subtracting(appliedIDs).isEmpty
+    /// Reopen failed checks without automatically queuing previously applied
+    /// settings from an unrelated profile.
+    public func invalidateApplied(_ ids: Set<String>) {
+        appliedIDs.subtract(ids)
     }
+
+    private var runnableIDs: Set<String> { selectedIDs.subtracting(appliedIDs) }
+    public var selectionCount: Int { runnableIDs.count }
+    public var hasSelection: Bool { selectionCount > 0 }
 
     public func selectionCount(in group: ModuleGroup) -> Int {
-        ModuleCatalog.modules(for: group)
-            .filter { selectedIDs.contains($0.id) || appliedIDs.contains($0.id) }
-            .count
+        let pending = runnableIDs
+        return ModuleCatalog.modules(for: group).filter { pending.contains($0.id) }.count
     }
 
-    /// Which preset row lights up: exact match against the preset unions,
-    /// anything else reads as custom.
     public var presetKind: PresetKind {
-        let selection = selectedIDs.union(appliedIDs)
-        if selection == ModuleCatalog.recommendedSelection.union(appliedIDs) {
-            return .recommended
-        }
-        if selection == ModuleCatalog.paranoidSelection.union(appliedIDs) {
-            return .strict
-        }
+        if selectedIDs == ModuleCatalog.recommendedSelection { return .recommended }
+        if selectedIDs == ModuleCatalog.paranoidSelection { return .strict }
         return .custom
     }
 
-    /// Modules the next run would actually execute.
-    private var runnableCount: Int {
-        selectedIDs.subtracting(appliedIDs).count
-    }
-
-    public var strictModuleCount: Int { ModuleCatalog.paranoidSelection.count }
+    public var strictModuleCount: Int { selectionCount }
 
     // MARK: - Apply flow
 
@@ -199,7 +197,8 @@ public final class ModulesViewModel: ObservableObject {
     /// step-2 confirmation opens directly when the settings say not to ask.
     public func requestApply() async {
         guard hasSelection, !isApplying else { return }
-        if selectedIDs.union(appliedIDs).isSuperset(of: ModuleCatalog.paranoidSelection) {
+        let completesStrict = selectedIDs.union(appliedIDs).isSuperset(of: ModuleCatalog.paranoidSelection)
+        if presetKind == .strict || (presetKind == .custom && completesStrict) {
             strictGateRequested = true
         } else {
             presentPendingApply()
@@ -216,7 +215,7 @@ public final class ModulesViewModel: ObservableObject {
     }
 
     private func presentPendingApply() {
-        let count = runnableCount
+        let count = selectionCount
         let title: String
         let summary: String
         switch presetKind {
@@ -240,6 +239,7 @@ public final class ModulesViewModel: ObservableObject {
         }
         pendingApply = PendingApply(
             plannedSnapshotPath: backupService.plannedSnapshotPath(at: Date()),
+            ids: runnableIDs,
             count: count,
             applyTitle: title,
             appliesSummary: summary,
@@ -255,7 +255,7 @@ public final class ModulesViewModel: ObservableObject {
         dontAskAgain: Bool,
         dryRun: Bool
     ) async {
-        guard pendingApply != nil else { return }
+        guard let pending = pendingApply else { return }
         pendingApply = nil
 
         if dontAskAgain {
@@ -265,7 +265,7 @@ public final class ModulesViewModel: ObservableObject {
             }
         }
 
-        await runApply(backup: behavior, dryRun: dryRun)
+        await runApply(backup: behavior, dryRun: dryRun, confirmed: pending.ids)
     }
 
     public func cancelPendingApply() {
@@ -278,37 +278,39 @@ public final class ModulesViewModel: ObservableObject {
         guard let hold = holdApply else { return }
         completionResult = nil
         holdApply = nil
-        await runApply(backup: hold.behavior, dryRun: false)
+        await runApply(backup: hold.behavior, dryRun: false, confirmed: hold.ids)
     }
 
-    private func runApply(backup: BackupBehavior, dryRun: Bool) async {
+    private func runApply(backup: BackupBehavior, dryRun: Bool, confirmed: Set<String>) async {
+        guard !isApplying else { return }
+        guard confirmed == runnableIDs else {
+            applyError = String(localized: L.Modules.Error.selectionChanged)
+            return
+        }
         isApplying = true
         logBuffer.reset()
         applyLog = []
         applyError = nil
+        completionResult = nil
+        holdApply = nil
         defer { isApplying = false }
 
         let kind = presetKind
         runTitle = runTitle(for: kind, dryRun: dryRun)
 
-        // Capture the path the run will write the restore point to, so the
-        // banner can point at the safety net once a real apply succeeds.
-        let plannedSnapshotURL = backupService.plannedSnapshotPath(at: Date())
-        let plannedSnapshotPath: String? = (!dryRun && backup == .createSnapshot)
-            ? plannedSnapshotURL.path
-            : nil
+        var snapshotPath: String?
 
         // Preserve the catalog declaration order so the log reads predictably
         // (System first, then Security, Network, Privacy, alphabetical inside).
         // Skip modules already applied this session so they do not run twice.
+        // Publishing progress can invoke observers synchronously. Execute
+        // exactly the IDs validated before any state was published.
+        let pending = confirmed
         let orderedIDs = ModuleCatalog.all
-            .filter { selectedIDs.contains($0.id) && !appliedIDs.contains($0.id) }
+            .filter { pending.contains($0.id) }
             .map(\.id)
 
-        guard !orderedIDs.isEmpty else {
-            isApplying = false
-            return
-        }
+        guard !orderedIDs.isEmpty else { return }
 
         applyTotal = orderedIDs.count
         applyDone = 0
@@ -320,7 +322,9 @@ public final class ModulesViewModel: ObservableObject {
         )
 
         do {
+            var stdout = ""
             for try await chunk in applyCustom(request) {
+                if case .stdout(let text) = chunk { stdout += text }
                 switch chunk {
                 case .stdout(let text), .stderr(let text):
                     if logBuffer.appendChunk(ANSIStripper.strip(text)) {
@@ -333,30 +337,38 @@ public final class ModulesViewModel: ObservableObject {
                 applyLog = logBuffer.lines
                 updateApplyProgress()
             }
-            if applyTotal > 0 { applyProgress = 1 }
-            // Only a real apply changes the system, so only a real apply earns
-            // the "Applied" badge. Keep applied modules selected so the user
-            // cannot queue them again and the counters stay honest.
-            if !dryRun {
-                appliedIDs.formUnion(orderedIDs)
-                selectedIDs.formUnion(orderedIDs)
-                appliedAt = Date()
-                lastApplyCount = orderedIDs.count
-                lastSnapshotPath = plannedSnapshotPath
-                if backup == .createSnapshot {
-                    await backupService.recordKind(snapshotKind(for: kind), near: plannedSnapshotURL)
-                }
+            guard var outcome = ApplyOutcome(stdout: stdout, expected: pending) else {
+                applyError = String(localized: L.Modules.Error.unconfirmed)
+                if !dryRun { onApplyCompleted?() }
+                return
             }
-            let transcript = logBuffer.lines.map(\.text).joined(separator: "\n")
-            let appliedPartially = transcript.contains("OPSEK_APPLY_FAILED")
-            holdApply = dryRun ? HoldApply(behavior: backup) : nil
+            applyDone = applyTotal
+            applyProgress = 1
+            if !dryRun {
+                let unresolved = failedChecks(stdout)
+                invalidateApplied(unresolved)
+                outcome.invalidate(unresolved)
+                let completed = outcome.completed
+                appliedIDs.formUnion(completed)
+                appliedAt = Date()
+                lastApplyCount = completed.count
+                if backup == .createSnapshot, let snapshot = await backupService.confirmedSnapshot(from: stdout) {
+                    snapshotPath = snapshot.id.path
+                    await backupService.recordKind(snapshotKind(for: kind), near: snapshot.id)
+                }
+                lastSnapshotPath = snapshotPath
+                lastSnapshotUnconfirmed = backup == .createSnapshot && snapshotPath == nil
+            }
+            if dryRun && !outcome.steps.values.contains(.failed) {
+                holdApply = HoldApply(ids: pending, behavior: backup)
+            }
             presentCompletion(
                 kind: kind,
                 count: orderedIDs.count,
                 dryRun: dryRun,
                 backup: backup,
-                snapshotPath: plannedSnapshotPath,
-                partial: appliedPartially
+                snapshotPath: snapshotPath,
+                outcome: outcome
             )
             if !dryRun {
                 onApplyCompleted?()
@@ -370,7 +382,7 @@ public final class ModulesViewModel: ObservableObject {
                 // changed and the dashboard stays valid.
                 applyError = String(localized: L.Modules.Error.cancelled)
             } else {
-                applyError = error.localizedDescription
+                applyError = LocalizedFailure.message(for: error)
                 // The elevated run started and failed partway: some modules may
                 // already have mutated the system, so the audit is now stale.
                 if !dryRun { onApplyCompleted?() }
@@ -379,7 +391,7 @@ public final class ModulesViewModel: ObservableObject {
             if logBuffer.finalize() {
                 applyLog = logBuffer.lines
             }
-            applyError = error.localizedDescription
+            applyError = LocalizedFailure.message(for: error)
             if !dryRun { onApplyCompleted?() }
         }
     }
@@ -415,8 +427,23 @@ public final class ModulesViewModel: ObservableObject {
         dryRun: Bool,
         backup: BackupBehavior,
         snapshotPath: String?,
-        partial: Bool
+        outcome: ApplyOutcome
     ) {
+        let failedSteps = ModuleCatalog.all.compactMap { module -> String? in
+            switch outcome.steps[module.id] {
+            case .failed: return module.localizedName
+            case .manual:
+                switch module.id {
+                case "enable_filevault": return String(localized: L.Modules.Result.manualVault)
+                case "require_password_wake": return String(localized: L.Modules.Result.manualLock)
+                case "configure_time_sync", "disable_remote_apple_events":
+                    return "\(module.localizedName) (\(String(localized: L.Permissions.fullDiskAccessRequired)))"
+                default: return module.localizedName
+                }
+            default: return nil
+            }
+        }
+        let partial = !failedSteps.isEmpty || (!dryRun && backup == .createSnapshot && snapshotPath == nil)
         let name: String
         switch kind {
         case .recommended:
@@ -431,16 +458,14 @@ public final class ModulesViewModel: ObservableObject {
 
         let title: String
         let message: String
-        if dryRun {
+        if dryRun && holdApply != nil {
             title = String(localized: L.Modules.Result.previewTitle)
             message = count == 1
                 ? String(localized: L.Modules.Result.previewMessageOne(name: name))
                 : String(localized: L.Modules.Result.previewMessageOther(count: count, name: name))
         } else if partial {
-            title = String(localized: L.Modules.Result.warningTitle)
-            message = count == 1
-                ? String(localized: L.Modules.Result.warningMessageOne())
-                : String(localized: L.Modules.Result.warningMessageOther(count: count))
+            title = String(localized: dryRun ? L.Modules.Result.previewTitle : L.Modules.Result.warningTitle)
+            message = String(localized: dryRun ? L.Modules.Result.previewFailed : L.Modules.Result.attention)
         } else {
             title = String(localized: L.Modules.Result.completeTitle)
             message = count == 1
@@ -455,18 +480,19 @@ public final class ModulesViewModel: ObservableObject {
                 : String(localized: L.Modules.Name.recommendedShort)
             facts.append(.init(id: 0, label: String(localized: L.Modules.Fact.profile), value: profileValue))
         }
-        facts.append(.init(id: 1, label: String(localized: L.Modules.Fact.modules), value: "\(count)"))
+        let moduleCount = partial && !dryRun ? "\(outcome.completed.count) / \(count)" : "\(count)"
+        facts.append(.init(id: 1, label: String(localized: L.Modules.Fact.modules), value: moduleCount))
         let restoreValue: String
         if dryRun {
             restoreValue = backup == .createSnapshot
                 ? String(localized: L.Modules.Fact.restoreSavedWithRealApply)
                 : String(localized: L.Modules.Fact.restoreSkipped)
         } else {
-            restoreValue = snapshotPath ?? String(localized: L.Modules.Fact.restoreSkipped)
+            restoreValue = snapshotPath ?? String(localized: backup == .createSnapshot
+                ? L.Modules.Fact.restoreUnconfirmed : L.Modules.Fact.restoreSkipped)
         }
         facts.append(.init(id: 2, label: String(localized: L.Modules.Fact.restorePoint), value: restoreValue))
 
-        let failedSteps = partial ? Self.failedSteps(from: applyLog) : []
         completionResult = OperationResult(
             kind: partial ? .warning : .success,
             title: title,
@@ -475,19 +501,6 @@ public final class ModulesViewModel: ObservableObject {
             failedSteps: failedSteps,
             log: applyLog
         )
-    }
-
-    private static func failedSteps(from log: [LogLine]) -> [String] {
-        log.compactMap { line in
-            let trimmed = line.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard trimmed.hasSuffix(" failed") else { return nil }
-            let withoutSuffix = trimmed.dropLast(" failed".count)
-            let clean = String(withoutSuffix)
-            if clean.hasPrefix("✗ ") {
-                return String(clean.dropFirst(2))
-            }
-            return clean
-        }
     }
 
     public func dismissCompletion() {

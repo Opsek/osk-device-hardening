@@ -66,9 +66,11 @@ public final class StubHardener: HardeningApplying, @unchecked Sendable {
 
     public var createSnapshotCalled = false
     public var stubbedCreateSnapshotError: Error?
-    public func createSnapshot() async throws {
+    public var stubbedSnapshotOutput = ""
+    public func createSnapshot() async throws -> String {
         createSnapshotCalled = true
         if let stubbedCreateSnapshotError { throw stubbedCreateSnapshotError }
+        return stubbedSnapshotOutput
     }
 
     private func makeStream() -> AsyncThrowingStream<ScriptOutputChunk, Error> {

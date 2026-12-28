@@ -227,6 +227,7 @@ main() {
             write_snapshot_metadata "$CURRENT_BACKUP" "$TIMESTAMP"
             cleanup_old_backups
             success "Restore point saved in: $CURRENT_BACKUP"
+            echo "OPSEK_SNAPSHOT $CURRENT_BACKUP"
         else
             info "Dry-run: no restore point created."
         fi

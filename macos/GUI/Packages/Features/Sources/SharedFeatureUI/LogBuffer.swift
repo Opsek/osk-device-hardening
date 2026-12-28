@@ -6,7 +6,7 @@ import Core
 ///
 /// Behaviour:
 ///   - `appendChunk(_:)` accepts arbitrary text chunks emitted by the
-///     hardening shell stream. The buffer splits them on `\n`, classifies
+///     hardening shell stream. The buffer splits them on CR, LF or CRLF, classifies
 ///     each complete line, and keeps any trailing partial line until the
 ///     next chunk completes it.
 ///   - `lines` returns the currently flushed lines, capped at `maxLines`.
@@ -25,6 +25,7 @@ public final class LogBuffer {
 
     private var flushed: [LogLine] = []
     private var partial: String = ""
+    private var previousWasCR = false
     private var nextID: UInt64 = 0
     private let maxLines: Int
 
@@ -55,6 +56,7 @@ public final class LogBuffer {
     public func reset() {
         flushed.removeAll(keepingCapacity: true)
         partial.removeAll(keepingCapacity: true)
+        previousWasCR = false
         completedFunctionCount = 0
         // ID counter intentionally NOT reset: keeping it monotonic across
         // runs guarantees ForEach diffing never reuses a stale row.
@@ -65,15 +67,20 @@ public final class LogBuffer {
     /// recomputing equality on the whole array).
     @discardableResult
     public func appendChunk(_ text: String) -> Bool {
-        guard !text.isEmpty else { return false }
-        partial.append(text)
-
         var producedAny = false
-        while let newlineRange = partial.range(of: "\n") {
-            let lineText = String(partial[..<newlineRange.lowerBound])
-            partial.removeSubrange(partial.startIndex..<newlineRange.upperBound)
-            append(text: lineText)
-            producedAny = true
+        // AppleScript returns CR. Flush immediately, swallowing only the LF
+        // that completes a CRLF pair, even across consecutive reads.
+        for scalar in text.unicodeScalars {
+            if scalar == "\r" || scalar == "\n" {
+                if !(previousWasCR && scalar == "\n") {
+                    append(text: partial)
+                    partial = ""
+                    producedAny = true
+                }
+            } else {
+                partial.unicodeScalars.append(scalar)
+            }
+            previousWasCR = scalar == "\r"
         }
         return producedAny
     }

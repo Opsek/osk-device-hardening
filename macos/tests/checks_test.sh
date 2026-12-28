@@ -75,6 +75,17 @@ check() {
     fi
 }
 
+snapshot_system_state() { :; }
+fdesetup() { echo "FileVault is $vault"; }
+vault_profile() {
+    local PROFILE_RECOMMENDED=enable_filevault
+    apply_profile recommended
+}
+vault=Off
+check vault_profile 0 'OPSEK_MODULE enable_filevault MANUAL' 'enable_filevault completed'
+vault=On
+check vault_profile 0 'enable_filevault completed' 'OPSEK_MODULE enable_filevault MANUAL'
+
 # A failed or malformed update count must never become a passing check.
 defaults() {
     [[ "$1" == read && "$3" == LastUpdatesAvailable ]] || return 1
@@ -148,18 +159,62 @@ check opsek_check_wifi 0 'INFO → Opsek - Wi-Fi is off (optional'
 PROFILE=paranoid
 check opsek_check_wifi 0 'PASS ✓ Opsek - Wi-Fi is disabled'
 
+DRY_RUN=false
+for fail_write in setairportpower systemuiserver DisableAssociation AllowEnable; do
+    check disable_wifi 1 '' 'PASS'
+done
+fail_write=none
+check disable_wifi 0 'PASS Wi-Fi completely disabled'
+for power in missing list_error error Unknown mixed On; do
+    check disable_wifi 1 '' 'PASS'
+done
+DRY_RUN=true
+check disable_wifi 0 'INFO' 'PASS'
+
+manual_check() {
+    OPSEK_MANUAL_REQUIRED=false
+    "$step"
+    echo "manual=$OPSEK_MANUAL_REQUIRED"
+}
+
+# macOS can print a refusal and still return 0.
+systemsetup() {
+    [[ "$1" != "$refused" ]] || { echo "$answer"; return "$code"; }
+}
+DRY_RUN=false
+for refusal in 'requires Full Disk Access privileges.:0' 'requires Full Disk Access privileges.:1' ':1'; do
+    answer="${refusal%:*}" code="${refusal##*:}"
+    for refused in -setusingnetworktime -setnetworktimeserver; do
+        step=configure_time_sync; check manual_check 0 'manual=true'
+    done
+    refused=-setremoteappleevents
+    step=disable_remote_apple_events; check manual_check 0 'manual=true'
+done
+refused=none
+for step in configure_time_sync disable_remote_apple_events; do
+    check manual_check 0 'manual=false'
+done
+refused=-setremoteappleevents
+DRY_RUN=true
+check manual_check 0 'manual=false'
+
+step=require_password_wake
 for lock in 'screenLock delay is immediate' 'screenLock delay is 0 seconds' 'screenLock delay is 5 seconds'; do
     check cis_check_lockscreen 0 'PASS ✓ CIS 5.9'
+    check manual_check 0 'manual=false'
 done
 for lock in 'screenLock delay is 6 seconds' 'screenLock delay is 60 seconds' 'screenLock is off'; do
     check cis_check_lockscreen 1 'WARN ✗ CIS 5.9'
+    check manual_check 0 'manual=true'
 done
 lock=''
 for legacy_delay in 6 60 'x[$(false)]'; do
     check cis_check_lockscreen 1 'WARN ✗ CIS 5.9'
+    check manual_check 0 'manual=true'
 done
 for legacy_delay in 0 5; do
     check cis_check_lockscreen 0 'PASS ✓ CIS 5.9'
+    check manual_check 0 'manual=false'
 done
 
 check run_opsek_checks 2 '2 Opsek compliance issues found'

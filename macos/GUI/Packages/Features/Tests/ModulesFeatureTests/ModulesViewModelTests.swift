@@ -1,3 +1,5 @@
+import Combine
+import SwiftUI
 import XCTest
 import Domain
 import DomainTesting
@@ -5,6 +7,35 @@ import DomainTesting
 
 @MainActor
 final class ModulesViewModelTests: XCTestCase {
+    func testRemovingOnlyWiFiFromStrictUpdatesTheCountWithoutApplying() {
+        let hardener = StubHardener()
+        let model = makeViewModel(hardener: hardener)
+        XCTAssertEqual(model.selectionCount, 28)
+        XCTAssertFalse(model.isSelected("disable_wifi"))
+        model.selectParanoidPreset()
+        XCTAssertEqual(model.selectionCount, 60)
+        XCTAssertTrue(model.isSelected("disable_wifi"))
+        model.toggle("disable_wifi")
+        XCTAssertEqual(model.presetKind, .custom)
+        XCTAssertEqual(model.selectionCount, 59)
+        XCTAssertFalse(model.isSelected("disable_wifi"))
+        XCTAssertNil(hardener.receivedCustomRequest)
+    }
+
+    func testDashboardCannotReplaceConfirmedModulesDuringApply() async {
+        let hardener = StubHardener()
+        let model = makeViewModel(hardener: hardener)
+        model.setSelection(["enable_firewall"])
+        await model.requestApply()
+        let token = model.$applyLog.dropFirst().first().sink { _ in
+            XCTAssertTrue(model.isApplying)
+            model.setSelection(["disable_wifi"])
+        }
+        defer { token.cancel() }
+        await model.confirmPendingApply(behavior: .skipSnapshot, dontAskAgain: false, dryRun: true)
+        XCTAssertEqual(hardener.receivedCustomRequest?.selectedFunctionIDs, ["enable_firewall"])
+    }
+
     func testDefaultSelectionIsRecommendedPreset() {
         let vm = makeViewModel()
         XCTAssertEqual(vm.selectedIDs, ModuleCatalog.recommendedSelection)
@@ -89,6 +120,7 @@ final class ModulesViewModelTests: XCTestCase {
 
     func testPreviewChainsIntoApplyNow() async {
         let hardener = StubHardener()
+        hardener.stubbedChunks = [.stdout("OPSEK_MODULE enable_firewall OK\nOPSEK_APPLY_OK\n")]
         var initial = AppSettings.default
         initial.backupAskBeforeApply = false
         initial.backupDefaultBehavior = .skipSnapshot

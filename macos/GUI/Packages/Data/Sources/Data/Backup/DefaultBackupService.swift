@@ -57,7 +57,9 @@ public final class DefaultBackupService: BackupServicing {
         }
 
         let snapshots: [Snapshot] = contents.compactMap { url in
-            parseSnapshotDirectory(url)
+            // Foundation can enumerate /var as /private/var. Keep the configured
+            // root so a script marker must match the full intended path.
+            parseSnapshotDirectory(backupRoot.appendingPathComponent(url.lastPathComponent, isDirectory: true))
         }
         return snapshots.sorted { $0.timestamp > $1.timestamp }
     }
@@ -86,6 +88,9 @@ public final class DefaultBackupService: BackupServicing {
                 throw BackupError.restoreFailed(
                     message: "rollback exited \(result.exitCode): \(result.stderr)"
                 )
+            }
+            guard RollbackOutcome(stdout: result.stdout) == .success else {
+                throw BackupError.restoreFailed(message: "The rollback did not confirm a complete restore.")
             }
         } catch let error as BackupError {
             throw error
@@ -123,6 +128,8 @@ public final class DefaultBackupService: BackupServicing {
                         continuation.yield(chunk)
                     }
                     continuation.finish()
+                } catch ShellExecutionError.userCancelledAuthorization {
+                    continuation.finish(throwing: ShellExecutionError.userCancelledAuthorization)
                 } catch {
                     continuation.finish(throwing: BackupError.restoreFailed(message: error.localizedDescription))
                 }
@@ -243,11 +250,12 @@ public final class DefaultBackupService: BackupServicing {
             return
         }
 
-        // The script stamps the real directory with its own clock, so match
-        // the newest snapshot within 5 minutes of the planned one (the
-        // listing is newest-first). No-op when nothing plausible exists.
+        // Directory names are unique in this single-root listing. Foundation
+        // may normalize the parent path when enumerating directories.
+        // Keep the time window for callers that only have a planned path.
         guard let snapshots = try? await listSnapshots(),
-              let target = snapshots.first(where: { abs($0.timestamp.timeIntervalSince(plannedDate)) <= 300 })
+              let target = snapshots.first(where: { $0.id.lastPathComponent == plannedPath.lastPathComponent })
+                ?? snapshots.first(where: { abs($0.timestamp.timeIntervalSince(plannedDate)) <= 300 })
         else {
             logger.warning("recordKind: no snapshot near \(plannedPath.lastPathComponent), skipping")
             return
@@ -369,6 +377,14 @@ public final class DefaultBackupService: BackupServicing {
         "locked \"$root\" 0040000 || fail \"$root is not a directory owned by root and closed to other users\"",
         "locked \"$snapshot\" 0040000 || fail \"$snapshot is not a directory owned by root and closed to other users\"",
         "locked \"$rollback\" 0100000 || fail \"$rollback is not a file owned by root and closed to other users\"",
+        // A legacy script could delete an existing drop-in when no copy was captured.
+        // Allow the one line that Strict writes, so an older point can still undo Strict.
+        "timeout=/etc/sudoers.d/timeout",
+        "if /usr/bin/grep -Fq 'rm -f /etc/sudoers.d/timeout' \"$rollback\""
+            + " && ! /usr/bin/grep -Fq '.sudo_timeout_absent.meta' \"$rollback\""
+            + " && [ ! -f \"$snapshot/etc/sudoers.d/timeout\" ] && { [ -e \"$timeout\" ] || [ -L \"$timeout\" ]; }"
+            + " && { [ -L \"$timeout\" ] || [ \"$(/bin/cat \"$timeout\")\" != 'Defaults timestamp_timeout=0' ]; };"
+            + " then fail 'This older restore point may delete an existing sudo timeout.'; fi",
         "exec /bin/bash \"$rollback\""
     ].joined(separator: "; ")
 

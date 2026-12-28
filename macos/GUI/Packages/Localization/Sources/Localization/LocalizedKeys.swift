@@ -28,6 +28,26 @@ public enum L {
         )
     }
 
+    public enum Failure {
+        public static let purge = r("failure.purge")
+        public static let restore = r("failure.restore")
+        public static let restoreScript = r("failure.restoreScript")
+        public static let name = r("failure.name")
+        public static let folderAccess = r("failure.folderAccess")
+        public static let folderMissing = r("failure.folderMissing")
+        public static let profileMissing = r("failure.profileMissing")
+        public static let profile = r("failure.profile")
+        public static let blocked = r("failure.blocked")
+        public static let audit = r("failure.audit")
+        public static let cancelled = r("failure.cancelled")
+        public static let exit = r("failure.exit")
+        public static let launch = r("failure.launch")
+        public static let scriptMissing = r("failure.scriptMissing")
+        public static let noRelease = r("failure.noRelease")
+        public static let updateDecoding = r("failure.updateDecoding")
+        public static let updateNetwork = r("failure.updateNetwork")
+    }
+
     public enum Common {
         public static let cancel = r("common.cancel")
         public static let close = r("common.close")
@@ -215,6 +235,7 @@ public enum L {
     }
 
     public enum Permissions {
+        public static let scriptStep = r("permissions.scriptStep")
         public static let adminRequired = r("permissions.adminRequired.title")
         public static let fullDiskAccessRequired = r("permissions.fullDiskAccessRequired.title")
         public static let scriptTreeMissing = r("permissions.scriptTreeMissing.title")
@@ -443,6 +464,14 @@ public enum L {
     }
 
     public enum Modules {
+        public static func name(id: String, fallback: String) -> String {
+            Bundle.module.localizedString(forKey: "modules.item.\(id).name", value: fallback, table: nil)
+        }
+
+        public static func summary(id: String, fallback: String) -> String {
+            Bundle.module.localizedString(forKey: "modules.item.\(id).summary", value: fallback, table: nil)
+        }
+
         public static let apply = r("modules.apply")
         public static let clear = r("modules.clear")
         public static let applyNow = r("modules.applyNow")
@@ -567,10 +596,16 @@ public enum L {
         }
 
         public enum Error {
+            public static let unconfirmed = r("modules.error.unconfirmed")
+            public static let selectionChanged = r("modules.error.selectionChanged")
             public static let cancelled = r("modules.error.cancelled")
         }
 
         public enum Result {
+            public static let attention = r("modules.result.attention")
+            public static let manualLock = r("modules.result.manualLock")
+            public static let manualVault = r("modules.result.manualVault")
+            public static let previewFailed = r("modules.result.previewFailed")
             public static let previewTitle = r("modules.result.previewTitle")
             public static let warningTitle = r("modules.result.warningTitle")
             public static let completeTitle = r("modules.result.completeTitle")
@@ -614,6 +649,7 @@ public enum L {
         }
 
         public enum Fact {
+            public static let restoreUnconfirmed = r("modules.fact.restore.unconfirmed")
             public static let profile = r("modules.fact.profile")
             public static let modules = r("modules.fact.modules")
             public static let restorePoint = r("modules.fact.restorePoint")
@@ -942,6 +978,31 @@ public enum LocalizedKeyRegistry {
         "modules.fact.modules",
         "modules.fact.restorePoint",
         "modules.fact.restore.savedWithRealApply",
+        "modules.error.selectionChanged",
+        "modules.result.previewFailed",
+        "modules.error.unconfirmed",
+        "modules.result.manualVault",
+        "modules.result.manualLock",
+        "modules.result.attention",
+        "modules.fact.restore.unconfirmed",
+        "permissions.scriptStep",
+        "failure.updateNetwork",
+        "failure.updateDecoding",
+        "failure.noRelease",
+        "failure.scriptMissing",
+        "failure.launch",
+        "failure.exit",
+        "failure.cancelled",
+        "failure.audit",
+        "failure.blocked",
+        "failure.profile",
+        "failure.profileMissing",
+        "failure.folderMissing",
+        "failure.folderAccess",
+        "failure.name",
+        "failure.restoreScript",
+        "failure.restore",
+        "failure.purge",
         "modules.fact.restore.skipped"
     ]
 }

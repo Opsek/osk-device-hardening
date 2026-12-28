@@ -28,6 +28,7 @@ echo "### Opsek shell test suite"
 echo
 
 run_suite "roundtrip_test.sh" "$DIR/roundtrip_test.sh"
+run_suite "restore_status_test.sh" "$DIR/restore_status_test.sh"
 run_suite "trust_test.sh" "$DIR/trust_test.sh"
 run_suite "env_test.sh" "$DIR/env_test.sh"
 run_suite "checks_test.sh" "$DIR/checks_test.sh"

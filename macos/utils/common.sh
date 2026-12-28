@@ -75,6 +75,21 @@ execute() {
     fi
 }
 
+# Without Full Disk Access, systemsetup can print a refusal and still return 0,
+# so read its answer too. Report a refusal as a manual step, not as a failure:
+# a Mac without the permission can still apply the rest of the profile.
+run_systemsetup() {
+    local answer
+    if [[ "$DRY_RUN" == true ]]; then
+        execute "systemsetup $*"
+    elif answer="$(systemsetup "$@" 2>&1)" && [[ "$answer" != *"Full Disk Access"* ]]; then
+        success "Command succeeded : systemsetup $*"
+    else
+        OPSEK_MANUAL_REQUIRED=true
+        warn "systemsetup $* did not run: ${answer:-no answer}. Check Full Disk Access and retry."
+    fi
+}
+
 # Under sudo, $HOME, ~ and a bare defaults or security command resolve to
 # /var/root. detect_target_user finds the login user, and user_execute and
 # user_defaults run the per-user writes in that account.
@@ -312,15 +327,21 @@ apply_profile() {
         profile_array+=("$line")
     done <<< "$profile_functions"
     
-    local apply_failures=0
+    local apply_failures=0 manual_steps=0 OPSEK_MANUAL_REQUIRED
     for rawfunc in "${profile_array[@]}"; do
         func="$(_trim "$rawfunc")"
         [[ -z "$func" ]] && continue
 
         if function_exists "$func"; then
             info "Executing: $func"
+            OPSEK_MANUAL_REQUIRED=false
             if "$func"; then
-                success "✓ $func completed"
+                if [[ "$OPSEK_MANUAL_REQUIRED" == true ]]; then
+                    manual_steps=$((manual_steps + 1))
+                    echo "OPSEK_MODULE $func MANUAL"
+                else
+                    success "✓ $func completed"
+                fi
             else
                 warn "✗ $func failed"
                 apply_failures=$((apply_failures + 1))
@@ -334,7 +355,13 @@ apply_profile() {
         fi
     done
 
-    success "Profile applied: $profile"
+    if [[ "$apply_failures" -gt 0 || "$manual_steps" -gt 0 ]]; then
+        warn "Profile $profile: $apply_failures failed, $manual_steps require manual action"
+    elif [[ "${DRY_RUN:-false}" == true ]]; then
+        info "Preview complete: $profile"
+    else
+        success "Profile applied: $profile"
+    fi
 
     # Machine-checkable result for the GUI. OK only when nothing failed.
     if [[ "$apply_failures" -eq 0 ]]; then

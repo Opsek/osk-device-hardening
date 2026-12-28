@@ -18,7 +18,8 @@ public protocol HardeningApplying: Sendable {
     /// Captures the current system state as a standalone restore point by
     /// running `main.sh --snapshot-only` (no hardening applied). Elevated.
     /// Lets the user save a checkpoint on demand, not only before an Apply.
-    func createSnapshot() async throws
+    /// Returns stdout for verification of the created directory.
+    func createSnapshot() async throws -> String
 }
 
 public enum HardeningError: Error, Sendable, LocalizedError {

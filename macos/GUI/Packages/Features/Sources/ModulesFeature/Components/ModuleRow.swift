@@ -3,6 +3,11 @@ import Domain
 import DesignSystem
 import Localization
 
+extension HardeningModule {
+    var localizedName: String { L.Modules.name(id: id, fallback: displayName) }
+    var localizedSummary: String { L.Modules.summary(id: id, fallback: summary) }
+}
+
 struct ModuleRow: View {
     let module: HardeningModule
     let isOn: Bool

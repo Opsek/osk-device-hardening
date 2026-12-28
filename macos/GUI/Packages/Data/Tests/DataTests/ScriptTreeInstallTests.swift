@@ -95,7 +95,7 @@ final class ScriptTreeInstallTests: XCTestCase {
     /// for real.
     func testInstallCommandCopiesTreeAndReplacesPreviousCopy() throws {
         let fm = FileManager.default
-        let base = fm.temporaryDirectory.appendingPathComponent("opsek-install-\(UUID().uuidString)")
+        let base = TestFixtures.directory.appendingPathComponent("opsek-install-\(UUID().uuidString)")
         defer { try? fm.removeItem(at: base) }
         let src = base.appendingPathComponent("src dir")
         let dst = base.appendingPathComponent("Opsek/macos")
@@ -117,6 +117,7 @@ final class ScriptTreeInstallTests: XCTestCase {
             .installCommand()
             .replacingOccurrences(of: "/usr/sbin/chown ", with: ": ")
         let process = Process()
+        process.environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "TMPDIR": TestFixtures.directory.path]
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
         process.arguments = ["-c", command]
         try process.run()
@@ -142,7 +143,7 @@ final class ScriptTreeInstallTests: XCTestCase {
     /// leave the previous copy in place and remove its staging directory.
     func testInstallCommandRefusesSymbolicLinks() throws {
         let fm = FileManager.default
-        let base = fm.temporaryDirectory.appendingPathComponent("opsek-install-\(UUID().uuidString)")
+        let base = TestFixtures.directory.appendingPathComponent("opsek-install-\(UUID().uuidString)")
         defer { try? fm.removeItem(at: base) }
         let src = base.appendingPathComponent("src")
         let dst = base.appendingPathComponent("Opsek/macos")
@@ -159,6 +160,7 @@ final class ScriptTreeInstallTests: XCTestCase {
             .installCommand()
             .replacingOccurrences(of: "/usr/sbin/chown ", with: ": ")
         let process = Process()
+        process.environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "TMPDIR": TestFixtures.directory.path]
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
         process.arguments = ["-c", command]
         process.standardError = FileHandle.nullDevice
