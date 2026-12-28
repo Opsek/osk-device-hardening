@@ -24,6 +24,32 @@ final class ButtonLayoutTests: XCTestCase {
         }
     }
 
+    func testPayloadTotalIsCenteredBesideTheSelectedCount() throws {
+        let toolbar = ProfileToolbar(
+            content: .payloads, mode: .strict, recommendedCount: 7, strictCount: 15,
+            selectedCount: 15, chooseRecommended: {}, chooseStrict: {}
+        ) { EmptyView() }
+
+        for zoom: CGFloat in [1, 1.25, 1.6] {
+            let renderer = ImageRenderer(content: toolbar.selectionCount.environment(\.opsekUIScale, zoom))
+            renderer.scale = 2
+            let bitmap = NSBitmapImageRep(cgImage: try XCTUnwrap(renderer.cgImage))
+
+            // Compare the visible digits on either side of the slash.
+            func centerY(in columns: Range<Int>) throws -> CGFloat {
+                let rows = (0..<bitmap.pixelsHigh).filter { y in
+                    columns.contains { x in (bitmap.colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0.5 }
+                }
+                return CGFloat(try XCTUnwrap(rows.first) + XCTUnwrap(rows.last)) / (2 * renderer.scale)
+            }
+
+            let width = bitmap.pixelsWide
+            let selected = try centerY(in: 0..<(width / 3))
+            let total = try centerY(in: (width * 3 / 4)..<width)
+            XCTAssertEqual(selected, total, accuracy: 1.5, "Zoom \(zoom)")
+        }
+    }
+
     func testToolbarActionsShareACompactHeightAcrossZoomLevels() {
         let actions = [
             AnyView(OpsekButton(.tinted, "Review 5 fixes", systemImage: "checklist", size: .sm) {}),

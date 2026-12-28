@@ -99,17 +99,21 @@ public struct ProfileToolbar<Actions: View>: View {
         .accessibilityAddTraits(active ? [.isSelected] : [])
     }
 
+    var selectionCount: some View {
+        HStack(alignment: .center, spacing: OpsekSpacing.xs) {
+            Text("\(selectedCount)")
+                .opsekNumeral(25)
+                .foregroundStyle(OpsekColors.textPrimary)
+            if content == .payloads {
+                Text("/ \(strictCount)").opsekFont(.bodyMedium)
+            }
+        }
+        .monospacedDigit()
+    }
+
     private var summary: some View {
         HStack(spacing: OpsekSpacing.sm) {
-            HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.xs) {
-                Text("\(selectedCount)")
-                    .opsekNumeral(25)
-                    .foregroundStyle(OpsekColors.textPrimary)
-                if content == .payloads {
-                    Text("/ \(strictCount)").opsekFont(.bodyMedium)
-                }
-            }
-            .monospacedDigit()
+            selectionCount
             VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                 if mode == .custom {
                     Text(content == .modules ? L.Modules.Preset.custom : L.MDM.custom)
