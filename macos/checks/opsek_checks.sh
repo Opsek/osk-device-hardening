@@ -31,27 +31,55 @@ opsek_check_bluetooth() {
     fi
 }
 
+# Shared with disable_wifi. Only return device names safe to use in an execute command.
+_wifi_interfaces() {
+    local ports
+    ports="$(networksetup -listallhardwareports 2>/dev/null)" || return 1
+    printf '%s\n' "$ports" | awk '
+        /^Hardware Port: (Wi-Fi|AirPort)$/ {
+            if (getline <= 0 || $1 != "Device:" || $2 !~ /^en[0-9]+$/) exit 1
+            print $2
+            found = 1
+        }
+        END { if (!found) exit 1 }
+    '
+}
+
+_wifi_power() {
+    local response
+    response="$(networksetup -getairportpower "$1" 2>/dev/null)" || return 1
+    case "$response" in
+        "Wi-Fi Power ($1): On"|"AirPort Power ($1): On") echo On ;;
+        "Wi-Fi Power ($1): Off"|"AirPort Power ($1): Off") echo Off ;;
+        *) return 1 ;;
+    esac
+}
+
 opsek_check_wifi() {
     info "Checking Opsek Wi-Fi compliance"
-    
-    local wifi_interfaces=$(networksetup -listallhardwareports | awk '/Wi-Fi|AirPort/ {getline; print $2}')
-    local wifi_disabled=true
-    
-    for interface in $wifi_interfaces; do
-        if [[ -n "$interface" ]]; then
-            if networksetup -getairportpower "$interface" | grep -q "On"; then
-                wifi_disabled=false
-                break
+    local interfaces interface state unavailable=false
+    if ! interfaces="$(_wifi_interfaces)"; then
+        info "→ Opsek - Wi-Fi state unavailable (no readable Wi-Fi interface)"
+        return 0
+    fi
+    for interface in $interfaces; do
+        if ! state="$(_wifi_power "$interface")"; then
+            unavailable=true
+        elif [[ "$state" == On ]]; then
+            if [[ "${PROFILE:-recommended}" == recommended ]]; then
+                info "→ Opsek - Wi-Fi is on (optional, turn off only if using Ethernet)"
+                return 0
             fi
+            warn "✗ Opsek - Wi-Fi is not disabled"
+            return 1
         fi
     done
-    
-    if [[ "$wifi_disabled" == true ]]; then
-        success "✓ Opsek - Wi-Fi is disabled"
-        return 0
+    if [[ "$unavailable" == true ]]; then
+        info "→ Opsek - Wi-Fi state unavailable"
+    elif [[ "${PROFILE:-recommended}" == recommended ]]; then
+        info "→ Opsek - Wi-Fi is off (optional)"
     else
-        warn "✗ Opsek - Wi-Fi is not disabled"
-        return 1
+        success "✓ Opsek - Wi-Fi is disabled"
     fi
 }
 

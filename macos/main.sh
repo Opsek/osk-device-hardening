@@ -112,7 +112,7 @@ run_cis_checks() {
     
     # Emit as info so the GUI does not count the summary as a check result.
     if [[ $total_issues -eq 0 ]]; then
-        info "All CIS compliance checks passed"
+        info "No CIS compliance issues detected"
     else
         info "$total_issues CIS compliance issues found"
     fi
@@ -134,7 +134,7 @@ run_opsek_checks() {
     fi
     
     if function_exists "opsek_check_keyboard_security"; then
-        opsek_check_keyboard_security || total_issues=$((total_issues+1))
+        opsek_check_keyboard_security || total_issues=$((total_issues + $?))
     fi
 
     if function_exists "opsek_check_airdrop_handoff"; then
@@ -146,7 +146,7 @@ run_opsek_checks() {
     # Log the summary as info, as run_cis_checks does, so the GUI does not
     # count it as a check result.
     if [[ $total_issues -eq 0 ]]; then
-        info "All Opsek compliance checks passed"
+        info "No Opsek compliance issues detected"
     else
         info "$total_issues Opsek compliance issues found"
     fi

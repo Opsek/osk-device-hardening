@@ -82,14 +82,13 @@ cis_check_software_updates() {
     info "Checking for pending software updates"
 
     local pending
-    pending="$(defaults read /Library/Preferences/com.apple.SoftwareUpdate LastUpdatesAvailable 2>/dev/null)"
-
-    if [[ -z "$pending" ]]; then
+    if ! pending="$(defaults read /Library/Preferences/com.apple.SoftwareUpdate LastUpdatesAvailable 2>/dev/null)" ||
+       ! [[ "$pending" =~ ^[0-9]+$ ]]; then
         info "→ CIS 1.1 - Update status unknown (no cached update count). Open Software Update to refresh."
         return 0
     fi
 
-    if [[ "$pending" -eq 0 ]] 2>/dev/null; then
+    if [[ "$pending" =~ ^0+$ ]]; then
         success "✓ CIS 1.1 - No pending software updates"
         return 0
     else
@@ -103,53 +102,36 @@ cis_check_software_updates() {
     fi
 }
 
-# Read the login user's screen lock state from `sysadminctl -screenLock
-# status`. The com.apple.screensaver askForPassword keys have no effect on
-# macOS 13 and later.
+# Accept a delay of up to 5 seconds. Use the same threshold for the scan and
+# require_password_wake.
+_screen_lock_is_prompt() {
+    if [[ -n "$1" ]]; then
+        printf '%s\n' "$1" | grep -Eqi 'screenLock delay is (immediate|[0-5] seconds?)([[:space:].]|$)'
+        return
+    fi
+    # Legacy fallback. Compare literal values without evaluating defaults as arithmetic.
+    [[ "$(user_defaults_read com.apple.screensaver askForPassword 2>/dev/null)" == 1 &&
+       "$(user_defaults_read com.apple.screensaver askForPasswordDelay 2>/dev/null)" == [0-5] ]]
+}
+
 cis_check_lockscreen() {
     info "Checking lock screen password settings"
-
-    local issues=0
     local status
-    status="$(user_screenlock_status 2>/dev/null)"
-
-    if [[ -n "$status" ]]; then
-        if echo "$status" | grep -qi "screenLock is off"; then
+    status="$(user_screenlock_status 2>/dev/null || true)"
+    if ! _screen_lock_is_prompt "$status"; then
+        if echo "$status" | grep -qi 'screenLock is off'; then
             warn "✗ CIS 5.9 - Screen lock is off: a password is not required after the screen saver or display turns off"
-            issues=$((issues+1))
-        elif echo "$status" | grep -qi "screenLock delay is immediate"; then
-            success "✓ CIS 5.9 - Screen lock requires a password immediately"
-        elif echo "$status" | grep -Eqi "screenLock delay is [0-9]+ seconds"; then
-            local secs
-            secs="$(echo "$status" | grep -Eo "[0-9]+ seconds" | grep -Eo "[0-9]+")"
-            if [[ -n "$secs" && "$secs" -le 5 ]] 2>/dev/null; then
-                success "✓ CIS 5.9 - Screen lock password delay is short ($secs seconds)"
-            else
-                warn "✗ CIS 5.9 - Screen lock password delay is too long (${secs:-unknown} seconds); set it to Immediately"
-                issues=$((issues+1))
-            fi
+        elif echo "$status" | grep -Eqi 'screenLock delay is [0-9]+ seconds?'; then
+            warn "✗ CIS 5.9 - Screen lock password delay is too long; set it to Immediately"
         else
-            warn "✗ CIS 5.9 - Screen lock state could not be read; verify manually in System Settings > Lock Screen"
-            issues=$((issues+1))
+            warn "✗ CIS 5.9 - Screen lock could not be confirmed; set Require password to Immediately in System Settings > Lock Screen"
         fi
-        return $issues
-    fi
-
-    # Fallback when no console user is resolved, as in an SSH-only audit.
-    local ask delay
-    ask="$(user_defaults_read com.apple.screensaver askForPassword 2>/dev/null)"
-    delay="$(user_defaults_read com.apple.screensaver askForPasswordDelay 2>/dev/null)"
-
-    # Keep delay numeric: it comes from the user's defaults domain, and a
-    # non-numeric value in the -le arithmetic context would be evaluated.
-    if [[ "$ask" == "1" && "$delay" =~ ^[0-9]+$ ]] && (( delay <= 5 )); then
+        return 1
+    elif [[ -z "$status" ]]; then
         success "✓ CIS 5.9 - Screen lock password appears required (legacy read, confirm in System Settings > Lock Screen)"
     else
-        warn "✗ CIS 5.9 - Screen lock could not be confirmed; set Require password to Immediately in System Settings > Lock Screen"
-        issues=$((issues+1))
+        success "✓ CIS 5.9 - Screen lock requires a password within 5 seconds"
     fi
-
-    return $issues
 }
 
 cis_check_admin_required() {
@@ -203,18 +185,24 @@ cis_check_remote_services() {
     # Access and fails under the GUI's root-without-FDA context, returning an
     # admin error that is easily misread as "SSH enabled". The sshd launchd job
     # state is readable without FDA and reflects the same on/off.
-    if launchctl print system/com.openssh.sshd >/dev/null 2>&1; then
+    local ssh_job jobs
+    if ssh_job="$(launchctl print system/com.openssh.sshd 2>&1)"; then
         warn "✗ CIS 2.4.5 - SSH is enabled"
         issues=$((issues+1))
-    else
+    elif [[ "$ssh_job" == *'Could not find service "com.openssh.sshd"'* ]]; then
         success "✓ CIS 2.4.5 - SSH is disabled"
-    fi
-    
-    if ! launchctl list | grep -q "com.apple.screensharing"; then
-        success "✓ CIS 2.4.3 - Screen Sharing is disabled"
     else
+        info "→ CIS 2.4.5 - SSH state unavailable"
+    fi
+
+    if ! jobs="$(launchctl list 2>/dev/null)" ||
+       ! [[ "$jobs" =~ ^PID[[:space:]]+Status[[:space:]]+Label ]]; then
+        info "→ CIS 2.4.3 - Screen Sharing state unavailable"
+    elif printf '%s\n' "$jobs" | grep -E '[[:space:]]com\.apple\.screensharing$' >/dev/null; then
         warn "✗ CIS 2.4.3 - Screen Sharing is enabled"
         issues=$((issues+1))
+    else
+        success "✓ CIS 2.4.3 - Screen Sharing is disabled"
     fi
     
     # Check Remote Apple Events. Capture stderr too and branch explicitly: any
@@ -222,7 +210,7 @@ cis_check_remote_services() {
     # being absent on newer Mac models) is reported as not-applicable rather than
     # a false "enabled".
     local rae
-    rae="$(systemsetup -getremoteappleevents 2>&1)"
+    rae="$(systemsetup -getremoteappleevents 2>&1)" || rae=""
     if echo "$rae" | grep -qi "remote apple events: on"; then
         warn "✗ CIS 2.4.1 - Remote Apple Events enabled"
         issues=$((issues+1))
@@ -240,20 +228,29 @@ cis_check_user_settings() {
     
     local issues=0
     
-    if ! defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser 2>/dev/null; then
-        success "✓ CIS 5.8 - Automatic login is disabled"
-    else
+    # Do not log account names. Distinguish an absent key from a failed
+    # read by checking that the enclosing domain is readable and lacks it.
+    local domain=/Library/Preferences/com.apple.loginwindow settings guest
+    if defaults read "$domain" autoLoginUser >/dev/null 2>&1; then
         warn "✗ CIS 5.8 - Automatic login is enabled"
         issues=$((issues+1))
-    fi
-    
-    if defaults read /Library/Preferences/com.apple.loginwindow GuestEnabled 2>/dev/null | grep -q "0"; then
-        success "✓ CIS 6.1.3 - Guest account is disabled"
+    elif settings="$(defaults read "$domain" 2>/dev/null)" &&
+         [[ "$settings" == "{"*"}" && "$settings" != *autoLoginUser* ]]; then
+        success "✓ CIS 5.8 - Automatic login is disabled"
     else
-        warn "✗ CIS 6.1.3 - Guest account is enabled"
-        issues=$((issues+1))
+        info "→ CIS 5.8 - Automatic login state unavailable"
     fi
-    
+
+    guest="$(defaults read "$domain" GuestEnabled 2>/dev/null)" || guest=""
+    case "$guest" in
+        0) success "✓ CIS 6.1.3 - Guest account is disabled" ;;
+        1)
+            warn "✗ CIS 6.1.3 - Guest account is enabled"
+            issues=$((issues+1))
+            ;;
+        *) info "→ CIS 6.1.3 - Guest account state unavailable" ;;
+    esac
+
     # Password screensaver is covered in detail by cis_check_lockscreen (read
     # from the login user's domain, not root). Not repeated here to avoid a
     # duplicate, wrong-domain CIS 5.9 row.

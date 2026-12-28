@@ -19,15 +19,19 @@ public final class DefaultSecurityAuditService: SecurityAuditing {
     /// Owner the live transcript must have before it is read. Root in
     /// production. Tests substitute their own uid.
     let tailerOwnerUID: uid_t
+    /// Test fixtures can substitute only the live reader's file. The privileged
+    /// command still creates its own transcript in the sticky directory.
+    private let tailerFixture: URL?
 
     public convenience init(shell: ShellExecuting, scriptLocator: ScriptLocator = ScriptLocator()) {
         self.init(shell: shell, scriptLocator: scriptLocator, tailerOwnerUID: 0)
     }
 
-    init(shell: ShellExecuting, scriptLocator: ScriptLocator, tailerOwnerUID: uid_t) {
+    init(shell: ShellExecuting, scriptLocator: ScriptLocator, tailerOwnerUID: uid_t, tailerFixture: URL? = nil) {
         self.shell = shell
         self.scriptLocator = scriptLocator
         self.tailerOwnerUID = tailerOwnerUID
+        self.tailerFixture = tailerFixture
     }
 
     public func runAudit() async throws -> SecurityAuditSummary {
@@ -37,9 +41,11 @@ public final class DefaultSecurityAuditService: SecurityAuditing {
 
         logger.info("Running security audit via \(mainScript.path) --checks-only")
 
+        // A nonzero check count is normal. Keep the output on the osascript
+        // pipe as in the streaming wrapper and require the complete section below.
         let invocation = ScriptInvocation(
-            executable: mainScript,
-            arguments: ["--checks-only", "--yes", "--dry-run"],
+            executable: URL(fileURLWithPath: "/bin/sh"),
+            arguments: ["-c", "\(Self.auditCommand(mainScript)) 2>&1; exit 0"],
             workingDirectory: mainScript.deletingLastPathComponent(),
             elevated: true
         )
@@ -53,27 +59,14 @@ public final class DefaultSecurityAuditService: SecurityAuditing {
             throw SecurityAuditError.scriptFailed(exitCode: -1, stderr: error.localizedDescription)
         }
 
-        // Parse first. The script often exits with the number of failing
-        // checks, so a successful run with 3 FAIL findings exits with code 3,
-        // not 0. What matters is whether the parser found at least one
-        // structured row. If it did, the run produced useful data, so return
-        // it. Treat the run as a hard failure only when there is nothing to
-        // show.
-        let summary = parseSummary(from: result.stdout + "\n" + result.stderr)
+        return try Self.completedSummary(stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode)
+    }
 
-        if summary.isEmpty && result.exitCode != 0 {
-            let combined = (result.stderr.isEmpty ? result.stdout : result.stderr)
-            let cleaned = ANSIStripper.strip(combined).trimmingCharacters(in: .whitespacesAndNewlines)
-            let detail = cleaned.isEmpty ? "exit code \(result.exitCode)" : cleaned
-            logger.error("main.sh --checks failed: \(detail)")
-            throw SecurityAuditError.scriptFailed(exitCode: result.exitCode, stderr: detail)
-        }
-
-        if result.exitCode != 0 {
-            logger.notice("main.sh --checks exited \(result.exitCode) with \(summary.results.count) findings; treating as successful audit")
-        }
-
-        return summary
+    private static func auditCommand(_ mainScript: URL) -> String {
+        OsascriptEscaper.joinShellCommand(
+            executable: mainScript,
+            arguments: ["--checks-only", "--yes", "--dry-run"]
+        )
     }
 
     /// Streaming audit with live rows.
@@ -97,10 +90,7 @@ public final class DefaultSecurityAuditService: SecurityAuditing {
         }
 
         let transcript = AuditTranscript()
-        let innerCommand = transcript.elevatedCommand(running: OsascriptEscaper.joinShellCommand(
-            executable: mainScript,
-            arguments: ["--checks-only", "--yes", "--dry-run"]
-        ))
+        let innerCommand = transcript.elevatedCommand(running: Self.auditCommand(mainScript))
 
         let invocation = ScriptInvocation(
             executable: URL(fileURLWithPath: "/bin/sh"),
@@ -116,7 +106,7 @@ public final class DefaultSecurityAuditService: SecurityAuditing {
             let task = Task {
                 logger.info("Streaming security audit via \(mainScript.path) --checks-only (tail \(transcript.file.path))")
 
-                let tail = LogFileTailer(url: transcript.file, ownerUID: tailerOwnerUID)
+                let tail = LogFileTailer(url: self.tailerFixture ?? transcript.file, ownerUID: tailerOwnerUID)
                 let output = AuditProcessOutput()
 
                 // Child 1 runs the elevated process to completion, collects
@@ -166,46 +156,52 @@ public final class DefaultSecurityAuditService: SecurityAuditing {
                     return
                 }
 
-                let processOutput = AuditTranscript.normalizeLineEndings(output.stdout)
-                let summary = self.parseSummary(from: processOutput)
-                if summary.isEmpty {
-                    // Nothing parsable came back: surface osascript's stderr
-                    // too (a refused mkdir lands there).
-                    let combined = processOutput + "\n" + output.stderr
-                    let cleaned = ANSIStripper.strip(combined).trimmingCharacters(in: .whitespacesAndNewlines)
-                    continuation.finish(throwing: SecurityAuditError.scriptFailed(
-                        exitCode: -1,
-                        stderr: cleaned.isEmpty ? "no output" : cleaned
-                    ))
-                    return
+                do {
+                    let summary = try Self.completedSummary(stdout: output.stdout, stderr: output.stderr, exitCode: -1)
+                    continuation.yield(.finished(summary))
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
                 }
-                continuation.yield(.finished(summary))
-                continuation.finish()
             }
             continuation.onTermination = { _ in task.cancel() }
         }
     }
 
-    /// Parses raw `main.sh` output into a summary. An Apply run with `--checks`
-    /// interleaves apply-log lines with the check rows. When the output
-    /// contains the `OPSEK_CHECKS_BEGIN` and `OPSEK_CHECKS_END` markers, only
-    /// the text between them is parsed, so apply-log `[SUCCESS]`, `[INFO]`, and
-    /// `[WARN]` lines do not pollute the results. Without markers the whole
-    /// text is parsed.
-    public func parseSummary(from rawOutput: String) -> SecurityAuditSummary {
-        let checksText = Self.sliceChecksSection(from: rawOutput)
-        return ChecksOutputParser.parse(checksText)
+    /// Both audit wrappers preserve output even when main.sh is interrupted.
+    /// Only one complete section from the process pipe can confirm an audit.
+    /// The live transcript and osascript diagnostics never supply missing rows.
+    private static func completedSummary(stdout: String, stderr: String, exitCode: Int32) throws -> SecurityAuditSummary {
+        let output = AuditTranscript.normalizeLineEndings(stdout)
+        guard let section = completeChecksSection(in: output) else {
+            let diagnostic = ANSIStripper.strip(stderr).trimmingCharacters(in: .whitespacesAndNewlines)
+            throw SecurityAuditError.scriptFailed(
+                exitCode: exitCode,
+                stderr: diagnostic.isEmpty ? "The security check did not produce a complete report." : diagnostic
+            )
+        }
+        let summary = ChecksOutputParser.parse(section)
+        guard !summary.isEmpty else {
+            throw SecurityAuditError.scriptFailed(exitCode: exitCode, stderr: "The security check returned no results.")
+        }
+        return summary
     }
 
-    static func sliceChecksSection(from raw: String) -> String {
-        guard let beginRange = raw.range(of: "OPSEK_CHECKS_BEGIN") else {
-            return raw
-        }
-        let afterBegin = raw[beginRange.upperBound...]
-        if let endRange = afterBegin.range(of: "OPSEK_CHECKS_END") {
-            return String(afterBegin[..<endRange.lowerBound])
-        }
-        return String(afterBegin)
+    /// The standalone parser also accepts historical logs without markers.
+    /// An Apply log may have additional messages outside its checks section.
+    public func parseSummary(from rawOutput: String) -> SecurityAuditSummary {
+        let containsMarkers = rawOutput.contains("OPSEK_CHECKS_")
+        let section = containsMarkers ? Self.completeChecksSection(in: rawOutput) ?? "" : rawOutput
+        return ChecksOutputParser.parse(section)
+    }
+
+    private static func completeChecksSection(in output: String) -> String? {
+        let lines = output.split(whereSeparator: \.isNewline)
+        let markers = lines.indices.filter { lines[$0].hasPrefix("OPSEK_CHECKS_") }
+        guard markers.count == 2,
+              lines[markers[0]] == "OPSEK_CHECKS_BEGIN",
+              lines[markers[1]] == "OPSEK_CHECKS_END" else { return nil }
+        return lines[(markers[0] + 1)..<markers[1]].joined(separator: "\n")
     }
 }
 
