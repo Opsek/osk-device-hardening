@@ -53,6 +53,8 @@ targets:
         # Defaults live in the target settings below.
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        OpsekReleaseTag: "$(OPSEK_RELEASE_TAG)"
+        OpsekSourceCommit: "$(OPSEK_SOURCE_COMMIT)"
         LSApplicationCategoryType: "public.app-category.utilities"
     entitlements:
       path: App/Resources/OpsekHardening.entitlements

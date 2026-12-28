@@ -23,6 +23,7 @@
 # Optional:
 #   PROVISIONING_PROFILE_SPECIFIER - for manual signing
 #   APP_VERSION                    - overrides MARKETING_VERSION
+#   OPSEK_RELEASE_TAG              - GitHub tag for the published installer
 #   ALLOW_DIRTY_BUILD=1            - skip the clean-tree guard
 #
 # Without the signing variables the .app has no Developer ID signature.
@@ -136,6 +137,7 @@ ARCHIVE_ARGS=(
     -configuration Release
     -destination 'generic/platform=macOS'
     -archivePath "$ARCHIVE_PATH"
+    OPSEK_RELEASE_TAG="${OPSEK_RELEASE_TAG:-}"
     archive
 )
 if [[ "$SIGNING_AVAILABLE" == "1" ]]; then
@@ -158,7 +160,7 @@ fi
 # checker compares CFBundleShortVersionString, so both must reflect this build.
 BUILD_SHA="$(git -C "$GUI_DIR" rev-parse --short HEAD 2>/dev/null || true)"
 if [[ -n "$BUILD_SHA" ]]; then
-    ARCHIVE_ARGS+=( CURRENT_PROJECT_VERSION="$BUILD_SHA" )
+    ARCHIVE_ARGS+=( CURRENT_PROJECT_VERSION="$BUILD_SHA" OPSEK_SOURCE_COMMIT="$(git -C "$GUI_DIR" rev-parse HEAD)" )
 fi
 xcodebuild "${ARCHIVE_ARGS[@]}"
 

@@ -29,12 +29,8 @@ The [macOS reference](reference.md) lists what each profile changes.
    [latest release](https://github.com/Opsek/osk-device-hardening/releases/latest).
 2. Open the DMG, and drag **Opsek Hardening** into **Applications**.
 3. Open **Opsek Hardening**.
-4. If the app shows **1 permission needs attention**, click **Review**, and
+4. If the app shows **Full Disk Access required**, click **Review**, and
    follow the steps.
-
-To give Full Disk Access, open **System Settings** > **Privacy & Security** >
-**Full Disk Access**. Add **Opsek Hardening**, then quit and open the app
-again. The app checks its permissions only when it starts.
 
 ### Check the DMG yourself
 
@@ -73,9 +69,15 @@ print `OK` after the name of the DMG.
 2. Enter your administrator password.
 
 The app shows a security score out of 100, and the result of each check. The
-scan changes no security setting. To fix the failed checks, click the button
-that starts with **Fix**, such as **Fix 3 findings**. The app then opens
-**Modules** with the matching modules selected.
+scan changes no security setting. Click any check to see what it does and why
+it matters. To fix the failed checks, click the button that starts with
+**Review**, such as **Review 3 fixes**. The app then opens **Modules** with the
+available automatic changes selected. Several findings can share one module.
+After you apply or restore settings, run a new scan to use the button again.
+
+Wi-Fi is optional in the default scan. It has no effect on the score.
+Strict can still turn it off. The pending updates check reads the cached
+update count. It does not check automatic update preferences.
 
 ## Apply a profile
 
@@ -83,18 +85,19 @@ that starts with **Fix**, such as **Fix 3 findings**. The app then opens
    click single modules. The app then shows **Custom**.
 2. Click **Apply**.
 3. If you selected every module, type `STRICT` to confirm.
-4. In **Create a restore point?**, click **Create restore point**.
-5. Click **Apply**. To see what would change first, click
-   **Preview (dry-run)**.
+4. In **Create a restore point before applying?**, click
+   **With restore point**.
+5. Click **Apply**. To see what would change first, click **Preview**.
 6. Enter your administrator password.
 
 The app shows **Apply complete**, or **Apply finished with warnings** if some
-changes failed. Click **Run scan again** to update the score. Some changes take
-effect only after a restart. The scan shows **Takes effect after you restart
-your Mac.** next to them.
+steps failed or need your attention. Only completed modules count as applied.
+You can retry failed modules. Follow the manual steps for FileVault and the
+lock screen in System Settings. Click **Run scan again** to update the score.
+Some changes take effect only after a restart.
 
-If you select **Don't ask again** in **Create a restore point?**, the app
-keeps your choice for every later apply. No setting in the app changes it
+If you select **Don't ask again** in **Create a restore point before
+applying?**, the app keeps your choice for every later apply. No setting in the app changes it
 back. To reset every setting of the app, quit it and run this command:
 
 ```bash

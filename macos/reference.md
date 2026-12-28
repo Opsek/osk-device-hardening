@@ -35,7 +35,7 @@ have no effect, and the run applies the profile.
 | Run | Exit code |
 |---|---|
 | An apply | `0`, also when some changes fail. Failed changes show as `✗ <function> failed`, and the run prints `OPSEK_APPLY_FAILED failures=<count>` |
-| `--checks-only` | The number of failed checks. `0` means every check passed |
+| `--checks-only` | The number of reported issues. Unavailable checks reported as information do not count as failures |
 | `--snapshot-only`, `--generate-mdm`, or a cancelled apply | `0` |
 | An error, such as a missing `sudo` or an unknown option | `1` |
 
@@ -111,12 +111,19 @@ firewall state and the password policies.
 | Gatekeeper | Apps from the App Store and identified developers | Same |
 | Software updates | Checks, downloads and installs updates, macOS updates included | Same |
 | Login window | No guest account. No automatic login after FileVault unlocks | Also no automatic login |
-| Restrictions | None | Turns off AirDrop, Siri, dictation, Handoff, iCloud Drive, iCloud Keychain and iCloud Photos. Turns off diagnostic submission and Spotlight internet results. Users can't change Bluetooth settings. Turns off Screen Sharing and Remote Apple Events |
+| Restrictions | None | Turns off AirDrop, Siri, dictation, Handoff, iCloud Drive, iCloud Keychain and iCloud Photos. Turns off content caching and media sharing. Turns off diagnostic submission and Spotlight internet results. Users can't change Bluetooth settings. Turns off Screen Sharing and Remote Apple Events |
 | Safari | None | Turns off AutoFill for passwords and credit cards |
 | DNS | None | DNS over HTTPS with Cloudflare |
 
-A custom profile from the app uses the Strict values of the payloads that you
-select.
+A custom profile keeps the values of the preset you started with. For example,
+adding DNS over HTTPS to Recommended keeps its 14-character minimum and
+10-minute screen lock. Choosing Strict first keeps the stricter password and
+lock settings even when you remove individual restrictions.
+
+Recommended has seven payloads. Strict has fifteen payloads across thirteen
+rows. In Strict, the login row includes a second payload that disables
+automatic login. The sharing row always groups two payloads. The app asks for
+confirmation before generating a profile that includes this group.
 
 The profile contains only these payload types:
 
@@ -139,7 +146,9 @@ remove it in **System Settings** with an administrator password.
 The app computes the score from the checks of the last scan. Each check counts
 by its importance: 3 for **Critical**, 2 for **High**, and 1 for **Medium** and
 **Low**. A pass counts in full, a warning counts as half, and a failure counts
-as zero. The app keeps the score until it quits.
+as zero. Informational rows do not contribute to the score. The default scan
+treats Wi-Fi as optional. A lock screen delay of up to 5 seconds passes. The
+app keeps the score until it quits.
 
 ## Files
 

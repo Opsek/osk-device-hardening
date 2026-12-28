@@ -34,5 +34,9 @@
 	<string>13.0</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© Opsek</string>
+	<key>OpsekReleaseTag</key>
+	<string>$(OPSEK_RELEASE_TAG)</string>
+	<key>OpsekSourceCommit</key>
+	<string>$(OPSEK_SOURCE_COMMIT)</string>
 </dict>
 </plist>

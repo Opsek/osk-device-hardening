@@ -305,8 +305,10 @@ so the two must be equal.
 
 Build and tag the commit as it is on `main` of
 `github.com/Opsek/osk-device-hardening`, after the merge. The build number of the
-app is the short hash of the commit. The **About** section of the app
-settings links that hash to the commit on GitHub.
+app is the short hash of the commit. **Settings → Updates** links the hash to the commit on GitHub.
+For a release build, set `OPSEK_RELEASE_TAG` to the tag you will publish in
+step 5. The sidebar links to that release when the tag matches the app version.
+Omit the tag for a development build to link to the source commit instead.
 
 ### 2. Build the DMG
 
@@ -316,7 +318,8 @@ session. `create-dmg` sets the window layout of the DMG through Finder, and
 macOS asks once to let Terminal control Finder.
 
 ```bash
-macos/GUI/Tools/package-dmg.sh
+VERSION=1.0.0
+OPSEK_RELEASE_TAG="v$VERSION" macos/GUI/Tools/package-dmg.sh
 ```
 
 The script stops when no release key is pinned, or when tracked files have
