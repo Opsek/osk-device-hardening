@@ -13,7 +13,13 @@ public struct GenerateMDMProfileUseCase: Sendable {
         try await generator.generate(profile: profile)
     }
 
-    public func callAsFunction(customPayloadIdentifierPrefixes: Set<String>) async throws -> MDMGenerationResult {
-        try await generator.generateCustom(payloadIdentifierPrefixes: customPayloadIdentifierPrefixes)
+    public func callAsFunction(
+        customPayloadIdentifierPrefixes: Set<String>,
+        recommendedPrefixes: Set<String>
+    ) async throws -> MDMGenerationResult {
+        try await generator.generateCustom(
+            payloadIdentifierPrefixes: customPayloadIdentifierPrefixes,
+            recommendedPrefixes: recommendedPrefixes
+        )
     }
 }

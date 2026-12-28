@@ -400,6 +400,26 @@ public enum L {
     }
 
     public enum MDM {
+        public static let basedOnStrict = r("mdm.basedOnStrict")
+        public static let basedOnRecommended = r("mdm.basedOnRecommended")
+        public static let safariDetail = r("mdm.safariDetail")
+        public static let remoteDetail = r("mdm.remoteDetail")
+        public static let bluetoothDetail = r("mdm.bluetoothDetail")
+        public static let privacyDetail = r("mdm.privacyDetail")
+        public static let sharingDetail = r("mdm.sharingDetail")
+        public static let sharingTitle = r("mdm.sharingTitle")
+        public static let dnsDetail = r("mdm.dnsDetail")
+        public static let strictGuestDetail = r("mdm.strictGuestDetail")
+        public static let guestDetail = r("mdm.guestDetail")
+        public static let guestTitle = r("mdm.guestTitle")
+        public static let updatesDetail = r("mdm.updatesDetail")
+        public static let gatekeeperDetail = r("mdm.gatekeeperDetail")
+        public static let firewallDetail = r("mdm.firewallDetail")
+        public static let fileVaultDetail = r("mdm.fileVaultDetail")
+        public static let strictLockDetail = r("mdm.strictLockDetail")
+        public static let lockDetail = r("mdm.lockDetail")
+        public static let strictPasswordDetail = r("mdm.strictPasswordDetail")
+        public static let passwordDetail = r("mdm.passwordDetail")
         public static let recommended = r("mdm.preset.recommended")
         public static let strict = r("mdm.preset.strict")
         public static let custom = r("mdm.preset.custom")
@@ -986,6 +1006,26 @@ public enum LocalizedKeyRegistry {
         "modules.result.attention",
         "modules.fact.restore.unconfirmed",
         "permissions.scriptStep",
+        "mdm.passwordDetail",
+        "mdm.strictPasswordDetail",
+        "mdm.lockDetail",
+        "mdm.strictLockDetail",
+        "mdm.fileVaultDetail",
+        "mdm.firewallDetail",
+        "mdm.gatekeeperDetail",
+        "mdm.updatesDetail",
+        "mdm.guestTitle",
+        "mdm.guestDetail",
+        "mdm.strictGuestDetail",
+        "mdm.dnsDetail",
+        "mdm.sharingTitle",
+        "mdm.sharingDetail",
+        "mdm.privacyDetail",
+        "mdm.bluetoothDetail",
+        "mdm.remoteDetail",
+        "mdm.safariDetail",
+        "mdm.basedOnRecommended",
+        "mdm.basedOnStrict",
         "failure.updateNetwork",
         "failure.updateDecoding",
         "failure.noRelease",

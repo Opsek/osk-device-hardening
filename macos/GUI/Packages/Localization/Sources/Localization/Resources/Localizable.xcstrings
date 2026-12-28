@@ -11935,6 +11935,706 @@
           }
         }
       }
+    },
+    "mdm.passwordDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requires 14 or more characters including letters, numbers and a symbol. Limits failed attempts to 5 and requires a change every 90 days."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exige au moins 14 caractères avec des lettres, des chiffres et un symbole. Limite les échecs à 5 et impose un changement tous les 90 jours."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exige al menos 14 caracteres con letras, números y un símbolo. Limita los intentos fallidos a 5 y exige un cambio cada 90 días."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exige pelo menos 14 caracteres com letras, números e um símbolo. Limita as tentativas falhadas a 5 e exige uma alteração a cada 90 dias."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlangt mindestens 14 Zeichen mit Buchstaben, Zahlen und einem Sonderzeichen. Erlaubt 5 Fehlversuche und verlangt alle 90 Tage einen Wechsel."
+          }
+        }
+      }
+    },
+    "mdm.strictPasswordDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requires 16 or more characters including letters, numbers and two symbols. Limits failed attempts to 3 and requires a change every 90 days."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exige au moins 16 caractères avec des lettres, des chiffres et deux symboles. Limite les échecs à 3 et impose un changement tous les 90 jours."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exige al menos 16 caracteres con letras, números y dos símbolos. Limita los intentos fallidos a 3 y exige un cambio cada 90 días."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exige pelo menos 16 caracteres com letras, números e dois símbolos. Limita as tentativas falhadas a 3 e exige uma alteração a cada 90 dias."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlangt mindestens 16 Zeichen mit Buchstaben, Zahlen und zwei Sonderzeichen. Erlaubt 3 Fehlversuche und verlangt alle 90 Tage einen Wechsel."
+          }
+        }
+      }
+    },
+    "mdm.lockDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starts the screen saver after 10 idle minutes and requires a password immediately."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lance l’économiseur d’écran après 10 minutes d’inactivité et demande aussitôt le mot de passe."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa el salvapantallas tras 10 minutos de inactividad y exige la contraseña de inmediato."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ativa a proteção de ecrã após 10 minutos de inatividade e exige logo a palavra-passe."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Startet den Bildschirmschoner nach 10 Minuten Inaktivität und verlangt sofort ein Passwort."
+          }
+        }
+      }
+    },
+    "mdm.strictLockDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starts the screen saver after 1 idle minute and requires a password immediately."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lance l’économiseur d’écran après 1 minute d’inactivité et demande aussitôt le mot de passe."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa el salvapantallas tras 1 minuto de inactividad y exige la contraseña de inmediato."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ativa a proteção de ecrã após 1 minuto de inatividade e exige logo a palavra-passe."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Startet den Bildschirmschoner nach 1 Minute Inaktivität und verlangt sofort ein Passwort."
+          }
+        }
+      }
+    },
+    "mdm.fileVaultDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prevents turning off FileVault. If disk encryption is off, you still need to enable it."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empêche de désactiver FileVault. Si le disque n’est pas chiffré, activez le chiffrement séparément."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impide desactivar FileVault. Si el disco aún no está cifrado, debes activar el cifrado por separado."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impede a desativação do FileVault. Se o disco ainda não estiver cifrado, ative a cifragem em separado."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verhindert das Abschalten von FileVault. Wenn die Festplatte noch unverschlüsselt ist, musst du die Verschlüsselung separat aktivieren."
+          }
+        }
+      }
+    },
+    "mdm.firewallDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turns on the firewall and stealth mode so the Mac ignores unsolicited network probes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active le coupe-feu et le mode furtif pour que le Mac ignore les sondes réseau non sollicitées."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa el cortafuegos y el modo encubierto para que el Mac ignore los sondeos de red no solicitados."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ativa a firewall e o modo furtivo para que o Mac ignore sondagens de rede não solicitadas."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiviert Firewall und Tarnmodus, damit der Mac unerwünschte Netzwerkanfragen ignoriert."
+          }
+        }
+      }
+    },
+    "mdm.gatekeeperDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checks apps before opening and allows apps from the App Store and identified developers."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérifie les apps à l’ouverture et autorise celles de l’App Store et des développeurs identifiés."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprueba las apps al abrirlas y permite las del App Store y de desarrolladores identificados."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verifica as aplicações ao abrir e permite as da App Store e de programadores identificados."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüft Apps beim Öffnen und erlaubt Apps aus dem App Store und von verifizierten Entwicklern."
+          }
+        }
+      }
+    },
+    "mdm.updatesDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically checks for, downloads and installs macOS and critical security updates."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche, télécharge et installe automatiquement les mises à jour de macOS et les correctifs critiques."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Busca, descarga e instala automáticamente actualizaciones de macOS y parches de seguridad críticos."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Procura, descarrega e instala automaticamente atualizações do macOS e correções de segurança críticas."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sucht automatisch nach macOS-Updates und kritischen Sicherheitsupdates, lädt sie und installiert sie."
+          }
+        }
+      }
+    },
+    "mdm.guestTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest and FileVault login"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compte invité et connexion FileVault"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invitado e inicio de sesión con FileVault"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convidado e início de sessão com FileVault"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gastzugang und FileVault-Anmeldung"
+          }
+        }
+      }
+    },
+    "mdm.guestDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disables the guest account and automatic sign-in after FileVault unlock. Other automatic sign-in settings stay unchanged."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactive le compte invité et la connexion automatique après déverrouillage de FileVault. Les autres réglages de connexion automatique restent inchangés."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactiva la cuenta de invitado y el inicio de sesión automático tras desbloquear FileVault. Conserva los demás ajustes de inicio automático."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desativa a conta de convidado e o início de sessão automático após desbloquear o FileVault. Mantém as outras definições de início automático."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deaktiviert das Gastkonto und die automatische Anmeldung nach dem Entsperren von FileVault. Andere Einstellungen zur automatischen Anmeldung bleiben unverändert."
+          }
+        }
+      }
+    },
+    "mdm.strictGuestDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disables the guest account and automatic sign-in, including after FileVault unlock."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactive le compte invité et la connexion automatique, y compris après déverrouillage de FileVault."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactiva la cuenta de invitado y el inicio de sesión automático, incluso tras desbloquear FileVault."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desativa a conta de convidado e o início de sessão automático, incluindo após desbloquear o FileVault."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deaktiviert das Gastkonto und die automatische Anmeldung, auch nach dem Entsperren von FileVault."
+          }
+        }
+      }
+    },
+    "mdm.dnsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sends encrypted DNS requests to Cloudflare to look up website addresses."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoie les requêtes DNS chiffrées à Cloudflare pour trouver les adresses des sites."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envía consultas DNS cifradas a Cloudflare para resolver direcciones web."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envia pedidos DNS cifrados à Cloudflare para resolver endereços de sites."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sendet verschlüsselte DNS-Anfragen zur Adressauflösung an Cloudflare."
+          }
+        }
+      }
+    },
+    "mdm.sharingTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sharing, Siri and iCloud restrictions"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restrictions de partage, Siri et iCloud"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restricciones de uso compartido, Siri y iCloud"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restrições de partilha, Siri e iCloud"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einschränkungen für Freigaben, Siri und iCloud"
+          }
+        }
+      }
+    },
+    "mdm.sharingDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disables AirDrop, Siri, dictation, Handoff, content caching and media sharing. Stops iCloud syncing for documents, Keychain and Photos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactive AirDrop, Siri, la dictée, Handoff, la mise en cache de contenu et le partage multimédia. Arrête la synchronisation iCloud des documents, du trousseau et des photos."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactiva AirDrop, Siri, Dictado, Handoff, la caché de contenido y el uso compartido de contenido multimedia. Detiene la sincronización de documentos, Llavero y Fotos en iCloud."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desativa AirDrop, Siri, ditado, Handoff, cache de conteúdo e partilha multimédia. Para a sincronização de documentos, Porta-chaves e Fotografias no iCloud."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deaktiviert AirDrop, Siri, Diktat, Handoff, Inhaltscaching und Medienfreigabe. Stoppt die iCloud-Synchronisierung von Dokumenten, Schlüsselbund und Fotos."
+          }
+        }
+      }
+    },
+    "mdm.privacyDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stops sending diagnostics to Apple and disables internet results in Spotlight."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloque l’envoi de diagnostics à Apple et les résultats Internet dans Spotlight."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impide enviar diagnósticos a Apple y desactiva los resultados de internet en Spotlight."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impede o envio de diagnósticos à Apple e desativa os resultados da internet no Spotlight."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stoppt die Diagnoseübermittlung an Apple und deaktiviert Internetergebnisse in Spotlight."
+          }
+        }
+      }
+    },
+    "mdm.bluetoothDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locks Bluetooth settings in their current state, whether on or off."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verrouille les réglages Bluetooth dans leur état actuel, activé ou désactivé."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquea los ajustes de Bluetooth en su estado actual, activado o desactivado."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueia as definições de Bluetooth no estado atual, ligado ou desligado."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sperrt die Bluetooth-Einstellungen im aktuellen Zustand, ein oder aus."
+          }
+        }
+      }
+    },
+    "mdm.remoteDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocks screen sharing and remote Apple events. SSH access stays unchanged."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloque le partage d’écran et les événements Apple distants. L’accès SSH reste inchangé."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquea la pantalla compartida y los eventos Apple remotos. El acceso SSH no cambia."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueia a partilha de ecrã e os eventos Apple remotos. O acesso SSH permanece inalterado."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blockiert Bildschirmfreigabe und entfernte Apple-Events. Der SSH-Zugriff bleibt unverändert."
+          }
+        }
+      }
+    },
+    "mdm.safariDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disables password and card autofill, automatic opening of downloads and pop-ups. Enables fraud warnings."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactive le remplissage automatique des mots de passe et cartes, l’ouverture automatique des téléchargements et les fenêtres surgissantes. Active les alertes de fraude."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactiva el autorrelleno de contraseñas y tarjetas, la apertura automática de descargas y las ventanas emergentes. Activa los avisos de fraude."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desativa o preenchimento automático de palavras-passe e cartões, a abertura automática de descargas e as janelas pop-up. Ativa avisos de fraude."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deaktiviert das automatische Ausfüllen von Passwörtern und Karten, das automatische Öffnen von Downloads und Pop-ups. Aktiviert Betrugswarnungen."
+          }
+        }
+      }
+    },
+    "mdm.basedOnRecommended": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Based on Recommended"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basé sur le profil recommandé"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basado en el perfil recomendado"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baseado no perfil recomendado"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basis ist das Profil „Empfohlen“"
+          }
+        }
+      }
+    },
+    "mdm.basedOnStrict": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Based on Strict"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basé sur le profil strict"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basado en el perfil estricto"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baseado no perfil rigoroso"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basis ist das Profil „Strikt“"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

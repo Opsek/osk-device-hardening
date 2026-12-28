@@ -31,10 +31,10 @@ public final class DefaultMDMGenerationService: MDMGenerating {
 
     public func generate(profile: MDMProfile) async throws -> MDMGenerationResult {
         // The script only speaks the two preset flavors. Custom profiles go
-        // through generateCustom, which subsets the paranoid output.
+        // through generateCustom, which selects payloads from preset profiles.
         guard profile != .custom else {
             throw MDMGenerationError.generationFailed(
-                message: "Custom profiles are assembled from the paranoid output, not by the script."
+                message: "Custom profiles require a payload selection."
             )
         }
 
@@ -49,26 +49,36 @@ public final class DefaultMDMGenerationService: MDMGenerating {
         )
     }
 
-    public func generateCustom(payloadIdentifierPrefixes: Set<String>) async throws -> MDMGenerationResult {
+    public func generateCustom(
+        payloadIdentifierPrefixes: Set<String>,
+        recommendedPrefixes: Set<String> = []
+    ) async throws -> MDMGenerationResult {
         guard !payloadIdentifierPrefixes.isEmpty else {
             throw MDMGenerationError.generationFailed(message: "No payloads selected.")
         }
+        guard recommendedPrefixes.isSubset(of: payloadIdentifierPrefixes) else {
+            throw MDMGenerationError.generationFailed(message: "Invalid Recommended payload selection.")
+        }
 
-        // The audited generator stays the single source of payload content:
-        // produce the full paranoid profile, keep the selected payloads.
-        // The intermediate paranoid profile only lives in memory, so only
-        // the custom one is stored.
-        let paranoid = try await runGenerator(profile: .paranoid)
-        let custom = try Self.subsetMobileconfig(paranoid.data, keepingPrefixes: payloadIdentifierPrefixes)
+        // Keep both validated generator outputs in memory. A second run is
+        // only needed when adding Strict policies to a Recommended selection.
+        let primary = try await runGenerator(profile: recommendedPrefixes.isEmpty ? .paranoid : .recommended)
+        let primaryPrefixes = recommendedPrefixes.isEmpty ? payloadIdentifierPrefixes : recommendedPrefixes
+        let extraPrefixes = payloadIdentifierPrefixes.subtracting(primaryPrefixes)
+        var extra: (data: Data, prefixes: Set<String>)?
+        if !extraPrefixes.isEmpty {
+            extra = (try await runGenerator(profile: .paranoid).data, extraPrefixes)
+        }
+        let custom = try Self.subsetMobileconfig(primary.data, keepingPrefixes: primaryPrefixes, adding: extra)
 
-        let stamp = Self.outputStampFormatter.string(from: paranoid.startedAt)
+        let stamp = Self.outputStampFormatter.string(from: primary.startedAt)
         let stored = try store(custom, named: "macos_hardening_custom_\(stamp).mobileconfig")
 
         logger.info("Custom MDM profile generated at \(stored.path)")
         return MDMGenerationResult(
             profile: .custom,
             mobileconfigURL: stored,
-            generatedAt: paranoid.startedAt
+            generatedAt: primary.startedAt
         )
     }
 
@@ -218,27 +228,15 @@ public final class DefaultMDMGenerationService: MDMGenerating {
     /// when a requested prefix matches nothing, so a drift between the app
     /// catalog and policies.sh surfaces as an error instead of a silently
     /// thinner profile.
-    static func subsetMobileconfig(_ data: Data, keepingPrefixes prefixes: Set<String>) throws -> Data {
-        guard
-            let parsed = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil),
-            var root = parsed as? [String: Any],
-            let payloads = root["PayloadContent"] as? [[String: Any]]
-        else {
-            throw MDMGenerationError.generationFailed(message: "The generated profile could not be parsed.")
-        }
-
-        var unmatched = prefixes
-        let kept = payloads.filter { payload in
-            guard let identifier = payload["PayloadIdentifier"] as? String else { return false }
-            let matches = prefixes.filter { identifier.hasPrefix($0) }
-            guard !matches.isEmpty else { return false }
-            unmatched.subtract(matches)
-            return true
-        }
-        guard unmatched.isEmpty else {
-            throw MDMGenerationError.generationFailed(
-                message: "Payloads missing from the generated profile: \(unmatched.sorted().joined(separator: ", "))"
-            )
+    static func subsetMobileconfig(
+        _ data: Data,
+        keepingPrefixes prefixes: Set<String>,
+        adding extra: (data: Data, prefixes: Set<String>)? = nil
+    ) throws -> Data {
+        var (root, kept) = try selectedPayloads(in: data, matching: prefixes)
+        if let extra {
+            let (_, additions) = try selectedPayloads(in: extra.data, matching: extra.prefixes)
+            kept.append(contentsOf: additions)
         }
 
         // Same header conventions as create_profile_footer, custom flavor.
@@ -250,5 +248,35 @@ public final class DefaultMDMGenerationService: MDMGenerating {
         root["PayloadDescription"] = "macOS security settings from Opsek Hardening, custom profile."
 
         return try PropertyListSerialization.data(fromPropertyList: root, format: .xml, options: 0)
+    }
+
+    private static func selectedPayloads(
+        in data: Data, matching prefixes: Set<String>
+    ) throws -> ([String: Any], [[String: Any]]) {
+        guard
+            let parsed = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil),
+            let root = parsed as? [String: Any],
+            let payloads = root["PayloadContent"] as? [[String: Any]]
+        else {
+            throw MDMGenerationError.generationFailed(message: "The generated profile could not be parsed.")
+        }
+
+        var unmatched = prefixes
+        var kept: [[String: Any]] = []
+        for payload in payloads {
+            guard let identifier = payload["PayloadIdentifier"] as? String else { continue }
+            let matches = prefixes.filter { identifier.hasPrefix($0) }
+            guard let prefix = matches.first else { continue }
+            guard matches.count == 1, unmatched.remove(prefix) != nil else {
+                throw MDMGenerationError.generationFailed(message: "Ambiguous payload selection: \(prefix)")
+            }
+            kept.append(payload)
+        }
+        guard unmatched.isEmpty else {
+            throw MDMGenerationError.generationFailed(
+                message: "Payloads missing from the generated profile: \(unmatched.sorted().joined(separator: ", "))"
+            )
+        }
+        return (root, kept)
     }
 }

@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 import Domain
 import DomainTesting
@@ -132,10 +133,111 @@ final class MDMViewModelTests: XCTestCase {
             MDMPayloadCatalog.all
                 .filter { vm.selectedPayloadIDs.contains($0.id) }
                 .flatMap(\.identifierPrefixes)
-        )
+        ).subtracting(["io.opsek.hardening.autologin."])
+        XCTAssertEqual(expectedPrefixes.count, 6)
+        XCTAssertEqual(vm.selectedPayloadCount, expectedPrefixes.count)
+        XCTAssertEqual(generator.lastRecommendedPrefixes, expectedPrefixes)
         XCTAssertEqual(generator.lastRequestedCustomPrefixes, expectedPrefixes)
         XCTAssertEqual(vm.lastResult?.profile, .custom)
         XCTAssertNil(vm.error)
+    }
+
+    func testAddingSharingKeepsRecommendedValuesAndRequiresConfirmation() async {
+        let generator = StubMDMGenerator()
+        let vm = makeViewModel(generator: generator)
+        XCTAssertEqual(vm.selectedPayloadCount, 7)
+        XCTAssertFalse(vm.requiresSharingConfirmation)
+        vm.togglePayload("AirDrop, Siri + Handoff off")
+        XCTAssertTrue(vm.requiresSharingConfirmation)
+        XCTAssertEqual(vm.selectedPayloadCount, 9)
+        await vm.generate()
+
+        let shared = MDMPayloadCatalog.recommendedPrefixes
+        XCTAssertEqual(generator.lastRecommendedPrefixes, shared)
+        XCTAssertEqual(generator.lastRequestedCustomPrefixes, shared.union([
+            "io.opsek.hardening.restrictions.", "io.opsek.hardening.sharing."
+        ]))
+        XCTAssertFalse(shared.contains("io.opsek.hardening.autologin."))
+        XCTAssertTrue(shared.contains("io.opsek.hardening.login."))
+        vm.togglePayload("AirDrop, Siri + Handoff off")
+        XCTAssertFalse(vm.requiresSharingConfirmation)
+    }
+
+    func testMatchingAnotherPresetsRowsDoesNotSilentlySwitchValues() async {
+        let generator = StubMDMGenerator()
+        let vm = makeViewModel(generator: generator)
+        for row in MDMPayloadCatalog.all where row.strictOnly { vm.togglePayload(row.id) }
+        XCTAssertEqual(vm.mode, .custom)
+        XCTAssertEqual(vm.selectedPayloadCount, 14)
+        await vm.generate()
+        XCTAssertEqual(generator.lastRecommendedPrefixes, MDMPayloadCatalog.recommendedPrefixes)
+
+        vm.selectStrict()
+        XCTAssertNil(vm.lastResult)
+        XCTAssertEqual(vm.mode, .strict)
+        XCTAssertEqual(vm.selectedPayloadCount, 15)
+        XCTAssertTrue(vm.requiresSharingConfirmation)
+        for row in MDMPayloadCatalog.all where row.strictOnly { vm.togglePayload(row.id) }
+        XCTAssertEqual(vm.mode, .custom)
+        XCTAssertEqual(vm.selectedPayloadCount, 8)
+        await vm.generate()
+        XCTAssertEqual(generator.lastRecommendedPrefixes, [])
+        XCTAssertEqual(generator.lastRequestedCustomPrefixes, MDMPayloadCatalog.recommendedPrefixes.union([
+            "io.opsek.hardening.autologin."
+        ]))
+
+        vm.selectRecommended()
+        XCTAssertNil(vm.lastResult)
+        XCTAssertEqual(vm.mode, .recommended)
+        XCTAssertEqual(vm.selectedPayloadCount, 7)
+    }
+
+    func testEveryPolicyHasDetailsAndPresetSensitiveRowsReflectTheirValues() {
+        for row in MDMPayloadCatalog.all {
+            for strict in [false, true] {
+                XCTAssertNotEqual(String(localized: row.localizedName(strictBase: strict)),
+                                  String(localized: row.detail(strictBase: strict)))
+            }
+            if ["Password policy", "Screen lock", "Guest + auto-login off"].contains(row.name) {
+                XCTAssertNotEqual(String(localized: row.detail(strictBase: false)),
+                                  String(localized: row.detail(strictBase: true)))
+            }
+            if row.name == "Guest + auto-login off" {
+                XCTAssertNotEqual(String(localized: row.localizedName(strictBase: false)),
+                                  String(localized: row.localizedName(strictBase: true)))
+            }
+        }
+    }
+
+    func testInFlightGenerationFreezesBothPresetAndRowChanges() async {
+        let generator = StubMDMGenerator()
+        let vm = makeViewModel(generator: generator)
+        generator.onGenerate = { [weak vm] in
+            XCTAssertEqual(vm?.isGenerating, true)
+            vm?.selectStrict()
+            vm?.togglePayload("Gatekeeper")
+        }
+        await vm.generate()
+        XCTAssertEqual(vm.mode, .recommended)
+        XCTAssertEqual(vm.lastResult?.profile, .recommended)
+        vm.selectStrict()
+        XCTAssertNil(vm.lastResult)
+        XCTAssertEqual(vm.mode, .strict)
+    }
+
+    func testFailedRegenerationClearsPreviousSuccessAndSelectionClearsError() async {
+        let generator = StubMDMGenerator()
+        let vm = makeViewModel(generator: generator)
+        await vm.generate()
+        XCTAssertNotNil(vm.lastResult)
+        generator.stubbedError = MDMGenerationError.scriptUnavailable
+        generator.onGenerate = { [weak vm] in XCTAssertNil(vm?.lastResult) }
+        await vm.generate()
+        XCTAssertNotNil(vm.error)
+        XCTAssertNil(vm.lastResult)
+        vm.togglePayload("Gatekeeper")
+        XCTAssertNil(vm.error)
+        XCTAssertEqual(vm.selectedPayloadCount, 6)
     }
 
     func testEmptySelectionCannotGenerate() async {
@@ -173,6 +275,19 @@ final class MDMViewModelTests: XCTestCase {
         vm.selectRecommended()
 
         XCTAssertNotNil(vm.lastResult, "No selection change happened, so the result stays")
+    }
+
+    func testGeneratorDiagnosticIsSeparateAndClearedOnSelectionChange() async {
+        let generator = StubMDMGenerator()
+        let detail = "The generator printed no profile."
+        generator.stubbedError = MDMGenerationError.generationFailed(message: detail)
+        let model = makeViewModel(generator: generator)
+        await model.generate()
+        XCTAssertNotNil(model.error)
+        XCTAssertFalse(model.error?.contains(detail) ?? true)
+        XCTAssertEqual(model.technicalDetail, detail)
+        model.selectStrict()
+        XCTAssertNil(model.technicalDetail)
     }
 
     func testGenerateSurfacesErrorWithoutTouchingLastResult() async {

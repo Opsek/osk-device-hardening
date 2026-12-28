@@ -161,11 +161,14 @@ public final class StubMDMGenerator: MDMGenerating, @unchecked Sendable {
     public var stubbedError: Error?
     public private(set) var lastRequestedProfile: MDMProfile?
     public private(set) var lastRequestedCustomPrefixes: Set<String>?
+    public private(set) var lastRecommendedPrefixes: Set<String>?
+    public var onGenerate: (@MainActor @Sendable () -> Void)?
 
     public init() {}
 
     public func generate(profile: MDMProfile) async throws -> MDMGenerationResult {
         lastRequestedProfile = profile
+        await onGenerate?()
         if let stubbedError { throw stubbedError }
         if let stubbedResult { return stubbedResult }
         return MDMGenerationResult(
@@ -175,8 +178,13 @@ public final class StubMDMGenerator: MDMGenerating, @unchecked Sendable {
         )
     }
 
-    public func generateCustom(payloadIdentifierPrefixes: Set<String>) async throws -> MDMGenerationResult {
+    public func generateCustom(
+        payloadIdentifierPrefixes: Set<String>,
+        recommendedPrefixes: Set<String>
+    ) async throws -> MDMGenerationResult {
         lastRequestedCustomPrefixes = payloadIdentifierPrefixes
+        lastRecommendedPrefixes = recommendedPrefixes
+        await onGenerate?()
         if let stubbedError { throw stubbedError }
         if let stubbedResult { return stubbedResult }
         return MDMGenerationResult(

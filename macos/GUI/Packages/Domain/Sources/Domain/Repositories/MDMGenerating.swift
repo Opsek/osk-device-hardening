@@ -8,11 +8,12 @@ public protocol MDMGenerating: Sendable {
     /// the profile. The user installs it in System Settings.
     func generate(profile: MDMProfile) async throws -> MDMGenerationResult
 
-    /// Generates a custom .mobileconfig carrying only the payloads whose
-    /// `PayloadIdentifier` starts with one of the given prefixes. The
-    /// payloads still come from the paranoid output of the audited shell
-    /// generator. The app only selects a subset and never authors policies.
-    func generateCustom(payloadIdentifierPrefixes: Set<String>) async throws -> MDMGenerationResult
+    /// Selects payloads from the audited generator. Use Recommended values
+    /// for the indicated subset and Strict values for the remaining prefixes.
+    func generateCustom(
+        payloadIdentifierPrefixes: Set<String>,
+        recommendedPrefixes: Set<String>
+    ) async throws -> MDMGenerationResult
 }
 
 public enum MDMGenerationError: Error, Sendable, LocalizedError {

@@ -280,6 +280,7 @@ public struct MDMView: View {
                 ForEach(MDMPayloadCatalog.all) { payload in
                     PayloadRow(
                         payload: payload,
+                        strictBase: viewModel.strictBase,
                         isSelected: viewModel.selectedPayloadIDs.contains(payload.id)
                     ) {
                         viewModel.togglePayload(payload.id)
@@ -421,6 +422,7 @@ private struct PresetRadioRow: View {
 /// selection, like a row on the Modules tab.
 private struct PayloadRow: View {
     let payload: MDMPayloadCatalog.Payload
+    let strictBase: Bool
     let isSelected: Bool
     let onToggle: () -> Void
 
@@ -443,7 +445,7 @@ private struct PayloadRow: View {
 
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: OpsekSpacing.sm) {
-                        Text(String(localized: payload.localizedName))
+                        Text(String(localized: payload.localizedName(strictBase: strictBase)))
                             .opsekFont(.labelSmall)
                             .foregroundStyle(OpsekColors.textPrimary)
                             .lineLimit(1)
@@ -474,7 +476,7 @@ private struct PayloadRow: View {
         .animation(.easeOut(duration: 0.14), value: isHovering)
         .animation(.easeOut(duration: 0.14), value: isSelected)
         .help(isSelected ? String(localized: L.MDM.removeFromSelection) : String(localized: L.MDM.addToSelection))
-        .accessibilityLabel(Text("\(String(localized: payload.localizedName))\(payload.strictOnly ? String(localized: L.MDM.strictOnlyA11y) : "")"))
+        .accessibilityLabel(Text("\(String(localized: payload.localizedName(strictBase: strictBase)))\(payload.strictOnly ? String(localized: L.MDM.strictOnlyA11y) : "")"))
         .accessibilityValue(Text(isSelected ? String(localized: L.MDM.selected) : String(localized: L.MDM.notSelected)))
     }
 

@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import Domain
+import SharedFeatureUI
 
 /// Which preset the current payload selection corresponds to.
 public enum MDMSelectionMode: Equatable, Sendable {
@@ -15,14 +16,15 @@ public enum MDMSelectionMode: Equatable, Sendable {
 ///
 /// The payloads always come from the audited shell generator. A preset
 /// selection maps directly to one of its two flavors. The app builds a
-/// custom selection by keeping the chosen payloads of the generated Strict
-/// profile, so custom payloads carry the Strict values.
+/// custom selection from the chosen preset plus any Strict-only additions.
 @MainActor
 public final class MDMViewModel: ObservableObject {
     @Published public private(set) var selectedPayloadIDs: Set<String> = MDMPayloadCatalog.recommendedIDs
+    @Published private(set) var strictBase = false
     @Published public private(set) var isGenerating: Bool = false
     @Published public private(set) var lastResult: MDMGenerationResult?
     @Published public private(set) var error: String?
+    @Published private(set) var technicalDetail: String?
 
     private let generateProfile: GenerateMDMProfileUseCase
 
@@ -33,12 +35,12 @@ public final class MDMViewModel: ObservableObject {
     /// Preset the current selection matches, derived rather than stored so
     /// toggling payloads in and out lands in custom mode automatically.
     public var mode: MDMSelectionMode {
-        if selectedPayloadIDs == MDMPayloadCatalog.recommendedIDs { return .recommended }
-        if selectedPayloadIDs == MDMPayloadCatalog.allIDs { return .strict }
+        if !strictBase && selectedPayloadIDs == MDMPayloadCatalog.recommendedIDs { return .recommended }
+        if strictBase && selectedPayloadIDs == MDMPayloadCatalog.allIDs { return .strict }
         return .custom
     }
 
-    /// Reverse-DNS identifier shown on the manifest card header.
+    /// Reverse-DNS identifier for the selection mode.
     public var bundleID: String {
         switch mode {
         case .recommended: return "io.opsek.hardening.recommended"
@@ -53,24 +55,31 @@ public final class MDMViewModel: ObservableObject {
         !isGenerating && !selectedPayloadIDs.isEmpty
     }
 
+    var selectedPayloadCount: Int { selectedIdentifierPrefixes.count }
+
+    var requiresSharingConfirmation: Bool {
+        selectedIdentifierPrefixes.contains("io.opsek.hardening.sharing.")
+    }
+
     // MARK: - Selection
 
     public func selectRecommended() {
-        setSelection(MDMPayloadCatalog.recommendedIDs)
+        setSelection(MDMPayloadCatalog.recommendedIDs, strictBase: false)
     }
 
     public func selectStrict() {
-        setSelection(MDMPayloadCatalog.allIDs)
+        setSelection(MDMPayloadCatalog.allIDs, strictBase: true)
     }
 
     public func togglePayload(_ id: String) {
+        guard MDMPayloadCatalog.allIDs.contains(id) else { return }
         var next = selectedPayloadIDs
         if next.contains(id) {
             next.remove(id)
         } else {
             next.insert(id)
         }
-        setSelection(next)
+        setSelection(next, strictBase: strictBase)
     }
 
     // MARK: - Generation
@@ -78,7 +87,9 @@ public final class MDMViewModel: ObservableObject {
     public func generate() async {
         guard canGenerate else { return }
         isGenerating = true
+        lastResult = nil
         error = nil
+        technicalDetail = nil
         defer { isGenerating = false }
 
         do {
@@ -89,13 +100,18 @@ public final class MDMViewModel: ObservableObject {
             case .strict:
                 result = try await generateProfile(profile: .paranoid)
             case .custom:
+                let selected = selectedIdentifierPrefixes
                 result = try await generateProfile(
-                    customPayloadIdentifierPrefixes: selectedIdentifierPrefixes
+                    customPayloadIdentifierPrefixes: selected,
+                    recommendedPrefixes: strictBase ? [] : selected.intersection(MDMPayloadCatalog.recommendedPrefixes)
                 )
             }
             lastResult = result
         } catch {
-            self.error = error.localizedDescription
+            if case let MDMGenerationError.generationFailed(message) = error, !message.isEmpty {
+                technicalDetail = message
+            }
+            self.error = LocalizedFailure.message(for: error)
         }
     }
 
@@ -108,15 +124,18 @@ public final class MDMViewModel: ObservableObject {
         Set(
             MDMPayloadCatalog.all
                 .filter { selectedPayloadIDs.contains($0.id) }
-                .flatMap(\.identifierPrefixes)
+                .flatMap { $0.prefixes(strictBase: strictBase) }
         )
     }
 
     /// Every selection change invalidates the previous generation result:
     /// the file on disk no longer reflects what the screen shows.
-    private func setSelection(_ ids: Set<String>) {
-        guard ids != selectedPayloadIDs else { return }
-        selectedPayloadIDs = ids
+    private func setSelection(_ ids: Set<String>, strictBase: Bool) {
+        guard !isGenerating, ids != selectedPayloadIDs || self.strictBase != strictBase else { return }
         lastResult = nil
+        error = nil
+        technicalDetail = nil
+        self.strictBase = strictBase
+        selectedPayloadIDs = ids
     }
 }

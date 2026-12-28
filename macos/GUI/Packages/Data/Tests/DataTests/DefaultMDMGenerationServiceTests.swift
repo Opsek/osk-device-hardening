@@ -53,7 +53,7 @@ final class DefaultMDMGenerationServiceTests: XCTestCase {
 
     override func setUpWithError() throws {
         try super.setUpWithError()
-        let base = FileManager.default.temporaryDirectory
+        let base = TestFixtures.directory
             .appendingPathComponent("ossec-mdm-tests-\(UUID().uuidString)", isDirectory: true)
         scriptDir = base.appendingPathComponent("macos", isDirectory: true)
         outputDir = base.appendingPathComponent("out", isDirectory: true)
@@ -159,6 +159,61 @@ final class DefaultMDMGenerationServiceTests: XCTestCase {
         XCTAssertTrue((root["PayloadIdentifier"] as? String)?.hasPrefix("io.opsek.hardening.custom.") == true)
     }
 
+    func testMixedSelectionKeepsRecommendedPasswordAndLockWithStrictAdditions() async throws {
+        shell.behavior = { flavor in
+            let strict = flavor == "paranoid"
+            var payloads: [[String: Any]] = [
+                ["PayloadIdentifier": "io.opsek.hardening.password.a", "minLength": strict ? 16 : 14,
+                 "maxFailedAttempts": strict ? 3 : 5, "minComplexChars": strict ? 2 : 1],
+                ["PayloadIdentifier": "io.opsek.hardening.screensaver.b", "idleTime": strict ? 60 : 600]
+            ]
+            if strict {
+                payloads.append(["PayloadIdentifier": "io.opsek.hardening.dns.c"])
+                payloads.append(["PayloadIdentifier": "io.opsek.hardening.autologin.d"])
+            }
+            let root: [String: Any] = [
+                "PayloadType": "Configuration",
+                "PayloadIdentifier": "io.opsek.hardening.\(flavor).aaaa",
+                "PayloadContent": payloads
+            ]
+            let profile = try PropertyListSerialization.data(fromPropertyList: root, format: .xml, options: 0)
+            return FakeMDMGeneratorShell.stdout(wrapping: profile)
+        }
+        let shared: Set<String> = ["io.opsek.hardening.password.", "io.opsek.hardening.screensaver."]
+        let result = try await service.generateCustom(
+            payloadIdentifierPrefixes: shared.union(["io.opsek.hardening.dns."]),
+            recommendedPrefixes: shared
+        )
+        XCTAssertEqual(shell.invocations.count, 2)
+        XCTAssertEqual(outputFiles().count, 1)
+        let data = try Data(contentsOf: result.mobileconfigURL)
+        let root = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+        let content = try XCTUnwrap(root["PayloadContent"] as? [[String: Any]])
+        XCTAssertEqual(content.count, 3)
+        XCTAssertEqual(content[0]["minLength"] as? Int, 14)
+        XCTAssertEqual(content[0]["minComplexChars"] as? Int, 1)
+        XCTAssertEqual(content[0]["maxFailedAttempts"] as? Int, 5)
+        XCTAssertEqual(content[1]["idleTime"] as? Int, 600)
+        XCTAssertEqual(content[2]["PayloadIdentifier"] as? String, "io.opsek.hardening.dns.c")
+    }
+
+    func testSecondGeneratorOutputMustMatchRequestedFlavorBeforeSaving() async throws {
+        shell.behavior = { _ in
+            FakeMDMGeneratorShell.stdout(wrapping: FakeMDMGeneratorShell.profile(flavor: "recommended"))
+        }
+        do {
+            _ = try await service.generateCustom(
+                payloadIdentifierPrefixes: ["io.opsek.hardening.firewall.", "io.opsek.hardening.dns."],
+                recommendedPrefixes: ["io.opsek.hardening.firewall."]
+            )
+            XCTFail("A wrong-flavor second profile must be refused")
+        } catch MDMGenerationError.generationFailed(let message) {
+            XCTAssertTrue(message.contains("paranoid"))
+        }
+        XCTAssertEqual(shell.invocations.count, 2)
+        XCTAssertTrue(outputFiles().isEmpty)
+    }
+
     /// Runs the real generator the way the app runs it: PATH-only
     /// environment, profile read from the pipe. Then repeats the run with a
     /// planted BASH_ENV in the test process. The planted script must not run.
@@ -171,7 +226,11 @@ final class DefaultMDMGenerationServiceTests: XCTestCase {
             process.executableURL = mainScript
             process.arguments = ["--generate-mdm", "--mdm-profile", flavor.rawValue, "--mdm-stdout"]
             process.currentDirectoryURL = mainScript.deletingLastPathComponent()
-            process.environment = DefaultMDMGenerationService.generatorEnvironment
+            // Bash may spool here-documents to disk. Pin only the test's
+            // temporary folder, keeping inherited shell variables out.
+            var environment = DefaultMDMGenerationService.generatorEnvironment
+            environment["TMPDIR"] = TestFixtures.directory.path
+            process.environment = environment
             let pipe = Pipe()
             process.standardOutput = pipe
             process.standardError = FileHandle.nullDevice
@@ -187,7 +246,7 @@ final class DefaultMDMGenerationServiceTests: XCTestCase {
             XCTAssertNoThrow(try DefaultMDMGenerationService.extractProfile(stdout: run.stdout, profile: flavor))
         }
 
-        let temp = FileManager.default.temporaryDirectory
+        let temp = TestFixtures.directory
         let marker = temp.appendingPathComponent("opsek-bashenv-\(UUID().uuidString)")
         let plant = temp.appendingPathComponent("opsek-plant-\(UUID().uuidString).sh")
         try "touch '\(marker.path)'\n".write(to: plant, atomically: true, encoding: .utf8)
