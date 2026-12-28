@@ -11,11 +11,20 @@ public final class SettingsViewModel: ObservableObject {
     /// Last persistence error surfaced to the UI. Cleared after a successful save.
     @Published public private(set) var lastPersistError: String?
 
+    @Published private var selectedLanguage: LanguageCode?
+    private let applyLanguage: (String) -> Void
     private let store: SettingsStoring
     private let logger = AppLogger(category: .settings)
     private var observationTask: Task<Void, Never>?
 
-    public init(store: SettingsStoring, initialSettings: AppSettings = .default) {
+    public init(
+        store: SettingsStoring,
+        initialSettings: AppSettings = .default,
+        launchLanguage: LanguageCode? = Bundle.main.preferredLocalizations.first.flatMap(LanguageCode.init(rawValue:)),
+        applyLanguage: @escaping (String) -> Void = { LanguageOverride.apply($0) }
+    ) {
+        self.applyLanguage = applyLanguage
+        selectedLanguage = launchLanguage
         self.store = store
         self.settings = initialSettings
         startObserving()
@@ -74,14 +83,15 @@ public final class SettingsViewModel: ObservableObject {
 
     public var language: Binding<LanguageCode> {
         Binding(
-            get: { self.settings.language },
+            get: { self.selectedLanguage ?? self.settings.language },
             set: { newValue in
+                self.selectedLanguage = newValue
                 self.update { $0.language = newValue }
                 // Persisting `settings.language` alone does not change the UI
                 // language. `LanguageOverride.apply` sets AppleLanguages.
                 // System-loaded strings, such as menus and alerts, change
                 // only after a relaunch.
-                LanguageOverride.apply(newValue.rawValue)
+                self.applyLanguage(newValue.rawValue)
             }
         )
     }

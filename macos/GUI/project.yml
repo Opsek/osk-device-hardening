@@ -47,6 +47,7 @@ targets:
         LSMinimumSystemVersion: "13.0"
         NSHumanReadableCopyright: "© Opsek"
         CFBundleDisplayName: "Opsek Hardening"
+        CFBundleLocalizations: [en, fr, es, pt, de]
         # Version numbers resolve from build settings so package-dmg.sh can
         # stamp the real marketing version and git short sha at archive time.
         # Defaults live in the target settings below.

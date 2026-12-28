@@ -5,6 +5,17 @@ import DomainTesting
 
 @MainActor
 final class SettingsViewModelTests: XCTestCase {
+    func testPickerReflectsLaunchLanguageUntilANewLanguageIsChosen() async {
+        var selection: String?
+        let model = SettingsViewModel(store: InMemorySettingsStore(), launchLanguage: .french,
+                                      applyLanguage: { selection = $0 })
+        await model.bootstrap()
+        XCTAssertEqual(model.language.wrappedValue, .french)
+        model.language.wrappedValue = .english
+        XCTAssertEqual(model.language.wrappedValue, .english)
+        XCTAssertEqual(selection, "en")
+    }
+
     func testBootstrapLoadsCurrentStoreValue() async {
         var preset = AppSettings.default
         preset.theme = .dark
@@ -30,7 +41,7 @@ final class SettingsViewModelTests: XCTestCase {
 
     func testBindingsRoundTripValues() async {
         let store = InMemorySettingsStore()
-        let viewModel = SettingsViewModel(store: store)
+        let viewModel = SettingsViewModel(store: store, applyLanguage: { XCTAssertEqual($0, "fr") })
         await viewModel.bootstrap()
 
         viewModel.language.wrappedValue = .french

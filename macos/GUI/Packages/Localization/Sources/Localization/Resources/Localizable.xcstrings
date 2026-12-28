@@ -853,25 +853,25 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Développe la correction"
+            "value": "Afficher les étapes de correction"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Expande la remediación"
+            "value": "Mostrar los pasos para corregirlo"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Expande a correção"
+            "value": "Mostrar os passos para corrigir"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erweitert die Abhilfe"
+            "value": "Zeigt die Schritte zur Behebung an"
           }
         }
       }
@@ -1378,7 +1378,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les résultats apparaissent après l'analyse."
+            "value": "Les résultats apparaissent après l’analyse."
           }
         },
         "es": {
@@ -1413,7 +1413,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Relancer l'analyse"
+            "value": "Relancer l’analyse"
           }
         },
         "es": {
@@ -1448,7 +1448,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lancer l'analyse"
+            "value": "Lancer l’analyse"
           }
         },
         "es": {
@@ -2183,7 +2183,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Effacer"
+            "value": "Désélectionner"
           }
         },
         "es": {
@@ -2971,7 +2971,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 Modul angewendet. Führen Sie den Scan erneut aus, um Ihren Score zu aktualisieren."
+            "value": "1 Modul angewendet. Starte den Scan erneut, um deine Sicherheitsbewertung zu aktualisieren."
           }
         }
       }
@@ -3006,7 +3006,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld Module angewendet. Führen Sie den Scan erneut aus, um Ihren Score zu aktualisieren."
+            "value": "%lld Module angewendet. Starte den Scan erneut, um deine Sicherheitsbewertung zu aktualisieren."
           }
         }
       }
@@ -3181,7 +3181,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 Modul angewendet, aber einige Schritte konnten nicht abgeschlossen werden. Führen Sie den Scan erneut aus, um Ihren Score zu aktualisieren."
+            "value": "1 Modul angewendet, aber einige Schritte konnten nicht abgeschlossen werden. Starte den Scan erneut, um deine Sicherheitsbewertung zu aktualisieren."
           }
         }
       }
@@ -3216,7 +3216,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld Module angewendet, aber einige Schritte konnten nicht abgeschlossen werden. Führen Sie den Scan erneut aus, um Ihren Score zu aktualisieren."
+            "value": "%lld Module angewendet, aber einige Schritte konnten nicht abgeschlossen werden. Starte den Scan erneut, um deine Sicherheitsbewertung zu aktualisieren."
           }
         }
       }
@@ -3881,7 +3881,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geben Sie zuerst STRICT ein"
+            "value": "Gib zuerst STRICT ein"
           }
         }
       }
@@ -3916,7 +3916,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geben Sie STRICT zur Bestätigung ein:"
+            "value": "Gib zur Bestätigung STRICT ein:"
           }
         }
       }
@@ -4283,7 +4283,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accès disque complet requis"
+            "value": "Accès complet au disque requis"
           }
         },
         "es": {
@@ -4301,7 +4301,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voller Festplattenzugriff erforderlich"
+            "value": "Festplattenvollzugriff erforderlich"
           }
         }
       }
@@ -4353,25 +4353,25 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dashboard"
+            "value": "Tableau de bord"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dashboard"
+            "value": "Resumen"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dashboard"
+            "value": "Visão geral"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dashboard"
+            "value": "Übersicht"
           }
         }
       }
@@ -4511,7 +4511,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wiederherstellungspunkte"
+            "value": "Wiederher\u00ADstellungspunkte"
           }
         }
       }
@@ -4610,7 +4610,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "A app não envia telemetria. Só acede à rede para procurar atualizações."
+            "value": "A aplicação não envia telemetria. Só acede à rede para procurar atualizações."
           }
         },
         "de": {
@@ -4738,25 +4738,25 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prévisualiser avant d’appliquer"
+            "value": "Afficher un aperçu par défaut"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vista previa antes de aplicar"
+            "value": "Mostrar una vista previa de forma predeterminada"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pré-visualizar antes de aplicar"
+            "value": "Mostrar uma pré-visualização por predefinição"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vorschau vor dem Anwenden"
+            "value": "Standardmäßig eine Vorschau anzeigen"
           }
         }
       }
@@ -4773,25 +4773,25 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Demander un point de restauration"
+            "value": "Toujours demander avant d’appliquer les changements"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pedir un punto de restauración"
+            "value": "Preguntar siempre antes de aplicar cambios"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pedir um ponto de restauro"
+            "value": "Perguntar sempre antes de aplicar alterações"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wiederherstellungspunkt anbieten"
+            "value": "Vor Änderungen immer nachfragen"
           }
         }
       }
@@ -4843,25 +4843,25 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comportement par défaut"
+            "value": "Action par défaut sans confirmation"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comportamiento predeterminado"
+            "value": "Acción predeterminada si no se pregunta"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comportamento predefinido"
+            "value": "Ação predefinida sem confirmação"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standardverhalten"
+            "value": "Standardaktion ohne Rückfrage"
           }
         }
       }
@@ -4948,25 +4948,25 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Réinitialiser les préférences de restauration"
+            "value": "Rétablir le choix par défaut (toujours demander)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restablecer preferencias de restauración"
+            "value": "Restablecer la opción predeterminada (preguntar siempre)"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Repor preferências de restauro"
+            "value": "Repor a opção predefinida (perguntar sempre)"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wiederherstellungseinstellungen zurücksetzen"
+            "value": "Zurücksetzen (immer nachfragen)"
           }
         }
       }
@@ -5596,7 +5596,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ihre Version ist aktuell (%@)."
+            "value": "Deine Version ist aktuell (%@)."
           }
         }
       }
@@ -5765,7 +5765,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta versão não tem um instalador assinado para este dispositivo, por isso a app não a descarregou."
+            "value": "Esta versão não tem um instalador assinado para este dispositivo, pelo que a aplicação não o descarregou."
           }
         },
         "de": {
@@ -6208,7 +6208,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Renforcement appareil"
+            "value": "Sécurité du Mac"
           }
         },
         "es": {
@@ -6383,7 +6383,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Relancer l'audit"
+            "value": "Relancer l’analyse"
           }
         },
         "es": {
@@ -6430,7 +6430,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir a app"
+            "value": "Abrir a aplicação"
           }
         },
         "de": {
@@ -6523,7 +6523,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dernier audit : %@"
+            "value": "Dernière analyse à %@"
           }
         },
         "es": {
@@ -6926,7 +6926,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speichert einen Wiederherstellungspunkt Ihrer aktuellen Einstellungen, ohne Härtung anzuwenden."
+            "value": "Speichert deine aktuellen Einstellungen als Wiederherstellungspunkt, ohne Änderungen anzuwenden."
           }
         }
       }
@@ -6978,19 +6978,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprime définitivement chaque point de restauration et son script de rollback."
+            "value": "Supprime définitivement chaque point de restauration et son script de restauration."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elimina permanentemente cada punto de restauración y su script de rollback."
+            "value": "Elimina permanentemente cada punto de restauración y su script de restauración."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elimina permanentemente cada ponto de restauro e o respetivo script de rollback."
+            "value": "Elimina permanentemente cada ponto de restauro e o respetivo script de restauro."
           }
         },
         "de": {
@@ -7293,19 +7293,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sans rollback"
+            "value": "Restauration indisponible"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin rollback"
+            "value": "Restauración no disponible"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sem rollback"
+            "value": "Restauro indisponível"
           }
         },
         "de": {
@@ -7328,19 +7328,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce point n'a pas de script de rollback (souvent un dry-run). Il ne peut pas être restauré."
+            "value": "Le script de restauration est absent, par exemple après une simulation. Ce point ne peut pas être restauré."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este punto no tiene script de rollback (suele ser una simulación). No se puede restaurar."
+            "value": "Este punto no tiene script de restauración (suele ser una simulación). No se puede restaurar."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este ponto não tem script de rollback (normalmente uma simulação). Não pode ser restaurado."
+            "value": "Este ponto não tem script de restauro (normalmente uma simulação). Não pode ser restaurado."
           }
         },
         "de": {
@@ -7468,25 +7468,25 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avant Recommended"
+            "value": "Avant le profil Recommandé"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Antes de Recommended"
+            "value": "Antes del perfil Recomendado"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Antes de Recommended"
+            "value": "Antes do perfil Recomendado"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vor Recommended"
+            "value": "Vor „Empfohlen“"
           }
         }
       }
@@ -7503,25 +7503,25 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avant Strict"
+            "value": "Avant le profil Strict"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Antes de Strict"
+            "value": "Antes del perfil Estricto"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Antes de Strict"
+            "value": "Antes do perfil Rigoroso"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vor Strict"
+            "value": "Vor „Strikt“"
           }
         }
       }
@@ -7538,7 +7538,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avant jeu personnalisé"
+            "value": "Avant la sélection personnalisée"
           }
         },
         "es": {
@@ -7608,19 +7608,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cela supprime définitivement le point de restauration et son script de rollback. Cette action est irréversible."
+            "value": "Cela supprime définitivement le point de restauration et son script de restauration. Cette action est irréversible."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esto elimina permanentemente el punto de restauración y su script de rollback. No se puede deshacer."
+            "value": "Esto elimina permanentemente el punto de restauración y su script de restauración. No se puede deshacer."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Isto elimina permanentemente o ponto de restauro e o respetivo script de rollback. Não pode ser anulado."
+            "value": "Isto elimina permanentemente o ponto de restauro e o respetivo script de restauro. Não pode ser anulado."
           }
         },
         "de": {
@@ -7783,19 +7783,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cela supprime définitivement les %lld points de restauration et leurs scripts de rollback. Cette action est irréversible."
+            "value": "Cela supprime définitivement les %lld points de restauration et leurs scripts de restauration. Cette action est irréversible."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esto elimina permanentemente los %lld puntos de restauración y sus scripts de rollback. No se puede deshacer."
+            "value": "Esto elimina permanentemente los %lld puntos de restauración y sus scripts de restauración. No se puede deshacer."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Isto elimina permanentemente os %lld pontos de restauro e os respetivos scripts de rollback. Não pode ser anulado."
+            "value": "Isto elimina permanentemente os %lld pontos de restauro e os respetivos scripts de restauro. Não pode ser anulado."
           }
         },
         "de": {
@@ -7923,19 +7923,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exécute le script de rollback et réécrit chaque réglage capturé dans ce point de restauration."
+            "value": "Exécute le script de restauration et réécrit chaque réglage capturé dans ce point de restauration."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ejecuta el script de rollback y vuelve a escribir cada ajuste capturado en este punto de restauración."
+            "value": "Ejecuta el script de restauración y vuelve a escribir cada ajuste capturado en este punto de restauración."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Executa o script de rollback e volta a gravar cada definição capturada neste ponto de restauro."
+            "value": "Executa o script de restauro e volta a gravar cada definição capturada neste ponto de restauro."
           }
         },
         "de": {
@@ -7993,7 +7993,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une copie de chaque réglage touché par les modules de renforcement : domaines defaults, états de services et règles de pare-feu, plus un "
+            "value": "Une copie de chaque réglage touché par les modules de renforcement : domaines defaults, états de services et règles de coupe-feu, plus un "
           }
         },
         "es": {
@@ -8028,19 +8028,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "script de rollback"
+            "value": "script de restauration"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "script de rollback"
+            "value": "script de restauración"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "script de rollback"
+            "value": "script de restauro"
           }
         },
         "de": {
@@ -8145,13 +8145,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": ". Os seus ficheiros, apps e dados pessoais "
+            "value": ". Os seus ficheiros, aplicações e dados pessoais "
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": ". Ihre Dateien, Apps und persönlichen Daten werden "
+            "value": ". Deine Dateien, Apps und persönlichen Daten werden "
           }
         }
       }
@@ -8378,19 +8378,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": " exécute le script de rollback : chaque réglage capturé est réécrit et "
+            "value": " exécute le script de restauration : chaque réglage capturé est réécrit et "
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": " ejecuta el script de rollback: cada ajuste capturado se vuelve a escribir y "
+            "value": " ejecuta el script de restauración: cada ajuste capturado se vuelve a escribir y "
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": " executa o script de rollback: cada definição capturada é gravada de novo e "
+            "value": " executa o script de restauro: cada definição capturada é gravada de novo e "
           }
         },
         "de": {
@@ -8501,7 +8501,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Löschen eines Punkts ändert Ihren Mac nie."
+            "value": "Das Löschen eines Punkts ändert keine Einstellungen auf deinem Mac."
           }
         }
       }
@@ -8536,7 +8536,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": " Sie verlieren nur die Möglichkeit, dorthin zurückzukehren."
+            "value": " Du kannst nur nicht mehr zu diesem Stand zurückkehren."
           }
         }
       }
@@ -8553,19 +8553,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sans rollback"
+            "value": "Restauration indisponible"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin rollback"
+            "value": "Restauración no disponible"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sem rollback"
+            "value": "Restauro indisponível"
           }
         },
         "de": {
@@ -8588,19 +8588,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": " marque un point dont le script de rollback est manquant ou incomplet, souvent une sauvegarde interrompue. Ses fichiers restent sur le disque pour inspection manuelle, mais la restauration en un clic est désactivée."
+            "value": " indique que le script de restauration est absent ou incomplet, souvent à la suite d’une sauvegarde interrompue. Les fichiers restent disponibles sur le disque pour vérification, mais la restauration en un clic est désactivée."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": " marca un punto cuyo script de rollback falta o está incompleto, suele ser una copia interrumpida. Sus archivos permanecen en disco para inspección manual, pero la restauración con un clic está desactivada."
+            "value": " marca un punto cuyo script de restauración falta o está incompleto, suele ser una copia interrumpida. Sus archivos permanecen en disco para inspección manual, pero la restauración con un clic está desactivada."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": " assinala um ponto cujo script de rollback falta ou está incompleto, normalmente uma cópia interrompida. Os ficheiros ficam no disco para inspeção manual, mas o restauro com um clique fica desativado."
+            "value": " assinala um ponto cujo script de restauro falta ou está incompleto, normalmente uma cópia interrompida. Os ficheiros ficam no disco para inspeção manual, mas o restauro com um clique fica desativado."
           }
         },
         "de": {
@@ -8728,19 +8728,19 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce point de restauration n'a pas de script de rollback et ne peut pas être restauré."
+            "value": "Ce point de restauration n'a pas de script de restauration et ne peut pas être restauré."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este punto de restauración no tiene script de rollback y no se puede restaurar."
+            "value": "Este punto de restauración no tiene script de restauración y no se puede restaurar."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este ponto de restauro não tem script de rollback e não pode ser restaurado."
+            "value": "Este ponto de restauro não tem script de restauro e não pode ser restaurado."
           }
         },
         "de": {
@@ -8781,7 +8781,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Wiederherstellung meldete einen Fehler. Öffnen Sie das Protokoll, um die Ursache zu sehen, und versuchen Sie es erneut."
+            "value": "Die Wiederherstellung ist fehlgeschlagen. Prüfe das Protokoll und versuche es erneut."
           }
         }
       }
@@ -8833,25 +8833,25 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La restauration n'a pas confirmé son achèvement. Le rollback n'est peut-être pas terminé. Ouvrez le journal pour vérifier."
+            "value": "La fin de la restauration n’a pas été confirmée. Ouvrez le journal pour vérifier les étapes effectuées."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La restauración no confirmó su finalización. Es posible que el rollback no haya terminado. Abre el registro para revisarlo."
+            "value": "No se ha confirmado que la restauración haya terminado. Abre el registro para comprobar qué pasos se han completado."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O restauro não confirmou a conclusão. O rollback pode não ter terminado. Abra o registo para rever."
+            "value": "Não foi possível confirmar a conclusão do restauro. Consulte o registo para verificar os passos efetuados."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Wiederherstellung hat den Abschluss nicht bestätigt. Das Rollback ist möglicherweise nicht fertig. Öffnen Sie das Protokoll zur Prüfung."
+            "value": "Der Abschluss der Wiederherstellung wurde nicht bestätigt. Prüfe im Protokoll, welche Schritte ausgeführt wurden."
           }
         }
       }
@@ -9253,25 +9253,25 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recommended"
+            "value": "Recommandé"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recommended"
+            "value": "Recomendado"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recommended"
+            "value": "Recomendado"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recommended"
+            "value": "Empfohlen"
           }
         }
       }
@@ -9294,19 +9294,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Strict"
+            "value": "Estricto"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Strict"
+            "value": "Rigoroso"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Strict"
+            "value": "Strikt"
           }
         }
       }
@@ -9358,7 +9358,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Payloads sélectionnés"
+            "value": "Charges utiles sélectionnées"
           }
         },
         "es": {
@@ -9866,7 +9866,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ihr Mac übernimmt die Arbeit"
+            "value": "Dein Mac übernimmt die Arbeit"
           }
         }
       }
@@ -9901,7 +9901,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "MDM ist Apples integrierte Art, Sicherheitseinstellungen zu verwalten. Ihr Mac hält sie aktiv, auch nach Updates."
+            "value": "Mit MDM kannst du Sicherheitseinstellungen direkt in macOS verwalten. Dein Mac behält sie auch nach Updates bei."
           }
         }
       }
@@ -10023,25 +10023,25 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce fichier ne peut pas atteindre tous les réglages. Installez-le d'abord. Puis utilisez l'onglet Modules pour protéger le reste."
+            "value": "Le profil ne couvre qu’une partie des réglages. Après son installation, ouvrez l’onglet Modules pour configurer les autres."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este archivo no puede alcanzar todos los ajustes. Instálalo primero. Luego usa la pestaña Modules para proteger el resto."
+            "value": "El perfil no cubre todos los ajustes. Después de instalarlo, abre Módulos para configurar el resto."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este ficheiro não consegue atingir todas as definições. Instale-o primeiro. Depois use o separador Modules para proteger o resto."
+            "value": "O perfil não abrange todas as definições. Depois de o instalar, abra Módulos para configurar as restantes."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Datei erreicht nicht jede Einstellung. Installieren Sie sie zuerst. Nutzen Sie dann den Tab Module, um den Rest zu schützen."
+            "value": "Das Profil deckt nicht alle Einstellungen ab. Öffne nach der Installation den Tab „Module“, um die übrigen Einstellungen anzupassen."
           }
         }
       }
@@ -10163,7 +10163,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pare-feu et mode furtif"
+            "value": "Coupe-feu et mode furtif"
           }
         },
         "es": {
@@ -10303,7 +10303,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "DNS over HTTPS"
+            "value": "DNS via HTTPS"
           }
         },
         "es": {
