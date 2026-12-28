@@ -53,9 +53,16 @@ public final class DefaultShellExecutionService: ShellExecuting {
         process.standardOutput = stdoutPipe
         process.standardError = stderrPipe
 
+        // Not `waitUntilExit()`: on a background thread it can miss the exit
+        // of a short command and then wait forever.
+        let exited = DispatchGroup()
+        exited.enter()
+        process.terminationHandler = { _ in exited.leave() }
+
         do {
             try process.run()
         } catch {
+            exited.leave()
             logger.error("Process launch failed: \(error.localizedDescription)")
             throw ShellExecutionError.launchFailed(message: error.localizedDescription)
         }
@@ -69,7 +76,9 @@ public final class DefaultShellExecutionService: ShellExecuting {
         async let stderrRead = Self.readAllInBackground(stderrPipe.fileHandleForReading)
         let stdoutData = await stdoutRead
         let stderrData = await stderrRead
-        process.waitUntilExit()
+        await withCheckedContinuation { continuation in
+            exited.notify(queue: .global()) { continuation.resume() }
+        }
         let duration = clock.now - started
 
         let stdoutString = String(data: stdoutData, encoding: .utf8) ?? ""

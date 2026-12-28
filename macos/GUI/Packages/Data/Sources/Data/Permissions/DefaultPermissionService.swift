@@ -139,8 +139,9 @@ public final class DefaultPermissionService: PermissionChecking {
             logger.error("Failed to run id -Gn: \(error.localizedDescription)")
             return []
         }
+        // The output is complete at its end. Do not wait for the exit too:
+        // `waitUntilExit()` can miss it on a background thread and never return.
         let data = (try? pipe.fileHandleForReading.readToEnd()) ?? Data()
-        process.waitUntilExit()
         guard let raw = String(data: data, encoding: .utf8) else { return [] }
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         return Set(trimmed.split(separator: " ").map(String.init))

@@ -29,6 +29,39 @@ final class DefaultShellExecutionServiceTests: XCTestCase {
         XCTAssertEqual(result.exitCode, 1)
     }
 
+    // `waitUntilExit()` missed the exit within the first few of these runs.
+    func testRunReturnsForManyShortCommands() async throws {
+        for _ in 0..<200 {
+            let result = try await service.run(ScriptInvocation(executable: URL(fileURLWithPath: "/usr/bin/true")))
+            XCTAssertEqual(result.exitCode, 0)
+        }
+    }
+
+    func testCancelledTaskStillGetsTheExitCode() async throws {
+        let service = try XCTUnwrap(service)
+        let task = Task {
+            try await service.run(ScriptInvocation(
+                executable: URL(fileURLWithPath: "/bin/sh"),
+                // Closes its output first, so the exit comes after the reads end.
+                arguments: ["-c", "exec >&- 2>&-; sleep 0.3; exit 3"]
+            ))
+        }
+        task.cancel()
+        let result = try await task.value
+        XCTAssertEqual(result.exitCode, 3)
+    }
+
+    func testRunReportsAFileThatCannotStart() async throws {
+        let file = TestFixtures.directory.appendingPathComponent(UUID().uuidString)
+        try Data("not a program".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        do {
+            _ = try await service.run(ScriptInvocation(executable: file))
+            XCTFail("Expected launchFailed error")
+        } catch ShellExecutionError.launchFailed {
+        }
+    }
+
     func testRunMissingExecutableThrowsScriptNotFound() async {
         let missing = TestFixtures.directory.appendingPathComponent(UUID().uuidString)
         let invocation = ScriptInvocation(executable: missing)
