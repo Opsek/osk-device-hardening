@@ -1,11 +1,13 @@
 import Foundation
 import Domain
+import SharedFeatureUI
 
 /// Drives the Updates card on the Settings page: app version identity and
 /// the on-demand GitHub release check.
 @MainActor
 public final class AboutSettingsViewModel: ObservableObject {
-    public let installedVersion: String
+    public let buildReference: BuildReference
+    public var installedVersion: String { buildReference.version }
     public let buildNumber: String
 
     @Published public private(set) var isChecking: Bool = false
@@ -26,31 +28,27 @@ public final class AboutSettingsViewModel: ObservableObject {
         checkForUpdates: CheckForUpdatesUseCase,
         downloadUpdate: DownloadVerifiedUpdateUseCase? = nil,
         installedVersion: String,
-        buildNumber: String
+        buildNumber: String,
+        releaseTag: String? = nil,
+        sourceCommit: String? = nil
     ) {
         self.checkForUpdates = checkForUpdates
         self.downloadUpdate = downloadUpdate
-        self.installedVersion = installedVersion
+        self.buildReference = BuildReference(version: installedVersion, build: buildNumber,
+                                             releaseTag: releaseTag, sourceCommit: sourceCommit)
         self.buildNumber = buildNumber
     }
 
-    /// URL of the GitHub commit page when the build number looks like a
-    /// git short hash: 7 to 12 lowercase hex characters with at least one
-    /// letter a-f. Nil for plain numeric or non-hash build numbers.
     public var buildCommitURL: URL? {
-        let hexDigits = Set("0123456789abcdef")
-        let hexLetters = Set("abcdef")
-        guard (7...12).contains(buildNumber.count),
-              buildNumber.allSatisfy({ hexDigits.contains($0) }),
-              buildNumber.contains(where: { hexLetters.contains($0) })
-        else { return nil }
-        // Same repo as the update checker: `GitHubReleaseUpdateService`
-        // defaults to Opsek/osk-device-hardening. The two must not disagree.
-        return URL(string: "https://github.com/Opsek/osk-device-hardening/commit/\(buildNumber)")
+        buildReference.commitURL
     }
 
+    public var canCheckForUpdates: Bool { !isChecking && !isDownloading }
+
     public func checkForUpdates() async {
+        guard canCheckForUpdates else { return }
         isChecking = true
+        lastResult = nil
         lastError = nil
         verifiedFile = nil
         downloadFailure = nil
@@ -58,7 +56,7 @@ public final class AboutSettingsViewModel: ObservableObject {
         do {
             lastResult = try await checkForUpdates()
         } catch {
-            lastError = error.localizedDescription
+            lastError = LocalizedFailure.message(for: error)
         }
     }
 
@@ -66,7 +64,7 @@ public final class AboutSettingsViewModel: ObservableObject {
     /// the signed checksums. The caller opens the returned file. On failure
     /// it returns nil, so nothing opens.
     public func downloadVerified(_ release: AppRelease) async -> URL? {
-        guard !isDownloading else { return nil }
+        guard !isChecking, !isDownloading else { return nil }
         isDownloading = true
         verifiedFile = nil
         downloadFailure = nil

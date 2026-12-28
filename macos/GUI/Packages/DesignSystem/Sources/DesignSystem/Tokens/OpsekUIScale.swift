@@ -39,6 +39,20 @@ public enum OpsekChrome {
     public static let railWidth: CGFloat = 198
 }
 
+public extension View {
+    /// Keep the dark sidebar out of the native title bar in light mode.
+    func opsekRailBackground() -> some View {
+        background(
+            LinearGradient(
+                colors: [OpsekColors.chromeTop, OpsekColors.chromeBottom],
+                startPoint: .top,
+                endPoint: .bottom
+            ),
+            ignoresSafeAreaEdges: []
+        )
+    }
+}
+
 private struct OpsekUIScaleKey: EnvironmentKey {
     // Surfaces outside the root injection render at the design size: native
     // sheets and previews. In-window `opsekModal` overlays inherit the root

@@ -17,8 +17,6 @@ final class AppState: ObservableObject {
 
     @Published var settings: AppSettings = .default
     @Published var permissionStatuses: [PermissionRequirement: PermissionStatus] = [:]
-    @Published var latestScore: Int?
-    @Published var latestAuditAt: Date?
     @Published var isReady: Bool = false
 
     // Feature ViewModels live for the app's lifetime so their state (audit
@@ -31,7 +29,11 @@ final class AppState: ObservableObject {
     private(set) lazy var modulesViewModel = ModulesViewModel(
         applyCustom: container.applyCustomModules,
         backupService: container.backupService,
-        settingsStore: container.settingsStore
+        settingsStore: container.settingsStore,
+        failedChecks: { [audit = container.runSecurityAudit] stdout in
+            guard stdout.contains("OPSEK_CHECKS_BEGIN"), stdout.contains("OPSEK_CHECKS_END") else { return [] }
+            return DashboardViewModel.failingModuleIDs(in: audit.parse(stdout).summary)
+        }
     )
     private(set) lazy var snapshotsViewModel = SnapshotsViewModel(
         listSnapshots: container.listSnapshots,
@@ -53,7 +55,9 @@ final class AppState: ObservableObject {
         checkForUpdates: container.checkForUpdates,
         downloadUpdate: DownloadVerifiedUpdateUseCase(updater: container.updateService),
         installedVersion: container.installedVersion,
-        buildNumber: container.buildNumber
+        buildNumber: container.buildNumber,
+        releaseTag: container.releaseTag,
+        sourceCommit: container.sourceCommit
     )
 
     init() {
@@ -71,13 +75,11 @@ final class AppState: ObservableObject {
         permissionStatuses = await container.checkPermissions()
         isReady = true
 
-        // Mirror the dashboard's audit result into the app-wide score so the
-        // menu bar icon tracks audits run from the dashboard, not only from its
-        // own menu item.
-        dashboardViewModel.$auditOutput
+        // A current audit can invalidate previously applied module badges.
+        dashboardViewModel.currentAudit
             .compactMap { $0 }
             .sink { [weak self] output in
-                self?.recordAudit(score: output.score, at: output.summary.timestamp)
+                self?.modulesViewModel.invalidateApplied(DashboardViewModel.failingModuleIDs(in: output.summary))
             }
             .store(in: &cancellables)
 
@@ -107,13 +109,6 @@ final class AppState: ObservableObject {
 
     func refreshPermissions() async {
         permissionStatuses = await container.checkPermissions()
-    }
-
-    /// Triggered after a successful audit so the menu bar icon and any
-    /// observer of the score can update without a full bootstrap.
-    func recordAudit(score: Int?, at date: Date = Date()) {
-        latestScore = score
-        latestAuditAt = date
     }
 
     var hasCriticalPermissionDenial: Bool {

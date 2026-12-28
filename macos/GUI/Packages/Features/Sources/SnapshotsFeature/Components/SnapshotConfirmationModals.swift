@@ -43,7 +43,7 @@ struct SnapshotConfirmationModal<Action: View>: View {
                 .accessibilityLabel(Text(String(localized: L.Snapshots.affectedPath(path))))
 
             HStack {
-                GhostButton(String(localized: L.Common.cancel), action: onCancel)
+                OpsekButton(.ghost, String(localized: L.Common.cancel), action: onCancel)
                     .keyboardShortcut(.cancelAction)
                 Spacer()
                 action()
@@ -52,33 +52,6 @@ struct SnapshotConfirmationModal<Action: View>: View {
         }
         .padding(OpsekSpacing.xl)
         .frame(width: 500 * uiScale)
-    }
-}
-
-/// Compact destructive footer action: a capsule sized like the md
-/// `PrimaryButton`, filled with the handoff's reserved danger red.
-/// `DangerButton` is a full-width hero CTA, too heavy for a modal footer.
-struct DestructiveModalButton: View {
-    let title: String
-    let action: () -> Void
-    @State private var isHovering = false
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .opsekFont(.labelMedium)
-                .foregroundStyle(OpsekColors.textOnDanger)
-                .padding(.horizontal, OpsekSpacing.lg)
-                .frame(height: 38)
-                .background(
-                    Capsule(style: .continuous)
-                        .fill(isHovering ? OpsekColors.dangerButtonHover : OpsekColors.dangerButtonBg)
-                )
-        }
-        .buttonStyle(.plain)
-        .focusable(false)
-        .onHover { isHovering = $0 }
-        .animation(.easeOut(duration: 0.15), value: isHovering)
     }
 }
 
@@ -94,7 +67,7 @@ struct DeletePointConfirmationSheet: View {
             path: snapshot.id.path,
             onCancel: onCancel
         ) {
-            DestructiveModalButton(title: String(localized: L.Snapshots.Delete.action), action: onDelete)
+            OpsekButton(.destructive, String(localized: L.Snapshots.Delete.action), action: onDelete)
                 .accessibilityLabel(Text(String(localized: L.Snapshots.Delete.a11y(snapshot.id.lastPathComponent))))
         }
     }
@@ -115,7 +88,7 @@ struct PurgeAllConfirmationSheet: View {
             path: "/var/backups/macos_hardening/",
             onCancel: onCancel
         ) {
-            DestructiveModalButton(title: String(localized: L.Snapshots.Purge.action), action: onDeleteAll)
+            OpsekButton(.destructive, String(localized: L.Snapshots.Purge.action), action: onDeleteAll)
         }
     }
 }

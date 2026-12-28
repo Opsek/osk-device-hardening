@@ -3,8 +3,7 @@ import Domain
 import DesignSystem
 import Localization
 
-/// Confirmation shown before running a rollback. A restore writes captured
-/// settings back, so it gets the calm `PrimaryButton`, not the danger style.
+/// Restoring overwrites the current values with the captured settings.
 public struct RestoreConfirmationSheet: View {
     public let snapshot: Snapshot
     public let onCancel: () -> Void
@@ -23,7 +22,7 @@ public struct RestoreConfirmationSheet: View {
             path: rollbackScriptPath,
             onCancel: onCancel
         ) {
-            PrimaryButton(String(localized: L.Snapshots.restore), action: onConfirm)
+            OpsekButton(.destructive, String(localized: L.Snapshots.restore), action: onConfirm)
                 .keyboardShortcut(.defaultAction)
                 .accessibilityHint(Text(String(localized: L.Snapshots.RestoreConfirm.hint)))
         }

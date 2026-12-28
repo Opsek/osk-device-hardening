@@ -2,6 +2,7 @@ import SwiftUI
 import Domain
 import DesignSystem
 import Localization
+import SharedFeatureUI
 
 struct ModuleGroupSection: View {
     let group: ModuleGroup
@@ -14,9 +15,13 @@ struct ModuleGroupSection: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            Divider().overlay(OpsekColors.divider)
-            VStack(spacing: 1) {
+            Rectangle().fill(OpsekColors.divider).frame(height: 1)
+            VStack(spacing: OpsekSpacing.xxs) {
                 ForEach(modules) { module in
+                    if module.id != modules.first?.id {
+                        Rectangle().fill(OpsekColors.divider).frame(height: 1)
+                            .padding(.horizontal, OpsekSpacing.md)
+                    }
                     ModuleRow(
                         module: module,
                         isOn: isSelected(module.id),
@@ -25,36 +30,29 @@ struct ModuleGroupSection: View {
                     )
                 }
             }
-            .padding(7)
+            .padding(OpsekSpacing.sm)
         }
-        .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
-                .fill(OpsekColors.surfaceElevated)
-                .overlay(
-                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
-                        .stroke(OpsekColors.border, lineWidth: 1)
-                )
-        )
-        .clipShape(RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous))
+        .opsekPanel()
     }
 
     private var header: some View {
         HStack(spacing: 9) {
             Image(systemName: group.systemImage)
                 .opsekFont(.iconMedium)
-                .foregroundStyle(OpsekColors.t55)
+                .foregroundStyle(OpsekColors.textSecondary)
                 .accessibilityHidden(true)
-            Text(group.displayName)
-                .kicker()
-                .foregroundStyle(OpsekColors.t55)
+            Text(group.title)
+                .opsekFont(.labelMedium)
+                .foregroundStyle(OpsekColors.textPrimary)
+                .accessibilityAddTraits(.isHeader)
             Spacer()
             Text(L.Modules.groupSelected(selected: selectedCount, total: modules.count))
-                .opsekFont(.monoSmall)
-                .foregroundStyle(OpsekColors.t55)
+                .opsekFont(.bodyEmphasis)
+                .foregroundStyle(OpsekColors.textSecondary)
                 .monospacedDigit()
         }
-        .padding(.horizontal, OpsekSpacing.lg)
-        .padding(.vertical, 11)
+        .padding(.horizontal, 20)
+        .padding(.vertical, OpsekSpacing.md)
         .background(OpsekColors.card2)
     }
 }

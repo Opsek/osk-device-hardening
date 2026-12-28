@@ -3,14 +3,18 @@ import Domain
 @testable import SettingsFeature
 
 private final class StubUpdater: UpdateChecking, @unchecked Sendable {
+    var onDownload: (@MainActor @Sendable () -> Void)?
+    var fetchError: Error?
     var downloadResult: Result<URL, Error> = .failure(UpdateDownloadError.verificationNotConfigured)
 
     func fetchLatest() async throws -> AppRelease {
-        AppRelease(version: "9.9.9", pageURL: URL(string: "https://github.com/Opsek/osk-device-hardening/releases")!)
+        if let fetchError { throw fetchError }
+        return AppRelease(version: "9.9.9", pageURL: URL(string: "https://github.com/Opsek/osk-device-hardening/releases")!)
     }
 
     func downloadVerified(_ release: AppRelease) async throws -> URL {
-        try downloadResult.get()
+        await onDownload?()
+        return try downloadResult.get()
     }
 }
 
@@ -28,6 +32,39 @@ final class AboutSettingsViewModelTests: XCTestCase {
             installedVersion: "1.0.0",
             buildNumber: "1"
         )
+    }
+
+    func testCheckButtonIsUnavailableUntilTheDownloadEnds() async {
+        let updater = StubUpdater()
+        let model = makeViewModel(updater)
+        var observedDownload = false
+        updater.onDownload = { [weak model] in
+            observedDownload = true
+            XCTAssertEqual(model?.canCheckForUpdates, false)
+        }
+        _ = await model.downloadVerified(release)
+        XCTAssertTrue(observedDownload)
+        XCTAssertTrue(model.canCheckForUpdates)
+    }
+
+    func testUpdateFailureUsesLocalizedCopyInsteadOfRawServerText() async {
+        let updater = StubUpdater()
+        updater.fetchError = UpdateCheckError.decoding(message: "malformed release json")
+        let model = makeViewModel(updater)
+        await model.checkForUpdates()
+        XCTAssertFalse(model.lastError?.isEmpty ?? true)
+        XCTAssertFalse(model.lastError?.contains("malformed release json") ?? true)
+    }
+
+    func testFailedRecheckClearsObsoleteRelease() async {
+        let updater = StubUpdater()
+        let model = makeViewModel(updater)
+        await model.checkForUpdates()
+        XCTAssertNotNil(model.lastResult)
+        updater.fetchError = URLError(.notConnectedToInternet)
+        await model.checkForUpdates()
+        XCTAssertNotNil(model.lastError)
+        XCTAssertNil(model.lastResult)
     }
 
     func testVerifiedFileIsReturnedAndKept() async {

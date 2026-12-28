@@ -56,7 +56,7 @@ struct StrictGateSheet: View {
                     .tracking(1.32) // .12em at 11px, per the handoff
                     .foregroundStyle(OpsekColors.textPrimary)
                     .padding(.horizontal, OpsekSpacing.md)
-                    .frame(height: 36)
+                    .frame(minHeight: 36 * uiScale)
                     .background(
                         RoundedRectangle(cornerRadius: OpsekSpacing.Radius.input, style: .continuous)
                             .fill(OpsekColors.surfaceElevated)
@@ -76,18 +76,12 @@ struct StrictGateSheet: View {
             }
 
             HStack {
-                Button(String(localized: L.Common.cancel), action: onCancel)
-                    .buttonStyle(.plain)
-                    .focusable(false)
-                    .opsekFont(.labelMedium)
-                    .foregroundStyle(OpsekColors.textPrimary)
+                OpsekButton(.ghost, String(localized: L.Common.cancel), action: onCancel)
                     .keyboardShortcut(.cancelAction)
                 Spacer()
-                DangerCapsuleButton(
-                    title: String(localized: L.Modules.StrictGate.title),
-                    isEnabled: isUnlocked,
-                    action: onConfirm
-                )
+                Button(String(localized: L.Modules.StrictGate.title), action: onConfirm)
+                    .buttonStyle(OpsekButtonStyle(.destructive))
+                    .disabled(!isUnlocked)
                     .keyboardShortcut(.defaultAction)
                     .accessibilityHint(Text(isUnlocked ? "" : String(localized: L.Modules.StrictGate.typeHint)))
             }
@@ -95,46 +89,6 @@ struct StrictGateSheet: View {
         .padding(OpsekSpacing.xl)
         .frame(width: 540 * uiScale)
         .onAppear { phraseFocused = true }
-    }
-}
-
-/// The handoff's md danger pill, sized like `OpsekButtonSize.md`.
-private struct DangerCapsuleButton: View {
-    let title: String
-    let isEnabled: Bool
-    let action: () -> Void
-
-    @State private var isHovering = false
-    @State private var isPressed = false
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .opsekFont(.labelMedium)
-                .foregroundStyle(OpsekColors.textOnDanger)
-                .padding(.horizontal, OpsekSpacing.lg)
-                .frame(height: 38)
-                .background(Capsule(style: .continuous).fill(fill))
-                .contentShape(Capsule(style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .focusable(false)
-        .disabled(!isEnabled)
-        .opacity(isEnabled ? 1.0 : 0.45)
-        .onHover { isHovering = $0 }
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { _ in isPressed = true }
-                .onEnded { _ in isPressed = false }
-        )
-        .animation(.easeOut(duration: 0.15), value: isHovering)
-        .animation(.easeOut(duration: 0.15), value: isPressed)
-    }
-
-    private var fill: Color {
-        if isPressed { return OpsekColors.dangerButtonPressed }
-        if isHovering { return OpsekColors.dangerButtonHover }
-        return OpsekColors.dangerButtonBg
     }
 }
 

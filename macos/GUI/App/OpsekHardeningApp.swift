@@ -18,6 +18,8 @@ struct OpsekHardeningApp: App {
         WindowGroup {
             RootView(appState: appState)
                 .background(OpsekColors.background)
+                .background(WindowZoom())
+                .toolbarBackground(.visible, for: .windowToolbar)
                 // Minimum only. An ideal/max here pins the content size and,
                 // together with .windowResizability below, fights AppKit's
                 // window zoom so double-click on the title bar does nothing.
@@ -41,17 +43,17 @@ struct OpsekHardeningApp: App {
         // Launches at the design handoff's canvas size. At this size every
         // dimension renders at the handoff's exact values. The live window
         // zoom applies only above it.
-        .defaultSize(width: 1240, height: 860)
+        .defaultSize(width: OpsekUIScale.baseWindowSize.width, height: OpsekUIScale.baseWindowSize.height)
         // Free resize and standard double-click-to-zoom. `.automatic` lets
         // AppKit own the window geometry. The content's `minWidth` and
         // `minHeight` keep a floor, which matters when the user scales up the
         // system text size.
         .windowResizability(.automatic)
+        #if DEBUG
         .commands {
-            #if DEBUG
             DebugCommands(appState: appState)
-            #endif
         }
+        #endif
     }
 
     /// Drives the macOS appearance directly through AppKit instead of

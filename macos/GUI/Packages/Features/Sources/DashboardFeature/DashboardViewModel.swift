@@ -1,8 +1,52 @@
 import Foundation
+import Combine
 import SwiftUI
 import Core
 import Domain
 import SharedFeatureUI
+
+/// Derive counts and the handoff from the same final scan. Two failing
+/// checks can share a module, while manual findings have no automatic fix.
+struct DashboardReview {
+    let summary: SecurityAuditSummary?
+    let isStale: Bool
+    let notices: [SecurityCheckResult]
+    let fixableCount: Int
+    let fixIDs: Set<String>
+
+    var visibleRows: [SecurityCheckResult] { notices + (summary?.scoredResults ?? []) }
+    var findingsCount: Int { (summary?.warningCount ?? 0) + (summary?.errorCount ?? 0) }
+    var manualCount: Int { isStale ? 0 : findingsCount - fixableCount }
+    var allPassed: Bool {
+        !isStale && (summary?.scoredCount ?? 0) > 0 && findingsCount == 0
+            && notices.allSatisfy(Self.isOptionalWifi)
+    }
+
+    private static func isOptionalWifi(_ result: SecurityCheckResult) -> Bool {
+        result.message.contains("Opsek - Wi-Fi is ") && result.message.contains("(optional")
+    }
+
+    init(summary: SecurityAuditSummary?, isStale: Bool = false) {
+        self.summary = summary
+        self.isStale = isStale
+        notices = summary?.results.filter { result in
+            guard result.level == .info else { return false }
+            let message = result.message.lowercased()
+            return message.contains("cis 1.1 -") || message.contains("state unavailable")
+                || Self.isOptionalWifi(result)
+        } ?? []
+        let manual: Set<String> = ["disable_wifi", "enable_filevault", "require_password_wake"]
+        let known = Set(ModuleCatalog.all.map(\.id))
+        let fixes: [String] = isStale ? [] : (summary?.results ?? []).compactMap { result -> String? in
+            guard result.level == .error || result.level == .warning,
+                  let id = CheckModuleCatalog.moduleID(for: result.message),
+                  known.contains(id), !manual.contains(id) else { return nil }
+            return id
+        }
+        fixableCount = fixes.count
+        fixIDs = Set(fixes)
+    }
+}
 
 /// Drives the Security Dashboard. The board is read-only. It owns the audit
 /// state (idle, streaming scan, or done) and the stale flag that is raised
@@ -42,12 +86,22 @@ public final class DashboardViewModel: ObservableObject {
     }
 
     private let runAudit: RunSecurityAuditUseCase
+    private var changedDuringScan = false
 
     public init(runAudit: RunSecurityAuditUseCase) {
         self.runAudit = runAudit
     }
 
     // MARK: - Derived
+
+    /// Consume the emitted value directly. Reading another @Published
+    /// property during its willSet can pair a new score with the old date.
+    public var currentAudit: AnyPublisher<RunSecurityAuditUseCase.Output?, Never> {
+        $auditOutput
+            .map { [weak self] output in self?.isStale == false ? output : nil }
+            .merge(with: $isStale.dropFirst().filter { $0 }.map { _ in nil })
+            .eraseToAnyPublisher()
+    }
 
     public var score: Int? { auditOutput?.score }
     public var summary: SecurityAuditSummary? { auditOutput?.summary }
@@ -64,18 +118,34 @@ public final class DashboardViewModel: ObservableObject {
         return summary.warningCount + summary.errorCount
     }
 
-    /// Modules that fix the current findings, for the "Fix N findings"
-    /// hand-off to the Modules screen. Unmapped findings are skipped.
+    var review: DashboardReview { DashboardReview(summary: summary, isStale: isStale) }
+
+    /// Includes manual controls so a fresh scan can invalidate their badges too.
     public var failingModuleIDs: Set<String> {
-        guard let summary = auditOutput?.summary else { return [] }
-        let failing = summary.results
-            .filter { $0.level == .warning || $0.level == .error }
-            .map(\.message)
-        return CheckModuleCatalog.moduleIDs(for: failing)
+        guard !isStale, !isAuditing, let summary else { return [] }
+        return Self.failingModuleIDs(in: summary)
+    }
+
+    public static func failingModuleIDs(in summary: SecurityAuditSummary) -> Set<String> {
+        // An unavailable check cannot confirm an earlier badge. Optional
+        // controls can invalidate a badge without becoming automatic fixes.
+        let unresolved = summary.results.filter {
+            $0.level == .warning || $0.level == .error ||
+            ($0.level == .info && ($0.message.contains("state unavailable") ||
+                                    $0.message.contains("Opsek - Wi-Fi is on (optional")))
+        }
+        var ids = CheckModuleCatalog.moduleIDs(for: unresolved.map(\.message))
+        if unresolved.contains(where: {
+            $0.message.hasPrefix("Opsek - Handoff ") || $0.message.hasPrefix("Opsek - AirPlay ")
+        }) {
+            ids.insert("configure_privacy_settings")
+        }
+        return ids
     }
 
     /// Flags the current score as out of date. No-op before the first audit.
     public func markStale() {
+        if isAuditing { changedDuringScan = true }
         if auditOutput != nil { isStale = true }
     }
 
@@ -90,6 +160,7 @@ public final class DashboardViewModel: ObservableObject {
         // call this. Without it a second tap starts a concurrent elevated
         // audit (a second password prompt, interleaved live rows).
         guard !isAuditing else { return }
+        changedDuringScan = false
         isAuditing = true
         auditError = nil
         liveResults = []
@@ -110,12 +181,13 @@ public final class DashboardViewModel: ObservableObject {
                         currentCheckMessage = result.message
                     }
                 case .finished(let output):
+                    // A concurrent apply or restore can invalidate even the first scan.
+                    isStale = changedDuringScan
                     auditOutput = output
-                    isStale = false
                 }
             }
         } catch {
-            auditError = error.localizedDescription
+            auditError = LocalizedFailure.message(for: error)
         }
     }
 }

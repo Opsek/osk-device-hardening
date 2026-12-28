@@ -10,6 +10,7 @@ import SharedFeatureUI
 /// on-disk location. Every confirmation renders as an in-window modal over
 /// the blurred page.
 public struct SnapshotsView: View {
+    @Environment(\.opsekUIScale) private var uiScale
     @StateObject private var viewModel: SnapshotsViewModel
     @State private var pendingRestore: Snapshot?
     @State private var pendingDelete: Snapshot?
@@ -21,7 +22,7 @@ public struct SnapshotsView: View {
     }
 
     public var body: some View {
-        ScrollView {
+        OpsekPageScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 statsCard
 
@@ -34,9 +35,7 @@ public struct SnapshotsView: View {
 
                 timelineCard
             }
-            .padding(OpsekSpacing.xl)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .opsekOverlayScrollers()
+            .padding(.top, OpsekSpacing.lg)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpsekColors.background)
@@ -90,44 +89,53 @@ public struct SnapshotsView: View {
     // MARK: - Stats strip
 
     private var statsCard: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: OpsekSpacing.lg) {
+                stats
+                Spacer(minLength: 0)
+                actions
+            }
+            VStack(alignment: .trailing, spacing: 0) {
+                stats.frame(maxWidth: .infinity, alignment: .leading)
+                actions.padding(.bottom, OpsekSpacing.md)
+            }
+        }
+        .opsekPanel()
+    }
+
+    private var stats: some View {
         HStack(spacing: 0) {
             stat(value: lastSavedValue.value, unit: lastSavedValue.unit, label: String(localized: L.Snapshots.Stat.lastSaved))
             statDivider
             stat(value: "\(viewModel.snapshots.count)", unit: nil, label: String(localized: L.Snapshots.Stat.restorePoints))
             statDivider
             stat(value: diskUsage.value, unit: diskUsage.unit, label: String(localized: L.Snapshots.Stat.onDiskUsage))
-
-            Spacer(minLength: OpsekSpacing.lg)
-
-            HStack(spacing: OpsekSpacing.md) {
-                if !viewModel.snapshots.isEmpty && !viewModel.isRestoring {
-                    PurgeAllButton(isPurging: viewModel.isPurging) { showingPurgeConfirm = true }
-                }
-                PrimaryButton(viewModel.isCreatingSnapshot ? String(localized: L.Snapshots.creating) : String(localized: L.Snapshots.create)) {
-                    Task { await viewModel.createSnapshotNow() }
-                }
-                .disabled(viewModel.isCreatingSnapshot || viewModel.isRestoring)
-                .help(String(localized: L.Snapshots.createHelp))
-
-                InfoIconButton { showingInfo = true }
-            }
-            .padding(.trailing, 18)
         }
-        .background(cardBackground)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
-    private var cardBackground: some View {
-        RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
-            .fill(OpsekColors.surfaceElevated)
-            .overlay(
-                RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
-                    .stroke(OpsekColors.border, lineWidth: 1)
-            )
+    private var actions: some View {
+        HStack(spacing: OpsekSpacing.sm * uiScale) {
+            InfoIconButton { showingInfo = true }
+            if !viewModel.snapshots.isEmpty && !viewModel.isRestoring {
+                PurgeAllButton(isPurging: viewModel.isPurging || viewModel.isCreatingSnapshot) { showingPurgeConfirm = true }
+            }
+            OpsekButton(
+                .tinted, String(localized: viewModel.isCreatingSnapshot ? L.Snapshots.creating : L.Snapshots.create),
+                systemImage: "plus", size: .sm
+            ) {
+                Task { await viewModel.createSnapshotNow() }
+            }
+            .disabled(viewModel.isCreatingSnapshot || viewModel.isRestoring || viewModel.isPurging)
+            .help(String(localized: L.Snapshots.createHelp))
+        }
+        .padding(.trailing, OpsekSpacing.lg * uiScale)
+        .fixedSize()
     }
 
     private var statDivider: some View {
         Rectangle()
-            .fill(OpsekColors.line08)
+            .fill(OpsekColors.divider)
             .frame(width: 1)
             .padding(.vertical, 14)
     }
@@ -143,12 +151,12 @@ public struct SnapshotsView: View {
                 if let unit {
                     Text(unit)
                         .opsekFont(.mono)
-                        .foregroundStyle(OpsekColors.t45)
+                        .foregroundStyle(OpsekColors.textSecondary)
                 }
             }
             Text(label)
-                .kicker()
-                .foregroundStyle(OpsekColors.t45)
+                .opsekFont(.bodyEmphasis)
+                .foregroundStyle(OpsekColors.textSecondary)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 18)
@@ -177,13 +185,21 @@ public struct SnapshotsView: View {
         return (String(parts[0]), String(parts[1]))
     }
 
-    /// The handoff's `fmtSize`: 963584 bytes -> "941 KB". Deliberately not
-    /// `ByteCountFormatter`, whose units would not match the handoff.
-    static func handoffSize(_ bytes: Int64) -> String {
-        if bytes >= 1_048_576 {
-            return String(format: "%.1f MB", Double(bytes) / 1_048_576)
-        }
-        return "\(Int((Double(bytes) / 1024).rounded())) KB"
+    static func displayDate(_ date: Date, locale: Locale = .current) -> String {
+        date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: locale))
+    }
+
+    /// Keep the original binary thresholds and precision while localizing the units.
+    static func handoffSize(_ bytes: Int64, locale: Locale = .current) -> String {
+        let megabytes = bytes >= 1_048_576
+        let amount = Double(bytes) / (megabytes ? 1_048_576 : 1024)
+        let number = amount.formatted(.number.locale(locale).precision(.fractionLength(megabytes ? 1 : 0)))
+        let unit: UnitInformationStorage = megabytes ? .megabytes : .kilobytes
+        let formatter = MeasurementFormatter()
+        formatter.locale = locale
+        formatter.unitOptions = .providedUnit
+        formatter.unitStyle = .short
+        return "\(number) \(formatter.string(from: unit))"
     }
 
     // MARK: - Timeline
@@ -195,7 +211,7 @@ public struct SnapshotsView: View {
                 TimelineSnapshotRow(
                     snapshot: snapshot,
                     isLast: snapshot.id == viewModel.snapshots.last?.id,
-                    isBusy: viewModel.isRestoring,
+                    isBusy: viewModel.isRestoring || viewModel.isPurging,
                     onRestore: { pendingRestore = snapshot },
                     onReveal: { NSWorkspace.shared.activateFileViewerSelecting([snapshot.id]) },
                     onDelete: { pendingDelete = snapshot }
@@ -204,7 +220,7 @@ public struct SnapshotsView: View {
             if viewModel.snapshots.isEmpty {
                 Text(String(localized: L.Snapshots.empty))
                     .opsekFont(.bodyMedium)
-                    .foregroundStyle(OpsekColors.t55)
+                    .foregroundStyle(OpsekColors.textSecondary)
                     .padding(.leading, 27)
                     .padding(.top, 2)
                     .padding(.bottom, 16)
@@ -214,7 +230,7 @@ public struct SnapshotsView: View {
         .padding(.horizontal, 20)
         .padding(.top, 8)
         .padding(.bottom, 6)
-        .background(cardBackground)
+        .opsekPanel()
     }
 
     /// Timeline head: the live system, with a spinner while a restore
@@ -227,11 +243,13 @@ public struct SnapshotsView: View {
                 Text(String(localized: L.Snapshots.currentState))
                     .opsekFont(.labelMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
-                Text(viewModel.snapshots.count == 1
-                     ? String(localized: L.Snapshots.behindOne)
-                     : String(localized: L.Snapshots.behindOther(viewModel.snapshots.count)))
-                    .opsekFont(.monoSmall)
-                    .foregroundStyle(OpsekColors.t45)
+                if !viewModel.snapshots.isEmpty {
+                    Text(viewModel.snapshots.count == 1
+                         ? String(localized: L.Snapshots.behindOne)
+                         : String(localized: L.Snapshots.behindOther(viewModel.snapshots.count)))
+                        .opsekFont(.caption)
+                        .foregroundStyle(OpsekColors.textSecondary)
+                }
             }
             Spacer()
             if viewModel.isRestoring {
@@ -240,9 +258,9 @@ public struct SnapshotsView: View {
                         .controlSize(.small)
                         .tint(OpsekColors.accent)
                     Text(String(localized: L.Snapshots.restoring))
-                        .opsekFont(.monoSmall)
+                        .opsekFont(.caption)
                         .tracking(0.8)
-                        .foregroundStyle(OpsekColors.t55)
+                        .foregroundStyle(OpsekColors.textSecondary)
                 }
             }
         }
@@ -283,18 +301,18 @@ public struct SnapshotsView: View {
         HStack(spacing: OpsekSpacing.sm) {
             Image(systemName: "folder")
                 .opsekFont(.iconSmall)
-                .foregroundStyle(OpsekColors.t45)
+                .foregroundStyle(OpsekColors.textSecondary)
                 .accessibilityHidden(true)
             Text("/var/backups/macos_hardening/")
-                .opsekFont(.monoSmall)
+                .opsekFont(.caption)
                 .tracking(0.4)
-                .foregroundStyle(OpsekColors.t45)
+                .foregroundStyle(OpsekColors.textSecondary)
                 .textSelection(.enabled)
         }
         .padding(.top, 11)
         .padding(.bottom, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(Rectangle().fill(OpsekColors.line07).frame(height: 1), alignment: .top)
+        .overlay(Rectangle().fill(OpsekColors.divider).frame(height: 1), alignment: .top)
     }
 
     // MARK: - Banners
@@ -360,6 +378,7 @@ private struct PulseRing: ViewModifier {
 /// Round "?" affordance for the restore point explainer. It stays plain
 /// until hovered, so it never competes with the CTA.
 private struct InfoIconButton: View {
+    @Environment(\.opsekUIScale) private var scale
     let action: () -> Void
     @State private var isHovering = false
 
@@ -367,13 +386,12 @@ private struct InfoIconButton: View {
         Button(action: action) {
             Image(systemName: "questionmark.circle")
                 .opsekFont(.iconMedium)
-                .foregroundStyle(isHovering ? OpsekColors.textPrimary : OpsekColors.t45)
-                .frame(width: 32, height: 32)
+                .foregroundStyle(isHovering ? OpsekColors.textPrimary : OpsekColors.textSecondary)
+                .frame(width: 32 * scale, height: 32 * scale)
                 .background(Circle().fill(isHovering ? OpsekColors.fill06 : Color.clear))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .focusable(false)
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.15), value: isHovering)
         .help(String(localized: L.Snapshots.Info.title))
@@ -381,100 +399,63 @@ private struct InfoIconButton: View {
     }
 }
 
-/// Text-only destructive affordance on the stats strip: quiet danger, full
-/// danger on hover, no chrome at all.
-private struct PurgeAllButton: View {
+struct PurgeAllButton: View {
     let isPurging: Bool
     let action: () -> Void
-    @State private var isHovering = false
 
     var body: some View {
-        Button(String(localized: L.Snapshots.purgeAll), action: action)
-            .buttonStyle(.plain)
-            .focusable(false)
-            .opsekFont(.labelSmall)
-            .foregroundStyle(OpsekColors.danger.opacity(isHovering ? 1 : 0.75))
-            .onHover { isHovering = $0 }
-            .animation(.easeOut(duration: 0.15), value: isHovering)
-            .disabled(isPurging)
-            .help(String(localized: L.Snapshots.purgeAllHelp))
+        Button(role: .destructive, action: action) {
+            Label {
+                Text(L.Snapshots.purgeAll)
+            } icon: {
+                Image(systemName: "trash").opsekFont(.iconSmall)
+            }
+        }
+        .buttonStyle(OpsekButtonStyle(.destructiveOutline, size: .sm))
+        .disabled(isPurging)
+        .help(String(localized: L.Snapshots.purgeAllHelp))
     }
 }
 
-/// The handoff's mono pill. The neutral tone marks Manual points. The
-/// warning tone marks the "Before …" and "No rollback" chips.
-private struct SnapshotChip: View {
-    enum Tone {
-        case neutral, warning
-    }
-
-    private static let font = OpsekFontStyle(
-        size: 9,
-        weight: .semibold,
-        design: .monospaced,
-        relativeTo: .caption2
-    )
-
-    let text: String
-    let tone: Tone
-
-    init(_ text: String, tone: Tone) {
-        self.text = text
-        self.tone = tone
-    }
-
-    var body: some View {
-        Text(text)
-            .opsekFont(Self.font)
-            .textCase(.uppercase)
-            .tracking(0.9)
-            .foregroundStyle(tone == .warning ? OpsekColors.warning : OpsekColors.t55)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 2)
-            .background(
-                Capsule(style: .continuous)
-                    .fill(tone == .warning ? OpsekColors.accent.opacity(0.14) : OpsekColors.line07)
-            )
-    }
-}
-
-/// Round icon button on timeline rows. The destructive variant is the
-/// handoff's trash affordance.
-private struct TimelineIconButton: View {
+/// Keep the destructive tint local to the row being interacted with.
+struct TimelineIconButton: View {
     let systemName: String
     let help: String
     var destructive = false
     let action: () -> Void
-
     @State private var isHovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: systemName)
-                .opsekFont(.iconMedium)
-                .foregroundStyle(foreground)
-                .frame(width: 32, height: 32)
-                .background(Circle().fill(background))
-                .contentShape(Circle())
+            Symbol(name: systemName, destructive: destructive, hovering: isHovering)
         }
         .buttonStyle(.plain)
-        .focusable(false)
         .onHover { isHovering = $0 }
-        .animation(.easeOut(duration: 0.15), value: isHovering)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: isHovering)
         .help(help)
         .accessibilityLabel(Text(help))
     }
 
-    private var foreground: Color {
-        if destructive {
-            return isHovering ? OpsekColors.danger : OpsekColors.danger.opacity(0.65)
-        }
-        return isHovering ? OpsekColors.textPrimary : OpsekColors.t45
-    }
+    private struct Symbol: View {
+        let name: String
+        let destructive: Bool
+        let hovering: Bool
+        @Environment(\.isFocused) private var focused
+        @Environment(\.opsekUIScale) private var scale
 
-    private var background: Color {
-        guard isHovering else { return .clear }
-        return destructive ? OpsekColors.danger.opacity(0.1) : OpsekColors.fill06
+        var body: some View {
+            let active = hovering || focused
+            let tint = destructive ? OpsekColors.danger : OpsekColors.textPrimary
+            let idle = destructive ? OpsekColors.textPrimary : OpsekColors.textSecondary
+            let wash = destructive ? OpsekColors.danger.opacity(0.1) : OpsekColors.fill06
+            Image(systemName: name)
+                .opsekFont(.iconMedium)
+                .foregroundStyle(active ? tint : idle)
+                .frame(width: 32 * scale, height: 32 * scale)
+                .background(Circle().fill(active ? wash : Color.clear))
+                .contentShape(Circle())
+        }
     }
 }
 
@@ -492,33 +473,37 @@ private struct TimelineSnapshotRow: View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 9) {
-                    Text(Self.dateFormatter.string(from: snapshot.timestamp))
+                    Text(SnapshotsView.displayDate(snapshot.timestamp))
                         .opsekFont(.labelMedium)
                         .foregroundStyle(OpsekColors.textPrimary)
                     if let chip = kindChip {
-                        SnapshotChip(chip.text, tone: chip.tone)
+                        Text(chip.text)
+                            .opsekStatusLabel(foreground: chip.color, background: chip.wash)
+                            .fixedSize()
                     }
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
                     Text(snapshot.id.lastPathComponent)
                         .lineLimit(1)
                         .truncationMode(.tail)
-                    Text(" · \(changeCountLabel) · \(SnapshotsView.handoffSize(snapshot.totalSizeBytes))")
+                    Text(" · \(savedItemCountLabel) · \(SnapshotsView.handoffSize(snapshot.totalSizeBytes))")
                         .lineLimit(1)
                         .layoutPriority(1)
                 }
-                .opsekFont(.monoSmall)
-                .foregroundStyle(OpsekColors.t45)
+                .opsekFont(.caption)
+                .foregroundStyle(OpsekColors.textSecondary)
             }
 
             Spacer()
 
             HStack(spacing: OpsekSpacing.sm) {
                 if !snapshot.isRestorable {
-                    SnapshotChip(String(localized: L.Snapshots.noRollback), tone: .warning)
+                    Text(L.Snapshots.noRollback)
+                        .opsekStatusLabel(foreground: OpsekColors.warning, background: OpsekColors.accent.opacity(0.1))
+                        .fixedSize()
                         .help(String(localized: L.Snapshots.noRollbackHelp))
                 }
-                SecondaryButton(String(localized: L.Snapshots.restore), size: .sm, action: onRestore)
+                OpsekButton(.secondary, String(localized: L.Snapshots.restore), size: .sm, action: onRestore)
                     .disabled(!snapshot.isRestorable || isBusy)
                 TimelineIconButton(systemName: "folder", help: String(localized: L.Snapshots.showInFinder), action: onReveal)
                 TimelineIconButton(systemName: "trash", help: String(localized: L.Snapshots.deleteHelp), destructive: true, action: onDelete)
@@ -531,14 +516,6 @@ private struct TimelineSnapshotRow: View {
         .overlay(alignment: .leading) { node }
         .accessibilityElement(children: .contain)
     }
-
-    /// Handoff row date, 12-hour clock: "Jul 8, 2026 at 6:20 PM".
-    private static let dateFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US")
-        formatter.dateFormat = "MMM d, yyyy 'at' h:mm a"
-        return formatter
-    }()
 
     /// Vertical connector behind the node. On the last row it stops at the
     /// node centre (handoff: `bottom: 50%`). On every other row it runs
@@ -567,19 +544,19 @@ private struct TimelineSnapshotRow: View {
     }
 
     /// Which flow produced this point. The "Before" chips warn that applying
-    /// hardening came right after, so restoring undoes that run. Uppercase
-    /// is applied by the chip itself, like the handoff's CSS.
-    private var kindChip: (text: String, tone: SnapshotChip.Tone)? {
+    /// hardening came right after, so restoring undoes that run.
+    private var kindChip: (text: LocalizedStringResource, color: Color, wash: Color)? {
+        let before = (color: OpsekColors.warning, wash: OpsekColors.accent.opacity(0.1))
         switch snapshot.kind {
-        case .manual: return (String(localized: L.Snapshots.Kind.manual), .neutral)
-        case .recommended: return (String(localized: L.Snapshots.Kind.beforeRecommended), .warning)
-        case .strict: return (String(localized: L.Snapshots.Kind.beforeStrict), .warning)
-        case .custom: return (String(localized: L.Snapshots.Kind.beforeCustom), .warning)
+        case .manual: return (L.Snapshots.Kind.manual, OpsekColors.textSecondary, OpsekColors.line07)
+        case .recommended: return (L.Snapshots.Kind.beforeRecommended, before.color, before.wash)
+        case .strict: return (L.Snapshots.Kind.beforeStrict, before.color, before.wash)
+        case .custom: return (L.Snapshots.Kind.beforeCustom, before.color, before.wash)
         case nil: return nil
         }
     }
 
-    private var changeCountLabel: String {
+    private var savedItemCountLabel: String {
         snapshot.fileCount == 1
             ? String(localized: L.Snapshots.changesOne)
             : String(localized: L.Snapshots.changesOther(snapshot.fileCount))

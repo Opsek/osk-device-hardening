@@ -49,6 +49,8 @@ public enum L {
     }
 
     public enum Common {
+        public static let summaryCopied = r("common.summaryCopied")
+        public static let copySummary = r("common.copySummary")
         public static let cancel = r("common.cancel")
         public static let close = r("common.close")
         public static let done = r("common.done")
@@ -67,7 +69,93 @@ public enum L {
     }
 
     public enum Dashboard {
+        public static let noResultsHint = r("dashboard.noResultsHint")
+        public static let scanHint = r("dashboard.scanHint")
+        public static let fixCapitalization = r("dashboard.fixCapitalization")
+        public static let whyCapitalization = r("dashboard.whyCapitalization")
+        public static let checkCapitalization = r("dashboard.checkCapitalization")
+        public static let fixSpelling = r("dashboard.fixSpelling")
+        public static let whySpelling = r("dashboard.whySpelling")
+        public static let checkSpelling = r("dashboard.checkSpelling")
+        public static let fixAirPlay = r("dashboard.fixAirPlay")
+        public static let whyAirPlay = r("dashboard.whyAirPlay")
+        public static let checkAirPlay = r("dashboard.checkAirPlay")
+        public static let fixHandoff = r("dashboard.fixHandoff")
+        public static let whyHandoff = r("dashboard.whyHandoff")
+        public static let checkHandoff = r("dashboard.checkHandoff")
+        public static let fixAirDrop = r("dashboard.fixAirDrop")
+        public static let whyAirDrop = r("dashboard.whyAirDrop")
+        public static let checkAirDrop = r("dashboard.checkAirDrop")
+        public static let fixWifi = r("dashboard.fixWifi")
+        public static let whyWifi = r("dashboard.whyWifi")
+        public static let checkWifiOff = r("dashboard.checkWifiOff")
+        public static let checkWifiOn = r("dashboard.checkWifiOn")
+        public static let checkWifi = r("dashboard.checkWifi")
+        public static let fixBluetooth = r("dashboard.fixBluetooth")
+        public static let whyBluetooth = r("dashboard.whyBluetooth")
+        public static let checkBluetooth = r("dashboard.checkBluetooth")
+        public static let fixGuest = r("dashboard.fixGuest")
+        public static let whyGuest = r("dashboard.whyGuest")
+        public static let checkGuest = r("dashboard.checkGuest")
+        public static let fixLogin = r("dashboard.fixLogin")
+        public static let whyLogin = r("dashboard.whyLogin")
+        public static let checkLogin = r("dashboard.checkLogin")
+        public static let fixEvents = r("dashboard.fixEvents")
+        public static let whyEvents = r("dashboard.whyEvents")
+        public static let checkEvents = r("dashboard.checkEvents")
+        public static let fixScreenSharing = r("dashboard.fixScreenSharing")
+        public static let whyScreenSharing = r("dashboard.whyScreenSharing")
+        public static let checkScreenSharing = r("dashboard.checkScreenSharing")
+        public static let fixSSH = r("dashboard.fixSSH")
+        public static let whySSH = r("dashboard.whySSH")
+        public static let checkSSH = r("dashboard.checkSSH")
+        public static let fixExtensions = r("dashboard.fixExtensions")
+        public static let whyExtensions = r("dashboard.whyExtensions")
+        public static let checkExtensions = r("dashboard.checkExtensions")
+        public static let fixAdmin = r("dashboard.fixAdmin")
+        public static let whyAdmin = r("dashboard.whyAdmin")
+        public static let checkAdmin = r("dashboard.checkAdmin")
+        public static let fixLock = r("dashboard.fixLock")
+        public static let whyLock = r("dashboard.whyLock")
+        public static let checkLock = r("dashboard.checkLock")
+        public static let whyConfirmLock = r("dashboard.whyConfirmLock")
+        public static let checkConfirmLock = r("dashboard.checkConfirmLock")
+        public static let fixUpdates = r("dashboard.fixUpdates")
+        public static let whyUpdates = r("dashboard.whyUpdates")
+        public static let checkUpdates = r("dashboard.checkUpdates")
+        public static let checkPendingUpdates = r("dashboard.checkPendingUpdates")
+        public static let fixGatekeeper = r("dashboard.fixGatekeeper")
+        public static let whyGatekeeper = r("dashboard.whyGatekeeper")
+        public static let checkGatekeeper = r("dashboard.checkGatekeeper")
+        public static let fixBlock = r("dashboard.fixBlock")
+        public static let whyBlock = r("dashboard.whyBlock")
+        public static let checkBlock = r("dashboard.checkBlock")
+        public static let fixStealth = r("dashboard.fixStealth")
+        public static let whyStealth = r("dashboard.whyStealth")
+        public static let checkStealth = r("dashboard.checkStealth")
+        public static let fixFirewall = r("dashboard.fixFirewall")
+        public static let whyFirewall = r("dashboard.whyFirewall")
+        public static let checkFirewall = r("dashboard.checkFirewall")
+        public static let fixVault = r("dashboard.fixVault")
+        public static let whyVault = r("dashboard.whyVault")
+        public static let checkVault = r("dashboard.checkVault")
+        public static let locationKeyboard = r("dashboard.locationKeyboard")
+        public static let locationContinuity = r("dashboard.locationContinuity")
+        public static let locationFinder = r("dashboard.locationFinder")
+        public static let locationUsers = r("dashboard.locationUsers")
+        public static let locationSharing = r("dashboard.locationSharing")
+        public static let locationLock = r("dashboard.locationLock")
+        public static let locationUpdates = r("dashboard.locationUpdates")
+        public static let locationFirewall = r("dashboard.locationFirewall")
+        public static let locationPrivacy = r("dashboard.locationPrivacy")
+        public static let checkUnknownState = r("dashboard.checkUnknownState")
+        public static let checkUnavailable = r("dashboard.checkUnavailable")
+        public static let unknownAction = r("dashboard.unknownAction")
+        public static let unknownDetail = r("dashboard.unknownDetail")
+        public static let hideDetails = r("dashboard.hideDetails")
+        public static let showDetails = r("dashboard.showDetails")
         public static let scoreTitle = r("dashboard.scoreTitle")
+        public static let scoreHelp = r("dashboard.scoreHelp")
         public static let runAgain = r("dashboard.runAgain")
         public static let notScanned = r("dashboard.notScanned")
         public static let runScan = r("dashboard.runScan")
@@ -88,19 +176,21 @@ public enum L {
         public static let resultsAfterScan = r("dashboard.resultsAfterScan")
         public static let scanInProgress = r("dashboard.scanInProgress")
         public static let footerRun = r("dashboard.footerRun")
+        public static let manualHint = r("dashboard.manualHint")
+        public static let rescanHint = r("dashboard.rescanHint")
+        public static let reviewInfo = r("dashboard.reviewInfo")
         public static let allPassed = r("dashboard.allPassed")
-        public static let fixFindings = r("dashboard.fixFindings")
         public static let fixOneFinding = r("dashboard.fixOneFinding")
         public static let fixNFindings = r("dashboard.fixNFindings")
         public static let showHowToFix = r("dashboard.showHowToFix")
         public static let expandsRemediation = r("dashboard.expandsRemediation")
         public static let appleInstructions = r("dashboard.appleInstructions")
-        public static let requiresRestart = r("dashboard.requiresRestart")
         public static let passedWord = r("dashboard.passedWord")
         public static let categoryA11y = r("dashboard.categoryA11y")
         public static let categoryA11ySimple = r("dashboard.categoryA11ySimple")
 
         public enum Pill {
+            public static let info = r("dashboard.pill.info")
             public static let pass = r("dashboard.pill.pass")
             public static let fail = r("dashboard.pill.fail")
             public static let critical = r("dashboard.pill.critical")
@@ -139,6 +229,9 @@ public enum L {
         }
 
         public enum General {
+            public static let languageHint = r("settings.general.languageHint")
+            public static let themeHint = r("settings.general.themeHint")
+            public static let menuHint = r("settings.general.menuHint")
             public static let language = r("settings.general.language")
             public static let theme = r("settings.general.theme")
 
@@ -151,7 +244,7 @@ public enum L {
         }
 
         public enum Updates {
-            public static let productName = r("settings.updates.productName")
+            public static let productName = L.App.title
             public static let check = r("settings.updates.check")
             public static let checking = r("settings.updates.checking")
             public static let downloadVerify = r("settings.updates.downloadVerify")
@@ -195,6 +288,9 @@ public enum L {
         }
 
         public enum About {
+            public static let auditsHint = r("settings.about.auditsHint")
+            public static let privacyHint = r("settings.about.privacyHint")
+            public static let githubHint = r("settings.about.githubHint")
             public static let audits = r("settings.about.audits")
             public static let privacy = r("settings.about.privacy")
             public static let github = r("settings.about.github")
@@ -235,13 +331,27 @@ public enum L {
     }
 
     public enum Permissions {
+        public static let switchOn = r("permissions.switchOn")
+        public static let switchOff = r("permissions.switchOff")
         public static let scriptStep = r("permissions.scriptStep")
+        public static let scriptReason = r("permissions.scriptReason")
+        public static let adminStep = r("permissions.adminStep")
+        public static let adminReason = r("permissions.adminReason")
+        public static let diskRestart = r("permissions.diskRestart")
+        public static let diskToggle = r("permissions.diskToggle")
+        public static let diskOpen = r("permissions.diskOpen")
+        public static let diskReason = r("permissions.diskReason")
         public static let adminRequired = r("permissions.adminRequired.title")
         public static let fullDiskAccessRequired = r("permissions.fullDiskAccessRequired.title")
         public static let scriptTreeMissing = r("permissions.scriptTreeMissing.title")
     }
 
     public enum Root {
+        public static let introSettings = r("root.introSettings")
+        public static let introMDM = r("root.introMDM")
+        public static let introSnapshots = r("root.introSnapshots")
+        public static let introModules = r("root.introModules")
+        public static let introDashboard = r("root.introDashboard")
         public enum Sidebar {
             public static let dashboard = r("root.sidebar.dashboard")
             public static let modules = r("root.sidebar.modules")
@@ -249,21 +359,31 @@ public enum L {
             public static let mdm = r("root.sidebar.mdm")
             public static let settings = r("root.sidebar.settings")
         }
+        public static func version(_ number: String) -> LocalizedStringResource {
+            r("root.version", defaultValue: "Version \(number)")
+        }
+        public static func openRelease(_ version: String) -> LocalizedStringResource {
+            r("root.openRelease", defaultValue: "Open release v\(version) on GitHub")
+        }
+        public static func openBuild(_ hash: String) -> LocalizedStringResource {
+            r("root.openBuild", defaultValue: "Open base commit \(hash) on GitHub")
+        }
+        public static let openReleases = r("root.openReleases")
+        public static let copyLink = r("root.copyLink")
+        public static let linkCopied = r("root.linkCopied")
+        public static let openFailed = r("root.openFailed")
+        public static let copyFailed = r("root.copyFailed")
         public static let deviceHardening = r("root.deviceHardening")
         public static let openOpsek = r("root.openOpsek")
         public static let visitOpsek = r("root.visitOpsek")
         public static let review = r("root.review")
-        public static let permissionNeedsAttention = r("root.permissions.one")
         public static func permissionsNeedAttention(_ count: Int) -> LocalizedStringResource {
             r("root.permissions.other", defaultValue: "\(count) permissions need attention")
-        }
-        public static func openCommit(_ build: String) -> LocalizedStringResource {
-            r("root.openCommit", defaultValue: "Open commit \(build) on GitHub")
         }
     }
 
     public enum MenuBar {
-        public static let accessibilityDescription = r("menubar.a11y")
+        public static let accessibilityDescription = L.App.title
         public static let rerunAudit = r("menubar.rerun")
         public static let openApp = r("menubar.open")
         public static let quit = r("menubar.quit")
@@ -296,7 +416,7 @@ public enum L {
         public static let currentState = r("snapshots.currentState")
         public static let behindOne = r("snapshots.behind.one")
         public static func behindOther(_ count: Int) -> LocalizedStringResource {
-            r("snapshots.behind.other", defaultValue: "now · \(count) restore points behind it")
+            r("snapshots.behind.other", defaultValue: "\(count) previous restore points")
         }
         public static let restoring = r("snapshots.restoring")
         public static let restore = r("snapshots.restore")
@@ -306,7 +426,7 @@ public enum L {
         public static let noRollbackHelp = r("snapshots.noRollback.help")
         public static let changesOne = r("snapshots.changes.one")
         public static func changesOther(_ count: Int) -> LocalizedStringResource {
-            r("snapshots.changes.other", defaultValue: "\(count) changes")
+            r("snapshots.changes.other", defaultValue: "\(count) saved items")
         }
 
         public enum Kind {
@@ -379,7 +499,7 @@ public enum L {
             public static func restoreSuccess(_ name: String) -> LocalizedStringResource {
                 r(
                     "snapshots.vm.restoreSuccess",
-                    defaultValue: "The system returned to the state in \(name). Run the scan again to update your score."
+                    defaultValue: "Restore completed from \(name). Scan again to verify your settings."
                 )
             }
             public static let resultSuccess = r("snapshots.vm.result.success")
@@ -423,19 +543,9 @@ public enum L {
         public static let recommended = r("mdm.preset.recommended")
         public static let strict = r("mdm.preset.strict")
         public static let custom = r("mdm.preset.custom")
-        public static func payloadsCount(_ count: Int) -> LocalizedStringResource {
-            r("mdm.payloadsCount", defaultValue: "\(count) payloads")
-        }
         public static let payloadsSelected = r("mdm.payloadsSelected")
         public static let generate = r("mdm.generate")
         public static let generating = r("mdm.generating")
-        public static let customA11yInactive = r("mdm.custom.a11y.inactive")
-        public static func customA11yActive(_ count: Int) -> LocalizedStringResource {
-            r(
-                "mdm.custom.a11y.active",
-                defaultValue: "Custom, \(count) payloads. Toggle payloads below to build a custom set."
-            )
-        }
         public static let profileReady = r("mdm.result.ready")
         public static let openInSystemSettings = r("mdm.result.openSettings")
         public static let showInFinder = r("mdm.result.showFinder")
@@ -449,7 +559,6 @@ public enum L {
         public static let selected = r("mdm.payload.selected")
         public static let notSelected = r("mdm.payload.notSelected")
         public static let strictOnlyA11y = r("mdm.payload.strictOnly")
-        public static let strictChip = r("mdm.chip.strict")
 
         public enum Explainer {
             public enum Step1 {
@@ -501,13 +610,6 @@ public enum L {
             public static let recommended = r("modules.preset.recommended")
             public static let strict = r("modules.preset.strict")
             public static let custom = r("modules.preset.custom")
-
-            public static func customA11y(count: Int) -> LocalizedStringResource {
-                r(
-                    "modules.preset.customA11y",
-                    defaultValue: "Custom, \(count) modules. Toggle modules below to build a custom set."
-                )
-            }
         }
 
         public enum Tag {
@@ -571,6 +673,15 @@ public enum L {
         }
 
         public enum Confirm {
+            public static let backupTitle = r("modules.confirm.backupTitle")
+            public static let backupMessage = r("modules.confirm.backupMessage")
+            public static let reviewMessage = r("modules.confirm.reviewMessage")
+            public static let backupLocation = r("modules.confirm.backupLocation")
+            public static let withBackup = r("modules.confirm.withBackup")
+            public static let withoutBackup = r("modules.confirm.withoutBackup")
+            public static let preview = r("modules.confirm.preview")
+            public static let backupPlanned = r("modules.confirm.backupPlanned")
+            public static let backupSkipped = r("modules.confirm.backupSkipped")
             public static let recommended = r("modules.confirm.recommended")
             public static let strict = r("modules.confirm.strict")
             public static func customOne() -> LocalizedStringResource {
@@ -700,6 +811,95 @@ public enum LocalizedKeyRegistry {
         "dashboard.notScanned",
         "dashboard.runScan",
         "dashboard.startingChecks",
+        "dashboard.noResultsHint",
+        "dashboard.scanHint",
+        "permissions.switchOn",
+        "permissions.switchOff",
+        "common.copySummary",
+        "common.summaryCopied",
+        "dashboard.checkAdmin",
+        "dashboard.checkAirDrop",
+        "dashboard.checkAirPlay",
+        "dashboard.checkBlock",
+        "dashboard.checkBluetooth",
+        "dashboard.checkCapitalization",
+        "dashboard.checkEvents",
+        "dashboard.checkExtensions",
+        "dashboard.checkFirewall",
+        "dashboard.checkGatekeeper",
+        "dashboard.checkGuest",
+        "dashboard.checkHandoff",
+        "dashboard.checkLock",
+        "dashboard.whyConfirmLock",
+        "dashboard.checkConfirmLock",
+        "dashboard.checkLogin",
+        "dashboard.checkSSH",
+        "dashboard.checkScreenSharing",
+        "dashboard.checkSpelling",
+        "dashboard.checkStealth",
+        "dashboard.checkUnavailable",
+        "dashboard.checkUnknownState",
+        "dashboard.checkUpdates",
+        "dashboard.checkPendingUpdates",
+        "dashboard.checkVault",
+        "dashboard.checkWifi",
+        "dashboard.checkWifiOff",
+        "dashboard.checkWifiOn",
+        "dashboard.fixAdmin",
+        "dashboard.fixAirDrop",
+        "dashboard.fixAirPlay",
+        "dashboard.fixBlock",
+        "dashboard.fixBluetooth",
+        "dashboard.fixCapitalization",
+        "dashboard.fixEvents",
+        "dashboard.fixExtensions",
+        "dashboard.fixFirewall",
+        "dashboard.fixGatekeeper",
+        "dashboard.fixGuest",
+        "dashboard.fixHandoff",
+        "dashboard.fixLock",
+        "dashboard.fixLogin",
+        "dashboard.fixSSH",
+        "dashboard.fixScreenSharing",
+        "dashboard.fixSpelling",
+        "dashboard.fixStealth",
+        "dashboard.fixUpdates",
+        "dashboard.fixVault",
+        "dashboard.fixWifi",
+        "dashboard.hideDetails",
+        "dashboard.locationContinuity",
+        "dashboard.locationFinder",
+        "dashboard.locationFirewall",
+        "dashboard.locationKeyboard",
+        "dashboard.locationLock",
+        "dashboard.locationPrivacy",
+        "dashboard.locationSharing",
+        "dashboard.locationUpdates",
+        "dashboard.locationUsers",
+        "dashboard.showDetails",
+        "dashboard.unknownAction",
+        "dashboard.unknownDetail",
+        "dashboard.whyAdmin",
+        "dashboard.whyAirDrop",
+        "dashboard.whyAirPlay",
+        "dashboard.whyBlock",
+        "dashboard.whyBluetooth",
+        "dashboard.whyCapitalization",
+        "dashboard.whyEvents",
+        "dashboard.whyExtensions",
+        "dashboard.whyFirewall",
+        "dashboard.whyGatekeeper",
+        "dashboard.whyGuest",
+        "dashboard.whyHandoff",
+        "dashboard.whyLock",
+        "dashboard.whyLogin",
+        "dashboard.whySSH",
+        "dashboard.whyScreenSharing",
+        "dashboard.whySpelling",
+        "dashboard.whyStealth",
+        "dashboard.whyUpdates",
+        "dashboard.whyVault",
+        "dashboard.whyWifi",
         "dashboard.runningA11y",
         "dashboard.scoreSuffix",
         "dashboard.scannedAt",
@@ -717,13 +917,143 @@ public enum LocalizedKeyRegistry {
         "dashboard.scanInProgress",
         "dashboard.footerRun",
         "dashboard.allPassed",
-        "dashboard.fixFindings",
         "dashboard.fixOneFinding",
         "dashboard.fixNFindings",
+        "modules.item.check_application_permissions.name",
+        "modules.item.check_application_permissions.summary",
+        "modules.item.configure_audit_flags.name",
+        "modules.item.configure_audit_flags.summary",
+        "modules.item.configure_audit_retention.name",
+        "modules.item.configure_audit_retention.summary",
+        "modules.item.configure_hibernate_mode.name",
+        "modules.item.configure_hibernate_mode.summary",
+        "modules.item.configure_keychain_lock.name",
+        "modules.item.configure_keychain_lock.summary",
+        "modules.item.configure_keychain_sleep_lock.name",
+        "modules.item.configure_keychain_sleep_lock.summary",
+        "modules.item.configure_login_window_style.name",
+        "modules.item.configure_login_window_style.summary",
+        "modules.item.configure_password_policy.name",
+        "modules.item.configure_password_policy.summary",
+        "modules.item.configure_privacy_settings.name",
+        "modules.item.configure_privacy_settings.summary",
+        "modules.item.configure_screensaver.name",
+        "modules.item.configure_screensaver.summary",
+        "modules.item.configure_sudo_timeout.name",
+        "modules.item.configure_sudo_timeout.summary",
+        "modules.item.configure_time_sync.name",
+        "modules.item.configure_time_sync.summary",
+        "modules.item.disable_airdrop.name",
+        "modules.item.disable_airdrop.summary",
+        "modules.item.disable_all_bluetooth_services.name",
+        "modules.item.disable_all_bluetooth_services.summary",
+        "modules.item.disable_automatic_login.name",
+        "modules.item.disable_automatic_login.summary",
+        "modules.item.disable_bluetooth_completely.name",
+        "modules.item.disable_bluetooth_completely.summary",
+        "modules.item.disable_bonjour.name",
+        "modules.item.disable_bonjour.summary",
+        "modules.item.disable_diagnostics.name",
+        "modules.item.disable_diagnostics.summary",
+        "modules.item.disable_fast_user_switching.name",
+        "modules.item.disable_fast_user_switching.summary",
+        "modules.item.disable_file_sharing.name",
+        "modules.item.disable_file_sharing.summary",
+        "modules.item.disable_guest_account.name",
+        "modules.item.disable_guest_account.summary",
+        "modules.item.disable_guest_shared_folders.name",
+        "modules.item.disable_guest_shared_folders.summary",
+        "modules.item.disable_http_server.name",
+        "modules.item.disable_http_server.summary",
+        "modules.item.disable_internet_sharing.name",
+        "modules.item.disable_internet_sharing.summary",
+        "modules.item.disable_ipv6_on_interfaces.name",
+        "modules.item.disable_ipv6_on_interfaces.summary",
+        "modules.item.disable_location_services.name",
+        "modules.item.disable_location_services.summary",
+        "modules.item.disable_nfs_server.name",
+        "modules.item.disable_nfs_server.summary",
+        "modules.item.disable_password_hints.name",
+        "modules.item.disable_password_hints.summary",
+        "modules.item.disable_printer_sharing.name",
+        "modules.item.disable_printer_sharing.summary",
+        "modules.item.disable_remote_apple_events.name",
+        "modules.item.disable_remote_apple_events.summary",
+        "modules.item.disable_remote_login.name",
+        "modules.item.disable_remote_login.summary",
+        "modules.item.disable_remote_management.name",
+        "modules.item.disable_remote_management.summary",
+        "modules.item.disable_root_account.name",
+        "modules.item.disable_root_account.summary",
+        "modules.item.disable_safari_safe_files.name",
+        "modules.item.disable_safari_safe_files.summary",
+        "modules.item.disable_screen_sharing.name",
+        "modules.item.disable_screen_sharing.summary",
+        "modules.item.disable_siri_dictation.name",
+        "modules.item.disable_siri_dictation.summary",
+        "modules.item.disable_spotlight_suggestions.name",
+        "modules.item.disable_spotlight_suggestions.summary",
+        "modules.item.disable_unnecessary_daemons.name",
+        "modules.item.disable_unnecessary_daemons.summary",
+        "modules.item.disable_wake_on_lan.name",
+        "modules.item.disable_wake_on_lan.summary",
+        "modules.item.disable_wifi.name",
+        "modules.item.disable_wifi.summary",
+        "modules.item.enable_certificate_checking.name",
+        "modules.item.enable_certificate_checking.summary",
+        "modules.item.enable_filevault.name",
+        "modules.item.enable_filevault.summary",
+        "modules.item.enable_firewall.name",
+        "modules.item.enable_firewall.summary",
+        "modules.item.enable_firewall_block_all.name",
+        "modules.item.enable_firewall_block_all.summary",
+        "modules.item.enable_gatekeeper.name",
+        "modules.item.enable_gatekeeper.summary",
+        "modules.item.enable_security_auditing.name",
+        "modules.item.enable_security_auditing.summary",
+        "modules.item.enhance_logging.name",
+        "modules.item.enhance_logging.summary",
+        "modules.item.fix_library_permissions.name",
+        "modules.item.fix_library_permissions.summary",
+        "modules.item.fix_system_permissions.name",
+        "modules.item.fix_system_permissions.summary",
+        "modules.item.harden_kernel.name",
+        "modules.item.harden_kernel.summary",
+        "modules.item.remove_guest_home.name",
+        "modules.item.remove_guest_home.summary",
+        "modules.item.require_admin_system_prefs.name",
+        "modules.item.require_admin_system_prefs.summary",
+        "modules.item.require_password_wake.name",
+        "modules.item.require_password_wake.summary",
+        "modules.item.secure_home_folders.name",
+        "modules.item.secure_home_folders.summary",
+        "modules.item.secure_keyboard_settings.name",
+        "modules.item.secure_keyboard_settings.summary",
+        "modules.item.secure_keychains.name",
+        "modules.item.secure_keychains.summary",
+        "modules.item.secure_safari.name",
+        "modules.item.secure_safari.summary",
+        "modules.item.set_login_message.name",
+        "modules.item.set_login_message.summary",
+        "modules.item.show_filename_extensions.name",
+        "modules.item.show_filename_extensions.summary",
+        "modules.item.update_system.name",
+        "modules.item.update_system.summary",
+        "permissions.adminReason",
+        "permissions.adminStep",
+        "permissions.diskOpen",
+        "permissions.diskReason",
+        "permissions.diskRestart",
+        "permissions.diskToggle",
+        "permissions.scriptReason",
         "dashboard.showHowToFix",
+        "root.introDashboard",
+        "root.introMDM",
+        "root.introModules",
+        "root.introSettings",
+        "root.introSnapshots",
         "dashboard.expandsRemediation",
         "dashboard.appleInstructions",
-        "dashboard.requiresRestart",
         "dashboard.passedWord",
         "dashboard.categoryA11y",
         "dashboard.categoryA11ySimple",
@@ -735,6 +1065,7 @@ public enum LocalizedKeyRegistry {
         "dashboard.pill.low",
         "dashboard.chip.scanning",
         "dashboard.chip.queued",
+        "dashboard.scoreHelp",
         "dashboard.chip.ok",
         "dashboard.chip.oneIssue",
         "dashboard.chip.issues",
@@ -755,8 +1086,10 @@ public enum LocalizedKeyRegistry {
         "settings.general.theme.system",
         "settings.general.theme.light",
         "settings.general.theme.dark",
+        "dashboard.manualHint",
+        "dashboard.rescanHint",
+        "dashboard.reviewInfo",
         "settings.general.showInMenuBar",
-        "settings.updates.productName",
         "settings.updates.check",
         "settings.updates.checking",
         "settings.updates.downloadVerify",
@@ -765,6 +1098,7 @@ public enum LocalizedKeyRegistry {
         "settings.updates.versionOpenParen",
         "settings.updates.versionCloseParen",
         "settings.updates.openCommit",
+        "dashboard.pill.info",
         "settings.updates.newVersion",
         "settings.updates.current",
         "settings.updates.verifiedSaved",
@@ -788,6 +1122,9 @@ public enum LocalizedKeyRegistry {
         "settings.behavior.backup.defaultBehavior",
         "settings.behavior.backup.defaultBehavior.create",
         "settings.behavior.backup.defaultBehavior.skip",
+        "settings.general.languageHint",
+        "settings.general.themeHint",
+        "settings.general.menuHint",
         "settings.behavior.backup.reset",
         "settings.behavior.section.apply",
         "settings.behavior.apply.dryRunToggle",
@@ -806,14 +1143,14 @@ public enum LocalizedKeyRegistry {
         "root.openOpsek",
         "root.visitOpsek",
         "root.review",
-        "root.permissions.one",
         "root.permissions.other",
-        "root.openCommit",
-        "menubar.a11y",
         "menubar.rerun",
         "menubar.open",
         "menubar.quit",
         "menubar.scoreUnknown",
+        "settings.about.auditsHint",
+        "settings.about.privacyHint",
+        "settings.about.githubHint",
         "menubar.lastAudit",
         "menubar.score",
         "snapshots.stat.lastSaved",
@@ -842,6 +1179,14 @@ public enum LocalizedKeyRegistry {
         "snapshots.changes.other",
         "snapshots.kind.manual",
         "snapshots.kind.beforeRecommended",
+        "root.version",
+        "root.openRelease",
+        "root.openBuild",
+        "root.openReleases",
+        "root.copyLink",
+        "root.linkCopied",
+        "root.openFailed",
+        "root.copyFailed",
         "snapshots.kind.beforeStrict",
         "snapshots.kind.beforeCustom",
         "snapshots.delete.title",
@@ -895,12 +1240,9 @@ public enum LocalizedKeyRegistry {
         "mdm.preset.recommended",
         "mdm.preset.strict",
         "mdm.preset.custom",
-        "mdm.payloadsCount",
         "mdm.payloadsSelected",
         "mdm.generate",
         "mdm.generating",
-        "mdm.custom.a11y.inactive",
-        "mdm.custom.a11y.active",
         "mdm.result.ready",
         "mdm.result.openSettings",
         "mdm.result.showFinder",
@@ -912,7 +1254,6 @@ public enum LocalizedKeyRegistry {
         "mdm.payload.selected",
         "mdm.payload.notSelected",
         "mdm.payload.strictOnly",
-        "mdm.chip.strict",
         "mdm.explainer.01.title",
         "mdm.explainer.01.copy",
         "mdm.explainer.02.title",
@@ -939,7 +1280,6 @@ public enum LocalizedKeyRegistry {
         "modules.preset.recommended",
         "modules.preset.strict",
         "modules.preset.custom",
-        "modules.preset.customA11y",
         "modules.tag.applied",
         "modules.tag.recommended",
         "modules.tag.strictOnly",
@@ -1007,6 +1347,15 @@ public enum LocalizedKeyRegistry {
         "modules.fact.restore.unconfirmed",
         "permissions.scriptStep",
         "mdm.passwordDetail",
+        "modules.confirm.backupTitle",
+        "modules.confirm.backupMessage",
+        "modules.confirm.reviewMessage",
+        "modules.confirm.backupLocation",
+        "modules.confirm.withBackup",
+        "modules.confirm.withoutBackup",
+        "modules.confirm.preview",
+        "modules.confirm.backupPlanned",
+        "modules.confirm.backupSkipped",
         "mdm.strictPasswordDetail",
         "mdm.lockDetail",
         "mdm.strictLockDetail",

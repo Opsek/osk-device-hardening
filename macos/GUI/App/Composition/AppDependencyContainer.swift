@@ -75,6 +75,14 @@ public final class AppDependencyContainer {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.0"
     }
 
+    var releaseTag: String? {
+        Bundle.main.infoDictionary?["OpsekReleaseTag"] as? String
+    }
+
+    var sourceCommit: String? {
+        Bundle.main.infoDictionary?["OpsekSourceCommit"] as? String
+    }
+
     public var buildNumber: String {
         Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0"
     }

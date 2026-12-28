@@ -2,6 +2,7 @@ import SwiftUI
 import Domain
 import DesignSystem
 import Localization
+import SharedFeatureUI
 
 /// Right side of the status board: a 2x2 grid with one cell per dashboard
 /// category. Each cell shows passed over total, a tick strip, and a status
@@ -79,11 +80,11 @@ private struct CategoryCell: View {
             HStack(spacing: 7) {
                 Image(systemName: group.systemImage)
                     .opsekFont(.iconMedium)
-                    .foregroundStyle(OpsekColors.t55)
+                    .foregroundStyle(OpsekColors.t65)
                     .accessibilityHidden(true)
-                Text(localizedGroupName)
-                    .kicker()
-                    .foregroundStyle(OpsekColors.t55)
+                Text(group.title)
+                    .opsekFont(.labelMedium)
+                    .foregroundStyle(OpsekColors.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
@@ -96,7 +97,7 @@ private struct CategoryCell: View {
                 if !isEmptyAfterScan {
                     Text(String(localized: L.Dashboard.passedWord))
                         .opsekFont(.monoSmall)
-                        .foregroundStyle(OpsekColors.textMuted)
+                        .foregroundStyle(OpsekColors.t65)
                 }
             }
             .padding(.top, 5)
@@ -113,30 +114,14 @@ private struct CategoryCell: View {
 
             Spacer(minLength: OpsekSpacing.sm)
 
-            DashChip(chipText, foreground: chipForeground, background: chipBackground)
+            Text(chipText).opsekStatusLabel(foreground: chipForeground, background: chipBackground)
         }
         .padding(.horizontal, 15)
         .padding(.vertical, 11)
         .frame(maxWidth: .infinity, minHeight: 104 * uiScale, maxHeight: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
-                .fill(OpsekColors.surfaceElevated)
-                .overlay(
-                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
-                        .stroke(OpsekColors.border, lineWidth: 1)
-                )
-        )
+        .opsekPanel()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(accessibilityText))
-    }
-
-    private var localizedGroupName: String {
-        switch group {
-        case .system: return String(localized: L.Dashboard.Category.system)
-        case .security: return String(localized: L.Dashboard.Category.security)
-        case .network: return String(localized: L.Dashboard.Category.network)
-        case .privacy: return String(localized: L.Dashboard.Category.privacy)
-        }
     }
 
     private var fallbackTotal: Int {
@@ -160,8 +145,7 @@ private struct CategoryCell: View {
             return "\(passed) / \(breakdown.total)"
         }
         if isAuditing {
-            let total = expectedTotal ?? max(breakdown?.total ?? 0, 1)
-            return "\(passed) / \(total)"
+            return "\(passed) / \(max(breakdown?.total ?? 0, fallbackTotal))"
         }
         return "0 / \(fallbackTotal)"
     }
@@ -199,13 +183,13 @@ private struct CategoryCell: View {
 
     private var chipForeground: Color {
         if isAuditing {
-            if isActive { return OpsekColors.accent }
+            if isActive { return OpsekColors.warning }
             if let breakdown, let expectedTotal, breakdown.total >= expectedTotal, expectedTotal > 0 {
                 return breakdown.issues == 0 ? OpsekColors.success : OpsekColors.warning
             }
-            return OpsekColors.t55
+            return OpsekColors.textSecondary
         }
-        guard let breakdown, breakdown.total > 0 else { return OpsekColors.t55 }
+        guard let breakdown, breakdown.total > 0 else { return OpsekColors.textSecondary }
         return breakdown.issues == 0 ? OpsekColors.success : OpsekColors.warning
     }
 
@@ -230,14 +214,14 @@ private struct CategoryCell: View {
             return String(
                 format: String(localized: L.Dashboard.categoryA11ySimple),
                 locale: .current,
-                localizedGroupName,
+                String(localized: group.title),
                 chipText
             )
         }
         return String(
             format: String(localized: L.Dashboard.categoryA11y),
             locale: .current,
-            localizedGroupName,
+            String(localized: group.title),
             breakdown.passed,
             breakdown.total,
             chipText

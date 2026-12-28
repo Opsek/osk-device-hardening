@@ -29,17 +29,21 @@ public struct DashboardView: View {
         VStack(alignment: .leading, spacing: OpsekSpacing.md) {
             boardSection
             AuditResultsTable(
-                summary: viewModel.summary,
+                review: viewModel.review,
                 liveResults: viewModel.liveResults,
                 isAuditing: viewModel.isAuditing,
                 expectedCheckCount: viewModel.expectedCheckCount,
                 onFixFindings: {
-                    onFixFindings(viewModel.failingModuleIDs)
+                    let ids = viewModel.review.fixIDs
+                    guard !viewModel.isAuditing, !ids.isEmpty else { return }
+                    onFixFindings(ids)
                 }
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .padding(OpsekSpacing.xl)
+        .padding(.horizontal, OpsekSpacing.xl)
+        .padding(.top, OpsekSpacing.lg)
+        .padding(.bottom, OpsekSpacing.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(OpsekColors.background)
         .announcesError(viewModel.auditError)

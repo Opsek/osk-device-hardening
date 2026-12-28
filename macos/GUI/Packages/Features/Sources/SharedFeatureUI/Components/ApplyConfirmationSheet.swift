@@ -3,20 +3,8 @@ import Domain
 import DesignSystem
 import Localization
 
-/// The prototype's two-step apply flow, in one sheet that switches in place:
-///
-///   Step 1, "Create a restore point?": mono location box, "Don't ask
-///   again", footer Cancel | Skip / Create restore point. Tapping Create
-///   holds the footer on a right-aligned "Creating the restore point…"
-///   spinner (same 38pt row, no layout shift) before step 2 fades in.
-///   Step 2, the apply confirmation: APPLIES / RESTORE POINT fact rows,
-///   footer Cancel | Preview (dry-run) / Apply.
-///
-/// When the settings say not to ask, callers start the sheet directly at
-/// step 2 with the stored behavior. The hardening run writes the restore
-/// point right before it changes anything, so choosing Create here only
-/// locks that behavior in for this run. The spinner replays the creation
-/// beat of the handoff while nothing is written yet.
+/// Choose a backup policy, then review the changes. Only the final
+/// confirmation passes the choice to the caller. Preview is a dry run.
 public struct ApplyConfirmationSheet: View {
     public struct Context: Equatable {
         /// Step 2 title, for example "Apply 56 selected modules".
@@ -51,8 +39,8 @@ public struct ApplyConfirmationSheet: View {
     @State private var stepTwo: Bool
     @State private var behavior: BackupBehavior
     @State private var dontAskAgain = false
-    @State private var isCreating = false
-    @State private var creationTask: Task<Void, Never>?
+    @State private var awaitingNewClick = false
+    private typealias Copy = L.Modules.Confirm
     @Environment(\.opsekUIScale) private var uiScale
 
     public init(
@@ -74,14 +62,13 @@ public struct ApplyConfirmationSheet: View {
                     .font(.system(size: 21 * uiScale, weight: .medium))
                     .foregroundStyle(OpsekColors.accent)
                     .accessibilityHidden(true)
-                Text(stepTwo ? context.applyTitle : "Create a restore point?")
+                Text(stepTwo ? context.applyTitle : String(localized: Copy.backupTitle))
+                    .fixedSize(horizontal: false, vertical: true)
                     .opsekFont(.titleMedium)
                     .foregroundStyle(OpsekColors.textPrimary)
             }
 
-            Text(stepTwo
-                ? "Review the change, then apply it. Preview makes no changes and shows what would happen."
-                : "A restore point lets you undo the changes. The app saves it before it applies anything.")
+            Text(stepTwo ? Copy.reviewMessage : Copy.backupMessage)
                 .opsekFont(.bodyMedium)
                 .foregroundStyle(OpsekColors.t65)
                 .fixedSize(horizontal: false, vertical: true)
@@ -97,91 +84,58 @@ public struct ApplyConfirmationSheet: View {
                 HStack(spacing: OpsekSpacing.sm) {
                     ghostCancel
                     Spacer()
-                    SecondaryButton("Preview (dry-run)") {
+                    OpsekButton(.secondary, String(localized: Copy.preview)) {
                         onConfirm(behavior, dontAskAgain, true)
                     }
-                    PrimaryButton("Apply") {
+                    .disabled(awaitingNewClick)
+                    OpsekButton(.primary, String(localized: L.Modules.apply)) {
+                        if let event = NSApp.currentEvent, event.type == .keyDown, event.isARepeat { return }
                         onConfirm(behavior, dontAskAgain, false)
                     }
                     .keyboardShortcut(.defaultAction)
+                    .disabled(awaitingNewClick)
+                    .task {
+                        // Show the review immediately, but never let the same double click apply changes.
+                        guard awaitingNewClick else { return }
+                        try? await Task.sleep(for: .seconds(NSEvent.doubleClickInterval))
+                        awaitingNewClick = false
+                    }
                 }
             } else {
-                // The handoff keeps this row at a fixed 38px: while the
-                // restore point is "created", Skip / Create restore point
-                // swap for a right-aligned spinner + label with no height
-                // change.
                 HStack(spacing: OpsekSpacing.sm) {
                     ghostCancel
                     Spacer()
-                    if isCreating {
-                        creatingIndicator
-                    } else {
-                        SecondaryButton("Skip") {
-                            choose(.skipSnapshot)
-                        }
-                        PrimaryButton("Create restore point") {
-                            createRestorePoint()
-                        }
-                        .keyboardShortcut(.defaultAction)
+                    OpsekButton(.secondary, String(localized: Copy.withoutBackup)) {
+                        choose(.skipSnapshot)
                     }
+                    OpsekButton(.primary, String(localized: Copy.withBackup)) {
+                        choose(.createSnapshot)
+                    }
+                    .keyboardShortcut(.defaultAction)
                 }
-                .frame(minHeight: 38)
+                .frame(minHeight: OpsekButtonSize.md.height * uiScale)
             }
         }
         .padding(OpsekSpacing.xl)
         .frame(width: 560 * uiScale)
-        .animation(.easeOut(duration: 0.18), value: stepTwo)
-        .animation(.easeOut(duration: 0.18), value: isCreating)
-        .onDisappear { creationTask?.cancel() }
     }
 
     private func choose(_ chosen: BackupBehavior) {
+        awaitingNewClick = true
         behavior = chosen
         stepTwo = true
     }
 
-    /// The handoff holds step 1 on a footer spinner while the restore point
-    /// is written. In this app the hardening run writes it right before
-    /// applying, so the sheet reproduces the creation beat (1.4s, like the
-    /// handoff) and then switches to step 2 in place.
-    private func createRestorePoint() {
-        guard !isCreating else { return }
-        isCreating = true
-        creationTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 1_400_000_000)
-            guard !Task.isCancelled else { return }
-            choose(.createSnapshot)
-        }
-    }
-
-    /// Borderless text Cancel, like the prototype's modal footers.
     private var ghostCancel: some View {
-        Button(String(localized: L.Common.cancel), action: onCancel)
-            .buttonStyle(.plain)
-            .focusable(false)
-            .opsekFont(.labelMedium)
-            .foregroundStyle(OpsekColors.textPrimary)
+        OpsekButton(.ghost, String(localized: L.Common.cancel), action: onCancel)
             .keyboardShortcut(.cancelAction)
     }
 
-    /// Creation state that replaces the step-1 buttons.
-    private var creatingIndicator: some View {
-        HStack(spacing: 10) {
-            CreateSpinner()
-            Text("Creating the restore point…")
-                .opsekFont(.labelSmall)
-                .foregroundStyle(OpsekColors.textPrimary)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    // MARK: - Pieces
-
     private var locationBox: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Restore point location")
-                .kicker()
-                .foregroundStyle(OpsekColors.t45)
+            Text(Copy.backupLocation)
+                .opsekFont(.labelSmall)
+                .foregroundStyle(OpsekColors.textPrimary)
             Text(context.plannedSnapshotPath.path)
                 .opsekFont(.mono)
                 .foregroundStyle(OpsekColors.textPrimary)
@@ -192,36 +146,27 @@ public struct ApplyConfirmationSheet: View {
                     RoundedRectangle(cornerRadius: OpsekSpacing.Radius.row, style: .continuous)
                         .fill(OpsekColors.field)
                 )
-                .accessibilityLabel(Text("Restore point location"))
+                .accessibilityLabel(Text(Copy.backupLocation))
+                .accessibilityValue(Text(context.plannedSnapshotPath.path))
         }
     }
 
     private var dontAskRow: some View {
-        Button(action: { dontAskAgain.toggle() }) {
-            HStack(spacing: OpsekSpacing.sm) {
-                SquareCheckbox(isOn: dontAskAgain)
-                Text(String(localized: L.Common.dontAskAgain))
-                    .opsekFont(.bodyMedium)
-                    .foregroundStyle(OpsekColors.t65)
-                Spacer(minLength: 0)
-            }
-            .contentShape(Rectangle())
+        Toggle(isOn: $dontAskAgain) {
+            Text(L.Common.dontAskAgain)
+                .opsekFont(.bodyMedium)
+                .foregroundStyle(OpsekColors.textSecondary)
         }
-        .buttonStyle(.plain)
-        .focusable(false)
-        .accessibilityLabel(Text(String(localized: L.Common.dontAskAgain)))
-        .accessibilityValue(Text(dontAskAgain ? "Checked" : "Unchecked"))
+        .toggleStyle(.checkbox)
+        .tint(OpsekColors.accent)
     }
 
-    /// APPLIES and RESTORE POINT rows (handoff fact table). The `card2` rows
-    /// sit on a `line07` container, so the 1px gaps between rows read as
-    /// hairlines.
     private var factRows: some View {
         VStack(alignment: .leading, spacing: 1) {
-            factRow(label: "Applies", value: context.appliesSummary)
+            factRow(label: String(localized: L.Modules.Fact.modules), value: context.appliesSummary)
             factRow(
-                label: "Restore point",
-                value: behavior == .createSnapshot ? "Saved before the changes" : "Skipped"
+                label: String(localized: L.Modules.Fact.restorePoint),
+                value: String(localized: behavior == .createSnapshot ? Copy.backupPlanned : Copy.backupSkipped)
             )
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -235,8 +180,8 @@ public struct ApplyConfirmationSheet: View {
     private func factRow(label: String, value: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: OpsekSpacing.md) {
             Text(label)
-                .kicker()
-                .foregroundStyle(OpsekColors.t45)
+                .opsekFont(.labelSmall)
+                .foregroundStyle(OpsekColors.textPrimary)
                 .fixedSize(horizontal: true, vertical: false)
             Spacer(minLength: OpsekSpacing.md)
             Text(value)
@@ -248,53 +193,6 @@ public struct ApplyConfirmationSheet: View {
         .padding(.vertical, 9)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(OpsekColors.card2)
-    }
-}
-
-private struct SquareCheckbox: View {
-    let isOn: Bool
-
-    var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                .fill(isOn ? OpsekColors.accent : OpsekColors.surfaceElevated)
-            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                .stroke(isOn ? OpsekColors.accent : OpsekColors.line18, lineWidth: 1)
-            if isOn {
-                Image(systemName: "checkmark")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(OpsekColors.textOnAccent)
-                    .accessibilityHidden(true)
-            }
-        }
-        .frame(width: 18, height: 18)
-        .animation(.easeOut(duration: 0.15), value: isOn)
-    }
-}
-
-/// The opkSpin loader of the handoff. The arc stays static under Reduce
-/// Motion.
-private struct CreateSpinner: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var spinning = false
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .stroke(OpsekColors.accent.opacity(0.25), lineWidth: 2)
-            Circle()
-                .trim(from: 0, to: 0.25)
-                .stroke(OpsekColors.accent, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-        }
-        .frame(width: 14, height: 14)
-        .rotationEffect(.degrees(spinning ? 360 : 0))
-        .animation(
-            reduceMotion ? nil : .linear(duration: 0.8).repeatForever(autoreverses: false),
-            value: spinning
-        )
-        .onAppear { spinning = true }
-        .accessibilityHidden(true)
     }
 }
 

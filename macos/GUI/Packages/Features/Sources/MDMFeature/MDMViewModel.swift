@@ -3,13 +3,6 @@ import SwiftUI
 import Domain
 import SharedFeatureUI
 
-/// Which preset the current payload selection corresponds to.
-public enum MDMSelectionMode: Equatable, Sendable {
-    case recommended
-    case strict
-    case custom
-}
-
 /// Drives the MDM tab: payload-level selection with Recommended and Strict
 /// presets, .mobileconfig generation, and the result path with one-click
 /// open in System Settings or Finder. Generation does NOT require root.
@@ -34,19 +27,10 @@ public final class MDMViewModel: ObservableObject {
 
     /// Preset the current selection matches, derived rather than stored so
     /// toggling payloads in and out lands in custom mode automatically.
-    public var mode: MDMSelectionMode {
+    public var mode: ProfileMode {
         if !strictBase && selectedPayloadIDs == MDMPayloadCatalog.recommendedIDs { return .recommended }
         if strictBase && selectedPayloadIDs == MDMPayloadCatalog.allIDs { return .strict }
         return .custom
-    }
-
-    /// Reverse-DNS identifier for the selection mode.
-    public var bundleID: String {
-        switch mode {
-        case .recommended: return "io.opsek.hardening.recommended"
-        case .strict: return "io.opsek.hardening.strict"
-        case .custom: return "io.opsek.hardening.custom"
-        }
     }
 
     /// Generation works in all three modes. Only a running generation or an

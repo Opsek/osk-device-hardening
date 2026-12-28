@@ -52,7 +52,7 @@ struct RestorePointInfoSheet: View {
 
             HStack {
                 Spacer()
-                PrimaryButton(String(localized: L.Snapshots.Info.done), action: onDone)
+                OpsekButton(.primary, String(localized: L.Snapshots.Info.done), action: onDone)
                     .keyboardShortcut(.defaultAction)
             }
         }

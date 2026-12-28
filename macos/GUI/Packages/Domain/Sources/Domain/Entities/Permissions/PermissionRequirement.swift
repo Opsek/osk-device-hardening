@@ -1,7 +1,7 @@
 import Foundation
 
 /// A single capability the GUI may depend on. Surfaced to the user as a
-/// banner or via `LockedFeatureButton` when not granted.
+/// banner when not granted.
 public enum PermissionRequirement: String, Sendable, Hashable, CaseIterable {
     /// The current macOS account is a member of the `admin` group.
     /// Hardening actions cannot run without it.

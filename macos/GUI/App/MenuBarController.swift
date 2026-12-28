@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import Domain
+import DashboardFeature
 import Localization
 
 /// Owns the `NSStatusItem` shown in the system menu bar. The shield icon is
@@ -38,9 +39,9 @@ final class MenuBarController {
             }
             .store(in: &cancellables)
 
-        Publishers.CombineLatest(appState.$latestScore, appState.$latestAuditAt)
-            .sink { [weak self] _, _ in
-                self?.refresh()
+        appState.dashboardViewModel.currentAudit
+            .sink { [weak self] output in
+                self?.refresh(output)
             }
             .store(in: &cancellables)
     }
@@ -56,8 +57,8 @@ final class MenuBarController {
         )
         item.button?.imagePosition = .imageOnly
         statusItem = item
-        refresh()
-        rebuildMenu()
+        let dashboard = appState?.dashboardViewModel
+        refresh(dashboard?.isStale == false ? dashboard?.auditOutput : nil)
     }
 
     private func remove() {
@@ -68,22 +69,18 @@ final class MenuBarController {
 
     // MARK: - Refresh
 
-    private func refresh() {
+    private func refresh(_ audit: RunSecurityAuditUseCase.Output?) {
         guard let item = statusItem else { return }
-        let band = SecurityScoreBand(score: appState?.latestScore)
+        let band = SecurityScoreBand(score: audit?.score)
         item.button?.contentTintColor = tint(for: band)
-        rebuildMenu()
-    }
 
-    private func rebuildMenu() {
-        guard let item = statusItem else { return }
         let menu = NSMenu()
 
-        let scoreItem = NSMenuItem(title: scoreLine, action: nil, keyEquivalent: "")
+        let scoreItem = NSMenuItem(title: scoreLine(audit?.score), action: nil, keyEquivalent: "")
         scoreItem.isEnabled = false
         menu.addItem(scoreItem)
 
-        if let auditDate = appState?.latestAuditAt {
+        if let auditDate = audit?.summary.timestamp {
             let formatter = DateFormatter()
             formatter.dateStyle = .medium
             formatter.timeStyle = .short
@@ -126,8 +123,8 @@ final class MenuBarController {
         item.menu = menu
     }
 
-    private var scoreLine: String {
-        if let score = appState?.latestScore {
+    private func scoreLine(_ score: Int?) -> String {
+        if let score {
             return String(localized: L.MenuBar.score(score))
         }
         return String(localized: L.MenuBar.scoreUnknown)

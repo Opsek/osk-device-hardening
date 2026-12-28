@@ -4,6 +4,37 @@ import Domain
 @testable import DesignSystem
 
 final class DesignSystemTokenTests: XCTestCase {
+    func testReviewCannotOpenBeforeThereIsADenial() {
+        XCTAssertNil(PermissionReview(statuses: [:]))
+        XCTAssertNil(PermissionReview(statuses: [.adminUser: .granted, .fullDiskAccess: .granted]))
+    }
+
+    func testFirstReviewIncludesTheBannerDenialAndSettingsLink() throws {
+        let url = try XCTUnwrap(URL(string: "x-apple.systempreferences:Privacy_AllFiles"))
+        var statuses: [PermissionRequirement: PermissionStatus] = [
+            .adminUser: .granted, .fullDiskAccess: .denied(settingsURL: url)
+        ]
+        let first = try XCTUnwrap(PermissionReview(statuses: statuses))
+        statuses[.adminUser] = .denied(settingsURL: nil)
+        let next = try XCTUnwrap(PermissionReview(statuses: statuses))
+        XCTAssertEqual(first.title.key, "permissions.fullDiskAccessRequired.title")
+        XCTAssertEqual(first.denials.map(\.requirement), [.fullDiskAccess])
+        XCTAssertEqual(first.diskAccess?.settingsURL, url)
+        XCTAssertEqual(next.denials.map(\.requirement), [.adminUser, .fullDiskAccess])
+        XCTAssertNotEqual(first.id, next.id)
+        XCTAssertEqual(next.title.key, "root.permissions.other")
+    }
+
+    func testPermissionGuidanceFollowsTheDeniedRequirement() {
+        XCTAssertEqual(LockedFeatureSheet.heading(for: [.fullDiskAccess]).key, "permissions.fullDiskAccessRequired.title")
+        XCTAssertEqual(LockedFeatureSheet.heading(for: [.adminUser]).key, "permissions.adminRequired.title")
+        XCTAssertEqual(LockedFeatureSheet.heading(for: [.scriptTreeIntegrity]).key, "permissions.scriptTreeMissing.title")
+        XCTAssertEqual(LockedFeatureSheet.heading(for: [.adminUser, .fullDiskAccess]).key, "root.permissions.other")
+        let guidance = LockedFeatureSheet.guidance(for: .fullDiskAccess)
+        XCTAssertEqual(guidance.steps.count, 3)
+        XCTAssertTrue(String(localized: guidance.steps[1]).contains("Opsek Hardening"))
+    }
+
     func testColorHexInitializerProducesExpectedComponents() {
         // An arbitrary test color: 0xE63946 = (230, 57, 70).
         let color = Color(hex: 0xE63946)
@@ -22,37 +53,5 @@ final class DesignSystemTokenTests: XCTestCase {
         XCTAssertLessThan(OpsekSpacing.lg, OpsekSpacing.xl)
         XCTAssertLessThan(OpsekSpacing.xl, OpsekSpacing.xxl)
         XCTAssertLessThan(OpsekSpacing.xxl, OpsekSpacing.xxxl)
-    }
-
-    func testLockedFeatureButtonRespectsGrantedStatuses() {
-        // Smoke construction: builds a view tree without crashing.
-        let view = LockedFeatureButton(
-            title: "Probe",
-            requirements: [.adminUser],
-            statuses: [.adminUser: .granted],
-            action: {},
-            onOpenSettings: { _ in }
-        )
-        _ = view.body
-        XCTAssertTrue(true)
-    }
-
-    func testLockedFeatureButtonRespectsDeniedStatuses() {
-        let view = LockedFeatureButton(
-            title: "Probe",
-            requirements: [.adminUser],
-            statuses: [
-                .adminUser: .denied(remediation: PermissionRemediation(
-                    title: "Admin required",
-                    explanation: "",
-                    steps: [],
-                    openSettingsURL: nil
-                ))
-            ],
-            action: {},
-            onOpenSettings: { _ in }
-        )
-        _ = view.body
-        XCTAssertTrue(true)
     }
 }

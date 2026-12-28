@@ -24,9 +24,7 @@ final class DefaultPermissionServiceTests: XCTestCase {
             let service = try makeService(groups: groups)
             let status = await service.status(of: .adminUser)
             XCTAssertEqual(status.isGranted, expected, groups)
-            if case .denied(let remediation) = status {
-                XCTAssertEqual(remediation.title, DefaultPermissionService.adminUserRemediation.title)
-            }
+            if case .denied(let settingsURL) = status { XCTAssertNotNil(settingsURL) }
         }
     }
 

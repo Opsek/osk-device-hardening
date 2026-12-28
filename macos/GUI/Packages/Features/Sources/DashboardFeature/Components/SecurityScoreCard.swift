@@ -40,16 +40,17 @@ struct SecurityScoreCard: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text(String(localized: L.Dashboard.scoreTitle))
-                    .kicker()
-                    .foregroundStyle(OpsekColors.textMuted)
+                    .help(Text(L.Dashboard.scoreHelp))
+                    .opsekFont(.labelMedium)
+                    .foregroundStyle(OpsekColors.textPrimary)
                 Spacer()
                 if output != nil && !isAuditing {
-                    SecondaryButton(String(localized: L.Dashboard.runAgain), size: .sm) {
+                    OpsekButton(.secondary, String(localized: L.Dashboard.runAgain), size: .sm) {
                         onRunAudit()
                     }
                 }
             }
-            .frame(minHeight: 32)
+            .frame(minHeight: OpsekButtonSize.sm.height * uiScale)
 
             // Fixed middle zone, like the prototype's 136px band: the card
             // never changes height when it moves between idle, scanning and
@@ -82,23 +83,14 @@ struct SecurityScoreCard: View {
                 Text(tickCaption)
                     .opsekFont(.monoSmall)
                     .tracking(0.8)
-                    .foregroundStyle(OpsekColors.textMuted)
+                    .foregroundStyle(OpsekColors.t65)
                     .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .animation(.easeOut(duration: 0.2), value: liveResults.count)
             }
         }
         .padding(.vertical, 18 * uiScale)
         .padding(.horizontal, 20 * uiScale)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
-                .fill(OpsekColors.surfaceElevated)
-                .overlay(
-                    RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
-                        .stroke(OpsekColors.border, lineWidth: 1)
-                )
-        )
+        .opsekPanel()
     }
 
     // MARK: - States
@@ -108,7 +100,7 @@ struct SecurityScoreCard: View {
             Text(String(localized: L.Dashboard.notScanned))
                 .opsekFont(.titleMedium)
                 .foregroundStyle(OpsekColors.textPrimary)
-            PrimaryButton(String(localized: L.Dashboard.runScan)) {
+            OpsekButton(.tinted, String(localized: L.Dashboard.runScan), systemImage: "viewfinder", size: .sm) {
                 onRunAudit()
             }
             .disabled(isAuditing)
@@ -129,18 +121,16 @@ struct SecurityScoreCard: View {
                     .opsekNumeral(54)
                     .monospacedDigit()
                     .foregroundStyle(OpsekColors.accent)
-                    .contentTransition(.numericText())
-                    .animation(.easeOut(duration: 0.25), value: livePercent)
                 Text("%")
                     .opsekFont(Self.scoreSuffixFont)
-                    .foregroundStyle(OpsekColors.textMuted)
+                    .foregroundStyle(OpsekColors.t65)
                 Spacer()
                 Circle()
                     .fill(OpsekColors.accent)
                     .frame(width: 7, height: 7)
                     .modifier(PulseEffect())
             }
-            Text(currentCheckMessage.map(CheckTitleCatalog.title(for:)) ?? String(localized: L.Dashboard.startingChecks))
+            Text(currentCheckMessage.flatMap(CheckDetails.progressTitle(for:)) ?? String(localized: L.Dashboard.startingChecks))
                 .opsekFont(.mono)
                 .foregroundStyle(OpsekColors.t65)
                 .lineLimit(1)
@@ -165,7 +155,7 @@ struct SecurityScoreCard: View {
                     .foregroundStyle(OpsekColors.accent)
                 Text(String(localized: L.Dashboard.scoreSuffix))
                     .opsekFont(Self.scoreSuffixFont)
-                    .foregroundStyle(OpsekColors.textMuted)
+                    .foregroundStyle(OpsekColors.t65)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(String(localized: L.Dashboard.scoreTitle)))
@@ -180,7 +170,7 @@ struct SecurityScoreCard: View {
                     lastAuditedAt.formatted(date: .omitted, time: .shortened)
                 ))
                     .opsekFont(.monoSmall)
-                    .foregroundStyle(OpsekColors.textMuted)
+                    .foregroundStyle(OpsekColors.t65)
             }
             if let auditError {
                 Text(auditError)
@@ -192,32 +182,19 @@ struct SecurityScoreCard: View {
         .padding(.vertical, OpsekSpacing.lg)
     }
 
-    /// "To fix" covers every finding, warnings and errors, to match the count
-    /// on the Fix button.
+    /// Include manual findings as well as those available in Modules.
     private func levelChips(_ summary: SecurityAuditSummary) -> some View {
         let toFix = summary.warningCount + summary.errorCount
         return HStack(spacing: 6) {
-            DashChip(
-                String(format: String(localized: L.Dashboard.passedChip), locale: .current, summary.successCount),
-                foreground: OpsekColors.success,
-                background: OpsekColors.success.opacity(0.12),
-                fontSize: 9.5, tracking: 0.8
-            )
+            Text(String(format: String(localized: L.Dashboard.passedChip), locale: .current, summary.successCount))
+                .opsekStatusLabel(foreground: OpsekColors.success, background: OpsekColors.success.opacity(0.12))
             if toFix > 0 {
-                DashChip(
-                    String(format: String(localized: L.Dashboard.toFixChip), locale: .current, toFix),
-                    foreground: OpsekColors.warning,
-                    background: OpsekColors.accent.opacity(0.14),
-                    fontSize: 9.5, tracking: 0.8
-                )
+                Text(String(format: String(localized: L.Dashboard.toFixChip), locale: .current, toFix))
+                    .opsekStatusLabel(foreground: OpsekColors.warning, background: OpsekColors.accent.opacity(0.14))
             }
             if isStale {
-                DashChip(
-                    String(localized: L.Dashboard.outOfDate),
-                    foreground: OpsekColors.danger,
-                    background: OpsekColors.danger.opacity(0.1),
-                    fontSize: 9.5, tracking: 0.8
-                )
+                Text(String(localized: L.Dashboard.outOfDate))
+                    .opsekStatusLabel(foreground: OpsekColors.danger, background: OpsekColors.danger.opacity(0.1))
             }
         }
         .accessibilityElement(children: .combine)

@@ -18,6 +18,7 @@
 		5C5CBCDA1068C2813F14659B /* MDMFeature in Frameworks */ = {isa = PBXBuildFile; productRef = 1F9F5F3E0FB94B5BC5C7A985 /* MDMFeature */; };
 		60D2059C9E223BF0E04CC911 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED205B7815D78CD982510DAD /* AppState.swift */; };
 		65F08B0211617F8CE0C7853E /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A9DEBD7756609C41ADAB552 /* AppDelegate.swift */; };
+		6177B84EBABB8A0F99C5FBD2 /* SharedFeatureUI in Frameworks */ = {isa = PBXBuildFile; productRef = B14119B2B4965D40CBEE0D1B /* SharedFeatureUI */; };
 		66CDBB1765E3B4D59E6A0365 /* ModulesFeature in Frameworks */ = {isa = PBXBuildFile; productRef = 6E5FA3A115B6C3F3F49A9F39 /* ModulesFeature */; };
 		6AB0CC940DAC24FDA5D699AA /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 93563359FF2676377D983627 /* Assets.xcassets */; };
 		6D21E447330BB4CFA814A712 /* JetBrainsMono-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2D2918B30C411D5AE0C0D9BB /* JetBrainsMono-SemiBold.ttf */; };
@@ -79,6 +80,7 @@
 				BE76140175968212DC74932D /* Data in Frameworks */,
 				11C6B93685AB220E315BB4DE /* DesignSystem in Frameworks */,
 				D047C7C5D420BCDBEC16696D /* Localization in Frameworks */,
+				6177B84EBABB8A0F99C5FBD2 /* SharedFeatureUI in Frameworks */,
 				A389C589CF2A8B677BF183EA /* SettingsFeature in Frameworks */,
 				EDACF4287404F13A378885EC /* DashboardFeature in Frameworks */,
 				66CDBB1765E3B4D59E6A0365 /* ModulesFeature in Frameworks */,
@@ -203,6 +205,7 @@
 				71754C540BB55254267D49FF /* Data */,
 				D63D164EE323BFFCC497614D /* DesignSystem */,
 				7473AA286BFC718D0BD8A8E7 /* Localization */,
+				B14119B2B4965D40CBEE0D1B /* SharedFeatureUI */,
 				E8DF32EA95E4055938C9590E /* SettingsFeature */,
 				075A9D33B09CF7B992F67A6F /* DashboardFeature */,
 				6E5FA3A115B6C3F3F49A9F39 /* ModulesFeature */,
@@ -574,6 +577,10 @@
 		D63D164EE323BFFCC497614D /* DesignSystem */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = DesignSystem;
+		};
+		B14119B2B4965D40CBEE0D1B /* SharedFeatureUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SharedFeatureUI;
 		};
 		E8DF32EA95E4055938C9590E /* SettingsFeature */ = {
 			isa = XCSwiftPackageProductDependency;

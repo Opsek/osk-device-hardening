@@ -85,13 +85,6 @@ public final class ModulesViewModel: ObservableObject {
         public let initialBehavior: BackupBehavior
     }
 
-    /// Which preset the current selection matches.
-    public enum PresetKind: Equatable, Sendable {
-        case recommended
-        case strict
-        case custom
-    }
-
     private let failedChecks: (String) -> Set<String>
     private let applyCustom: ApplyCustomModulesUseCase
     private let backupService: BackupServicing
@@ -180,7 +173,7 @@ public final class ModulesViewModel: ObservableObject {
         return ModuleCatalog.modules(for: group).filter { pending.contains($0.id) }.count
     }
 
-    public var presetKind: PresetKind {
+    public var presetKind: ProfileMode {
         if selectedIDs == ModuleCatalog.recommendedSelection { return .recommended }
         if selectedIDs == ModuleCatalog.paranoidSelection { return .strict }
         return .custom
@@ -396,7 +389,7 @@ public final class ModulesViewModel: ObservableObject {
         }
     }
 
-    private func runTitle(for kind: PresetKind, dryRun: Bool) -> String {
+    private func runTitle(for kind: ProfileMode, dryRun: Bool) -> String {
         switch (kind, dryRun) {
         case (.recommended, true): return String(localized: L.Modules.Run.previewingRecommended)
         case (.strict, true): return String(localized: L.Modules.Run.previewingStrict)
@@ -407,7 +400,7 @@ public final class ModulesViewModel: ObservableObject {
         }
     }
 
-    private func snapshotKind(for kind: PresetKind) -> SnapshotKind {
+    private func snapshotKind(for kind: ProfileMode) -> SnapshotKind {
         switch kind {
         case .recommended: return .recommended
         case .strict: return .strict
@@ -422,7 +415,7 @@ public final class ModulesViewModel: ObservableObject {
     }
 
     private func presentCompletion(
-        kind: PresetKind,
+        kind: ProfileMode,
         count: Int,
         dryRun: Bool,
         backup: BackupBehavior,

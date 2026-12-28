@@ -2,6 +2,26 @@ import XCTest
 @testable import SharedFeatureUI
 
 final class LogBufferTests: XCTestCase {
+    func testDiagnosticSummaryNeverCopiesFreeFormValues() {
+        let result = OperationResult(
+            kind: .failure, title: "secret", message: "secret",
+            facts: [.init(id: 1, label: "Path", value: "/Users/secret")],
+            failedSteps: ["secret"],
+            log: [
+                .init(id: 0, text: "OPSEK_MODULE enable_firewall FAILED", kind: .plain),
+                .init(id: 1, text: "OPSEK_MODULE secret OK", kind: .plain),
+                .init(id: 2, text: "OPSEK_MODULE enable_firewall secret", kind: .plain),
+                .init(id: 3, text: "OPSEK_ROLLBACK_PARTIAL secret", kind: .warning),
+                .init(id: 4, text: "Failed to write /Users/secret", kind: .error)
+            ]
+        )
+        let report = DiagnosticSummary.render(result)
+        XCTAssertTrue(report.contains("enable_firewall: FAILED"))
+        XCTAssertTrue(report.contains("Restore: partial"))
+        XCTAssertTrue(report.contains("Errors in log: 1"))
+        XCTAssertFalse(report.contains("secret"))
+    }
+
     func testAppendsCompleteLines() {
         let buffer = LogBuffer()
         XCTAssertTrue(buffer.appendChunk("line one\nline two\n"))

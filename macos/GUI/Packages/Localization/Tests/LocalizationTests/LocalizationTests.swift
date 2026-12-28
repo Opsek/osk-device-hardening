@@ -21,9 +21,11 @@ final class LocalizationCatalogTests: XCTestCase {
     }
 
     private func loadCatalog() throws -> Catalog {
-        guard let url = Bundle.module.url(forResource: "Localizable", withExtension: "xcstrings") else {
-            throw XCTSkip("Localizable.xcstrings not bundled")
-        }
+        // Xcode may compile the catalog into .strings resources.
+        let source = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/Localization/Resources/Localizable.xcstrings")
+        let url = Bundle.module.url(forResource: "Localizable", withExtension: "xcstrings") ?? source
         let data = try Data(contentsOf: url)
         return try JSONDecoder().decode(Catalog.self, from: data)
     }

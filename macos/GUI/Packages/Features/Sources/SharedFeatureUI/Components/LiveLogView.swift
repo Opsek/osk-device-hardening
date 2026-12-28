@@ -7,8 +7,7 @@ import DesignSystem
 /// arrives.
 ///
 /// Handoff mResult log panel. The background is a fixed `#1b2122` in both
-/// themes, not a dynamic token. Rows are single-line mono 11 at about 1.65
-/// line height, clipped with a tail ellipsis. Line colors come at render
+/// themes, not a dynamic token. Completed logs wrap so long messages remain readable. Line colors come at render
 /// time from the kind and the prefix of the line, like the per-line colors
 /// of the handoff.
 public struct LiveLogView: View {
@@ -30,10 +29,6 @@ public struct LiveLogView: View {
 
     public var body: some View {
         ScrollViewReader { proxy in
-            // Terminal-style: each line stays on its own row and clips with
-            // an ellipsis rather than wrapping. Wrapped mono lines (long
-            // file paths, the banner, prose summaries) read as an unreadable
-            // mess at popup width.
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: 5) {
                     ForEach(lines) { line in
@@ -41,7 +36,7 @@ public struct LiveLogView: View {
                             .opsekFont(.mono)
                             .foregroundStyle(color(for: line))
                             .textSelection(.enabled)
-                            .lineLimit(1)
+                            .lineLimit(isStreaming ? 1 : nil)
                             .truncationMode(.tail)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -50,7 +45,7 @@ public struct LiveLogView: View {
                 .padding(.vertical, OpsekSpacing.md)
                 .accessibilityElement(children: .contain)
                 .accessibilityAddTraits(.updatesFrequently)
-                .opsekOverlayScrollers()
+                .opsekScrollIndicators()
             }
             .frame(maxHeight: maxHeight)
             .background(
@@ -84,7 +79,7 @@ public struct LiveLogView: View {
         switch line.kind {
         case .success: return LogPanel.okGreen
         case .warning: return LogPanel.warningOrange
-        case .error:   return OpsekColors.danger
+        case .error:   return OpsekColors.dangerOnDark
         case .info, .plain: return LogPanel.inkMuted
         }
     }

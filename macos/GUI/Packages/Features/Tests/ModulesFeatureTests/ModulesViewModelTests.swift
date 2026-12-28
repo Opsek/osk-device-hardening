@@ -7,6 +7,34 @@ import DomainTesting
 
 @MainActor
 final class ModulesViewModelTests: XCTestCase {
+    func testProfileControlsStayOutsideTheScrollingList() async throws {
+        let model = makeViewModel()
+        let screen = ModulesView(viewModel: model)
+        let host = NSHostingView(rootView: screen)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 802, height: 500),
+                              styleMask: .borderless, backing: .buffered, defer: true)
+        window.contentView = host
+        defer { window.contentView = nil }
+        host.layoutSubtreeIfNeeded()
+        func findScrollView(in view: NSView) -> NSScrollView? {
+            if let scroll = view as? NSScrollView { return scroll }
+            return view.subviews.lazy.compactMap { findScrollView(in: $0) }.first
+        }
+        let scroll = try XCTUnwrap(findScrollView(in: host))
+        let document = try XCTUnwrap(scroll.documentView)
+        for _ in 0..<50 where document.frame.height == 0 {
+            try await Task.sleep(nanoseconds: 10_000_000)
+            host.layoutSubtreeIfNeeded()
+        }
+        XCTAssertGreaterThan(document.frame.height, scroll.contentSize.height)
+        XCTAssertEqual(scroll.scrollerStyle, .legacy, "Overflow must be visible before the first scroll")
+        XCTAssertFalse(try XCTUnwrap(scroll.verticalScroller).isHidden)
+        let viewport = host.convert(scroll.bounds, from: scroll)
+        let fixedHeight = host.isFlipped ? viewport.minY : host.bounds.maxY - viewport.maxY
+        XCTAssertGreaterThanOrEqual(fixedHeight, 48, "The profile controls must stay above the scrolling list")
+        XCTAssertGreaterThan(viewport.height, 250, "Keep room for rows in the smallest window")
+    }
+
     func testRemovingOnlyWiFiFromStrictUpdatesTheCountWithoutApplying() {
         let hardener = StubHardener()
         let model = makeViewModel(hardener: hardener)

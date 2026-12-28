@@ -4,11 +4,7 @@ import DesignSystem
 import Localization
 import SharedFeatureUI
 
-/// Modules screen, handoff layout: preset selector card up top (with the
-/// live selection counter and Apply/Clear), an ink progress banner while an
-/// apply runs, then one card per category with the module checklists.
-/// Confirmation and completion render as in-window modals over a blurred
-/// page rather than title-bar sheets.
+/// Keep the profile controls and progress visible at every scroll position.
 public struct ModulesView: View {
     @StateObject private var viewModel: ModulesViewModel
 
@@ -17,57 +13,53 @@ public struct ModulesView: View {
     }
 
     public var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                ProfileSelectorCard(
-                    activePreset: activePreset,
-                    customCount: viewModel.selectionCount,
-                    selectionCount: viewModel.selectionCount,
-                    applyTitle: viewModel.applyButtonTitle,
-                    canApply: viewModel.hasSelection && !viewModel.isApplying,
-                    onPickRecommended: { viewModel.selectRecommendedPreset() },
-                    onPickStrict: { viewModel.selectParanoidPreset() },
-                    onApply: { Task { await viewModel.requestApply() } },
-                    onClear: { viewModel.resetSelection() }
+        VStack(spacing: OpsekSpacing.md) {
+            ProfileSelectorCard(viewModel: viewModel)
+                .padding(.horizontal, OpsekSpacing.xl)
+            if viewModel.isApplying {
+                ApplyProgressBanner(
+                    title: viewModel.runTitle,
+                    label: viewModel.applyProgressLabel,
+                    progress: viewModel.applyProgress
                 )
-                .disabled(viewModel.isApplying)
-
-                if viewModel.isApplying {
-                    ApplyProgressBanner(
-                        title: viewModel.runTitle,
-                        label: viewModel.applyProgressLabel,
-                        progress: viewModel.applyProgress
-                    )
-                }
-
-                if !viewModel.isApplying, let err = viewModel.applyError {
-                    applyErrorBanner(err)
-                }
-
-                if !viewModel.isApplying,
-                   let appliedAt = viewModel.appliedAt,
-                   viewModel.lastApplyCount > 0 {
-                    appliedBanner(count: viewModel.lastApplyCount, at: appliedAt)
-                }
-
-                ForEach(sortedGroups, id: \.self) { group in
-                    ModuleGroupSection(
-                        group: group,
-                        modules: ModuleCatalog.modules(for: group),
-                        isSelected: viewModel.isSelected,
-                        isApplied: { viewModel.appliedIDs.contains($0) },
-                        onToggle: viewModel.toggle,
-                        selectedCount: viewModel.selectionCount(in: group)
-                    )
-                }
-                // The selection cannot change mid-run. The apply already
-                // captured its module list.
-                .disabled(viewModel.isApplying)
+                .padding(.horizontal, OpsekSpacing.xl)
             }
-            .padding(OpsekSpacing.xl)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .opsekOverlayScrollers()
+
+            ScrollViewReader { reader in
+                OpsekPageScrollView {
+                    VStack(alignment: .leading, spacing: OpsekSpacing.lg) {
+                        if !viewModel.isApplying, let err = viewModel.applyError {
+                            applyErrorBanner(err)
+                        }
+
+                        if !viewModel.isApplying,
+                           let appliedAt = viewModel.appliedAt,
+                           viewModel.lastApplyCount > 0 {
+                            appliedBanner(count: viewModel.lastApplyCount, at: appliedAt)
+                        }
+
+                        ForEach(sortedGroups, id: \.self) { group in
+                            ModuleGroupSection(
+                                group: group,
+                                modules: ModuleCatalog.modules(for: group),
+                                isSelected: viewModel.isSelected,
+                                isApplied: { viewModel.appliedIDs.contains($0) },
+                                onToggle: viewModel.toggle,
+                                selectedCount: viewModel.selectionCount(in: group)
+                            )
+                        }
+                        // The selection cannot change mid-run. The apply already
+                        // captured its module list.
+                        .disabled(viewModel.isApplying)
+                    }
+                    .id("modules-top")
+                }
+                .onChange(of: viewModel.isApplying) { running in
+                    if !running { reader.scrollTo("modules-top", anchor: .top) }
+                }
+            }
         }
+        .padding(.top, OpsekSpacing.lg)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpsekColors.background)
         .announcesError(viewModel.applyError)
@@ -126,19 +118,6 @@ public struct ModulesView: View {
 
     private var sortedGroups: [ModuleGroup] {
         ModuleGroup.allCases.sorted(by: { $0.ordinal < $1.ordinal })
-    }
-
-    /// Which preset row lights up: exact match against the preset unions,
-    /// anything else reads as Custom.
-    private var activePreset: ProfileSelectorCard.Preset {
-        let selection = viewModel.selectedIDs.union(viewModel.appliedIDs)
-        if selection == ModuleCatalog.recommendedSelection.union(viewModel.appliedIDs) {
-            return .recommended
-        }
-        if selection == ModuleCatalog.paranoidSelection.union(viewModel.appliedIDs) {
-            return .strict
-        }
-        return .custom
     }
 
     // MARK: - Banners
@@ -204,6 +183,9 @@ public struct ModulesView: View {
     private var restorePointLabel: String {
         if let path = viewModel.lastSnapshotPath {
             return String(localized: L.Modules.Banner.restorePoint(path))
+        }
+        if viewModel.lastSnapshotUnconfirmed {
+            return String(localized: L.Modules.Fact.restoreUnconfirmed)
         }
         return String(localized: L.Modules.Banner.noRestorePoint)
     }

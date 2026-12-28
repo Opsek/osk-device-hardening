@@ -2,6 +2,7 @@ import SwiftUI
 import Domain
 import DesignSystem
 import Localization
+import SharedFeatureUI
 import SettingsFeature
 import DashboardFeature
 import ModulesFeature
@@ -11,41 +12,49 @@ import MDMFeature
 struct RootView: View {
     @ObservedObject var appState: AppState
     @State private var selection: SidebarSection = .dashboard
-    @State private var showingPermissionSheet = false
-    @State private var permissionSheetDenials:
-        [(requirement: PermissionRequirement, remediation: PermissionRemediation)] = []
+    @State private var permissionReview: PermissionReview?
 
     var body: some View {
-        // The window size drives a live zoom factor: at the 1240x860 design
-        // size everything renders at the handoff's sizes, and the whole
-        // interface grows proportionally on larger windows.
         GeometryReader { geo in
+            let scale = OpsekUIScale.scale(for: geo.size)
             HStack(spacing: 0) {
                 ChromeRail(
                     selection: $selection,
-                    version: appState.container.installedVersion,
-                    build: appState.container.buildNumber,
-                    commitURL: appState.aboutViewModel.buildCommitURL,
-                    onOpenSite: { openURL(URL(string: "https://www.opsek.io/")!) },
-                    onOpenURL: openURL
-                )
+                    reference: appState.aboutViewModel.buildReference
+                ) {
+                    openURL(URL(string: "https://www.opsek.io/")!)
+                }
 
                 VStack(spacing: 0) {
-                    permissionBanner
+                    if let review = PermissionReview(statuses: appState.permissionStatuses) {
+                        PermissionBanner(review: review, onReview: { permissionReview = review }, onOpenSettings: openURL)
+                    }
+                    Text(selection.introduction)
+                        .opsekFont(.bodyMedium)
+                        .foregroundStyle(OpsekColors.t65)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, OpsekSpacing.xl)
+                        .padding(.top, OpsekSpacing.md)
                     content
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(OpsekColors.background)
+                .opsekModalHost()
             }
-            .environment(\.opsekUIScale, OpsekUIScale.scale(for: geo.size))
+            .environment(\.opsekUIScale, scale)
         }
-        .sheet(isPresented: $showingPermissionSheet) {
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            guard appState.isReady else { return }
+            Task { await appState.refreshPermissions() }
+        }
+        .sheet(item: $permissionReview) { review in
             LockedFeatureSheet(
-                title: String(localized: L.Permissions.adminRequired),
-                denials: permissionSheetDenials,
-                onDismiss: { showingPermissionSheet = false },
+                title: String(localized: review.title),
+                denials: review.denials,
+                onDismiss: { permissionReview = nil },
                 onOpenSettings: { url in
-                    showingPermissionSheet = false
+                    permissionReview = nil
                     openURL(url)
                 }
             )
@@ -79,60 +88,7 @@ struct RootView: View {
         }
     }
 
-    // MARK: - Permission banner
-
-    @ViewBuilder
-    private var permissionBanner: some View {
-        let denials = appState.permissionStatuses.compactMap { entry -> (PermissionRequirement, PermissionRemediation)? in
-            if case .denied(let remediation) = entry.value { return (entry.key, remediation) }
-            return nil
-        }
-
-        if !denials.isEmpty {
-            HStack(spacing: OpsekSpacing.md) {
-                Image(systemName: "exclamationmark.shield.fill")
-                    .foregroundStyle(OpsekColors.accent)
-                VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
-                    Text(
-                        denials.count == 1
-                            ? String(localized: L.Root.permissionNeedsAttention)
-                            : String(localized: L.Root.permissionsNeedAttention(denials.count))
-                    )
-                        .opsekFont(.labelMedium)
-                        .foregroundStyle(OpsekColors.textPrimary)
-                    Text(denials.map { String(localized: titleKey(for: $0.0)) }.joined(separator: " · "))
-                        .opsekFont(.caption)
-                        .foregroundStyle(OpsekColors.textSecondary)
-                }
-                Spacer()
-                Button(String(localized: L.Root.review)) {
-                    permissionSheetDenials = denials
-                    showingPermissionSheet = true
-                }
-                .buttonStyle(.plain)
-                .focusable(false)
-                .foregroundStyle(OpsekColors.accent)
-            }
-            .padding(OpsekSpacing.md)
-            .background(OpsekColors.surface)
-            .overlay(
-                Rectangle()
-                    .fill(OpsekColors.border)
-                    .frame(height: 1),
-                alignment: .bottom
-            )
-        }
-    }
-
     // MARK: - Helpers
-
-    private func titleKey(for requirement: PermissionRequirement) -> LocalizedStringResource {
-        switch requirement {
-        case .adminUser: return L.Permissions.adminRequired
-        case .fullDiskAccess: return L.Permissions.fullDiskAccessRequired
-        case .scriptTreeIntegrity: return L.Permissions.scriptTreeMissing
-        }
-    }
 
     private func openURL(_ url: URL) {
         NSWorkspace.shared.open(url)
@@ -141,18 +97,11 @@ struct RootView: View {
 
 // MARK: - Chrome rail
 
-/// The fixed dark navigation rail: brand lockup, "device hardening" eyebrow,
-/// one pill per section (accent fill when active), version footer. It stays
-/// dark in both themes. Every color goes through the chrome tokens.
+/// The navigation rail stays dark in both themes.
 private struct ChromeRail: View {
     @Binding var selection: SidebarSection
-    let version: String
-    let build: String
-    /// Link to the commit this build was made from, when the build number
-    /// carries a git hash.
-    let commitURL: URL?
+    let reference: BuildReference
     let onOpenSite: () -> Void
-    let onOpenURL: (URL) -> Void
 
     @Environment(\.opsekUIScale) private var uiScale
 
@@ -167,9 +116,6 @@ private struct ChromeRail: View {
                     .accessibilityHint(Text(String(localized: L.Root.openOpsek)))
             }
             .buttonStyle(.plain)
-            // First view in the focus order: without this macOS draws its
-            // accent focus ring around the logo on launch.
-            .focusable(false)
             .padding(.leading, 6)
             .help(String(localized: L.Root.visitOpsek))
 
@@ -195,50 +141,15 @@ private struct ChromeRail: View {
                 }
             }
 
-            Spacer(minLength: 0)
-
-            VStack(alignment: .leading, spacing: 0) {
-                Rectangle()
-                    .fill(OpsekColors.chromeHairline)
-                    .frame(height: 1)
-                // When the build number is a git hash, the footer opens the
-                // commit this build was made from.
-                Group {
-                    if let commitURL {
-                        Button(action: { onOpenURL(commitURL) }) {
-                            versionLabel
-                        }
-                        .buttonStyle(.plain)
-                        .focusable(false)
-                        .help(String(localized: L.Root.openCommit(build)))
-                        .accessibilityLabel(Text(String(localized: L.Root.openCommit(build))))
-                    } else {
-                        versionLabel
-                    }
-                }
-                .padding(.top, 11)
-                .padding(.leading, 11)
-            }
+            Spacer(minLength: OpsekSpacing.md)
+            VersionButton(reference: reference)
         }
         .padding(.horizontal, OpsekSpacing.md)
         .padding(.top, 20)
         .padding(.bottom, 14)
         .frame(width: OpsekChrome.railWidth * uiScale)
         .frame(maxHeight: .infinity)
-        .background(
-            LinearGradient(
-                colors: [OpsekColors.chromeTop, OpsekColors.chromeBottom],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        )
-    }
-
-    private var versionLabel: some View {
-        Text("v\(version) (\(build))")
-            .font(.custom("JetBrainsMono-Regular", size: 9 * uiScale))
-            .tracking(0.9 * uiScale)
-            .foregroundStyle(OpsekColors.textOnChromeMuted)
+        .opsekRailBackground()
     }
 }
 
@@ -249,20 +160,21 @@ private struct RailButton: View {
     let action: () -> Void
 
     @State private var isHovering = false
+    @Environment(\.opsekUIScale) private var uiScale
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 9) {
+            HStack(spacing: 9 * uiScale) {
                 Image(systemName: systemImage)
                     .opsekFont(OpsekFontStyle(size: 16, weight: .medium, relativeTo: .body, usesSystemFont: true))
-                    .frame(width: 20)
+                    .frame(width: 20 * uiScale)
                 Text(title)
                     .opsekFont(.labelSmall)
                 Spacer(minLength: 0)
             }
             .foregroundStyle(foreground)
             .padding(.horizontal, 11)
-            .frame(height: 35)
+            .frame(minHeight: 35 * uiScale)
             .background(
                 RoundedRectangle(cornerRadius: 9, style: .continuous)
                     .fill(background)
@@ -270,9 +182,6 @@ private struct RailButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        // No system focus ring: clicking a rail item must not draw the
-        // accent border around it (same rule as the logo above).
-        .focusable(false)
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.15), value: isHovering)
         .accessibilityAddTraits(isActive ? [.isSelected] : [])
@@ -295,6 +204,16 @@ enum SidebarSection: CaseIterable {
     case snapshots
     case mdm
     case settings
+
+    var introduction: LocalizedStringResource {
+        switch self {
+        case .dashboard: return L.Root.introDashboard
+        case .modules: return L.Root.introModules
+        case .snapshots: return L.Root.introSnapshots
+        case .mdm: return L.Root.introMDM
+        case .settings: return L.Root.introSettings
+        }
+    }
 
     var localizedTitle: String {
         switch self {

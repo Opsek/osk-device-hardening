@@ -1,6 +1,36 @@
 import SwiftUI
+import AppKit
+import Domain
 import DesignSystem
 import Localization
+
+/// Copy only known status tokens and aggregate counts. A log can contain
+/// usernames, full paths, command arguments and arbitrary stderr.
+enum DiagnosticSummary {
+    static func render(_ result: OperationResult) -> String {
+        let lines = result.log ?? []
+        var rows = [
+            "Opsek Hardening",
+            "Result: \(result.kind)",
+            "Failed steps: \(result.failedSteps.count)",
+            "Errors in log: \(lines.filter { $0.kind == .error }.count)",
+            "Warnings in log: \(lines.filter { $0.kind == .warning }.count)"
+        ]
+        for line in lines {
+            let fields = line.text.split(separator: " ")
+            if fields.count == 3, fields[0] == "OPSEK_MODULE",
+               let module = ModuleCatalog.module(with: String(fields[1])),
+               ["OK", "FAILED", "MANUAL"].contains(String(fields[2])) {
+                rows.append("\(module.id): \(fields[2])")
+            } else if fields.first == "OPSEK_ROLLBACK_PARTIAL" {
+                rows.append("Restore: partial")
+            } else if line.text == "OPSEK_ROLLBACK_OK" {
+                rows.append("Restore: completed")
+            }
+        }
+        return rows.joined(separator: "\n")
+    }
+}
 
 /// Outcome of a completed Apply or Restore, surfaced as a friendly modal so the
 /// user gets a clear confirmation instead of a raw shell log left on the page.
@@ -63,6 +93,7 @@ public struct OperationResultSheet: View {
     public let onPrimaryAction: (() -> Void)?
 
     @State private var showLog = false
+    @State private var copied = false
     @Environment(\.opsekUIScale) private var uiScale
 
     public init(
@@ -108,18 +139,29 @@ public struct OperationResultSheet: View {
             }
 
             HStack {
+                if let log = result.log, !log.isEmpty {
+                    Button {
+                        let pasteboard = NSPasteboard.general
+                        pasteboard.clearContents()
+                        copied = pasteboard.setString(DiagnosticSummary.render(result), forType: .string)
+                    } label: {
+                        Label(String(localized: copied ? L.Common.summaryCopied : L.Common.copySummary),
+                              systemImage: copied ? "checkmark" : "doc.on.doc")
+                    }
+                    .buttonStyle(OpsekButtonStyle(.ghost, size: .sm))
+                }
                 Spacer()
                 if let primaryActionTitle, let onPrimaryAction {
-                    SecondaryButton(String(localized: L.Common.done)) {
+                    OpsekButton(.secondary, String(localized: L.Common.done)) {
                         onDismiss()
                     }
                     .keyboardShortcut(.cancelAction)
-                    PrimaryButton(primaryActionTitle) {
+                    OpsekButton(.primary, primaryActionTitle) {
                         onPrimaryAction()
                     }
                     .keyboardShortcut(.defaultAction)
                 } else {
-                    PrimaryButton(String(localized: L.Common.done)) {
+                    OpsekButton(.primary, String(localized: L.Common.done)) {
                         onDismiss()
                     }
                     .keyboardShortcut(.defaultAction)
@@ -154,6 +196,7 @@ public struct OperationResultSheet: View {
                         }
                     }
                 }
+                .opsekScrollIndicators()
             }
             .frame(maxHeight: 160)
         }
@@ -206,7 +249,7 @@ public struct OperationResultSheet: View {
             } label: {
                 HStack(spacing: 7) {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .bold))
+                        .opsekFont(.iconSmall)
                         .rotationEffect(.degrees(showLog ? 90 : 0))
                         .accessibilityHidden(true)
                     Text(String(localized: L.Common.showTechnicalLog))
@@ -216,7 +259,6 @@ public struct OperationResultSheet: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .focusable(false)
             .accessibilityLabel(Text(String(localized: L.Common.showTechnicalLog)))
             .accessibilityValue(Text(showLog ? String(localized: L.Common.expanded) : String(localized: L.Common.collapsed)))
 

@@ -4,10 +4,6 @@ import Domain
 import DesignSystem
 import Localization
 
-/// Settings, design-handoff layout: one scrolling page of eyebrow-labelled
-/// section cards (General, Updates, About) closed by the ink "We protect"
-/// banner. Hardening behavior preferences are not on this page. The apply
-/// flows ask for them when needed.
 public struct SettingsView: View {
     @StateObject private var viewModel: SettingsViewModel
     @StateObject private var aboutViewModel: AboutSettingsViewModel
@@ -15,9 +11,6 @@ public struct SettingsView: View {
     private let hasAbout: Bool
     @Environment(\.opsekUIScale) private var uiScale
 
-    /// Select value, between the semibold row label and body text.
-    /// `OpsekFontStyle` has no token for it.
-    private static let selectValueFont = OpsekFontStyle(size: 13, weight: .medium, relativeTo: .callout)
     private static let weProtectBodyFont = OpsekFontStyle(size: 12, weight: .regular, relativeTo: .body)
 
     public init(viewModel: SettingsViewModel, aboutViewModel: AboutSettingsViewModel? = nil) {
@@ -36,24 +29,26 @@ public struct SettingsView: View {
     }
 
     public var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                if let error = viewModel.lastPersistError {
-                    persistErrorBanner(message: error)
+        GeometryReader { page in
+            let detailed = page.size.width - 2 * OpsekSpacing.xl >= 960 * uiScale
+            OpsekPageScrollView {
+                VStack(alignment: .leading, spacing: 22 * uiScale) {
+                    if let error = viewModel.lastPersistError {
+                        persistErrorBanner(message: error)
+                    }
+                    section(title: String(localized: L.Settings.Tabs.general)) {
+                        generalCard(detailed: detailed)
+                    }
+                    if hasAbout {
+                        section(title: String(localized: L.Settings.Tabs.updates)) { updatesCard }
+                    }
+                    section(title: String(localized: L.Settings.Tabs.about)) {
+                        aboutCard(detailed: detailed)
+                    }
+                    weProtectBanner
                 }
-
-                section(title: String(localized: L.Settings.Tabs.general)) { generalCard }
-                if hasAbout {
-                    section(title: String(localized: L.Settings.Tabs.updates)) { updatesCard }
-                }
-                section(title: String(localized: L.Settings.Tabs.about)) { aboutCard }
-
-                weProtectBanner
+                .padding(.top, OpsekSpacing.lg * uiScale)
             }
-            // Full-width cards, like every other screen of the prototype.
-            .padding(OpsekSpacing.xl)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .opsekOverlayScrollers()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpsekColors.background)
@@ -68,28 +63,17 @@ public struct SettingsView: View {
         title: String,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
-            // Handoff eyebrow: mono 9.5, uppercase, .16em tracking.
+        VStack(alignment: .leading, spacing: 9 * uiScale) {
             Text(title)
-                .opsekFont(.kicker)
-                .textCase(.uppercase)
-                .tracking(1.52 * uiScale)
-                .foregroundStyle(OpsekColors.t55)
+                .opsekFont(.labelMedium)
+                .foregroundStyle(OpsekColors.textPrimary)
+                .accessibilityAddTraits(.isHeader)
             content()
         }
     }
 
-    private var cardShape: some View {
-        RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
-            .fill(OpsekColors.surfaceElevated)
-            .overlay(
-                RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
-                    .stroke(OpsekColors.line10, lineWidth: 1)
-            )
-    }
-
     private var rowDivider: some View {
-        Rectangle().fill(OpsekColors.line07).frame(height: 1)
+        Rectangle().fill(OpsekColors.divider).frame(height: 1)
     }
 
     private func settingRow<Trailing: View>(
@@ -113,90 +97,41 @@ public struct SettingsView: View {
             trailing()
         }
         .padding(.horizontal, 17)
-        .padding(.vertical, 14)
-    }
-
-    // MARK: - Select
-
-    private struct SelectOption<Value: Hashable>: Hashable {
-        let value: Value
-        let label: String
-    }
-
-    /// Handoff select. It uses a `Menu` because the native `Picker` popup
-    /// bezel cannot be restyled to this shape.
-    private func settingsSelect<Value: Hashable>(
-        _ options: [SelectOption<Value>],
-        selection: Binding<Value>
-    ) -> some View {
-        Menu {
-            ForEach(options, id: \.value) { option in
-                Button {
-                    selection.wrappedValue = option.value
-                } label: {
-                    if option.value == selection.wrappedValue {
-                        Label(option.label, systemImage: "checkmark")
-                    } else {
-                        Text(option.label)
-                    }
-                }
-            }
-        } label: {
-            HStack(spacing: OpsekSpacing.sm) {
-                Text(options.first(where: { $0.value == selection.wrappedValue })?.label ?? "")
-                    .opsekFont(Self.selectValueFont)
-                    .foregroundStyle(OpsekColors.textPrimary)
-                    .lineLimit(1)
-                Spacer(minLength: OpsekSpacing.xs)
-                Image(systemName: "chevron.up.chevron.down")
-                    .opsekFont(.iconXSmall)
-                    .foregroundStyle(OpsekColors.textMuted)
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, 10)
-            .frame(width: 170 * uiScale, height: 30)
-            .background(
-                RoundedRectangle(cornerRadius: OpsekSpacing.Radius.input, style: .continuous)
-                    .fill(OpsekColors.card2)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: OpsekSpacing.Radius.input, style: .continuous))
-        }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
+        .padding(.vertical, 14 * uiScale)
     }
 
     // MARK: - General
 
-    private var generalCard: some View {
-        VStack(spacing: 0) {
-            settingRow(String(localized: L.Settings.General.language)) {
-                settingsSelect(
-                    LanguageCode.allCases.filter(\.isAvailable).map {
-                        SelectOption(value: $0, label: $0.displayName)
-                    },
-                    selection: viewModel.language
-                )
+    private func generalCard(detailed: Bool) -> some View {
+        let language = String(localized: L.Settings.General.language)
+        let appearance = String(localized: L.Settings.General.theme)
+        return VStack(spacing: 0) {
+            settingRow(language, subtitle: String(localized: L.Settings.General.languageHint)) {
+                SettingsPicker(label: language, selection: viewModel.language,
+                               options: LanguageCode.allCases.filter(\.isAvailable).map { ($0, $0.displayName) })
+                    .frame(width: 180 * uiScale)
             }
             rowDivider
-            settingRow(String(localized: L.Settings.General.theme)) {
-                settingsSelect(
-                    [
-                        SelectOption(value: Theme.system, label: String(localized: L.Settings.General.ThemeOption.system)),
-                        SelectOption(value: Theme.light, label: String(localized: L.Settings.General.ThemeOption.light)),
-                        SelectOption(value: Theme.dark, label: String(localized: L.Settings.General.ThemeOption.dark))
-                    ],
-                    selection: viewModel.theme
-                )
+            settingRow(appearance, subtitle: detailed ? String(localized: L.Settings.General.themeHint) : nil) {
+                SettingsPicker(label: appearance, selection: viewModel.theme, options: [
+                    (.system, String(localized: L.Settings.General.ThemeOption.system)),
+                    (.light, String(localized: L.Settings.General.ThemeOption.light)),
+                    (.dark, String(localized: L.Settings.General.ThemeOption.dark))
+                ])
+                .frame(width: 180 * uiScale)
             }
             rowDivider
-            settingRow(String(localized: L.Settings.General.showInMenuBar)) {
-                Toggle("", isOn: viewModel.showInMenuBar)
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                    .tint(OpsekColors.accent)
+            settingRow(String(localized: L.Settings.General.showInMenuBar),
+                       subtitle: detailed ? String(localized: L.Settings.General.menuHint) : nil) {
+                Toggle(isOn: viewModel.showInMenuBar) {
+                    Text(L.Settings.General.showInMenuBar)
+                }
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .tint(OpsekColors.accent)
             }
         }
-        .background(cardShape)
+        .opsekPanel()
     }
 
     // MARK: - Updates
@@ -215,18 +150,18 @@ public struct SettingsView: View {
                     versionLine
                 }
                 Spacer()
-                SecondaryButton(
-                    aboutViewModel.isChecking
+                OpsekButton(
+                    .secondary, aboutViewModel.isChecking
                         ? String(localized: L.Settings.Updates.checking)
                         : String(localized: L.Settings.Updates.check),
                     size: .sm
                 ) {
                     Task { await aboutViewModel.checkForUpdates() }
                 }
-                .disabled(aboutViewModel.isChecking)
+                .disabled(!aboutViewModel.canCheckForUpdates)
             }
             .padding(.horizontal, 17)
-            .padding(.vertical, 14)
+            .padding(.vertical, 14 * uiScale)
 
             if let result = aboutViewModel.lastResult {
                 rowDivider
@@ -245,7 +180,7 @@ public struct SettingsView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .background(cardShape)
+        .opsekPanel()
     }
 
     /// Mono version line. When the build number looks like a git short
@@ -260,21 +195,21 @@ public struct SettingsView: View {
                     NSWorkspace.shared.open(commitURL)
                 } label: {
                     Text(aboutViewModel.buildNumber)
-                        .foregroundStyle(OpsekColors.accent)
+                        .underline()
+                        .foregroundStyle(OpsekColors.warning)
                 }
                 .buttonStyle(.plain)
-                .focusable(false)
                 .accessibilityLabel(Text(L.Settings.Updates.openCommit(aboutViewModel.buildNumber)))
                 Text(String(localized: L.Settings.Updates.versionCloseParen))
                     .foregroundStyle(OpsekColors.textMuted)
             }
-            .opsekFont(.monoSmall)
+            .opsekFont(.caption)
         } else {
             Text(L.Settings.Updates.version(
                 version: aboutViewModel.installedVersion,
                 build: aboutViewModel.buildNumber
             ))
-                .opsekFont(.monoSmall)
+                .opsekFont(.caption)
                 .foregroundStyle(OpsekColors.textMuted)
         }
     }
@@ -293,8 +228,8 @@ public struct SettingsView: View {
                 // The app downloads and verifies the installer itself and opens
                 // only the verified local file, never the feed's URL. A release
                 // with no signed installer is refused with a message, never a link.
-                PrimaryButton(
-                    aboutViewModel.isDownloading
+                OpsekButton(
+                    .primary, aboutViewModel.isDownloading
                         ? String(localized: L.Settings.Updates.verifying)
                         : String(localized: L.Settings.Updates.downloadVerify),
                     size: .sm
@@ -362,36 +297,39 @@ public struct SettingsView: View {
 
     // MARK: - About
 
-    private var aboutCard: some View {
+    private func aboutCard(detailed: Bool) -> some View {
         HStack(spacing: 0) {
             AboutLinkButton(
                 title: String(localized: L.Settings.About.audits),
+                detail: detailed ? L.Settings.About.auditsHint : nil,
                 systemImage: "globe",
                 url: "https://github.com/Opsek/osk-device-hardening/tree/main/audits"
             )
             aboutDivider
             AboutLinkButton(
                 title: String(localized: L.Settings.About.privacy),
+                detail: detailed ? L.Settings.About.privacyHint : nil,
                 systemImage: "shield",
-                url: "https://www.opsek.io/"
+                url: "https://github.com/Opsek/osk-device-hardening/blob/main/README.md#updates-and-privacy"
             )
             aboutDivider
             AboutLinkButton(
                 title: String(localized: L.Settings.About.github),
+                detail: detailed ? L.Settings.About.githubHint : nil,
                 systemImage: nil,
                 url: "https://github.com/Opsek/osk-device-hardening"
             )
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .background(cardShape)
+        .padding(.horizontal, detailed ? 0 : 10)
+        .padding(.vertical, detailed ? 0 : 7)
+        .opsekPanel()
         .help(String(localized: L.Settings.About.help))
     }
 
     private var aboutDivider: some View {
         Rectangle()
-            .fill(OpsekColors.line10)
-            .frame(width: 1, height: 20)
+            .fill(OpsekColors.divider)
+            .frame(width: 1, height: 20 * uiScale)
     }
 
     // MARK: - We protect
@@ -399,7 +337,7 @@ public struct SettingsView: View {
     /// Ink brand card, dark in both themes (handoff `--inkcard`).
     private var weProtectBanner: some View {
         HStack(spacing: 13) {
-            OpsekMark(size: 24)
+            OpsekMark(size: 24 * uiScale)
             VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
                 Text(String(localized: L.Settings.WeProtect.title))
                     .opsekFont(.labelMedium)
@@ -410,12 +348,21 @@ public struct SettingsView: View {
                     .foregroundStyle(OpsekColors.textOnChromeSecondary)
             }
             Spacer()
-            PrimaryButton(String(localized: L.Settings.WeProtect.cta), size: .sm) {
-                NSWorkspace.shared.open(URL(string: "https://www.opsek.io/")!)
+            Link(destination: URL(string: "https://www.opsek.io/")!) {
+                HStack(spacing: OpsekSpacing.sm * uiScale) {
+                    Text(L.Settings.WeProtect.cta)
+                    Image(systemName: "arrow.up.right")
+                        .opsekFont(.iconSmall)
+                        .foregroundStyle(OpsekColors.accentMuted)
+                        .accessibilityHidden(true)
+                }
             }
+            .buttonStyle(OpsekButtonStyle(.external, size: .sm))
+            .fixedSize()
+            .help(Text(L.Root.visitOpsek))
         }
         .padding(.horizontal, 17)
-        .padding(.vertical, OpsekSpacing.lg)
+        .padding(.vertical, OpsekSpacing.lg * uiScale)
         .background(
             RoundedRectangle(cornerRadius: OpsekSpacing.Radius.card, style: .continuous)
                 .fill(OpsekColors.inkCard)
@@ -447,9 +394,96 @@ public struct SettingsView: View {
     }
 }
 
+/// Keep the entire field as a native pop-up target. AppKit's bezel stops
+/// growing at large control size, so the visible label follows the window zoom.
+private struct SettingsPicker<Value: Equatable>: View {
+    let label: String
+    @Binding var selection: Value
+    let options: [(Value, String)]
+    @Environment(\.opsekUIScale) private var scale
+    @State private var hovering = false
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: OpsekButtonSize.sm.radius * scale, style: .continuous)
+        NativeSettingsMenu(label: label, selection: $selection, options: options)
+            .focused($focused)
+            .frame(height: OpsekButtonSize.sm.height * scale)
+            .background(hovering ? OpsekColors.fill09 : OpsekColors.fill05, in: shape)
+            .overlay {
+                HStack(spacing: OpsekSpacing.sm * scale) {
+                    Text(verbatim: options.first { $0.0 == selection }?.1 ?? "")
+                        .opsekFont(.bodyEmphasis)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.9)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .opsekFont(.iconCaption)
+                }
+                .foregroundStyle(OpsekColors.textPrimary)
+                .padding(.horizontal, OpsekSpacing.md * scale)
+                .frame(maxHeight: .infinity)
+                .overlay(shape.strokeBorder(
+                    focused ? OpsekColors.warning : (hovering ? OpsekColors.line28 : OpsekColors.border),
+                    lineWidth: focused ? 2 : 1
+                ))
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+            .onHover { hovering = $0 }
+    }
+}
+
+private struct NativeSettingsMenu<Value: Equatable>: NSViewRepresentable {
+    let label: String
+    @Binding var selection: Value
+    let options: [(Value, String)]
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeNSView(context: Context) -> NSPopUpButton {
+        let menu = NSPopUpButton(frame: .zero, pullsDown: false)
+        menu.isTransparent = true
+        menu.target = context.coordinator
+        menu.action = #selector(Coordinator.choose(_:))
+        menu.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        return menu
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSPopUpButton, context: Context) -> CGSize? {
+        proposal.replacingUnspecifiedDimensions(by: nsView.intrinsicContentSize)
+    }
+
+    func updateNSView(_ menu: NSPopUpButton, context: Context) {
+        menu.isEnabled = context.environment.isEnabled
+        let scale = context.environment.opsekUIScale
+        menu.controlSize = scale > 1.2 ? .large : .regular
+        menu.font = .systemFont(ofSize: 13 * scale)
+        menu.setAccessibilityLabel(label)
+        let titles = options.map(\.1)
+        if menu.itemTitles != titles {
+            menu.removeAllItems()
+            menu.addItems(withTitles: titles)
+        }
+        let selected = options.firstIndex { $0.0 == selection } ?? -1
+        if menu.indexOfSelectedItem != selected { menu.selectItem(at: selected) }
+        context.coordinator.onSelect = { index in
+            guard options.indices.contains(index) else { return }
+            selection = options[index].0
+        }
+    }
+
+    @MainActor
+    final class Coordinator: NSObject {
+        var onSelect: ((Int) -> Void)?
+        @objc func choose(_ sender: NSPopUpButton) { onSelect?(sender.indexOfSelectedItem) }
+    }
+}
+
 /// Link button of the About card, styled like the handoff ghost buttons.
 private struct AboutLinkButton: View {
     let title: String
+    let detail: LocalizedStringResource?
     /// SF Symbol name. Nil renders the GitHub mark instead.
     let systemImage: String?
     let url: String
@@ -463,7 +497,7 @@ private struct AboutLinkButton: View {
                 NSWorkspace.shared.open(destination)
             }
         } label: {
-            HStack(spacing: 9) {
+            HStack(spacing: 9 * uiScale) {
                 Group {
                     if let systemImage {
                         Image(systemName: systemImage)
@@ -473,12 +507,28 @@ private struct AboutLinkButton: View {
                     }
                 }
                 .accessibilityHidden(true)
-                Text(title)
-                    .opsekFont(.labelSmall)
+                if let detail {
+                    VStack(alignment: .leading, spacing: OpsekSpacing.xxs) {
+                        Text(title)
+                            .opsekFont(.labelMedium)
+                            .foregroundStyle(OpsekColors.textPrimary)
+                        Text(detail)
+                            .opsekFont(.caption)
+                            .foregroundStyle(OpsekColors.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "arrow.up.right")
+                        .opsekFont(.iconSmall)
+                        .accessibilityHidden(true)
+                } else {
+                    Text(title).opsekFont(.labelSmall)
+                }
             }
             .foregroundStyle(isHovering ? OpsekColors.textPrimary : OpsekColors.textSecondary)
-            .frame(maxWidth: .infinity)
-            .frame(height: 38)
+            .padding(.horizontal, detail == nil ? 0 : 17)
+            .padding(.vertical, detail == nil ? 0 : 14 * uiScale)
+            .frame(maxWidth: .infinity, minHeight: 38 * uiScale)
             .background(
                 RoundedRectangle(cornerRadius: OpsekSpacing.Radius.row, style: .continuous)
                     .fill(isHovering ? OpsekColors.fill05 : Color.clear)
@@ -486,10 +536,10 @@ private struct AboutLinkButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .focusable(false)
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.15), value: isHovering)
         .accessibilityLabel(Text(L.Settings.About.openLink(title)))
+        .accessibilityHint(Text(detail.map { String(localized: $0) } ?? ""))
     }
 }
 

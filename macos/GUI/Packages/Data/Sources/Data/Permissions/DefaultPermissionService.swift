@@ -72,7 +72,7 @@ public final class DefaultPermissionService: PermissionChecking {
         if groups.contains("admin") {
             return .granted
         }
-        return .denied(remediation: Self.adminUserRemediation)
+        return .denied(settingsURL: URL(string: "x-apple.systempreferences:com.apple.preferences.users"))
     }
 
     private func checkFullDiskAccess() -> PermissionStatus {
@@ -84,7 +84,9 @@ public final class DefaultPermissionService: PermissionChecking {
         if fullDiskAccessProbePaths.contains(where: Self.canReadProtectedFile) {
             return .granted
         }
-        return .denied(remediation: Self.fullDiskAccessRemediation)
+        return .denied(settingsURL: URL(
+            string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"
+        ))
     }
 
     /// True only if the file exists and the kernel allows opening and reading it.
@@ -102,7 +104,7 @@ public final class DefaultPermissionService: PermissionChecking {
 
     private func checkScriptTreeIntegrity() -> PermissionStatus {
         guard let root = scriptLocator.locateScriptTreeRoot() else {
-            return .denied(remediation: Self.scriptTreeRemediation(root: nil))
+            return .denied(settingsURL: nil)
         }
         let required = [
             "main.sh",
@@ -118,7 +120,7 @@ public final class DefaultPermissionService: PermissionChecking {
             let path = root.appendingPathComponent(relative).path
             if !fm.fileExists(atPath: path) {
                 logger.warning("Script tree integrity check failed for \(path)")
-                return .denied(remediation: Self.scriptTreeRemediation(root: root))
+                return .denied(settingsURL: nil)
             }
         }
         return .granted
@@ -142,42 +144,5 @@ public final class DefaultPermissionService: PermissionChecking {
         guard let raw = String(data: data, encoding: .utf8) else { return [] }
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         return Set(trimmed.split(separator: " ").map(String.init))
-    }
-
-    // MARK: - Static remediations
-
-    static let adminUserRemediation = PermissionRemediation(
-        title: "Administrator account required",
-        explanation: "Hardening actions modify system settings that only members of the admin group can change.",
-        steps: [
-            "Open System Settings > Users & Groups.",
-            "Select your account and toggle 'Allow this user to administer this computer'.",
-            "Log out and back in for the change to take effect."
-        ],
-        openSettingsURL: URL(string: "x-apple.systempreferences:com.apple.preferences.users")
-    )
-
-    static let fullDiskAccessRemediation = PermissionRemediation(
-        title: "Full Disk Access required",
-        explanation: "Reading hardening logs and backup snapshots requires Full Disk Access for Opsek Hardening.",
-        steps: [
-            "Open System Settings > Privacy & Security > Full Disk Access.",
-            "Click '+' and add Opsek Hardening.",
-            "Quit and relaunch the app."
-        ],
-        openSettingsURL: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")
-    )
-
-    static func scriptTreeRemediation(root: URL?) -> PermissionRemediation {
-        let location = root?.path ?? "unknown"
-        return PermissionRemediation(
-            title: "Hardening scripts not found",
-            explanation: "Opsek Hardening expects its scripts at \(location). The folder is missing or incomplete, which usually means the .app bundle was modified or the install is corrupt.",
-            steps: [
-                "Reinstall from the latest .dmg.",
-                "If the app was moved or extracted manually, drag the original Opsek Hardening.app into /Applications and try again."
-            ],
-            openSettingsURL: nil
-        )
     }
 }

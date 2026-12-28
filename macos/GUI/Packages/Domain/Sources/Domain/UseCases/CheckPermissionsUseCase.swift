@@ -1,8 +1,7 @@
 import Foundation
 
 /// Resolves the status of every requirement the app currently cares about.
-/// Returned map is used by the root view to render permission banners and
-/// by LockedFeatureButton consumers.
+/// Returned map is used by the root view to render the permission banner.
 public struct CheckPermissionsUseCase: Sendable {
     private let permissionService: PermissionChecking
 
